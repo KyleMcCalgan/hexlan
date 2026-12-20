@@ -1,0 +1,58 @@
+# Privacy
+
+> **Maturity:** Planning baseline v0.1 · **Area:** Security · **Phases:** all · **Last reviewed:** 2026-12-20  
+> Engineering guidance, not legal advice. A published privacy notice should be reviewed if the app is distributed widely.
+
+## Purpose
+
+State what data the app touches and the promise it makes: **it collects nothing**.
+
+## Principles
+
+1. **No collection.** No analytics, crash reporting, advertising, tracking, accounts or remote logging.
+2. **Local only.** Everything is stored on the device; nothing leaves it except gameplay data sent to the other players' devices on the local network.
+3. **Minimal permissions.** Camera (pairing). Nothing else is requested.
+4. **Transparent.** A plain-language statement in About and in the README.
+
+## Data inventory
+
+| Data | Where it lives | Leaves the device? | Notes |
+|---|---|---|---|
+| Display name, colour | Settings on the device; shown to the other players | Sent to the host/players in the game | Chosen by the player; may be a nickname |
+| Game state and actions | Host device (and views on clients) | Sent over the local data channel, encrypted | Not sent anywhere else |
+| Saved games, records | IndexedDB on the host/local device | No (unless the user exports a file) | Contain all players' hidden cards |
+| Seat token and session id | Client IndexedDB | Sent only to the host it belongs to | |
+| Camera frames | Memory only, during pairing | No; processed locally for QR decoding, never stored or transmitted | Camera closes after use |
+| Local IP addresses | In the QR payload shown on screen | Seen by whoever scans it (same room) | Needed for connectivity; private addresses only |
+| Diagnostics log | IndexedDB ring buffer, in memory | Only if the user copies/shares a report | No tokens, no card contents |
+| Installation id | Random id in IndexedDB | **Never sent** | Used only for local bookkeeping; may be dropped if unused |
+
+## Network contacts
+
+| Contact | When | Data |
+|---|---|---|
+| The hosting site (GitHub Pages) | Loading or updating the web app | Standard HTTP request; GitHub sees IP/User-Agent per its own policy |
+| GitHub Releases API | Only if the **optional update check** is enabled (Android) | An unauthenticated request; no app data |
+| Other players' devices | During pairing and play | Game data over a DTLS-encrypted channel on the LAN |
+
+No other third-party requests exist; the CSP and the offline test (no external requests during a game) enforce this ([offline-testing](../09-testing-and-quality/offline-testing.md)).
+
+## Children and sensitive data
+
+The app does not ask for ages or personal details. Names are free text chosen by players; the UI suggests nicknames.
+
+## User controls
+
+Settings → Data: view storage use, export, delete saved games, delete all data (clears IndexedDB, caches, service worker registration). Uninstalling the APK or removing the home-screen app removes the local data. Camera permission can be revoked in OS settings; the app falls back to text pairing.
+
+## Statement for About (draft)
+
+"This app has no accounts, no ads and no analytics. Your name and your games are stored only on your device. During play, your phone talks directly to the other players' phones on your local network. The camera is used only to scan connection codes and its images are never stored or sent."
+
+## Compliance notes (informational)
+
+With no collection by the developer, many obligations (consent banners, data-processing agreements) do not arise; GitHub Pages is a third-party host and the user's IP is visible to it when the app is loaded or updated. If the project later adds telemetry, accounts or a server, this document and the legal position must be revisited first (a new ADR).
+
+## Related Documents
+
+[threat-model](threat-model.md) · [persistence-overview](../08-storage-and-data/persistence-overview.md) · [legal-and-ip](../01-project-overview/legal-and-ip.md)

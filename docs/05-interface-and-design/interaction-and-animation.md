@@ -1,0 +1,68 @@
+# Interaction and Animation
+
+> **Maturity:** Planning baseline v0.1 · **Area:** Interface · **Phases:** 4, 6 · **Last reviewed:** 2026-12-20
+
+## Purpose
+
+Specify input handling, feedback and animation so that the game feels responsive and physical without slowing play.
+
+## Input rules
+
+| Input | Behaviour |
+|---|---|
+| Tap | Select a hex, vertex, edge, card or button. Targets at least 44 px; for dense board targets a larger invisible hit area is used (see [board-rendering](board-rendering.md)). |
+| Drag (one finger) | Pan the board. A movement over 8 px cancels a pending tap. |
+| Pinch / two-finger | Zoom 0.6x to 3x around the gesture centre; double-tap zooms in/out one step. |
+| Long press | Shows a tooltip/details (hex info, piece owner, card text). |
+| Hardware back (Android) | Per [layout-and-navigation](layout-and-navigation.md). |
+| Keyboard | Everything reachable by Tab and Enter/Space (accessibility, desktop testing). |
+
+Implementation uses **Pointer Events** with `touch-action: none` on the board and a small custom gesture layer; no heavy gesture library unless it earns its size.
+
+## Placement interaction (build)
+
+1. The player taps **Build → Road / Settlement / City** (or taps a highlighted spot directly).
+2. All legal targets from `getLegalActions` glow (halo + pattern, not colour alone); illegal spots are inert.
+3. Tap a target → a **preview piece** appears with a confirm button (or second tap) for costly or irreversible actions (REQ-UI-09). For roads during Setup or free roads, one tap places.
+4. Tapping an illegal location gives a short shake and a toast naming the reason from the `RejectReason` (for example "Too close to another camp").
+5. After sending, the UI shows a pending state (spinner on the piece) until the host's update arrives or a 10 s timeout.
+
+## Feedback
+
+| Event | Visual | Haptic | Sound (optional) |
+|---|---|---|---|
+| Dice roll | Dice tumble 600 ms, then settle on values; highlight matching hexes | short tick | clatter |
+| Production | Cards fly from hexes to the hand; hex pulses | light | soft pops |
+| Build | Piece lowers into place | tap | thunk |
+| Robber | Storm shape slides to the hex | medium | low tone |
+| Steal | Card slides between panels (card back for others) | light | |
+| Trade complete | Cards swap | light | |
+| Award change | Banner and badge move to the new holder | success | chime |
+| Victory | Full-screen summary transition | | fanfare |
+| Invalid action | Shake 160 ms + toast | error | |
+
+Haptics via the platform adapter; unsupported platforms (iOS web) skip silently.
+
+## Animation system
+
+- Driven by **events**, not state diffs ([actions-and-events](../03-game-engine/actions-and-events.md)): an `AnimationQueue` plays event animations in order; the view store is updated immediately so the UI is never blocked on animation.
+- Animate with CSS transforms and the Web Animations API; SVG attribute animation only where needed. Only `transform` and `opacity` are animated for performance.
+- **Skippable**: tapping anywhere during a multi-step sequence fast-forwards it; opponent animations never block your input.
+- **Budget:** each animation 480 ms or less except dice (800 ms) and victory; total queue time per action under about 1.2 s; the queue drops decorative animations when behind by more than 2 s.
+- **Reduced motion:** the setting (and the OS `prefers-reduced-motion`) replaces movement with fades under 120 ms and removes shakes.
+
+## Sound (OPEN, Q-07)
+
+Default proposal: a small set of short sound effects (under 100 KB total), off until the user turns sound on in the first-run prompt; muted automatically when the device is on silent where detectable; no music in v1.0. Audio unlocks on the first user gesture (iOS requirement). All sounds are original or CC0 with licences recorded.
+
+## Performance expectations
+
+60 fps panning on a mid-range 2021 phone; interaction latency under 100 ms from tap to visible response; no layout thrash. Budgets: [performance-budgets](../09-testing-and-quality/performance-budgets.md).
+
+## Testing and Validation
+
+Gesture unit tests with synthetic pointer events; Playwright touch emulation for tap vs pan thresholds; manual feel test on a low-end Android and an older iPhone in P4-M9 and P6-M3.
+
+## Related Documents
+
+[board-rendering](board-rendering.md) · [building-and-robber-interface](../06-application-features/building-and-robber-interface.md) · [accessibility-and-i18n](accessibility-and-i18n.md)

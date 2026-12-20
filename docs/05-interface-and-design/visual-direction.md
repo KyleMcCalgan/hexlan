@@ -1,0 +1,74 @@
+# Visual Direction
+
+> **Maturity:** Planning baseline v0.1 · **Area:** Interface · **Phases:** 4, 6 · **Last reviewed:** 2026-12-20
+
+## Purpose
+
+Set a distinct, original look for the product so the UI feels like a crafted board game rather than a generic web app, and so it stays clear of the reference game's identity ([legal-and-ip](../01-project-overview/legal-and-ip.md)).
+
+## Status
+
+The handoff asks for "a modern, polished" interface and leaves the style open. Everything here is **PROPOSED** and needs the owner's choice (Q-09). It is specific on purpose: vague direction produces default-looking output.
+
+## Direction: "survey map, printed in two inks"
+
+An archipelago drawn as a **printed survey chart**. Flat, confident shapes; a limited ink palette on warm paper; fine hatch and stipple textures made from simple SVG patterns; a printed-ephemera sensibility (registration offsets, stamped numerals), not a skeuomorphic wooden table.
+
+| Aspect | Proposal |
+|---|---|
+| Surface | Warm off-white paper tone (not pure white) for panels; the sea is a flat blue-green with sparse wave hatching. |
+| Terrain | Each terrain is a flat fill plus one distinct **pattern** (hatch, stipple, wave, crosshatch, scree, bare) so terrain is readable without colour. |
+| Tokens | Round stamped numerals with a fine ring; red numbers (6, 8) in a heavier weight and a different shape cue as well as colour. |
+| Pieces | Settlements, cities and roads are **simple, distinct silhouettes** per player (for example different roof/tower shapes), plus colour. |
+| Panels | Slightly squared corners (small radius), hairline borders, no drop-shadow stacks, no frosted glass. |
+| Motion | Short, mechanical, physical: tokens drop and settle, cards slide, dice tumble briefly. No bouncy generic spring on every element. |
+| Voice | Plain, warm, brief microcopy ("Your move", "Waiting for Sam"). No exclamation spam. |
+
+## Typography (PROPOSED, all OFL, bundled locally)
+
+| Use | Face | Why |
+|---|---|---|
+| Display and headings | A characterful serif with optical sizes, such as **Fraunces** | Gives the "printed" feel; not the default system look |
+| Interface and body | **Atkinson Hyperlegible** (or similar) | Designed for legibility, helps accessibility |
+| Numerals | Tabular figures from the body font; tokens use a bolder cut | Aligned numbers in tallies |
+
+Fonts are subset to Latin and bundled; no CDN ([asset-inventory-and-guidelines](../13-assets-and-branding/asset-inventory-and-guidelines.md)). Verify licences before adoption.
+
+## Colour (PROPOSED; concrete tokens in [design-system](design-system.md))
+
+- Ink (near-black blue), paper, sea, and **one** warm accent for primary actions.
+- Four **player colours** chosen for colour-blind separability, each paired with a unique silhouette and a letter or glyph.
+- Semantic colours (success, warning, error) are used sparingly and always with an icon or text.
+- Light theme first; a dark theme (night "chart room") is a COULD for v1.0.
+
+## Things to avoid
+
+A short list so that agents do not drift into generic output:
+
+1. Purple-to-blue gradients, glassmorphism, neon glow.
+2. Emoji as icons; a stock icon-pack look everywhere. Use a small custom icon set in one consistent stroke style.
+3. Identical rounded cards with big shadows for every element.
+4. Centred hero-style layouts with huge headings on game screens.
+5. Excess animation that delays play (every animation can be skipped; none blocks input for over about 600 ms).
+6. Copying the reference game's hex-tile art, number-disc style, resource icons, card art or colours ([legal-and-ip](../01-project-overview/legal-and-ip.md)).
+7. Placeholder lorem ipsum or "AI-sounding" copy in shipped screens.
+
+## Theme names (placeholders, Q-01/Q-09)
+
+Internal ids stay neutral. Working UI names (not final): resources **Clay, Timber, Fleece, Grain, Stone**; development cards **Scout** (knight), **Cartographer** (victory point), **Surveyors** (road building), **Harvest** (year of plenty), **Charter** (monopoly); awards **Longest Route** and **Largest Company**. Settlement is **Camp**, city is **Town**, robber is **Storm** (all to be confirmed; the final theme must differ clearly from the reference game).
+
+## Deliverables of the design work (Phase 4 M1/M3, Phase 6 M1)
+
+1. Design tokens and the Tailwind theme.
+2. The terrain pattern set and token style as SVG.
+3. Piece silhouettes (4 colours × 3 piece types).
+4. Icon set (about 30).
+5. App icon and splash ([application-icons](../13-assets-and-branding/application-icons.md)).
+
+## Related Documents
+
+[design-system](design-system.md) · [board-rendering](board-rendering.md) · [brand-direction](../13-assets-and-branding/brand-direction.md)
+
+## Open Questions
+
+Q-09 visual direction approval; Q-01 name; Q-10 dark theme in v1.0.

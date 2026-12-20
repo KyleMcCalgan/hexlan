@@ -1,0 +1,105 @@
+# Milestone Tracker
+
+> **Maturity:** Planning baseline v0.1 · **Area:** Project management · **Phases:** all · **Last reviewed:** 2026-12-20
+
+## Purpose
+
+The live status of every milestone and gate. Agents update the row when a milestone's acceptance criteria are met; the owner confirms gates.
+
+Status values: NOT STARTED, IN PROGRESS, BLOCKED, DONE (criteria met and recorded), WAIVED (with decision-log entry).
+
+## Phase 0
+
+| Milestone | Title | Status | Evidence / report |
+|---|---|---|---|
+| P0-M1 | Review and baseline the documentation | IN PROGRESS | Docs delivered; reference-game name redacted (D-031); full finding-by-finding owner review still pending |
+| P0-M2 | Resolve blocking questions | IN PROGRESS | Q-01, Q-02, Q-04, Q-11, Q-17, Q-22 closed (D-031 to D-037); Q-03 numbers PROVISIONAL; Q-09 and Q-12 deferred to their milestones. [open-questions](open-questions.md) |
+| P0-M3 | Test devices and accounts | IN PROGRESS | Devices named (D-034), OS versions pending. GitHub repo, Pages, branch protection and verification registration not done; remote not created without the owner's go-ahead |
+| **G0** | Planning complete | IN PROGRESS | Not formally closed; Phase 1 started on the owner's instruction (D-038) |
+
+## Phase 1
+
+| Milestone | Title | Status | Evidence / report |
+|---|---|---|---|
+| P1-M1 | Toolchain, versions and lint boundaries | NOT STARTED | |
+| P1-M2 | Continuous integration | NOT STARTED | |
+| P1-M3 | Web PWA shell and offline | NOT STARTED | |
+| P1-M4 | Capacitor Android shell | NOT STARTED | |
+| P1-M5 | Walking skeleton on real devices | NOT STARTED | |
+| **G1** | Foundation | NOT STARTED | |
+
+## Phase 2
+
+| Milestone | Title | Status | Evidence / report |
+|---|---|---|---|
+| P2-M1 | Codec and PeerLink | NOT STARTED | |
+| P2-M2 | Camera and WASM QR scanning | NOT STARTED | |
+| P2-M3 | Same-platform pairing | NOT STARTED | |
+| P2-M4 | Cross-platform, hotspot matrix and pairing code | NOT STARTED | |
+| P2-M5 | Messaging and soak | NOT STARTED | |
+| P2-M6 | Lifecycle characterisation and gate review | NOT STARTED | |
+| **G2** | Networking feasibility (go / no-go) | NOT STARTED | |
+
+## Phase 3
+
+| Milestone | Title | Status | Evidence / report |
+|---|---|---|---|
+| P3-M1 | Topology, ids and configuration | NOT STARTED | |
+| P3-M2 | State, PRNG and board generation | NOT STARTED | |
+| P3-M3 | Setup, dice and production | NOT STARTED | |
+| P3-M4 | Building and longest road | NOT STARTED | |
+| P3-M5 | Robber | NOT STARTED | |
+| P3-M6 | Trading | NOT STARTED | |
+| P3-M7 | Development cards, army, victory, redaction, replay and size | NOT STARTED | |
+| P3-M8 | Simulation, bots and gate review | NOT STARTED | |
+| **G3** | Engine | NOT STARTED | |
+
+## Phase 4
+
+| Milestone | Title | Status | Evidence / report |
+|---|---|---|---|
+| P4-M1 | Shell, navigation and theme | NOT STARTED | |
+| P4-M2 | Session interface and LocalSession | NOT STARTED | |
+| P4-M3 | Board renderer | NOT STARTED | |
+| P4-M4 | Setup and turn UI | NOT STARTED | |
+| P4-M5 | Building and robber UI | NOT STARTED | |
+| P4-M6 | Trading UI | NOT STARTED | |
+| P4-M7 | Development cards, HUD and log | NOT STARTED | |
+| P4-M8 | Settings, saves and help | NOT STARTED | |
+| P4-M9 | Accessibility, i18n pass and gate review | NOT STARTED | |
+| **G4** | Interface | NOT STARTED | |
+
+## Phase 5
+
+| Milestone | Title | Status | Evidence / report |
+|---|---|---|---|
+| P5-M1 | Host/Client sessions and real lobby | NOT STARTED | |
+| P5-M2 | State synchronisation, size and timing | NOT STARTED | |
+| P5-M3 | Identity and rejoin | NOT STARTED | |
+| P5-M4 | Validation hardening and adversarial tests | NOT STARTED | |
+| P5-M5 | Disconnection and lifecycle on devices | NOT STARTED | |
+| P5-M6 | Persistence, resume and mixed-device game | NOT STARTED | |
+| **G5** | Multiplayer integration | NOT STARTED | |
+
+## Phase 6
+
+| Milestone | Title | Status | Evidence / report |
+|---|---|---|---|
+| P6-M1 | Brand and assets | NOT STARTED | |
+| P6-M2 | Release engineering and verification dry run | NOT STARTED | |
+| P6-M3 | Performance and accessibility audit | NOT STARTED | |
+| P6-M4 | Playtest, beta night and two-player decision | NOT STARTED | |
+| P6-M5 | Documentation sync | NOT STARTED | |
+| P6-M6 | Release | NOT STARTED | |
+| **G6** | Release | NOT STARTED | |
+
+## Update rules
+
+1. Change status only with evidence (PR link, test run, device record).
+2. Do not mark a milestone DONE if any acceptance criterion is UNVERIFIED.
+3. Record WAIVED items in the [decision-log](decision-log.md).
+4. Keep this file and the phase files in step; the phase files define criteria, this file records status.
+
+## Related Documents
+
+[phase-plan](phase-plan.md) · [acceptance-criteria](../09-testing-and-quality/acceptance-criteria.md) · [agent-workflow](../10-development-and-workflow/agent-workflow.md)

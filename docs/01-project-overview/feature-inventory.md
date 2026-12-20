@@ -1,0 +1,50 @@
+# Feature Inventory
+
+> **Maturity:** Planning baseline v0.1 · **Area:** Overview · **Phases:** 3-6 · **Last reviewed:** 2026-12-20
+
+## Purpose
+
+Every feature with its release scope, delivery phase and documentation home. Use it to see at a glance what is in v1.0 and where a feature is specified.
+
+**Scope:** **v1.0** ships in the first release. **Later** is DEFERRED. **Test-only** is built but not user-facing.
+
+| Feature | Scope | Phase | Spec |
+|---|---|---|---|
+| Main menu, settings, about | v1.0 | 4 | [main-menu-and-settings](../06-application-features/main-menu-and-settings.md) |
+| Create game, lobby, colours, names, ready | v1.0 | 4, 5 | [lobby-and-player-setup](../06-application-features/lobby-and-player-setup.md) |
+| QR pairing (offer/answer scans) | v1.0 | 2, 5 | [qr-connection-flow](../04-networking/qr-connection-flow.md) |
+| Text-paste pairing fallback | v1.0 (and dev tool) | 2 | [signalling](../04-networking/signalling.md) |
+| Rejoin after disconnect | v1.0 | 5 | [disconnection-and-reconnection](../04-networking/disconnection-and-reconnection.md) |
+| Seeded board generation, harbours | v1.0 | 3 | [board-generation](../03-game-engine/board-generation.md) |
+| Setup placement (snake order) | v1.0 | 3, 4 | [setup-phase](../03-game-engine/setup-phase.md) |
+| Dice, production, bank limits | v1.0 | 3, 4 | [dice-and-turns](../03-game-engine/dice-and-turns.md), [resource-system](../03-game-engine/resource-system.md) |
+| Build road, settlement, city | v1.0 | 3, 4 | [building-rules](../03-game-engine/building-rules.md), [building-and-robber-interface](../06-application-features/building-and-robber-interface.md) |
+| Trading: player, bank, harbour | v1.0 | 3, 4 | [trading-rules](../03-game-engine/trading-rules.md), [trading-interface](../06-application-features/trading-interface.md) |
+| Development cards (5 types) | v1.0 | 3, 4 | [development-cards](../03-game-engine/development-cards.md), [development-card-interface](../06-application-features/development-card-interface.md) |
+| Robber, discard, steal | v1.0 | 3, 4 | [robber-rules](../03-game-engine/robber-rules.md) |
+| Longest Road, Largest Army, victory | v1.0 | 3, 4 | [scoring-and-victory](../03-game-engine/scoring-and-victory.md) |
+| Configurable rules (target, discard, friendly robber...) | v1.0 | 3, 4 | [configurable-rules](../03-game-engine/configurable-rules.md) |
+| 3 and 4 player games | v1.0 | 3 | [rules-reference](../03-game-engine/rules-reference.md) |
+| 2 player games | v1.0 flagged *experimental* until validated | 3, 6 | [two-player-rules](../03-game-engine/two-player-rules.md) |
+| Hot-seat (pass and play, one device) | v1.0 | 4 | [session-abstraction](../02-architecture/session-abstraction.md) |
+| Activity log, dice history, end summary | v1.0 | 4 | [game-history-and-summary](../06-application-features/game-history-and-summary.md) |
+| Multiple saved games, export, import | v1.0 | 4, 5 | [saved-games](../06-application-features/saved-games.md) |
+| In-app rules reference and tooltips | v1.0 | 4 | [tutorial-and-help](../06-application-features/tutorial-and-help.md) |
+| Interactive tutorial | Later (OPEN) | | [tutorial-and-help](../06-application-features/tutorial-and-help.md) |
+| Sound effects | OPEN (default: optional SFX, off by default on first run) | 6 | [interaction-and-animation](../05-interface-and-design/interaction-and-animation.md) |
+| Music | Later | | |
+| Avatars | Later (OPEN; default: colour + glyph only) | | [visual-direction](../05-interface-and-design/visual-direction.md) |
+| Multiple board presets (beginner layout, random) | v1.0: *random* and *beginner fixed* | 3 | [board-generation](../03-game-engine/board-generation.md) |
+| Diagnostics screen and copyable report | v1.0 | 2, 4 | [networking-testing](../09-testing-and-quality/networking-testing.md) |
+| Update available notice | v1.0 | 6 | [release-and-update-process](../07-platforms-and-distribution/release-and-update-process.md) |
+| Accessibility: colour-blind safe, reduced motion, large text | v1.0 | 4 | [accessibility-and-i18n](../05-interface-and-design/accessibility-and-i18n.md) |
+| Localisation scaffold | v1.0 (English only) | 4 | [accessibility-and-i18n](../05-interface-and-design/accessibility-and-i18n.md) |
+| Bots (random, heuristic) | Test-only (Later: practice mode) | 3 | [simulation-and-bots](../03-game-engine/simulation-and-bots.md) |
+| Host migration | Later | | [future-enhancements](../12-project-management/future-enhancements.md) |
+| 5-6 players, expansions, spectators | Later | | [future-enhancements](../12-project-management/future-enhancements.md) |
+| Undo | Later (OPEN) | | [future-enhancements](../12-project-management/future-enhancements.md) |
+| Turn timer | Later (OPEN; host can pause) | | [future-enhancements](../12-project-management/future-enhancements.md) |
+
+## Related Documents
+
+[requirements](requirements.md) · [roadmap](roadmap.md)

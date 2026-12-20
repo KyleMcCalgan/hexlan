@@ -1,0 +1,67 @@
+# Decision Log
+
+> **Maturity:** Planning baseline v0.1 · **Area:** Project management · **Phases:** all · **Last reviewed:** 2026-12-20
+
+## Purpose
+
+A chronological, one-line-per-decision record. Significant architectural decisions have a full [ADR](../02-architecture/architecture-decisions/README.md); smaller ones live only here.
+
+**Status meaning.** DECIDED: confirmed by the owner in the original handoff. RECOMMENDED: proposed by the architecture review, awaiting owner acceptance (agents may proceed). SUPERSEDED: replaced (link to the replacement).
+
+## Confirmed decisions from the handoff
+
+| ID | Date | Decision | Status | Why | Source |
+|---|---|---|---|---|---|
+| D-001 | 2026-12-20 | Offline-first: a game needs no internet | DECIDED | Core vision | G-1 |
+| D-002 | 2026-12-20 | One React + TypeScript codebase for web (PWA) and Android (Capacitor APK) | DECIDED | Cost and maintainability | [ADR-001](../02-architecture/architecture-decisions/adr-001-shared-codebase.md) |
+| D-003 | 2026-12-20 | iPhone is served as a PWA, with no App Store and no paid Apple account | DECIDED | Cost | [ADR-004](../02-architecture/architecture-decisions/adr-004-pwa-distribution.md) |
+| D-004 | 2026-12-20 | Android is a Capacitor-wrapped APK distributed outside the Play Store | DECIDED | Cost, control | [ADR-005](../02-architecture/architecture-decisions/adr-005-capacitor-android.md) |
+| D-005 | 2026-12-20 | Host-authoritative multiplayer; clients are untrusted renderers | DECIDED | Simplicity, fairness | [ADR-002](../02-architecture/architecture-decisions/adr-002-host-authoritative.md) |
+| D-006 | 2026-12-20 | WebRTC data channels for transport; QR codes for signalling; no signalling server | DECIDED | Offline, no cost | [ADR-003](../02-architecture/architecture-decisions/adr-003-webrtc-transport.md) |
+| D-007 | 2026-12-20 | Any device (iOS or Android) may be host | DECIDED | Cross-platform goal G-2 | G-2 |
+| D-008 | 2026-12-20 | Local persistence in IndexedDB; no accounts | DECIDED | Offline, privacy | G-5, G-6 |
+| D-009 | 2026-12-20 | GitHub Pages and Actions for hosting and CI; GitHub Releases for APKs | DECIDED | Cost | G-7 |
+| D-010 | 2026-12-20 | React, TypeScript, Vite, Tailwind, Zustand, `vite-plugin-pwa`, Capacitor as the stack | DECIDED | Handoff choice | [technology-stack](../02-architecture/technology-stack.md) |
+| D-011 | 2026-12-20 | The genre-standard base rules (as in the handoff) as the reference rules, with configurability | DECIDED | Product vision | [rules-reference](../03-game-engine/rules-reference.md) |
+
+## Recommendations from the architecture review
+
+| ID | Date | Decision | Status | Why | Source |
+|---|---|---|---|---|---|
+| D-012 | 2026-12-20 | The engine is pure, deterministic and serialisable (PRNG in state), with per-seat projections; the network never sends secrets | RECOMMENDED | F-11, replay, testing | [ADR-007](../02-architecture/architecture-decisions/adr-007-deterministic-engine-and-projections.md) |
+| D-013 | 2026-12-20 | Phase 2 is a hard go/no-go gate on real devices (G2); engine and networking run in parallel | RECOMMENDED | Existential risk first | [poc-plan](../04-networking/poc-plan.md) |
+| D-014 | 2026-12-20 | Use a compact binary signalling payload (94 B, QR v6) instead of raw SDP (686 B, QR v21) | RECOMMENDED | Scan reliability | [ADR-006](../02-architecture/architecture-decisions/adr-006-qr-signalling-compact-codec.md) |
+| D-015 | 2026-12-20 | Non-trickle ICE, no STUN/TURN, `iceServers: []`, ≤ 3 IPv4 candidates, camera-active pairing mode | RECOMMENDED | F-02, F-03 | [ice-and-connectivity](../04-networking/ice-and-connectivity.md) |
+| D-016 | 2026-12-20 | Reconnection is a first-class rejoin flow (seat tokens, auto-pause, a new QR exchange); no automatic reconnection promised | RECOMMENDED | F-01 | [disconnection-and-reconnection](../04-networking/disconnection-and-reconnection.md) |
+| D-017 | 2026-12-20 | Host migration is DEFERRED; recovery is by host resume from save | RECOMMENDED | F-12 | [host-lifecycle](../04-networking/host-lifecycle.md) |
+| D-018 | 2026-12-20 | Introduce a `GameSession` abstraction (`LocalSession`, `HostSession`, `ClientSession`) so the UI is built before networking | RECOMMENDED | F-13 | [session-abstraction](../02-architecture/session-abstraction.md) |
+| D-019 | 2026-12-20 | Protocol and rules versions must match exactly between players; app version may differ (R-05) | RECOMMENDED | F-07 | [message-protocol](../04-networking/message-protocol.md) |
+| D-020 | 2026-12-20 | Target Android SDK 36 (not 37) until local-network permission behaviour is verified | RECOMMENDED | F-09 | [android-and-capacitor](../07-platforms-and-distribution/android-and-capacitor.md) |
+| D-021 | 2026-12-20 | Use a codename ("Hexlan") and original naming, art and wording; never the reference game's names or assets | RECOMMENDED | F-10 | [ADR-009](../02-architecture/architecture-decisions/adr-009-original-ip-and-branding.md) |
+| D-022 | 2026-12-20 | Enforce module boundaries with ESLint rules and a documented import matrix | RECOMMENDED | Multi-agent development | [application-structure](../02-architecture/application-structure.md) |
+| D-023 | 2026-12-20 | No service worker inside Capacitor; assets bundled in the APK | RECOMMENDED | F-15 | [service-worker-and-offline](../07-platforms-and-distribution/service-worker-and-offline.md) |
+| D-024 | 2026-12-20 | Two-player mode ships as **experimental**; rules chosen by simulation | RECOMMENDED | F-19 | [two-player-rules](../03-game-engine/two-player-rules.md) |
+| D-025 | 2026-12-20 | Android distribution through signed APK on GitHub Releases, with developer verification route chosen early | RECOMMENDED | F-08 | [ADR-008](../02-architecture/architecture-decisions/adr-008-android-distribution-and-signing.md) |
+| D-026 | 2026-12-20 | Scan with `barcode-detector` backed by bundled and precached zxing-wasm; text fallback | RECOMMENDED | F-17 | [qr-connection-flow](../04-networking/qr-connection-flow.md) |
+| D-027 | 2026-12-20 | Host autosaves after every accepted action using double-slot writes; export/import for backups | RECOMMENDED | F-16 | [game-recovery](../08-storage-and-data/game-recovery.md) |
+| D-028 | 2026-12-20 | No analytics, telemetry or third-party calls | RECOMMENDED | G-5, privacy | [privacy](../11-security-and-reliability/privacy.md) |
+| D-029 | 2026-12-20 | Docs are the source of truth; PRs update docs; status labels and ids are mandatory | RECOMMENDED | G-9 | [agent-workflow](../10-development-and-workflow/agent-workflow.md) |
+| D-030 | 2026-12-20 | Verdict: **Conditional GO**: proceed through Phases 0–2 only until Gate G2 | RECOMMENDED | Risk | [architecture-review](../00-review/architecture-review.md) |
+
+## Owner decisions recorded in Phase 0 (2026-12-20)
+
+| ID | Date | Decision | Status | Why | Source |
+|---|---|---|---|---|---|
+| D-031 | 2026-12-20 | The repository is **public** (needed so the PWA can be downloaded from GitHub Pages). The reference game is called **"voldemort"** in all repository content; its real name never appears in any file, filename, URL, commit message or issue. | DECIDED | Q-11. Public hosting is free; the codename keeps the name out of the public repo | [legal-and-ip](../01-project-overview/legal-and-ip.md#naming-the-reference-game-in-this-repository-decided-see-d-031) |
+| D-032 | 2026-12-20 | Keep **"Hexlan"** as the codename for now. The final product name is not chosen (new question Q-23). Repo name, `appId` and Pages URL use the codename and are treated as disposable; a later rename means re-installing the PWA. | DECIDED | Q-01 answered with the working default | [brand-direction](../13-assets-and-branding/brand-direction.md) |
+| D-033 | 2026-12-20 | **No licence chosen yet** for our own code and art. `package.json` says `UNLICENSED`. Without a licence file others may view but not reuse the code. Choosing one is new question Q-24. | DECIDED | Q-22 answered with the working default | [licensing-and-attribution](../13-assets-and-branding/licensing-and-attribution.md) |
+| D-034 | 2026-12-20 | Test devices: **Samsung Galaxy S22** (Android), **iPad 10th generation**, and a **borrowed iPhone 13** (belongs to the owner's partner). OS versions are not yet known. The iPad is used for early PWA checks; any result labelled "iPhone" needs the iPhone 13. | DECIDED (OS versions PROVISIONAL) | Q-02 | [real-device-testing](../09-testing-and-quality/real-device-testing.md) |
+| D-035 | 2026-12-20 | The **supported OS floor is the OS version those three devices run**. The Capacitor build floor (Android API 24) stays in the build config because the toolchain needs it, but is not promised or tested. iOS 18.4+ is still advised for hosting (wake lock). Exact floor numbers are PROVISIONAL until the versions are recorded. | DECIDED (numbers PROVISIONAL) | Q-03 (kept open for the numbers) | [platform-compatibility](../04-networking/platform-compatibility.md) |
+| D-036 | 2026-12-20 | Android distribution plans for the **free limited-distribution** developer-verification route (up to 50 devices). Eligibility and registration steps are unconfirmed and nothing has been registered. | DECIDED | Q-04 | [ADR-008](../02-architecture/architecture-decisions/adr-008-android-distribution-and-signing.md) |
+| D-037 | 2026-12-20 | Performance reference devices: the **Galaxy S22** (Android) and the **iPhone 13** (iPhone). The S22 is a 2022 flagship, so budgets calibrated on it may be optimistic for low-end phones. | DECIDED | Q-17 | [performance-budgets](../09-testing-and-quality/performance-budgets.md) |
+
+See [templates](../10-development-and-workflow/templates.md#3-decision-log-entry). Add new rows at the end of the relevant table; never renumber.
+
+## Related Documents
+
+[open-questions](open-questions.md) · [adr index](../02-architecture/architecture-decisions/README.md) · [changes-from-handoff](../00-review/changes-from-handoff.md)

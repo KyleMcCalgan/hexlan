@@ -1,0 +1,82 @@
+# Design System
+
+> **Maturity:** Planning baseline v0.1 · **Area:** Interface · **Phases:** 4 · **Last reviewed:** 2026-12-20
+
+## Purpose
+
+The tokens, primitives and component rules that make every screen consistent. Values are PROPOSED starting points; the owner and Phase 4 M1 finalise them.
+
+## Tokens
+
+Defined once as CSS variables, exposed to Tailwind through the theme (`@theme` in Tailwind v4), never hard-coded in components.
+
+### Spacing and sizing
+
+4 px base unit: 4, 8, 12, 16, 24, 32, 48. **Minimum touch target 44 x 44 CSS px** (REQ-UI-03), 48 preferred for primary actions. Gap between adjacent targets at least 8 px.
+
+### Radius, border, elevation
+
+Radius: 2, 4, 8 px only (small). Borders: 1 px hairline ink at 20% opacity; 2 px for focus and selected states. Elevation: at most two levels, using borders first and a single short shadow second.
+
+### Colour (names and intent; hex values chosen in P4-M1 and validated for contrast)
+
+| Token | Intent |
+|---|---|
+| `paper-50/100/200` | Surfaces |
+| `ink-900/700/500` | Text and strokes |
+| `sea-300/500` | Water |
+| `accent-600` | Primary action (one hue) |
+| `terrain-*` | Six terrain fills plus patterns |
+| `seat-1..4` | Player colours (colour-blind safe, see below) |
+| `ok/warn/bad` | Status |
+
+**Contrast:** text against background at least WCAG AA (4.5:1 body, 3:1 large text and UI strokes). Checked in CI with a script over the token table.
+
+### Player colours
+
+Choose four colours distinguishable under deuteranopia, protanopia and tritanopia (verified with a simulation), each with a **shape/letter pair** (for example circle A, square B, triangle C, diamond D) that appears on the player panel, pieces and log.
+
+### Typography scale
+
+Base 16 px; scale 12, 14, 16, 18, 22, 28, 36. Line height 1.4 body, 1.2 headings. User font-size setting multiplies the base (80% to 150%). Never below 12 px.
+
+### Motion tokens
+
+Durations 80, 160, 280, 480 ms; easing curves: `out-quick` and `settle`. `prefers-reduced-motion` or the in-app setting maps all durations to 0 or a fade.
+
+## Primitives (components)
+
+| Component | Rules |
+|---|---|
+| Button (primary, secondary, quiet, danger) | Label always text; icon optional; disabled state explains why in a hint when tapped |
+| Icon button | 44 px; accessible name required |
+| Panel / sheet | Bottom sheets for actions; full-screen sheets for pairing and settings |
+| Toast | Short, polite live region; one at a time |
+| Dialog | Only for confirmations; focus trap; Esc/back closes |
+| Resource chip, resource hand | Shows icon + count; uses the resource pattern as well as colour |
+| Player panel | Name, colour/shape, VP, card counts, connection state |
+| Stepper | For quantities (trade, discard) with long-press repeat |
+| Tab bar | Maximum four items |
+| QR frame | Fixed white quiet zone, fixed size, brightness hint |
+
+A living component gallery (`/#/gallery` in dev builds only, excluded from production) shows every state: default, pressed, disabled, focus, error, long text, large text, reduced motion.
+
+## Iconography
+
+Single consistent stroke style, 24 px grid, 1.75 px stroke. Source SVGs in `src/ui/icons/`, imported as components. Never use emoji or a third-party pack without recording its licence.
+
+## i18n readiness
+
+All strings via the catalogue; layouts must tolerate +40% text length; no text in images; numbers and plurals via `Intl`.
+
+## Dependencies
+
+[visual-direction](visual-direction.md) · [accessibility-and-i18n](accessibility-and-i18n.md)
+
+## Testing and Validation
+
+Visual regression snapshots of the gallery (Playwright), contrast check script, an axe-core pass on gallery and main screens.
+
+## Related Documents
+
+[layout-and-navigation](layout-and-navigation.md) · [board-rendering](board-rendering.md)

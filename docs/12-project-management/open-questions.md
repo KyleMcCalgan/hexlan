@@ -1,0 +1,60 @@
+# Open Questions
+
+> **Maturity:** Planning baseline v0.1 · **Area:** Project management · **Phases:** all · **Last reviewed:** 2026-12-20
+
+## Purpose
+
+Every unresolved question in one place, with a **working default** so work is never blocked, the owner who must answer, and the latest point at which an answer is needed. Answers move to the [decision-log](decision-log.md) and are removed here (kept in the Closed table).
+
+## How to use
+
+- Agents proceed on the working default and mark any dependent work **PROVISIONAL** in the PR.
+- The owner answers in chat or by editing the Status column; an agent then records the decision (D-nnn), updates affected docs and closes the question.
+- "Needed by" is a milestone id; passing it without an answer means the default becomes the decision unless the owner objects.
+
+## Blocking questions (needed before or early in the project)
+
+| ID | Question | Why it matters | Working default | Needed by | Owner | Status |
+|---|---|---|---|---|---|---|
+| Q-03 | **Minimum supported OS versions**, for clients and for hosting. | Wake lock, WebRTC behaviour, QR scanning, install | Owner decided (D-035): the floor is the OS version on the S22, iPad and iPhone 13. Versions unknown, so use Android API 24 / iOS 17 (clients) / iOS 18.4+ (hosting) as stand-ins and mark work PROVISIONAL | P1-M5 (record versions), P2-M6 (confirm from evidence) | Owner + evidence | OPEN (numbers PROVISIONAL) |
+| Q-12 | **Confirm the rules marked [CONFIRM]** in [rules-reference](../03-game-engine/rules-reference.md) (e.g. exact Longest Road tie-breaks, dev card timing edge cases, bank shortage details, discard rounding). | Engine correctness and tests | The proposed values in the rules reference | P3-M3 | Owner | OPEN |
+| Q-23 | **Final product name** and trademark clearance (raised after Q-01 kept the codename). | Branding, `appId`, Pages URL and PWA scope, store-like listings, R-09 | Stay on "Hexlan"; treat the repo name, `appId` and URL as disposable; no promotion of the URL beyond the owner's circle | P6-M1, or before the Pages URL is shared widely | Owner | OPEN |
+| Q-24 | **Licence for our own code and art** (raised after Q-22 chose "none yet"). | Whether others may reuse the public code; contributions | No licence file, `UNLICENSED` in `package.json`; no promotion as open source | Before accepting outside contributions or announcing the repo | Owner | OPEN |
+
+## Product and rules questions
+
+| ID | Question | Why it matters | Working default | Needed by | Owner | Status |
+|---|---|---|---|---|---|---|
+| Q-05 | **Two-player rules** which adaptation set (Options A–E) to ship, and whether to ship as experimental. | REQ-ENG-10; game balance | Ship 2-player as **experimental**; choose option by simulation (first-player win rate 50% ±3%) | P3-M8, final at P6-M4 | Owner | OPEN |
+| Q-13 | Allow **trades between non-active seats**? Allow **counter-offers**? | Trading UX/engine | No trades between non-active players; counter-offers allowed as a new offer | P3-M6 | Owner | OPEN |
+| Q-14 | Add a **hard board-fairness rule** (no adjacent 6/8, optionally no equal neighbours)? | Generation cost and feel | Adjacent 6/8 forbidden (accepted ≈13.7% of tries); equal neighbours allowed as a soft preference | P3-M2 | Owner | OPEN |
+| Q-15 | **Seat order default** (host chooses, random, join order). | Lobby UI, fairness | Join order with a host-triggered shuffle option, shown before start | P5-M1 | Owner | OPEN |
+| Q-19 | Offer **undo of the last setup placement** before the next player acts? | Mis-tap protection during setup | Tap-confirm on placement and no undo after confirm; revisit after playtest | P4-M4 | Owner | OPEN |
+| Q-08 | Build the **interactive tutorial** for v1.0? | Scope | Static help pages + rules summary; interactive tutorial is COULD | P4-M8 | Owner | OPEN |
+| Q-07 | **Sound** in v1.0 (effects, none, optional)? | Asset licensing, bundle size | Optional, off by default; a few original/CC0 cues | P6-M1 | Owner | OPEN |
+
+## Design, platform and process questions
+
+| ID | Question | Why it matters | Working default | Needed by | Owner | Status |
+|---|---|---|---|---|---|---|
+| Q-09 | **Approve the visual direction** ("survey map printed in two inks", Fraunces + Atkinson Hyperlegible, themed resource names). | Phase 4 design system | Proceed with the proposal; review visuals at P4-M1 | P4-M1 | Owner | OPEN |
+| Q-10 | **Dark theme** in v1.0? | Design system work and test matrix | Light only for v1.0; tokens structured so dark can be added (COULD) | P4-M1 | Owner | OPEN |
+| Q-16 | Show a short **pairing code** on both screens to confirm the right device? | Pairing safety and UX | Yes, 2 digits derived from the pairing id and the fingerprint | P2-M4 | Owner | OPEN |
+| Q-18 | **Second language** after English (which)? | i18n effort and QA | English only for v1.0; i18n structure ready | After G6 | Owner | OPEN |
+| Q-20 | May **generative tools** help create art or audio? Terms and legal uncertainty. | IP risk (R-09) | No generative art in shipped assets unless licence terms are reviewed and recorded; use original vector art | P4-M1 | Owner | OPEN |
+| Q-21 | **Automatic update check** for the APK (GitHub Releases) in-app, or manual only? | Network contact, privacy, effort | Manual: the About page links to the release page; optional check is COULD | P6-M2 | Owner | OPEN |
+
+## Closed questions
+
+| ID | Question | Resolution | Decision |
+|---|---|---|---|
+| Q-01 | Product name | Keep "Hexlan" as the codename for now. Final name moved to Q-23. | [D-032](decision-log.md) |
+| Q-02 | Test devices | Galaxy S22, iPad 10th generation, borrowed iPhone 13. OS versions unknown (tracked in Q-03). Gap against [poc-plan](../04-networking/poc-plan.md) (two Android phones, two iPhones): raise before Phase 2 starts. | [D-034](decision-log.md) |
+| Q-04 | Android verification route | Free limited-distribution account. Eligibility unconfirmed; nothing registered. | [D-036](decision-log.md) |
+| Q-11 | Repository visibility | Public. The reference game is called "voldemort" in all repo content. | [D-031](decision-log.md) |
+| Q-17 | Reference devices | Galaxy S22 and iPhone 13. | [D-037](decision-log.md) |
+| Q-22 | Licence for our own code and art | None chosen yet. Choice moved to Q-24. | [D-033](decision-log.md) |
+
+## Related Documents
+
+[decision-log](decision-log.md) · [risk-register](risk-register.md) · [acceptance-criteria](../09-testing-and-quality/acceptance-criteria.md)

@@ -1,0 +1,88 @@
+# Board Rendering
+
+> **Maturity:** Planning baseline v0.1 · **Area:** Interface · **Phases:** 4 · **Last reviewed:** 2026-12-20
+
+## Purpose
+
+Decide how the hex board is drawn and hit-tested, and how it scales across phones.
+
+## Decision: SVG, not canvas or WebGL (RECOMMENDED)
+
+The board has 19 hexes, 54 vertex spots, 72 edge spots and a few dozen pieces. That is a few hundred SVG elements, well within what mobile browsers handle at 60 fps when only transforms are animated.
+
+| Option | Pros | Cons | Verdict |
+|---|---|---|---|
+| **SVG (inline)** | Crisp at any zoom; DOM events; CSS styling and patterns; accessible names; small | Many nodes if overdone | **Chosen** |
+| Canvas 2D | Fast for thousands of objects | Manual hit-testing, no accessibility, blurry unless scaled carefully | Not needed |
+| WebGL / PixiJS | Effects, particles | Weight, complexity, iOS memory | Not needed |
+| HTML/CSS grid | Easy for hexes with clip-path | Poor for vertices/edges | No |
+
+Revisit only if the performance budget fails on the lowest-end target device (R-14).
+
+## Coordinate mapping
+
+Pointy-top hexes with size `s` (centre-to-corner). For hex `(q, r)`:
+
+```text
+x = s * sqrt(3) * (q + r / 2)
+y = s * 1.5 * r
+corner k (0..5, starting at N, clockwise): angle = -90deg + 60deg * k
+```
+
+Vertices and edges are positioned from the corner geometry of any hex that owns them using the canonical IDs in [board-representation](../03-game-engine/board-representation.md). The renderer computes positions once per board and caches them.
+
+The view box is fitted to the bounding box of the board plus a ring of sea for harbours; a single `<g>` receives the pan/zoom transform.
+
+## Layers (back to front)
+
+1. Sea background and wave pattern.
+2. Land hexes: fill, terrain pattern, thin border.
+3. Harbours: small piers linking the edge and ratio badge.
+4. Number tokens.
+5. Roads.
+6. Settlements and cities.
+7. Robber.
+8. **Highlight layer:** legal spots, previews, last-action ping.
+9. **Hit layer:** transparent, large hit shapes for hexes, vertices and edges.
+
+Pieces and tokens are `<use>` references to symbols defined once in `<defs>`.
+
+## Hit testing
+
+- Vertex hit shape: circle radius about 0.28 `s` (at least 22 CSS px on screen at the default zoom), edges: a thick transparent line along the edge (at least 22 px wide), hexes: the polygon.
+- Priority when overlapping: vertex > edge > hex, but only for types that are currently **legal targets** (so a tap near an illegal vertex falls through to a legal edge).
+- Hit shapes are rendered only for current legal targets in the active selection mode, which both speeds hit testing and reduces mis-taps.
+- Each shape carries `data-id` with the canonical ID.
+
+## Scaling and legibility
+
+| Screen width | Hex size `s` (default fit) | Token font |
+|---|---|---|
+| 360 px | about 34 px | 14 px bold |
+| 414 px | about 38 px | 16 px bold |
+| tablet | up to 60 px | 20 px |
+
+At the default fit, tokens and harbour ratios stay readable; pieces are drawn at a minimum of 22 px. Zoom range 0.6x to 3x with the transform clamped so the board cannot be lost off screen; a **Recentre** button is always available.
+
+## Terrain and tokens
+
+Patterns defined in `<pattern>` elements per terrain; colour comes from tokens ([design-system](design-system.md)). Number tokens display the number and **pips** (dots 1 to 5) as the usual probability cue. Red numbers use heavier weight in addition to colour.
+
+## Accessibility of the board
+
+The SVG has a text equivalent: a **board list** view (toggle) listing hexes as "Forest 8, Fields 5 ..." and a list of your legal actions; focusable legal targets can be reached with Tab and activated with Enter. Tooltips are available on long press.
+
+## Performance rules
+
+- Re-render only changed layers (memoised by piece arrays); the board is not re-created on every update.
+- Animate with transforms/opacity only; avoid filters (blur, drop-shadow) on many elements.
+- `will-change: transform` only on the pan/zoom group.
+- Measure: first board render under 100 ms on the reference mid-range device, interaction frame time under 16 ms.
+
+## Testing and Validation
+
+Snapshot tests of the geometry (positions for the 19 hexes, 54 vertices, 72 edges within a tolerance), hit-test unit tests (tap at known coordinates returns expected IDs), visual regression for three zoom levels, performance trace in P4-M3.
+
+## Related Documents
+
+[interaction-and-animation](interaction-and-animation.md) · [visual-direction](visual-direction.md) · [game-board-and-player-info](../06-application-features/game-board-and-player-info.md)

@@ -1,0 +1,13 @@
+# Source archive of the planning docs; already extracted into this tree
+hexlan-project-docs.zip
+
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+
+# Local
+.env*
+*.local
+.DS_Store
+Thumbs.db

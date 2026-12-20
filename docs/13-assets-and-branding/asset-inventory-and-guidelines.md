@@ -1,0 +1,62 @@
+# Asset Inventory and Guidelines
+
+> **Maturity:** Planning baseline v0.1 · **Area:** Assets · **Phases:** 4, 6 · **Last reviewed:** 2026-12-20
+
+## Purpose
+
+List every asset the app needs, how each is made and tracked, and the technical rules for producing them, so that assets are original, licensed and light.
+
+## Inventory (planned)
+
+| Group | Items | Format | Source | Phase |
+|---|---|---|---|---|
+| App icons | Master mark, PWA icons (192/512/maskable), Apple touch (180), Android adaptive icon, favicon | SVG master → PNG | Original, designed in-house | 4/6 |
+| Splash | Android splash, iOS splash (optional) | PNG generated | Original | 6 |
+| Terrain patterns | 6 SVG patterns | SVG | Original | 4 |
+| Board elements | Number token style, harbour pier and ratio badges, robber (Storm) glyph | SVG | Original | 4 |
+| Pieces | Road, camp (settlement), town (city) × 4 player silhouettes | SVG symbols | Original | 4 |
+| Resource icons | 5 + back-of-card | SVG | Original | 4 |
+| Development card art | 5 card faces + back | SVG | Original (simple, typographic) | 4/6 |
+| UI icons | about 30 (build, trade, cards, settings, camera, QR, wifi, host, ...) | SVG | Original or permissive icon set with recorded licence | 4 |
+| Fonts | Display serif, interface sans (subsetted) | woff2 | OFL fonts, bundled | 4 |
+| Sound effects | About 10 short cues | Ogg/AAC | Original or CC0; each logged | 6 (OPEN, Q-07) |
+| Illustrations for help | Install steps, pairing steps, rules diagrams | SVG | Original | 4/6 |
+| Screenshots / promo | For README and release page | PNG | Taken from the app | 6 |
+| Legal text | Licences, attributions | Markdown/JSON | Generated | 6 |
+
+## Provenance register
+
+`docs/13-assets-and-branding/asset-register.csv` (created in P4-M1) with one row per asset or asset group: `id, path, kind, author, source, licence, licence URL, attribution required, date added, notes`. CI check: every file under `src/assets/` and `public/` appears in the register; every register row points to an existing file.
+
+## Rules
+
+1. **Original or clearly licensed.** Permitted licences: CC0, MIT, Apache-2.0, OFL (fonts), CC-BY (with attribution shown in-app). **Not permitted:** CC-NC, CC-ND, GPL assets, "free for personal use", ripped or AI-reproduced versions of the reference game's art, assets whose origin is unknown.
+2. **Generative tools:** if an AI tool is used to help create art, record the tool and terms, avoid prompts naming the reference game or its artists, and review the result for resemblance; this carries legal uncertainty (Q-20).
+3. **No raster where SVG will do.** SVG for all game graphics; PNG only for icons/splash that platforms require.
+4. **Size.** Each SVG optimised (SVGO) with `viewBox`, no embedded rasters; sprite/symbol reuse; total graphics under 400 KB gzipped ([performance-budgets](../09-testing-and-quality/performance-budgets.md)).
+5. **Accessibility.** Meaningful graphics have text equivalents; decorative ones `aria-hidden`; patterns plus colour for distinctions.
+6. **Naming.** `kebab-case`, grouped by folder (`icons/`, `terrain/`, `pieces/`, `cards/`, `sounds/`); no spaces; no reference-game names.
+7. **Colour.** Use tokens; assets use `currentColor` or CSS variables so themes work.
+8. **Fonts.** Subset to needed glyphs (Latin and common punctuation) with licence file bundled; no CDN loading.
+9. **Audio.** Short, normalised, small (under 100 KB total), loaded lazily and cached.
+10. **Review.** A reviewer checks new assets against the reference game for resemblance before merge (checklist in the PR template).
+
+## Asset pipeline
+
+```mermaid
+flowchart LR
+    S["Source SVG / design file (kept in assets-src/)"] --> O["SVGO optimise"]
+    O --> R["Register row (licence, author)"]
+    R --> B["Build: symbols, sprite, subset fonts, icon generation"]
+    B --> P["Precache list (service worker)"]
+```
+
+Icon generation (`tools/make-icons`) turns the master SVG into all sizes; fonts subset with `pyftsubset` or `glyphhanger`; output deterministic and checked into `public/` or generated at build.
+
+## Related Documents
+
+[application-icons](application-icons.md) · [licensing-and-attribution](licensing-and-attribution.md) · [visual-direction](../05-interface-and-design/visual-direction.md)
+
+## Open Questions
+
+Q-07 sound; Q-20 use of generative tools for art.

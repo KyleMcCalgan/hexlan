@@ -1,0 +1,75 @@
+# Performance Budgets
+
+> **Maturity:** Planning baseline v0.1 · **Area:** Quality · **Phases:** 1, 4, 6 · **Last reviewed:** 2026-12-20
+
+## Purpose
+
+Concrete limits so performance is checked, not assumed. All numbers are **starting values**; calibrate on the reference devices in Phase 1 and 4 and then enforce in CI.
+
+## Reference devices (D-037)
+
+Decided: the owner's **Samsung Galaxy S22** and **iPhone 13**. The S22 is a 2022 flagship and the iPhone 13 is a 2021 model, so budgets calibrated on them can be optimistic for low-end phones; re-check on a cheaper Android before G4. The original proposal was: a **mid-range Android** (about 2021, 4 to 6 GB RAM, Chromium WebView up to date) and an **older iPhone** that still meets the minimum iOS (about iPhone XR / SE 2 class). The budgets must hold on these.
+
+## Budgets
+
+### Size and load
+
+| Metric | Budget | Notes |
+|---|---|---|
+| JS (gzip), initial route | ≤ 250 KB | React, state, engine, UI; split the QR decoder and rarely used screens |
+| QR decoder WASM | ≤ 450 KB (lazy, cached) | Loaded when pairing starts; precached |
+| CSS (gzip) | ≤ 30 KB | |
+| Fonts | ≤ 150 KB total (subsetted, woff2) | |
+| Total precache | ≤ 3 MB | Includes icons, sounds (≤ 100 KB), help images |
+| APK size | ≤ 20 MB | |
+| Cold start to interactive (installed, mid-range Android) | ≤ 2.5 s | |
+| Cold start (older iPhone) | ≤ 3.5 s | |
+| Warm start | ≤ 1 s | |
+
+### Runtime
+
+| Metric | Budget |
+|---|---|
+| Frame time during board pan/zoom | ≤ 16 ms (60 fps) on mid-range; no frame over 50 ms |
+| Tap to visual response | ≤ 100 ms |
+| Board first render | ≤ 100 ms |
+| Memory (JS heap + DOM) in a long game | ≤ 150 MB; no growth over 50 MB across a 60-minute soak |
+| Idle CPU on a client waiting | near zero (heartbeats and timers only) |
+| Battery (host, screen on, 3 clients) | measured and documented; target ≤ 15% per hour when plugged out |
+
+### Engine
+
+| Operation | Budget (laptop) | Budget (mid-range phone) |
+|---|---|---|
+| `applyAction` p99 | ≤ 1 ms | ≤ 5 ms |
+| `projectFor` | ≤ 1 ms | ≤ 5 ms |
+| Board generation | ≤ 5 ms | ≤ 25 ms |
+| Longest-road recomputation (all seats) | ≤ 2 ms | ≤ 10 ms |
+| 10,000 random-bot games | ≤ 10 min on 2 cores | n/a |
+
+### Networking
+
+| Metric | Budget |
+|---|---|
+| Pairing, end to end per player (two scans) | ≤ 30 s typical, ≤ 60 s worst case |
+| Message round trip (host↔client, LAN) p95 | ≤ 150 ms; typical ≤ 40 ms |
+| `STATE_UPDATE` size | typical ≤ 4 KB; max ≤ 12 KiB (limit 16 KiB) |
+| `STATE` snapshot size | typical ≤ 10 KB; max ≤ 16 KiB |
+| Messages per client | ≤ 10/s normal; hard limit 30/s |
+| Heartbeat overhead | ≤ 1 KB/min |
+| Detection of lost peer | ≤ 15 s |
+
+## Enforcement
+
+- **CI:** bundle-size check (size-limit or a custom script) fails the build over budget; precache size reported; Lighthouse CI for load metrics on a throttled profile (a rough proxy for mid-range phones).
+- **Benchmarks:** engine benchmarks run in CI nightly and log results; a regression over 30% creates an issue.
+- **Devices:** manual measurements at P4-M9 and P6-M3 recorded in a report.
+- **Message sizes:** simulated games assert max sizes ([game-state-synchronisation](../04-networking/game-state-synchronisation.md)).
+
+## When over budget
+
+1. Measure first (profile). 2. Fix the biggest contributor. 3. If a budget is wrong, change it in this document with a reason in the decision log. No silent budget creep.
+
+## Related Documents
+
+[testing-strategy](testing-strategy.md) · [board-rendering](../05-interface-and-design/board-rendering.md) · [technology-stack](../02-architecture/technology-stack.md)

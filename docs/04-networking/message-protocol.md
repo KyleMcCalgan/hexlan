@@ -1,0 +1,121 @@
+# Message Protocol
+
+> **Maturity:** Planning baseline v0.1 · **Area:** Networking · **Phases:** 5 · **Last reviewed:** 2026-12-20
+
+## Purpose
+
+The application-level protocol that runs over the data channel after pairing. `src/protocol/` holds the schemas (Zod), types and version constants; this document is the specification they implement.
+
+## Constants (RECOMMENDED starting values; tune in Phase 2/5)
+
+| Constant | Value |
+|---|---|
+| `PROTOCOL_VERSION` | 1 |
+| Max message size | 16 KiB (UTF-8 bytes of the JSON text) |
+| Heartbeat | host and client send `PING` every 3 s |
+| Presence | `online` (< 6 s since last message), `unstable` (6 to 15 s), `offline` (> 15 s) |
+| `HELLO` deadline | 5 s after channel open |
+| Action response deadline | 10 s (client shows "waiting for host") |
+| Idempotency window | host remembers the last 64 `actionId`s per seat |
+
+## Envelope
+
+Every message is a JSON object:
+
+```json
+{ "v": 1, "t": "ACTION", "n": 17, "d": { } }
+```
+
+| Field | Meaning |
+|---|---|
+| `v` | protocol version (integer) |
+| `t` | message type (string enum) |
+| `n` | sender's monotonically increasing sequence number (per connection, starting at 1) |
+| `d` | type-specific data object |
+
+Receivers drop (and count) any message that fails: JSON parse, size, envelope schema, version, or the type-specific schema. Unknown `t` values are ignored with a log line (forward compatibility), never executed.
+
+## Message catalogue
+
+### Handshake and lobby
+
+| Type | Dir | Data (`d`) |
+|---|---|---|
+| `HELLO` | C→H | `{ appVersion, rulesVersion, protocolVersion, name, sessionId?: string, seatToken?: string }` (`sessionId` and `seatToken` only when rejoining) |
+| `WELCOME` | H→C | `{ sessionId, seat, seatToken, lobby }` (or `{ sessionId, seat, seatToken, snapshot }` when a game is running) |
+| `REJECT` | H→C | `{ reason: RejectCode, detail? }` and the host then closes |
+| `LOBBY_UPDATE` | H→C | `{ lobby }` full lobby state (names, colours, ready, connection, config) |
+| `SET_PROFILE` | C→H | `{ name?, colour? }` |
+| `SET_READY` | C→H | `{ ready: boolean }` |
+| `START_GAME` | H→C | `{ config, seed, seatOrder }` followed by `STATE` |
+| `GOODBYE` | both | `{ reason: 'leave' | 'kicked' | 'host_closed' | 'shutdown' }` |
+
+`RejectCode`: `VERSION_MISMATCH`, `RULES_MISMATCH`, `SESSION_MISMATCH`, `SESSION_FULL`, `GAME_IN_PROGRESS`, `BAD_TOKEN`, `SEAT_TAKEN`, `HOST_BUSY`, `MALFORMED`.
+
+### Game
+
+| Type | Dir | Data |
+|---|---|---|
+| `STATE` | H→C | `{ version, view, eventsSince?: [] }` full snapshot of the recipient's view |
+| `STATE_UPDATE` | H→C | `{ version, dyn, events, viewHash }` (`dyn` = the dynamic part of the recipient's view): see [game-state-synchronisation](game-state-synchronisation.md) |
+| `ACTION` | C→H | `{ actionId, baseVersion, action }` |
+| `ACTION_ACK` | H→C | `{ actionId, version }` accepted |
+| `ACTION_REJECT` | H→C | `{ actionId, reason: RejectReason, version }` |
+| `RESYNC_REQUEST` | C→H | `{ haveVersion }` |
+| `PAUSE` / `RESUME` | H→C | `{ reason, seats? }` |
+| `PRESENCE` | H→C | `{ seats: Record<SeatId, 'online'|'unstable'|'offline'> }` |
+
+### Housekeeping
+
+| Type | Dir | Data |
+|---|---|---|
+| `PING` | both | `{ t: number }` sender timestamp (ms, sender clock) |
+| `PONG` | both | `{ t, echo }` echoes the ping time; used for RTT |
+| `ERROR` | both | `{ code, message? }` protocol-level errors; counted toward the abuse limit |
+
+## Rules
+
+1. **Order:** the channel is ordered and reliable. `n` is used for diagnostics, replay detection after a bug, and tests, not for re-ordering.
+2. **Idempotency:** `ACTION.actionId` (client-generated UUIDv4) lets a client resend after a transient glitch; the host replays the stored `ACK`/`REJECT` instead of re-applying.
+3. **Optimistic concurrency:** `baseVersion` is the `stateVersion` the client rendered when it acted. The host applies the action to its **current** state regardless (the engine validates legality, which is the real safeguard); `baseVersion` is used for diagnostics and to reject clearly stale UI intents (for example, an action based on a version more than 1 behind with `MUST_ROLL_FIRST` ambiguity): policy PROPOSED: apply if legal, never reject only for staleness, except for `RESPOND_TRADE` and `CONFIRM_TRADE`, which must match the pending trade id.
+4. **Authority:** the sender seat is the host's record for the connection, **never** a field in the message. An action cannot name another actor.
+5. **Rate limit:** more than 30 messages per second from a client, or 10 consecutive invalid messages, disconnects it (R-12).
+6. **Size:** larger messages are never sent; receivers drop larger ones.
+7. **No secrets:** `STATE`, `STATE_UPDATE` and `WELCOME.lobby` contain only the recipient's view ([game-state](../03-game-engine/game-state.md)).
+8. **Versioning:** adding an optional field is backward compatible; renaming, removing or changing semantics bumps `PROTOCOL_VERSION`. A host refuses clients with a different **major** protocol version (`VERSION_MISMATCH`); rules version must match exactly (`RULES_MISMATCH`) because it changes game outcomes.
+9. **Time:** no message relies on synchronised clocks; `PING.t` is only echoed back.
+
+## Handshake sequence
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant H as Host
+    Note over C,H: Data channel open
+    C->>H: HELLO {versions, name, sessionId?, seatToken?}
+    alt compatible and a seat is available (or token matches)
+        H->>C: WELCOME {seat, seatToken, lobby | snapshot}
+        H->>C: LOBBY_UPDATE (and to all other clients)
+    else refused
+        H->>C: REJECT {reason}
+        H--xC: close
+    end
+    loop every 3 s
+        C->>H: PING
+        H->>C: PONG
+    end
+```
+
+## Implementation notes
+
+- `protocol/messages.ts` exports Zod schemas and inferred types, and `encode(msg)` / `decode(text)` (decode returns `Result<Message, DecodeError>`, never throws).
+- A single `ProtocolVersion` compatibility function (`isCompatible(local, remote)`) is the only place version logic lives.
+- JSON is the v1 format for debuggability. A binary encoding is a later option if size matters.
+
+## Testing and Validation
+
+Schema tests for every message (valid, missing fields, extra fields rejected, oversize, wrong types); fuzz tests of `decode`; a contract test where `HostSession` and `ClientSession` talk through the in-memory transport and through a lossy/delaying test transport.
+
+## Related Documents
+
+[session-and-identity](session-and-identity.md) · [game-state-synchronisation](game-state-synchronisation.md) · [message-validation-and-session-integrity](../11-security-and-reliability/message-validation-and-session-integrity.md)

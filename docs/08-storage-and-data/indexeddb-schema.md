@@ -1,0 +1,74 @@
+# IndexedDB Schema
+
+> **Maturity:** Planning baseline v0.1 · **Area:** Storage · **Phases:** 1, 4, 5 · **Last reviewed:** 2026-12-20
+
+## Purpose
+
+The exact object stores, keys and indexes. Changes here require a database version bump and a migration.
+
+## Database
+
+Name `app` (final brand-neutral name; avoid putting the product name here so a rebrand never orphans data). Current version: `1`. Opened by `openDb()` in `src/persistence/db.ts`, which runs migrations in `upgrade`.
+
+## Object stores
+
+| Store | Key path | Value | Indexes | Notes |
+|---|---|---|---|---|
+| `meta` | `key` | `{ key, value }` | | `schemaVersion`, `installId` (random, never sent), `firstRunAt` |
+| `settings` | `key` (always `'main'`) | `Settings` | | Single record, Zod-validated |
+| `saves` | `[gameId, slot]` | `SaveSlot` | `byGame: gameId` | Two slots (`A`/`B`) per game for atomic writes |
+| `saveIndex` | `gameId` | `SaveIndexEntry` | `byUpdated: updatedAt` | Which slot is current; list metadata; one record per game |
+| `snapshots` | `[gameId, n]` | `SaveSlot` | `byGame` | Named user snapshots (max 5/game) |
+| `records` | `gameId` | `GameRecord` | `byFinished: finishedAt` | Finished games (seed, config, action log, summary) |
+| `rejoin` | `sessionId` | `RejoinRecord` | `byUsed: lastUsedAt` | Client-side rejoin data |
+| `diag` | auto-increment | `{ t, level, msg }` | | Ring buffer of 200 lines, trimmed on write |
+
+## Types (specification)
+
+```ts
+interface Settings { schema: number; name: string; preferredColour?: string; textScale: number;
+  reduceMotion: 'system' | 'on' | 'off'; highContrast: boolean; soundEnabled: boolean;
+  haptics: boolean; confirmCostly: boolean; hintsShown: string[]; updateCheck: boolean;
+  keepAwake: boolean; language: string; }
+
+interface SaveIndexEntry {
+  gameId: string; name: string; mode: 'network' | 'local'; createdAt: number; updatedAt: number;
+  currentSlot: 'A' | 'B'; stateVersion: number; turnNumber: number;
+  players: { name: string; colour: string }[]; rulesVersion: number; configSummary: string;
+  finished: boolean; sizeBytes: number;
+}
+
+interface SaveSlot {                      // see saved-game-format.md
+  gameId: string; slot: 'A' | 'B'; savedAt: number; formatVersion: number;
+  payload: string;                        // JSON text of SavedGame (string keeps hashing exact)
+  hash: string;                           // checksum of payload
+}
+
+interface RejoinRecord {
+  sessionId: string; seat: string; seatToken: string; hostLabel: string;
+  protocolVersion: number; rulesVersion: number; lastUsedAt: number;
+}
+```
+
+## Write protocols
+
+- **Autosave:** in one `readwrite` transaction over `saves` and `saveIndex`: write the new payload to the **non-current** slot, then update `saveIndex.currentSlot` to point to it. A crash before commit leaves the old slot current; IndexedDB transactions are atomic, and the double slot additionally guards against a corrupted payload (hash check on read).
+- **Settings:** replace the single record; debounce 300 ms.
+- **Rejoin:** upsert on join and after each token rotation; delete on `BAD_TOKEN`, `SESSION_MISMATCH` or after 30 days unused.
+- **Diagnostics:** append and trim in the same transaction; never block on failure.
+
+## Reads and validation
+
+Every read runs through a Zod schema. A record that fails validation is **quarantined** (moved to `meta.quarantine` as a raw blob, up to 5) and the app continues with defaults, telling the user once. Corruption of a save falls back to the other slot ([game-recovery](game-recovery.md)).
+
+## Migrations
+
+`upgrade(db, oldVersion, newVersion, tx)` applies numbered steps `1→2`, `2→3`... Each step is a pure function with a fixture test. Downgrade is not supported: opening a newer database in an older app yields `blocked` and a "Please update the app" screen ([data-migration](data-migration.md)).
+
+## Testing and Validation
+
+`fake-indexeddb` tests for each store and protocol; a property test that kills the "transaction" at random points (simulated) and asserts a valid current slot; migration fixture tests per version.
+
+## Related Documents
+
+[persistence-overview](persistence-overview.md) · [saved-game-format](saved-game-format.md) · [session-and-identity](../04-networking/session-and-identity.md)

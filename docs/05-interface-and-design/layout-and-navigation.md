@@ -1,0 +1,101 @@
+# Layout and Navigation
+
+> **Maturity:** Planning baseline v0.1 · **Area:** Interface · **Phases:** 4 · **Last reviewed:** 2026-12-20
+
+## Purpose
+
+Define screens, how users move between them, and how the game screen is laid out on a phone (the primary device), tablets and landscape.
+
+## Navigation model
+
+There is **no URL router**. GitHub Pages has no SPA fallback and the Capacitor build serves local files, so navigation is an in-memory **screen state machine** held in a store, with the browser/Android back button handled explicitly (REQ-DIST-06, F-14). Deep links are not needed.
+
+```mermaid
+flowchart LR
+    Home["Home (menu)"] --> Host["Host: set up game"]
+    Home --> Join["Join: scan"]
+    Home --> Local["Hot-seat game setup"]
+    Home --> Resume["Saved games"]
+    Home --> Settings
+    Home --> Rules["Rules and help"]
+    Home --> About["About and licences"]
+    Host --> Lobby
+    Join --> Lobby
+    Resume --> Lobby
+    Local --> Game
+    Lobby --> Game
+    Game --> Summary["Game summary"]
+    Summary --> Home
+    Game --> Pause["Pause menu (sheet)"]
+    Pause --> Settings
+    Pause --> Rules
+    Pause --> Home
+```
+
+Back-button rules: from Home it exits (Android) or does nothing (iOS PWA); from a sheet it closes the sheet; from Game it opens the Pause sheet (never leaves the game directly); from Lobby it asks to leave.
+
+## Game screen layout (portrait, 360 x 640 minimum)
+
+```text
++--------------------------------+
+| Top bar: turn, dice, menu      |  48
++--------------------------------+
+| Opponent strip: panels x 1-3   |  64
++--------------------------------+
+|                                |
+|            BOARD               |  flexible (pan + pinch zoom)
+|                                |
++--------------------------------+
+| Activity ticker (1 line)       |  24
++--------------------------------+
+| Hand (resources + dev cards)   |  72
++--------------------------------+
+| Action bar: Build, Trade,      |  56
+| Cards, End turn                |
++--------------------------------+
+```
+
+- The board takes all spare height; chrome is about 260 px. At 640 px height the board region is about 380 px: the full island fits at a zoom where tokens remain legible; pinch zoom handles the rest.
+- **Action bar** is anchored to the thumb zone. Primary context action (Roll, Build confirm, End turn) is the right-most large button.
+- Build, Trade and Cards open **bottom sheets** that do not hide the hand.
+- **Opponent strip** shows name, shape/colour, VP, resource count, dev card count and a connection dot; tapping opens details.
+
+### Landscape and tablets
+
+| Width | Layout |
+|---|---|
+| < 600 px portrait | As above |
+| landscape phone | Board centre; left rail: opponents; right rail: hand and actions; top bar compact |
+| ≥ 768 px | Board left (about 65%), right column with log, hand and actions |
+
+The layout is container-query driven (CSS), not device sniffing.
+
+## State screens
+
+| Screen | Key contents |
+|---|---|
+| Home | Large Create game, Join game, Resume; small settings, rules, about; install hint on iOS; offline-ready indicator; update notice |
+| Host setup | Players (2-4), colours, names, rule preset, advanced config, seed (optional), **Add player** |
+| Join | Camera view and scan flow ([qr-connection-flow](../04-networking/qr-connection-flow.md)) |
+| Lobby | Seats list, ready toggles, host controls, config summary, Start |
+| Game | As above |
+| Pause sheet | Resume, Rules, Settings, Save and quit (host), Leave (client), Diagnostics |
+| Summary | Winner, scores, hidden VP reveal, dice histogram, timeline, play again |
+
+## Notifications within the app
+
+Turn change toast ("Your move"), a gentle haptic and optional sound (if supported); never rely on system notifications (none in iOS PWAs without push).
+
+## Constraints
+
+- No scrolling pages on the game screen; only the board pans.
+- iOS safe areas respected (`env(safe-area-inset-*)`); `viewport-fit=cover`; no content under the Dynamic Island or home indicator.
+- Overscroll and pull-to-refresh disabled on the game screen (`overscroll-behavior: none`) to avoid accidental reloads.
+
+## Testing and Validation
+
+Playwright viewport tests at 360x640, 390x844, 844x390, 768x1024; manual checks on small Android and iPhone SE; screenshot review in P4-M9.
+
+## Related Documents
+
+[board-rendering](board-rendering.md) · [game-board-and-player-info](../06-application-features/game-board-and-player-info.md) · [main-menu-and-settings](../06-application-features/main-menu-and-settings.md)
