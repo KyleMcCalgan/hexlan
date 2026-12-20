@@ -5,8 +5,11 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
-    # Major upgrades of Vite, Tailwind, vite-plugin-pwa and Capacitor are milestones with a
-    # device re-test (docs/02-architecture/technology-stack.md), so only minor/patch are grouped.
+    # Major upgrades are deliberate milestones with a re-test (docs/02-architecture/technology-stack.md,
+    # version policy), e.g. TypeScript 7 is blocked by typescript-eslint, so majors are ignored here.
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
     groups:
       minor-and-patch:
         update-types: [minor, patch]
