@@ -14,7 +14,7 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, DONE (criteria met and recorde
 |---|---|---|---|
 | P0-M1 | Review and baseline the documentation | IN PROGRESS | Docs delivered; reference-game name redacted (D-031); full finding-by-finding owner review still pending |
 | P0-M2 | Resolve blocking questions | IN PROGRESS | Q-01, Q-02, Q-04, Q-11, Q-17, Q-22 closed (D-031 to D-037); Q-03 numbers PROVISIONAL; Q-09 and Q-12 deferred to their milestones. [open-questions](open-questions.md) |
-| P0-M3 | Test devices and accounts | IN PROGRESS | Devices named (D-034), OS versions pending. GitHub repo, Pages, branch protection and verification registration not done; remote not created without the owner's go-ahead |
+| P0-M3 | Test devices and accounts | IN PROGRESS | Devices named (D-034), OS versions pending. GitHub repo created (public, D-040). Pages, branch protection and verification registration not done |
 | **G0** | Planning complete | IN PROGRESS | Not formally closed; Phase 1 started on the owner's instruction (D-038) |
 
 ## Phase 1

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { ESLint } from 'eslint';
 import tseslint from 'typescript-eslint';
 import { describe, expect, it } from 'vitest';
-import { boundaryConfigs } from '../../eslint/boundaries.js';
+import { boundaryConfigs } from '../../tools/lint/boundaries.js';
 
 // These tests prove that the boundary rules are enforced (P1-M1-T3). The fixtures are stored
 // as .txt so normal lint never sees them, and are linted here as if they lived under src/.

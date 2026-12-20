@@ -13,7 +13,7 @@ How a developer or agent gets a working environment. The commands are **planned*
 | Node.js | 24 (`.node-version`); minimum 22.12 | Everything (Vitest 5 needs 22.12+, Capacitor 8 needs 22+, Capacitor 9 needs 24+) |
 | npm | bundled with Node | Package manager (single lockfile) |
 | Git | any recent | |
-| JDK | 21 (`.java-version`) | Android build (not needed until P1-M4) |
+| JDK | 21 | Android build (not needed until P1-M4); CI sets it explicitly |
 | Android Studio | Otter 2025.2.1+ with SDK 36 and platform tools | Android build and device debugging |
 | Chrome / Chromium | current | Web debugging, `chrome://inspect` |
 | Playwright browsers | `npx playwright install` | E2E tests |

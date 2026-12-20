@@ -22,7 +22,7 @@ Phase 0 gate G0 (repository exists; tooling installed; Q-01 may remain open, a c
 - P1-M1-T1 Scaffold Vite + React + TypeScript (strict) per [technology-stack](../../02-architecture/technology-stack.md); verify current versions at scaffold time and record them.
 - P1-M1-T2 Create the source layout and empty module entry points ([application-structure](../../02-architecture/application-structure.md)).
 - P1-M1-T3 Configure ESLint with the import-boundary rules; add a deliberately-failing fixture to prove enforcement.
-- P1-M1-T4 Configure Vitest, Prettier, `.editorconfig`, path aliases, npm scripts, Node/JDK version files.
+- P1-M1-T4 Configure Vitest, Prettier (options in `package.json`), path aliases, npm scripts and the Node version file (`.node-version`; the JDK version is set in CI and in development-setup).
 - P1-M1-T5 Add `src/brand/brand.ts` with the codename and the banned-terms check script.
 **Deliverables:** Working `npm run lint|typecheck|test|build`; boundary fixture.
 **Acceptance criteria:** Clean clone → documented commands succeed; fixture fails lint when included; no `any` lint exceptions.

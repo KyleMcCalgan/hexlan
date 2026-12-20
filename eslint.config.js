@@ -3,7 +3,7 @@ import importX from 'eslint-plugin-import-x';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
-import { boundaryConfigs } from './eslint/boundaries.js';
+import { boundaryConfigs } from './tools/lint/boundaries.js';
 
 export default tseslint.config(
   {
@@ -65,7 +65,7 @@ export default tseslint.config(
   },
   {
     // Tool configs that tools require to be default exports.
-    files: ['vite.config.ts', 'eslint.config.js', 'prettier.config.js'],
+    files: ['vite.config.ts', 'eslint.config.js'],
     rules: { 'import-x/no-default-export': 'off' },
   },
   {

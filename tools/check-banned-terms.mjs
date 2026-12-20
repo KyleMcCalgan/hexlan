@@ -41,7 +41,6 @@ const TEXT_EXT = new Set([
   '.webmanifest',
   '.toml',
   '.gitignore',
-  '.editorconfig',
   '.gitattributes',
 ]);
 

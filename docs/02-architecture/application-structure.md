@@ -13,8 +13,9 @@ A **single package** (one `package.json`) with TypeScript project references. A 
 ```text
 hexlan/
   README.md  AGENTS.md  package.json  vite.config.ts  capacitor.config.ts
-  tsconfig.json                 # references the projects below
-  eslint.config.js  prettier.config.js
+  tsconfig.json                 # shared options; references the three projects in config/
+  eslint.config.js              # Prettier options live in package.json
+  config/                       # tsconfig.pure.json (engine + protocol), tsconfig.app.json, tsconfig.tooling.json
   src/
     engine/                     # pure TS; tsconfig lib = ES2022 only
     protocol/                   # schemas, versions, qr codec; pure TS
@@ -32,7 +33,7 @@ hexlan/
   tests/
     e2e/                        # Playwright
     fixtures/                   # saved games, SDP captures
-  tools/                        # simulation CLI, QR codec CLI, device-report scripts
+  tools/                        # lint rules (lint/), banned-terms check; later: simulation CLI, QR codec CLI, device-report scripts
   docs/
 ```
 
@@ -58,7 +59,7 @@ The allowed-imports matrix. A cell **Y** means *row may import column*. Anything
 
 ## Enforcement
 
-1. **tsconfig**: `src/engine` and `src/protocol` compile with `lib: ["ES2022"]` and `types: []`, so any DOM, Node or Capacitor type is a compile error.
+1. **tsconfig**: `src/engine` and `src/protocol` compile together as one project (`config/tsconfig.pure.json`) with `lib: ["ES2022"]` and `types: []`, so any DOM, Node or Capacitor type is a compile error. The engine-to-protocol direction is enforced by ESLint rather than the compiler, because they share one project (simplified from separate projects in P1-M1).
 2. **ESLint** (`no-restricted-imports` / `import/no-restricted-paths` or `eslint-plugin-boundaries`): encodes the matrix above.
 3. **Banned globals in engine/protocol**: `Date`, `Math.random`, `crypto`, `setTimeout`, `localStorage`, `window`, `document`, `fetch` (ESLint `no-restricted-globals`).
 4. **No circular imports** (`import/no-cycle`).

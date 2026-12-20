@@ -1,0 +1,13 @@
+{
+  // engine + protocol: pure TypeScript. No DOM, Node or Capacitor types exist here, so using
+  // `window`, `document`, `fetch` and the like is a compile error (docs/02-architecture/application-structure.md).
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": [],
+    "outDir": "../node_modules/.cache/tsc/pure",
+    "tsBuildInfoFile": "../node_modules/.cache/tsc/pure.tsbuildinfo"
+  },
+  "include": ["../src/engine", "../src/protocol"],
+  "exclude": ["../src/**/*.test.ts", "../src/**/*.test.tsx"]
+}
