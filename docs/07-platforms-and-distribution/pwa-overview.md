@@ -66,7 +66,7 @@ GitHub Pages cannot set arbitrary HTTP headers; use a `<meta http-equiv="Content
 - CSP meta tag with exactly the policy above, **production builds only** (the dev server needs inline scripts). The e2e test fails on any console error, so a violation is caught.
 - `navigator.storage.persist()` is requested at startup and the answer shown on the version screen.
 - iOS install guide shown on iPhone and iPad Safari when not standalone. iPadOS reports itself as a Mac, so it is detected by touch support.
-- Chrome's installability check (`Page.getInstallabilityErrors` over CDP) reports no errors. **Lighthouse was not run**: it is not a dependency, and I did not verify whether current Lighthouse versions still include a PWA category. The CDP check is Chrome's own installability logic.
+- Chrome's installability check (`Page.getInstallabilityErrors` over CDP) reports no errors. **Lighthouse cannot be used for this any more**: Lighthouse 13.9.1 (checked 2026-12-20) rejects `--only-categories=pwa` and has no installability audit, so the phase plan's "Lighthouse installable" criterion is met by Chrome's own installability check over CDP instead (D-042).
 - **A first visit is not controlled by the service worker** (no `clientsClaim`, deliberately, so an update can never swap a running page). The "Ready to play offline" badge still turns on once precaching finishes. An update takes effect on the next launch, or on **Update now**, which reloads only for pages the worker already controls.
 
 ## Testing and Validation
