@@ -15,6 +15,9 @@ export default tseslint.config(
       'android',
       'docs',
       'tests/fixtures',
+      '.e2e',
+      'test-results',
+      'playwright-report',
     ],
   },
   {
@@ -65,7 +68,12 @@ export default tseslint.config(
   },
   {
     // Tool configs that tools require to be default exports.
-    files: ['vite.config.ts', 'eslint.config.js'],
+    files: [
+      'vite.config.ts',
+      'eslint.config.js',
+      'tests/e2e/global-setup.ts',
+      'tests/e2e/playwright.config.ts',
+    ],
     rules: { 'import-x/no-default-export': 'off' },
   },
   {

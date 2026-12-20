@@ -16,6 +16,8 @@ Prove the "offline-first" promise: after one online visit the app works with no 
 
 ## Automated checks (CI)
 
+Status after P1-M3: precache completeness, no runtime network requests, base path, CSP and the update flow are automated in `tests/e2e/pwa.spec.ts` (run by `e2e.yml`). The scripted hot-seat game and the wasm and font checks wait for the features that need them.
+
 | Test | Method |
 |---|---|
 | Precache completeness | Build, serve under a sub-path, load, set the context offline (`context.setOffline(true)`), reload; app renders and a scripted hot-seat game progresses |

@@ -66,6 +66,8 @@ Show "Ready" when: the service worker is `activated`; the precache manifest is c
 
 ## Testing and Validation
 
+Implemented in `tests/e2e/pwa.spec.ts` (Chromium and WebKit): sub-path serving, manifest and icons, no external requests or console errors, offline reload and cold start, the two-build update flow (prompt appears, the page is not reloaded by itself, **Update now** reloads into the new build), back button, 360 x 640 fit and the iOS install guide. Not yet: hot-seat play offline (no game exists).
+
 - Playwright with offline emulation: load, go offline, reload, play hot-seat.
 - Update test: serve v1, load, serve v2, assert prompt appears and no reload mid-game.
 - Real iPhone and Android Chrome: airplane-mode cold launch after install; storage inspection ([offline-testing](../09-testing-and-quality/offline-testing.md)).

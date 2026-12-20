@@ -1,10 +1,9 @@
-import { BRAND } from '@/brand';
+import { AppShell } from '@/ui';
 
-export function App() {
-  return (
-    <main className="min-h-dvh p-6">
-      <h1 className="text-2xl font-semibold">{BRAND.name}</h1>
-      <p>Walking skeleton. Nothing to play yet.</p>
-    </main>
-  );
+interface AppProps {
+  onApplyUpdate: () => void;
+}
+
+export function App({ onApplyUpdate }: AppProps) {
+  return <AppShell onApplyUpdate={onApplyUpdate} />;
 }
