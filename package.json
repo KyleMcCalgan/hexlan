@@ -17,9 +17,11 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:watch": "vitest",
-    "format": "prettier --write src tests tools config index.html vite.config.ts eslint.config.js package.json tsconfig.json",
-    "format:check": "prettier --check src tests tools config index.html vite.config.ts eslint.config.js package.json tsconfig.json",
-    "check:banned": "node tools/check-banned-terms.mjs"
+    "format": "prettier --write src tests tools config index.html vite.config.ts eslint.config.js .github package.json tsconfig.json",
+    "format:check": "prettier --check src tests tools config index.html vite.config.ts eslint.config.js .github package.json tsconfig.json",
+    "check:banned": "node tools/check-banned-terms.mjs",
+    "check:docs": "node tools/check-docs.mjs",
+    "licences": "node tools/licence-report.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

@@ -19,6 +19,10 @@ Decide the licence of our own code and assets, set rules for third-party code an
 
 Without a licence file, default copyright applies and others may not legally reuse the code; this matters for both open contribution and for AI-agent-generated contributions (record tool terms).
 
+## Known non-permissive dependencies
+
+`lightningcss` (MPL-2.0, weak copyleft) and its platform binaries are pulled in by Tailwind's Vite plugin at **build time only**; nothing from it ships in the app. `npm run licences` lists it as a development-only warning and fails only on non-permissive **runtime** dependencies. Revisit if a runtime dependency ever uses MPL-2.0 or stronger.
+
 ## Third-party code
 
 | Rule | Detail |
