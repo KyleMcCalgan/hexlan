@@ -17,7 +17,7 @@ The board has 19 hexes, 54 vertex spots, 72 edge spots and a few dozen pieces. T
 | WebGL / PixiJS | Effects, particles | Weight, complexity, iOS memory | Not needed |
 | HTML/CSS grid | Easy for hexes with clip-path | Poor for vertices/edges | No |
 
-Revisit only if the performance budget fails on the lowest-end target device (R-14).
+Revisit only if the performance budget fails on the lowest-end target device (R-14). A 3D alternative is being explored in a standalone prototype ([board-3d-prototype](board-3d-prototype.md), D-047); it changes nothing here until an ADR adopts it.
 
 ## Coordinate mapping
 

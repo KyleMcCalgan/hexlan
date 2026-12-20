@@ -1,0 +1,22 @@
+{
+  "name": "hexlan-board-3d-prototype",
+  "version": "0.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "description": "Standalone 3D board look-and-feel prototype. Not part of the app, its tests or its CI.",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "typescript": "6.0.3",
+    "vite": "^8.4.4"
+  }
+}

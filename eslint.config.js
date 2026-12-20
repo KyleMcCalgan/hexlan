@@ -18,6 +18,7 @@ export default tseslint.config(
       '.e2e',
       'test-results',
       'playwright-report',
+      'prototypes',
     ],
   },
   {
