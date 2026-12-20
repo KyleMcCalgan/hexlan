@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["vite/client"],
+    "jsx": "react-jsx",
+    "outDir": "./node_modules/.cache/tsc/app",
+    "tsBuildInfoFile": "./node_modules/.cache/tsc/app.tsbuildinfo"
+  },
+  "include": ["src"],
+  "exclude": ["src/engine", "src/protocol", "src/**/*.test.ts", "src/**/*.test.tsx"],
+  "references": [{ "path": "./tsconfig.engine.json" }, { "path": "./tsconfig.protocol.json" }]
+}

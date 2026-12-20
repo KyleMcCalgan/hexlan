@@ -1,0 +1,6 @@
+// Deliberately wrong. Linted as if it lived at src/ui/fixture.ts.
+import { open } from '@/transport';
+import { applyAction } from '@/engine';
+import type { GameState } from '@/engine';
+
+export const x = [open, applyAction, {} as GameState];

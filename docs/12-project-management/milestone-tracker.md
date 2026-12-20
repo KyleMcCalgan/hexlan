@@ -21,12 +21,14 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, DONE (criteria met and recorde
 
 | Milestone | Title | Status | Evidence / report |
 |---|---|---|---|
-| P1-M1 | Toolchain, versions and lint boundaries | NOT STARTED | |
+| P1-M1 | Toolchain, versions and lint boundaries | DONE | `npm run lint, typecheck, test, build, format:check, check:banned` pass on a clean clone (Node 24.22.3); boundary fixtures fail as intended (`tests/lint/boundaries.test.ts`); versions in [technology-stack](../02-architecture/technology-stack.md#pinned-versions-verified-2026-12-20-p1-m1) |
 | P1-M2 | Continuous integration | NOT STARTED | |
 | P1-M3 | Web PWA shell and offline | NOT STARTED | |
 | P1-M4 | Capacitor Android shell | NOT STARTED | |
 | P1-M5 | Walking skeleton on real devices | NOT STARTED | |
 | **G1** | Foundation | NOT STARTED | |
+
+**Notes for P1-M4 (owner decision needed before it starts):** Capacitor 9.2.0 now exists next to the documented 8.7.1; its CLI needs Node 24+ and it may change the target SDK (D-020 says 36). This machine also lacks JDK 21 (has JDK 25) and the Android SDK.
 
 ## Phase 2
 

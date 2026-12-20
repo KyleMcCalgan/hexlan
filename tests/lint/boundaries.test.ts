@@ -1,0 +1,53 @@
+import { readFileSync } from 'node:fs';
+import { ESLint } from 'eslint';
+import tseslint from 'typescript-eslint';
+import { describe, expect, it } from 'vitest';
+import { boundaryConfigs } from '../../eslint/boundaries.js';
+
+// These tests prove that the boundary rules are enforced (P1-M1-T3). The fixtures are stored
+// as .txt so normal lint never sees them, and are linted here as if they lived under src/.
+const eslint = new ESLint({
+  cwd: process.cwd(),
+  overrideConfigFile: true,
+  overrideConfig: [
+    { files: ['**/*.ts'], languageOptions: { parser: tseslint.parser } },
+    ...boundaryConfigs,
+  ],
+});
+
+async function lintFixture(fixture: string, asPath: string) {
+  const code = readFileSync(`tests/fixtures/lint/${fixture}`, 'utf8');
+  const [result] = await eslint.lintText(code, { filePath: asPath });
+  return result?.messages ?? [];
+}
+
+describe('import boundaries and engine purity', () => {
+  it('rejects window, Date and Math.random in the engine', async () => {
+    const rules = (await lintFixture('engine-uses-window.ts.txt', 'src/engine/fixture.ts')).map(
+      (m) => m.ruleId,
+    );
+    expect(rules).toContain('no-restricted-globals');
+    expect(rules).toContain('no-restricted-properties');
+  });
+
+  it('rejects the engine importing brand or ui (including deep and relative paths)', async () => {
+    const messages = await lintFixture('engine-imports-ui.ts.txt', 'src/engine/fixture.ts');
+    const restricted = messages.filter(
+      (m) => m.ruleId === '@typescript-eslint/no-restricted-imports',
+    );
+    expect(restricted).toHaveLength(2);
+  });
+
+  it('allows ui to use engine types only, and not transport at all', async () => {
+    const messages = await lintFixture('ui-imports-transport.ts.txt', 'src/ui/fixture.ts');
+    const restricted = messages.filter(
+      (m) => m.ruleId === '@typescript-eslint/no-restricted-imports',
+    );
+    // transport: forbidden; engine value import: forbidden; engine type import: allowed.
+    expect(restricted).toHaveLength(2);
+  });
+
+  it('accepts a clean engine file', async () => {
+    expect(await lintFixture('engine-clean.ts.txt', 'src/engine/fixture.ts')).toEqual([]);
+  });
+});

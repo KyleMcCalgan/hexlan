@@ -10,10 +10,10 @@ How a developer or agent gets a working environment. The commands are **planned*
 
 | Tool | Version | Needed for |
 |---|---|---|
-| Node.js | 22 LTS or newer | Everything (Capacitor 8 requires 22+) |
+| Node.js | 24 (`.node-version`); minimum 22.12 | Everything (Vitest 5 needs 22.12+, Capacitor 8 needs 22+, Capacitor 9 needs 24+) |
 | npm | bundled with Node | Package manager (single lockfile) |
 | Git | any recent | |
-| JDK | 21 | Android build |
+| JDK | 21 (`.java-version`) | Android build (not needed until P1-M4) |
 | Android Studio | Otter 2025.2.1+ with SDK 36 and platform tools | Android build and device debugging |
 | Chrome / Chromium | current | Web debugging, `chrome://inspect` |
 | Playwright browsers | `npx playwright install` | E2E tests |
@@ -29,13 +29,17 @@ Windows, macOS and Linux all work for the web and Android builds. iPhone debuggi
 git clone <repo>
 cd <repo>
 npm ci
-npx playwright install --with-deps chromium webkit
+npx playwright install --with-deps chromium webkit   # from P1-M3; not needed before then
 npm run dev            # Vite dev server
 ```
 
 The dev server is HTTP on localhost, which is a secure context for camera and service-worker experiments. **Testing on a phone against a dev server needs HTTPS on a LAN address** (camera and WebRTC secure-context rules): use `vite --host` with a locally trusted certificate (for example `mkcert`) or `npm run preview:lan`. Document the exact steps in P1-M1.
 
-## Commands (planned)
+## Commands
+
+**Available since P1-M1:** `dev`, `build`, `build:web`, `preview`, `lint`, `typecheck`, `test`, `test:watch`, `format`, `format:check`, `check:banned`. Everything else in the table is **planned** and arrives with the milestone that needs it (`test:e2e` P1-M3, Android scripts P1-M4, `licences` and `check:docs` P1-M2, `sim` Phase 3).
+
+`npm run lint` is type-aware and strict, and forbids inline `eslint-disable`. `npm test` includes `tests/lint/boundaries.test.ts`, which lints deliberately wrong fixtures (`tests/fixtures/lint/*.txt`, stored as text so normal lint ignores them) to prove that the import-boundary and engine-purity rules are enforced. `npm run check:banned` scans file names and contents for the reference game's names using stored hashes (see [legal-and-ip](../01-project-overview/legal-and-ip.md)); never add the plain words to the repository.
 
 | Command | What it does |
 |---|---|

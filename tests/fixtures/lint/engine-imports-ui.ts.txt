@@ -1,0 +1,5 @@
+// Deliberately wrong. Linted as if it lived at src/engine/fixture.ts.
+import { BRAND } from '@/brand';
+import { helper } from '../ui/deep/helper';
+
+export const value = [BRAND, helper];

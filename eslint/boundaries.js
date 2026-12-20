@@ -1,0 +1,119 @@
+// Import-boundary and purity rules (docs/02-architecture/application-structure.md, D-022).
+// Kept separate from eslint.config.js so tests/lint/boundaries.test.ts can lint fixtures with
+// exactly these rules.
+import tseslint from 'typescript-eslint';
+
+/**
+ * ALLOWED[from][to]: 'value' = any import, 'types' = `import type` only.
+ * Anything missing is forbidden. `app` may import everything (bootstrap).
+ */
+const ALLOWED = {
+  engine: {},
+  protocol: { engine: 'types' },
+  transport: { protocol: 'value' },
+  session: { engine: 'value', protocol: 'value', transport: 'value', persistence: 'value' },
+  persistence: { engine: 'types', protocol: 'types', platform: 'value' },
+  platform: {},
+  stores: {
+    engine: 'types',
+    protocol: 'types',
+    session: 'value',
+    persistence: 'value',
+    platform: 'value',
+  },
+  // "iface only" for session is a Phase 4 task: the session index will export the interface only.
+  ui: {
+    engine: 'types',
+    protocol: 'types',
+    session: 'value',
+    platform: 'value',
+    stores: 'value',
+    brand: 'value',
+    i18n: 'value',
+  },
+  brand: {},
+  i18n: {},
+};
+const MODULES = [
+  'engine',
+  'protocol',
+  'transport',
+  'session',
+  'persistence',
+  'platform',
+  'stores',
+  'ui',
+  'i18n',
+  'brand',
+  'app',
+];
+
+/** @param {string} from */
+function patternsFor(from) {
+  const rules = ALLOWED[from] ?? {};
+  const patterns = [];
+  for (const to of MODULES) {
+    if (to === from) continue;
+    const kind = rules[to];
+    if (kind === undefined) {
+      patterns.push({
+        group: [`@/${to}`, `@/${to}/**`, `**/${to}`, `**/${to}/**`],
+        message: `${from} must not import ${to} (docs/02-architecture/application-structure.md).`,
+      });
+      continue;
+    }
+    // Allowed, but only through the module's index.ts: no deep imports.
+    patterns.push({
+      group: [`@/${to}/**`, `**/${to}/**`],
+      message: `Import ${to} through its index.ts only; no deep imports.`,
+    });
+    if (kind === 'types') {
+      patterns.push({
+        group: [`@/${to}`, `**/${to}`],
+        allowTypeImports: true,
+        message: `${from} may only use \`import type\` from ${to}.`,
+      });
+    }
+  }
+  return patterns;
+}
+
+const PURE_GLOBALS = [
+  'Date',
+  'crypto',
+  'setTimeout',
+  'setInterval',
+  'localStorage',
+  'sessionStorage',
+  'window',
+  'document',
+  'navigator',
+  'fetch',
+  'performance',
+  'process',
+].map((name) => ({
+  name,
+  message: `Not allowed in engine/protocol: they must be pure and deterministic.`,
+}));
+
+export const boundaryConfigs = [
+  ...MODULES.filter((m) => m !== 'app').map((m) => ({
+    name: `boundaries/${m}`,
+    files: [`src/${m}/**/*.{ts,tsx}`],
+    plugins: { '@typescript-eslint': tseslint.plugin },
+    rules: { '@typescript-eslint/no-restricted-imports': ['error', { patterns: patternsFor(m) }] },
+  })),
+  {
+    name: 'purity/engine-protocol',
+    files: ['src/engine/**/*.ts', 'src/protocol/**/*.ts'],
+    plugins: { '@typescript-eslint': tseslint.plugin },
+    rules: {
+      'no-restricted-globals': ['error', ...PURE_GLOBALS],
+      'no-restricted-properties': [
+        'error',
+        { object: 'Math', property: 'random', message: 'Use the engine PRNG held in state.' },
+      ],
+      '@typescript-eslint/no-non-null-assertion': 'error',
+    },
+  },
+];

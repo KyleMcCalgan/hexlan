@@ -11,7 +11,7 @@ Read this file completely before changing anything. It is short on purpose. The 
 
 Players connect device-to-device with **WebRTC data channels**, signalled by **QR codes**, over a phone hotspot or local Wi-Fi. The host device runs the authoritative game. There is **no backend, no account system and no internet need during play**.
 
-Current state: **planning baseline, no application code yet.** Check [docs/12-project-management/milestone-tracker.md](docs/12-project-management/milestone-tracker.md) for what is actually done.
+Current state: **Phase 1 (foundation) in progress; no game code yet.** Check [docs/12-project-management/milestone-tracker.md](docs/12-project-management/milestone-tracker.md) for what is actually done.
 
 ## 2. Non-negotiable rules
 
@@ -66,7 +66,7 @@ Full detail: [system-architecture](docs/02-architecture/system-architecture.md),
 
 React, TypeScript (strict), Vite, Tailwind CSS, Zustand, `vite-plugin-pwa` (prompt mode), Capacitor 8 (Android), WebRTC data channels, IndexedDB via `idb`, Zod, Immer, Vitest, `fast-check`, Playwright, ESLint with import-boundary rules, Prettier, GitHub Actions. Toolchain: Node 22+, JDK 21.
 
-Commands below are **planned**; they exist only after Phase 1 milestone P1-M1. Check `package.json`.
+`dev`, `build`, `lint`, `typecheck`, `test`, `build:web` exist (P1-M1). The rest are planned for their Phase 1 milestone. Check `package.json`.
 
 ```
 npm run dev | build | preview | lint | typecheck | test | test:e2e

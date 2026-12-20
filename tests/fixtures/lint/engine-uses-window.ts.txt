@@ -1,0 +1,4 @@
+// Deliberately wrong. Linted as if it lived at src/engine/fixture.ts.
+export function now(): number {
+  return window.performance.now() + Date.now() + Math.random();
+}
