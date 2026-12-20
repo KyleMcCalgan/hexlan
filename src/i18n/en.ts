@@ -1,7 +1,9 @@
 // English string catalogue. All user-visible text goes through `t()` (AGENTS.md section 6).
+// Theme names (Clay, Timber, ...) are working names from docs/05-interface-and-design/visual-direction.md.
 export const en = {
   'home.subtitle': 'Walking skeleton. Nothing to play yet.',
   'home.aboutButton': 'About and versions',
+  'home.designButton': 'Design preview',
   'offline.preparing': 'Connect once to finish setting up for offline play.',
   'offline.ready': 'Ready to play offline',
   'offline.unsupported': 'Offline play is not available in this browser.',
@@ -24,6 +26,45 @@ export const en = {
   'about.storageNotPersistent': 'Not guaranteed persistent',
   'about.storageUnknown': 'Unknown',
   'about.codename': 'Hexlan is a working codename.',
+
+  'resource.clay': 'Clay',
+  'resource.timber': 'Timber',
+  'resource.fleece': 'Fleece',
+  'resource.grain': 'Grain',
+  'resource.stone': 'Stone',
+  'terrain.barren': 'Barren',
+
+  'design.title': 'Design preview',
+  'design.intro':
+    'Work in progress. A first pass at the look: tokens, type, base components and a sample board.',
+  'design.back': 'Back',
+  'design.colours': 'Colours',
+  'design.colours.note': 'Terrain also has a pattern, and players also have a shape and a letter.',
+  'design.type': 'Type',
+  'design.type.display': 'Charted waters',
+  'design.type.body': 'Atkinson Hyperlegible is designed so that similar letters stay distinct.',
+  'design.type.numbers': 'Tabular figures line up: 1,234 / 5,678',
+  'design.buttons': 'Buttons',
+  'design.button.primary': 'Primary',
+  'design.button.secondary': 'Secondary',
+  'design.button.quiet': 'Quiet',
+  'design.button.danger': 'Danger',
+  'design.button.disabled': 'Unavailable',
+  'design.button.disabledReason': 'Roll the dice first.',
+  'design.chips': 'Resources',
+  'design.players': 'Players',
+  'design.player.1': 'Ada',
+  'design.player.2': 'Ben',
+  'design.player.3': 'Caz',
+  'design.player.4': 'Dee',
+  'design.stepper': 'Stepper',
+  'design.stepper.label': 'Timber to trade',
+  'design.board': 'Board',
+  'board.label': 'Sample island with nineteen land tiles, number tokens and some pieces',
+  'board.caption': 'Sample island. The layout is fixed and the pieces are placeholders.',
+  'board.listToggle': 'Show the board as a list',
+  'stepper.decrease': 'Decrease',
+  'stepper.increase': 'Increase',
 } as const;
 
 export type StringKey = keyof typeof en;

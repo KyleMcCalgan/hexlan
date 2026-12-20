@@ -15,7 +15,7 @@ export function OfflineBadge() {
       role="status"
       data-testid="offline-status"
       data-state={offline}
-      className="rounded border border-ink-900/20 bg-paper-100 px-3 py-2 text-sm"
+      className="rounded-md border border-ink-900/20 bg-paper-50 px-3 py-2 text-sm"
     >
       {label}
     </p>

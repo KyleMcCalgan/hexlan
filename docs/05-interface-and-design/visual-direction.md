@@ -8,7 +8,7 @@ Set a distinct, original look for the product so the UI feels like a crafted boa
 
 ## Status
 
-The handoff asks for "a modern, polished" interface and leaves the style open. Everything here is **PROPOSED** and needs the owner's choice (Q-09). It is specific on purpose: vague direction produces default-looking output.
+The handoff asks for "a modern, polished" interface and leaves the style open. The owner approved this direction **as the starting point** (Q-09, D-044); the details below are working proposals that can still change. A first implementation is the **Design preview** screen in the app (tokens in `src/ui/theme/tokens.css`). The direction is specific on purpose: vague direction produces default-looking output.
 
 ## Direction: "survey map, printed in two inks"
 
@@ -71,4 +71,4 @@ Internal ids stay neutral. Working UI names (not final): resources **Clay, Timbe
 
 ## Open Questions
 
-Q-09 visual direction approval; Q-01 name; Q-10 dark theme in v1.0.
+Q-01 and Q-23 name. (Q-09 visual direction and Q-10 dark theme are closed: D-044, D-045.)

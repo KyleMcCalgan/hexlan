@@ -8,7 +8,7 @@ export function InstallGuide() {
   return (
     <section
       data-testid="install-guide"
-      className="rounded border border-ink-900/20 bg-paper-100 p-3 text-sm"
+      className="rounded-md border border-ink-900/20 bg-paper-50 p-3 text-sm"
     >
       <h2 className="font-semibold">{t('install.title')}</h2>
       <p>{t('install.steps')}</p>

@@ -1,0 +1,110 @@
+/*
+ * Design tokens (docs/05-interface-and-design/design-system.md). The ONLY place with colour,
+ * type, radius and motion values; components use the Tailwind utilities generated from them.
+ * `npm run check:contrast` validates the colour pairs below. Direction: Q-09 / D-044 ("survey map,
+ * printed in two inks"). Light theme only for now (Q-10 / D-045); dark would be a second set here.
+ */
+
+@font-face {
+  font-family: 'Fraunces';
+  src: url('./fonts/fraunces-latin-opsz-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible';
+  src: url('./fonts/atkinson-hyperlegible-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible';
+  src: url('./fonts/atkinson-hyperlegible-latin-700-normal.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  /* Only our tokens exist: Tailwind's default palette, radii and sizes are removed. */
+  --color-*: initial;
+  --radius-*: initial;
+  --text-*: initial;
+  --font-*: initial;
+
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-body: 'Atkinson Hyperlegible', system-ui, sans-serif;
+
+  /* Surfaces and text */
+  --color-paper-50: #fbf7ee;
+  --color-paper-100: #f4efe3;
+  --color-paper-200: #e9e1ce;
+  --color-ink-900: #1f2a33;
+  --color-ink-700: #3e4b56;
+  --color-ink-500: #5a6771;
+
+  /* Water */
+  --color-sea-300: #a9cccb;
+  --color-sea-500: #5f9ea3;
+
+  /* The one warm accent: primary actions only */
+  --color-accent-600: #a63e20;
+
+  /* Terrain fills; each also has a pattern so terrain reads without colour */
+  --color-terrain-timber: #7c9a6e;
+  --color-terrain-fleece: #bccb86;
+  --color-terrain-grain: #e6c96a;
+  --color-terrain-clay: #c98660;
+  --color-terrain-stone: #a3abb2;
+  --color-terrain-barren: #e8ddb8;
+
+  /* Player colours: colour-blind separable, each paired with a shape and a letter */
+  --color-seat-1: #5a4fcf;
+  --color-seat-2: #d55e00;
+  --color-seat-3: #a65a8e;
+  --color-seat-4: #333333;
+
+  /* Status: always used with an icon or text */
+  --color-ok: #2a7447;
+  --color-warn: #8a6100;
+  --color-bad: #a12a2a;
+
+  /* Radius: small only */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 8px;
+
+  /* Type scale (px): 12, 14, 16, 18, 22, 28, 36 */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.4;
+  --text-base: 1rem;
+  --text-base--line-height: 1.4;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.4;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.2;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 1.2;
+  --text-3xl: 2.25rem;
+  --text-3xl--line-height: 1.2;
+}
+
+:root {
+  /* Motion: 80, 160, 280, 480 ms; scaled to 0 when the user prefers reduced motion. */
+  --motion-scale: 1;
+  --motion-fast: calc(80ms * var(--motion-scale));
+  --motion-base: calc(160ms * var(--motion-scale));
+  --motion-slow: calc(280ms * var(--motion-scale));
+  --motion-settle: calc(480ms * var(--motion-scale));
+  --ease-out-quick: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-settle: cubic-bezier(0.25, 0.9, 0.3, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-scale: 0;
+  }
+}

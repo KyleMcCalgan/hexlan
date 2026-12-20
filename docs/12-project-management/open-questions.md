@@ -37,11 +37,8 @@ Every unresolved question in one place, with a **working default** so work is ne
 
 | ID | Question | Why it matters | Working default | Needed by | Owner | Status |
 |---|---|---|---|---|---|---|
-| Q-09 | **Approve the visual direction** ("survey map printed in two inks", Fraunces + Atkinson Hyperlegible, themed resource names). | Phase 4 design system | Proceed with the proposal; review visuals at P4-M1 | P4-M1 | Owner | OPEN |
-| Q-10 | **Dark theme** in v1.0? | Design system work and test matrix | Light only for v1.0; tokens structured so dark can be added (COULD) | P4-M1 | Owner | OPEN |
 | Q-16 | Show a short **pairing code** on both screens to confirm the right device? | Pairing safety and UX | Yes, 2 digits derived from the pairing id and the fingerprint | P2-M4 | Owner | OPEN |
 | Q-18 | **Second language** after English (which)? | i18n effort and QA | English only for v1.0; i18n structure ready | After G6 | Owner | OPEN |
-| Q-20 | May **generative tools** help create art or audio? Terms and legal uncertainty. | IP risk (R-09) | No generative art in shipped assets unless licence terms are reviewed and recorded; use original vector art | P4-M1 | Owner | OPEN |
 | Q-21 | **Automatic update check** for the APK (GitHub Releases) in-app, or manual only? | Network contact, privacy, effort | Manual: the About page links to the release page; optional check is COULD | P6-M2 | Owner | OPEN |
 
 ## Closed questions
@@ -54,6 +51,9 @@ Every unresolved question in one place, with a **working default** so work is ne
 | Q-11 | Repository visibility | Public. The reference game is called "voldemort" in all repo content. | [D-031](decision-log.md) |
 | Q-17 | Reference devices | Galaxy S22 and iPhone 13. | [D-037](decision-log.md) |
 | Q-22 | Licence for our own code and art | None chosen yet. Choice moved to Q-24. | [D-033](decision-log.md) |
+| Q-09 | Visual direction | Approved as the starting point; details stay adjustable. | [D-044](decision-log.md) |
+| Q-10 | Dark theme in v1.0 | Light only for now; tokens allow a later dark theme. | [D-045](decision-log.md) |
+| Q-20 | Generative tools for art or audio | Allowed with review: terms recorded per asset, owner approval each time. | [D-046](decision-log.md) |
 
 ## Related Documents
 

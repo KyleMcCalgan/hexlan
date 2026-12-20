@@ -24,7 +24,7 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, DONE (criteria met and recorde
 | P1-M1 | Toolchain, versions and lint boundaries | DONE | `npm run lint, typecheck, test, build, format:check, check:banned` pass on a clean clone (Node 24.22.3); boundary fixtures fail as intended (`tests/lint/boundaries.test.ts`); versions in [technology-stack](../02-architecture/technology-stack.md#pinned-versions-verified-2026-12-20-p1-m1) |
 | P1-M2 | Continuous integration | IN PROGRESS | T1, T3, T4 done: CI green on `main`, `main` protected (required checks `verify` and `e2e`), Pages enabled by the owner and a push to `main` deployed https://kylemccalgan.github.io/hexlan/ (run on commit f1b79fb). T2 (debug APK job and APK artifact) moves to P1-M4 (D-041) |
 | P1-M3 | Web PWA shell and offline | DONE | `tests/e2e/pwa.spec.ts`: 19 passed and 1 skipped (Chromium-only CDP check) on Chromium and WebKit in CI; Chrome reports no installability errors; offline cold start; two-build update flow; live site verified. Deviation: Lighthouse has no PWA audits any more, CDP check used instead (D-042). Manual airplane-mode checks on devices are P1-M5 |
-| P1-M4 | Capacitor Android shell | NOT STARTED | |
+| P1-M4 | Capacitor Android shell | NOT STARTED | **Parked** at the owner's request (D-043); Gate G1 stays open until the Android items are done |
 | P1-M5 | Walking skeleton on real devices | NOT STARTED | |
 | **G1** | Foundation | NOT STARTED | |
 
@@ -60,7 +60,7 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, DONE (criteria met and recorde
 
 | Milestone | Title | Status | Evidence / report |
 |---|---|---|---|
-| P4-M1 | Shell, navigation and theme | NOT STARTED | |
+| P4-M1 | Shell, navigation and theme | IN PROGRESS | Started early (D-043). T1 tokens and fonts: done (`check:contrast` passes). T2 screens: Home, Version and Design preview exist; lobby, game, settings, help do not. T3 base components: Button, Panel, ResourceChip, PlayerBadge, Stepper; Sheet, Dialog, Toast, Tabs not yet. T4 i18n catalogue: done. Axe is clean on the three screens. A static sample board exists for the look only (the interactive renderer is P4-M3) |
 | P4-M2 | Session interface and LocalSession | NOT STARTED | |
 | P4-M3 | Board renderer | NOT STARTED | |
 | P4-M4 | Setup and turn UI | NOT STARTED | |

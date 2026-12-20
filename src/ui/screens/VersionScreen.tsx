@@ -1,5 +1,6 @@
 import { t } from '@/i18n';
 import { useAppInfoStore, useScreenStore, useStatusStore } from '@/stores';
+import { Button } from '../components/Button';
 import { OfflineBadge } from '../components/StatusBadge';
 
 function formatMegabytes(bytes: number): string {
@@ -56,15 +57,13 @@ export function VersionScreen() {
       </dl>
       <OfflineBadge />
       <p className="text-sm text-ink-700">{t('about.codename')}</p>
-      <button
-        type="button"
+      <Button
         onClick={() => {
           navigate('home');
         }}
-        className="rounded border border-ink-900 px-4 py-3"
       >
         {t('about.back')}
-      </button>
+      </Button>
     </main>
   );
 }
