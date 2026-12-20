@@ -23,7 +23,8 @@
     "check:docs": "node tools/check-docs.mjs",
     "licences": "node tools/licence-report.mjs",
     "test:e2e": "playwright test --config tests/e2e/playwright.config.ts",
-    "icons": "node tools/make-icons.mjs"
+    "icons": "node tools/make-icons.mjs",
+    "check:contrast": "node tools/check-contrast.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -32,6 +33,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",

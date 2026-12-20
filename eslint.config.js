@@ -38,6 +38,8 @@ export default tseslint.config(
         { selector: 'TSEnumDeclaration', message: 'Use string-literal unions, not enums.' },
       ],
       '@typescript-eslint/no-explicit-any': 'error',
+      // Numbers in template strings are safe and common; the strict preset rejects them by default.
+      '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
       '@typescript-eslint/consistent-type-imports': [
         'error',
         { fixStyle: 'separate-type-imports' },

@@ -12,7 +12,7 @@ Decided: the owner's **Samsung Galaxy S22** and **iPhone 13**. The S22 is a 2022
 
 ## Measured
 
-P1-M3 build (React, Zustand, Workbox window, Tailwind, the shell): JS 72 KB gzip against a 250 KB budget, CSS 3 KB against 30 KB, precache 255 KiB (14 entries) against 3 MB. Cold-start and device timings are measured in P1-M5. Bundle-size checks in CI are not yet enforced.
+After the first design pass: JS 77 KB gzip against a 250 KB budget, CSS 4.6 KB against 30 KB, fonts 102 KB against 150 KB (Fraunces 67 KB, Atkinson 400 and 700 at 17 KB each), precache 376 KiB (17 entries) against 3 MB. Cold-start and device timings are measured in P1-M5. Bundle-size checks in CI are not yet enforced.
 
 ## Budgets
 

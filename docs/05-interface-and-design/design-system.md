@@ -4,7 +4,7 @@
 
 ## Purpose
 
-The tokens, primitives and component rules that make every screen consistent. Values are PROPOSED starting points; the owner and Phase 4 M1 finalise them.
+The tokens, primitives and component rules that make every screen consistent. Values are starting points that the owner and Phase 4 M1 finalise. P4-M1 started early (D-043): the colour, type, radius and motion tokens below are implemented in `src/ui/theme/tokens.css` and validated by `npm run check:contrast` (WCAG AA pairs, and player colours separable under three kinds of colour-blindness). Tailwind's default colours, radii and sizes are removed, so only these tokens exist.
 
 ## Tokens
 
@@ -59,7 +59,7 @@ Durations 80, 160, 280, 480 ms; easing curves: `out-quick` and `settle`. `prefer
 | Tab bar | Maximum four items |
 | QR frame | Fixed white quiet zone, fixed size, brightness hint |
 
-A living component gallery (`/#/gallery` in dev builds only, excluded from production) shows every state: default, pressed, disabled, focus, error, long text, large text, reduced motion.
+A living component gallery shows every state: default, pressed, disabled, focus, error, long text, large text, reduced motion. **Today** this is the *Design preview* screen reachable from Home (the app has no URL routing, so no `/#/gallery`). It ships in web builds during Phases 1 to 5 so it can be opened on phones, and is removed from release builds in Phase 6 (D-043). Implemented so far: Button (primary, secondary, quiet, danger; a disabled button explains why when tapped), Panel, ResourceChip, PlayerBadge, Stepper (long-press repeat). Not yet: Sheet, Dialog, Toast, Tabs, icons.
 
 ## Iconography
 

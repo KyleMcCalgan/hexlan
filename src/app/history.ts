@@ -1,17 +1,11 @@
-import type { Screen } from '@/stores';
-import { useScreenStore } from '@/stores';
+import { isScreen, useScreenStore, type Screen } from '@/stores';
 
 interface HistoryEntry {
   screen: Screen;
 }
 
 function isHistoryEntry(value: unknown): value is HistoryEntry {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'screen' in value &&
-    (value.screen === 'home' || value.screen === 'about')
-  );
+  return typeof value === 'object' && value !== null && 'screen' in value && isScreen(value.screen);
 }
 
 /**

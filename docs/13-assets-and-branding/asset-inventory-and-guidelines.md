@@ -26,12 +26,12 @@ List every asset the app needs, how each is made and tracked, and the technical 
 
 ## Provenance register
 
-`docs/13-assets-and-branding/asset-register.csv` (created in P4-M1) with one row per asset or asset group: `id, path, kind, author, source, licence, licence URL, attribution required, date added, notes`. CI check: every file under `src/assets/` and `public/` appears in the register; every register row points to an existing file.
+`docs/13-assets-and-branding/asset-register.csv` (created in P4-M1; started 2026-12-20 with the fonts, placeholder icons, terrain patterns, pieces and number token) with one row per asset or asset group: `id, path, kind, author, source, licence, licence URL, attribution required, date added, notes`. CI check: every file under `src/assets/` and `public/` appears in the register; every register row points to an existing file.
 
 ## Rules
 
 1. **Original or clearly licensed.** Permitted licences: CC0, MIT, Apache-2.0, OFL (fonts), CC-BY (with attribution shown in-app). **Not permitted:** CC-NC, CC-ND, GPL assets, "free for personal use", ripped or AI-reproduced versions of the reference game's art, assets whose origin is unknown.
-2. **Generative tools:** if an AI tool is used to help create art, record the tool and terms, avoid prompts naming the reference game or its artists, and review the result for resemblance; this carries legal uncertainty (Q-20).
+2. **Generative tools** (allowed with review, D-046; none used so far, and the owner approves each use): if an AI tool is used to help create art, record the tool and terms, avoid prompts naming the reference game or its artists, and review the result for resemblance; this carries legal uncertainty (Q-20).
 3. **No raster where SVG will do.** SVG for all game graphics; PNG only for icons/splash that platforms require.
 4. **Size.** Each SVG optimised (SVGO) with `viewBox`, no embedded rasters; sprite/symbol reuse; total graphics under 400 KB gzipped ([performance-budgets](../09-testing-and-quality/performance-budgets.md)).
 5. **Accessibility.** Meaningful graphics have text equivalents; decorative ones `aria-hidden`; patterns plus colour for distinctions.
@@ -59,4 +59,4 @@ Icon generation (`tools/make-icons`) turns the master SVG into all sizes; fonts 
 
 ## Open Questions
 
-Q-07 sound; Q-20 use of generative tools for art.
+Q-07 sound. (Q-20 use of generative tools is closed: allowed with review, D-046.)

@@ -37,7 +37,7 @@ The dev server is HTTP on localhost, which is a secure context for camera and se
 
 ## Commands
 
-**Available since P1-M1:** `dev`, `build`, `build:web`, `preview`, `lint`, `typecheck`, `test`, `test:watch`, `format`, `format:check`, `check:banned` (P1-M1), `check:docs` and `licences` (P1-M2), `test:e2e` and `icons` (P1-M3). Everything else in the table is **planned** and arrives with the milestone that needs it (Android scripts P1-M4, `sim` Phase 3).
+**Available since P1-M1:** `dev`, `build`, `build:web`, `preview`, `lint`, `typecheck`, `test`, `test:watch`, `format`, `format:check`, `check:banned` (P1-M1), `check:docs` and `licences` (P1-M2), `test:e2e` and `icons` (P1-M3), `check:contrast` (P4-M1, early). Everything else in the table is **planned** and arrives with the milestone that needs it (Android scripts P1-M4, `sim` Phase 3).
 
 `npm run test:e2e` builds the app twice (v1 and v2 commit strings) into `.e2e/`, serves them under `/hexlan/` with a tiny server that mimics GitHub Pages, and runs Playwright on Chromium and WebKit. Run `npx playwright install chromium webkit` once first (about 300 MB). Run one browser with `-- --project=chromium`. On Windows Git Bash, `VITE_BASE=/hexlan/ ...` is rewritten into a filesystem path; the e2e setup avoids this by setting the variable from Node.
 

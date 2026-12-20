@@ -1,6 +1,7 @@
 import { BRAND } from '@/brand';
 import { t } from '@/i18n';
 import { useScreenStore } from '@/stores';
+import { Button } from '../components/Button';
 import { InstallGuide } from '../components/InstallGuide';
 import { OfflineBadge } from '../components/StatusBadge';
 import { UpdateChip } from '../components/UpdateChip';
@@ -18,15 +19,22 @@ export function HomeScreen({ onApplyUpdate }: HomeScreenProps) {
       <OfflineBadge />
       <UpdateChip onApply={onApplyUpdate} />
       <InstallGuide />
-      <button
-        type="button"
+      <Button
+        variant="primary"
+        large
+        onClick={() => {
+          navigate('design');
+        }}
+      >
+        {t('home.designButton')}
+      </Button>
+      <Button
         onClick={() => {
           navigate('about');
         }}
-        className="rounded bg-ink-900 px-4 py-3 text-paper-50"
       >
         {t('home.aboutButton')}
-      </button>
+      </Button>
     </main>
   );
 }

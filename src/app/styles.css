@@ -1,18 +1,24 @@
 @import 'tailwindcss';
+@import '../ui/theme/tokens.css';
 
-/* Placeholder tokens until the design system lands in Phase 4 (docs/05-interface-and-design/design-system.md).
-   The same two colours are used for the manifest and the placeholder icons (src/brand/brand.ts). */
-@theme {
-  --color-paper-50: #faf6ec;
-  --color-paper-100: #f4efe3;
-  --color-paper-200: #e8e0cc;
-  --color-ink-900: #1f2a33;
-  --color-ink-700: #3d4a55;
-  --color-ink-500: #6b7882;
-}
-
-body {
+html {
   background-color: var(--color-paper-100);
   color: var(--color-ink-900);
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-body);
+  /* Hairline borders and focus rings use ink at fixed opacity; see design-system.md */
+}
+body {
+  margin: 0;
+  background-color: var(--color-paper-100);
+}
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-variation-settings: 'opsz' 48;
+  line-height: 1.2;
+}
+:focus-visible {
+  outline: 2px solid var(--color-ink-900);
+  outline-offset: 2px;
 }

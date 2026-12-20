@@ -91,6 +91,7 @@ Checked against the npm registry on the scaffold date. "Installed" means it is i
 | Zustand | 5.1.0 | installed (P1-M3) | Stores hold UI and platform status only |
 | Zod, Immer, `idb` | 4.6.7, 11.2.15, 8.0.4 | later | Install when first imported |
 | Playwright | 1.66.1 | installed (P1-M3) | Chromium and WebKit |
+| `@axe-core/playwright` | 4.14.1 | installed (P4-M1 early) | Accessibility scans in e2e. MPL-2.0, dev-only (a licence-report warning, not shipped) |
 | Capacitor | **8.7.1** latest 8.x (9.2.0 also exists) | P1-M4, **owner decision pending** | Capacitor 9's CLI needs Node 24+ and may change the target SDK; D-020 says target 36. See the P1-M4 notes in the milestone tracker |
 
 **Known advisories (accepted, D-042):** `npm audit` reports 4 moderate advisories in `glob` and `minimatch`, reached only through `workbox-build` (a build-time tool that runs on our own file globs). Nothing from them ships and runtime dependencies have none. `npm audit --omit=dev` in CI stays advisory. The only automatic fix downgrades `workbox-build` to 7.3.0, which is a breaking change, so it is not applied.

@@ -56,4 +56,4 @@ About → **Licences** lists: the project's own licence; "Open-source software" 
 
 ## Open Questions
 
-Q-24 licence choice; Q-20 generative tools. (Q-11 repository visibility is closed: public, D-031.)
+Q-24 licence choice. (Q-11 repository visibility is closed: public, D-031. Q-20 generative tools is closed: allowed with review, D-046.)

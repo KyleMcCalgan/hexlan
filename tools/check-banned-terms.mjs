@@ -32,6 +32,7 @@ const TEXT_EXT = new Set([
   '.yml',
   '.yaml',
   '.txt',
+  '.csv',
   '.py',
   '.kt',
   '.java',

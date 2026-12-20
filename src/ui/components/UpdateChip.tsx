@@ -14,13 +14,13 @@ export function UpdateChip({ onApply }: UpdateChipProps) {
     <div
       role="status"
       data-testid="update-chip"
-      className="flex items-center gap-3 rounded border border-ink-900 bg-paper-200 px-3 py-2 text-sm"
+      className="flex items-center gap-3 rounded-md border border-ink-900 bg-paper-200 px-3 py-2 text-sm"
     >
       <span>{t('update.available')}</span>
       <button
         type="button"
         onClick={onApply}
-        className="rounded bg-ink-900 px-3 py-1 text-paper-50"
+        className="min-h-11 rounded-md bg-ink-900 px-3 text-paper-50"
       >
         {t('update.apply')}
       </button>

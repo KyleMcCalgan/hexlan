@@ -34,6 +34,8 @@ jobs:
         run: npm run check:banned
       - name: Docs consistency
         run: npm run check:docs
+      - name: Colour contrast and colour-blind separability
+        run: npm run check:contrast
       - name: Licence report (fails on non-permissive runtime dependencies)
         run: npm run licences
       - name: npm audit (advisory, never fails the build)

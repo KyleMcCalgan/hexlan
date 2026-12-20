@@ -33,7 +33,7 @@ How milestones are divided into agent-sized tasks, how tasks are named and sized
 
 | Kind | Examples | Notes |
 |---|---|---|
-| Decisions | Q-01, Q-04, Q-09, Q-12 | Agents prepare options and recommend |
+| Decisions | Q-01 (Q-23), Q-12 (Q-04 and Q-09 are closed) | Agents prepare options and recommend |
 | Device sessions | P1-M5, P2-M3 to P2-M6, P5-M5, P5-M6, P6-M4 | An agent prepares scripts, forms and analysis; a person operates phones |
 | Accounts and secrets | GitHub repository, signing key, Android verification registration | Agents never hold production signing keys |
 | Legal review | Name clearance, licence choice | Not delegated to an agent |
