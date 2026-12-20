@@ -13,9 +13,13 @@ Specify GitHub Actions workflows for checking, building, deploying and releasing
 | `ci.yml` | PR and push to `main` | install (cached), lint, typecheck, unit/property tests with coverage, docs check, build web, build Android debug APK (artefact), bundle-size check, engine smoke simulation (1,000 games per player count) |
 | `e2e.yml` | PR (or nightly) | Playwright: Chromium and WebKit, offline checks, sub-path serving |
 | `nightly.yml` | schedule | 100,000-game random-bot simulation, engine benchmarks, dependency audit, licence report, full e2e |
-| `deploy-pages.yml` | tag `v*` (and manual dispatch) | build web with `VITE_BASE`, offline smoke, upload and deploy Pages |
+| `deploy-pages.yml` | push to `main` and manual dispatch during Phases 1 to 5; **tag `v*` from P6-M2** (D-041) | lint, typecheck, test, build web with `VITE_BASE`, (offline smoke from P1-M3), upload and deploy Pages. Skipped until the repository variable `PAGES_ENABLED` is `true` |
 | `release-apk.yml` | tag `v*` | build signed release APK, verify, checksum, create GitHub Release with assets and notes |
 | `codeql.yml` (optional) | weekly | static analysis |
+
+## Status (P1-M2)
+
+Implemented: `ci.yml` (one `verify` job: lint, typecheck, format check, tests, banned terms, docs check, licence report, advisory `npm audit`, PWA build with the Pages base path, `dist` artefact), `deploy-pages.yml` (written, **not enabled**), Dependabot for npm and Actions. Not yet: the debug-APK job (needs the P1-M4 `android/` project), coverage, bundle-size check, e2e, nightly, release workflows. Actions are pinned by commit SHA with the version in a comment.
 
 ## Pipeline sketch
 
@@ -37,7 +41,7 @@ flowchart LR
 2. **Pin actions** by commit SHA; Dependabot updates them.
 3. **Secrets** only in the release job, only on tags from protected branches; use environments with required reviewers for the signing environment.
 4. **Caches:** npm cache keyed on the lockfile; Gradle cache; Playwright browsers cache.
-5. **Reproducibility:** `npm ci`; fixed Node (22) and JDK (21) via `setup-node` and `setup-java` (Temurin); Gradle wrapper committed.
+5. **Reproducibility:** `npm ci`; Node from `.node-version` (24) and JDK 21 via `setup-node` and `setup-java` (Temurin); Gradle wrapper committed.
 6. **Artefacts:** debug APK, coverage report, simulation reports, bundle stats, kept for 30 days; release assets permanent.
 7. **Fail fast on boundaries:** lint boundary violations, banned terms (`tools/check-banned-terms`), docs check failures fail the PR.
 8. **No deploy from PRs**; previews (if any) from trusted branches only.

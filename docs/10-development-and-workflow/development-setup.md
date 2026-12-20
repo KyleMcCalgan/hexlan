@@ -37,7 +37,7 @@ The dev server is HTTP on localhost, which is a secure context for camera and se
 
 ## Commands
 
-**Available since P1-M1:** `dev`, `build`, `build:web`, `preview`, `lint`, `typecheck`, `test`, `test:watch`, `format`, `format:check`, `check:banned`. Everything else in the table is **planned** and arrives with the milestone that needs it (`test:e2e` P1-M3, Android scripts P1-M4, `licences` and `check:docs` P1-M2, `sim` Phase 3).
+**Available since P1-M1:** `dev`, `build`, `build:web`, `preview`, `lint`, `typecheck`, `test`, `test:watch`, `format`, `format:check`, `check:banned` (P1-M1), `check:docs` and `licences` (P1-M2). Everything else in the table is **planned** and arrives with the milestone that needs it (`test:e2e` P1-M3, Android scripts P1-M4, `sim` Phase 3).
 
 `npm run lint` is type-aware and strict, and forbids inline `eslint-disable`. `npm test` includes `tests/lint/boundaries.test.ts`, which lints deliberately wrong fixtures (`tests/fixtures/lint/*.txt`, stored as text so normal lint ignores them) to prove that the import-boundary and engine-purity rules are enforced. `npm run check:banned` scans file names and contents for the reference game's names using stored hashes (see [legal-and-ip](../01-project-overview/legal-and-ip.md)); never add the plain words to the repository.
 
