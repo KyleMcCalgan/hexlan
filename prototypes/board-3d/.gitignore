@@ -1,0 +1,6 @@
+node_modules
+dist
+# Blender working files and renders are kept out of git; only exported GLBs and scripts are committed.
+*.blend1
+renders/
+scratch/
