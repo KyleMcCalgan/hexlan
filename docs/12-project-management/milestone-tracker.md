@@ -22,7 +22,7 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, DONE (criteria met and recorde
 | Milestone | Title | Status | Evidence / report |
 |---|---|---|---|
 | P1-M1 | Toolchain, versions and lint boundaries | DONE | `npm run lint, typecheck, test, build, format:check, check:banned` pass on a clean clone (Node 24.22.3); boundary fixtures fail as intended (`tests/lint/boundaries.test.ts`); versions in [technology-stack](../02-architecture/technology-stack.md#pinned-versions-verified-2026-12-20-p1-m1) |
-| P1-M2 | Continuous integration | NOT STARTED | |
+| P1-M2 | Continuous integration | IN PROGRESS | T1, T3 done: CI green on PR #1 and on `main` (Linux, 23 s), `main` protected with required check `verify` (D-041). T2 (debug APK job) moves to P1-M4. T4 (Pages) is written and tested to skip cleanly, but not enabled: waiting for the owner to approve a public URL |
 | P1-M3 | Web PWA shell and offline | NOT STARTED | |
 | P1-M4 | Capacitor Android shell | NOT STARTED | |
 | P1-M5 | Walking skeleton on real devices | NOT STARTED | |
