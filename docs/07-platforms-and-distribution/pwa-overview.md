@@ -57,8 +57,17 @@ GitHub Pages cannot set arbitrary HTTP headers; use a `<meta http-equiv="Content
 ## Build configuration notes
 
 - Vite `base` is read from an environment variable (`/<repo>/` on Pages, `./` for the Capacitor build).
-- `vite-plugin-pwa` 1.3 or newer for Vite 8 (E-16), `registerType: 'prompt'`, `injectRegister: false` (register manually so the Android build never registers), `workbox.navigateFallback` set to the base `index.html`, `cleanupOutdatedCaches: true`.
-- Source maps are not shipped to production Pages; stored as CI artefacts.
+- `vite-plugin-pwa` **2.0.0** (installed in P1-M3; the docs named 1.3 or newer, and 2.0.0 lists Vite 8 as a supported peer) with `registerType: 'prompt'`, `injectRegister: false` (register manually so the Android build never registers), `workbox.navigateFallback` set to the base `index.html`, `cleanupOutdatedCaches: true`.
+- Source maps are not shipped to production Pages: the build uses `sourcemap: 'hidden'` (no `sourceMappingURL` comment), the Pages workflow deletes `*.map` before upload, and the CI `web-dist` artefact keeps them.
+
+## Implemented in P1-M3
+
+- Manifest generated from `src/brand` (name, colours, stable `id`), `start_url` and `scope` `./`, standalone display, 192 and 512 icons plus a maskable 512. Placeholder icons come from `tools/make-icons.mjs` (a dependency-free generator; the real icon pipeline is a P6-M1 task, see [application-icons](../13-assets-and-branding/application-icons.md)).
+- CSP meta tag with exactly the policy above, **production builds only** (the dev server needs inline scripts). The e2e test fails on any console error, so a violation is caught.
+- `navigator.storage.persist()` is requested at startup and the answer shown on the version screen.
+- iOS install guide shown on iPhone and iPad Safari when not standalone. iPadOS reports itself as a Mac, so it is detected by touch support.
+- Chrome's installability check (`Page.getInstallabilityErrors` over CDP) reports no errors. **Lighthouse was not run**: it is not a dependency, and I did not verify whether current Lighthouse versions still include a PWA category. The CDP check is Chrome's own installability logic.
+- **A first visit is not controlled by the service worker** (no `clientsClaim`, deliberately, so an update can never swap a running page). The "Ready to play offline" badge still turns on once precaching finishes. An update takes effect on the next launch, or on **Update now**, which reloads only for pages the worker already controls.
 
 ## Testing and Validation
 

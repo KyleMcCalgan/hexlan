@@ -1,1 +1,18 @@
 @import 'tailwindcss';
+
+/* Placeholder tokens until the design system lands in Phase 4 (docs/05-interface-and-design/design-system.md).
+   The same two colours are used for the manifest and the placeholder icons (src/brand/brand.ts). */
+@theme {
+  --color-paper-50: #faf6ec;
+  --color-paper-100: #f4efe3;
+  --color-paper-200: #e8e0cc;
+  --color-ink-900: #1f2a33;
+  --color-ink-700: #3d4a55;
+  --color-ink-500: #6b7882;
+}
+
+body {
+  background-color: var(--color-paper-100);
+  color: var(--color-ink-900);
+  font-family: system-ui, sans-serif;
+}

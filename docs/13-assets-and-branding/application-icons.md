@@ -29,6 +29,8 @@ A **placeholder** icon (a simple geometric mark clearly not the final brand, col
 
 ## Generation
 
+**P1-M3 choice:** the placeholder icons are drawn by `tools/make-icons.mjs` with no dependencies (a hexagon ring and a diamond, 4x4 supersampled, minimal PNG encoder), written to `public/`; run `npm run icons`. It was chosen to avoid adding `sharp` (bundled LGPL libvips) or `resvg` (MPL-2.0) for a throwaway asset. P6-M1 revisits the tool when the real SVG master exists. The CI icon check described below is not in place yet.
+
 `tools/make-icons` (Node, `sharp` or `resvg`) reads the master SVGs and writes all sizes deterministically; run in CI to verify outputs are up to date (`git diff --exit-code`). Capacitor's `@capacitor/assets` may be used for Android and iOS resource generation if it fits; record the choice in P1-M3.
 
 ## Design rules

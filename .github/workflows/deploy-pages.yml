@@ -35,7 +35,12 @@ jobs:
       - run: npm run build:web
         env:
           VITE_BASE: /${{ github.event.repository.name }}/
-      # The offline smoke test with Playwright is added in P1-M3.
+      - name: Offline smoke test (Chromium)
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e -- --project=chromium
+      - name: Keep source maps out of what is published
+        run: find dist -name '*.map' -delete
       - run: touch dist/.nojekyll
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

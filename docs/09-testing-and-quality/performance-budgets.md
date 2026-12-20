@@ -10,6 +10,10 @@ Concrete limits so performance is checked, not assumed. All numbers are **starti
 
 Decided: the owner's **Samsung Galaxy S22** and **iPhone 13**. The S22 is a 2022 flagship and the iPhone 13 is a 2021 model, so budgets calibrated on them can be optimistic for low-end phones; re-check on a cheaper Android before G4. The original proposal was: a **mid-range Android** (about 2021, 4 to 6 GB RAM, Chromium WebView up to date) and an **older iPhone** that still meets the minimum iOS (about iPhone XR / SE 2 class). The budgets must hold on these.
 
+## Measured
+
+P1-M3 build (React, Zustand, Workbox window, Tailwind, the shell): JS 72 KB gzip against a 250 KB budget, CSS 3 KB against 30 KB, precache 255 KiB (14 entries) against 3 MB. Cold-start and device timings are measured in P1-M5. Bundle-size checks in CI are not yet enforced.
+
 ## Budgets
 
 ### Size and load

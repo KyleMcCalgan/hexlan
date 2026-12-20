@@ -1,2 +1,19 @@
-// Public surface of the platform module. See docs/02-architecture/application-structure.md.
-export {};
+import { createAndroidPlatform } from './android';
+import { createWebPlatform } from './web';
+import type { PlatformServices } from './types';
+
+export type {
+  InstallHint,
+  OfflineReadiness,
+  PlatformKind,
+  PlatformServices,
+  StorageEstimate,
+  Unsubscribe,
+} from './types';
+export { createFakePlatform } from './fake';
+export type { FakePlatform } from './fake';
+
+/** Chooses the adapter at build time (`VITE_TARGET` is set through the Vite mode). */
+export function createPlatform(): PlatformServices {
+  return __BUILD_TARGET__ === 'android' ? createAndroidPlatform() : createWebPlatform();
+}
