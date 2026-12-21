@@ -1,0 +1,272 @@
+import { RULES_VERSION, type SecretId, type SeatId } from '../engine';
+import {
+  HEARTBEAT_MS,
+  HELLO_DEADLINE_MS,
+  PRESENCE_OFFLINE_MS,
+  PRESENCE_UNSTABLE_MS,
+  PROTOCOL_VERSION,
+  decode,
+  encode,
+  envelope,
+  payloadFromText,
+  payloadToText,
+  type GoodbyeReason,
+  type LobbyRejectCode,
+  type LobbyState,
+  type MessageBody,
+  type StartPlan,
+} from '../protocol';
+import { clientAnswerReady, clientReceiveOffer, type SignalingLink } from '../transport';
+import type { SessionDeps } from './deps';
+import { Store } from './observable';
+import type {
+  CloseReason,
+  ConnectionHealth,
+  GameSession,
+  ProfilePatch,
+  SessionError,
+  SessionResult,
+  SessionStatus,
+} from './session';
+
+export interface JoinOptions {
+  /** The host's OFFER as scanned or pasted text. */
+  offerText: string;
+  /** The name to join with (the host may add a number to keep names unique). */
+  name: string;
+}
+
+/**
+ * A joining device. It holds no game rules: it renders what the host sends and sends intents back.
+ * The seat is whatever the host's WELCOME says; the client never names a seat in a request.
+ */
+export class ClientSession implements GameSession {
+  readonly role = 'client' as const;
+  readonly status = new Store<SessionStatus>('joining');
+  readonly lobby = new Store<LobbyState | null>(null);
+  readonly mySeat = new Store<SeatId | null>(null);
+  readonly connection = new Store<ConnectionHealth>('ok');
+  readonly closeReason = new Store<CloseReason | null>(null);
+  readonly startPlan = new Store<StartPlan | null>(null);
+  readonly lastRejection = new Store<LobbyRejectCode | null>(null);
+  /** The text of the ANSWER to show to the host (a QR or to copy). */
+  answerText = '';
+  /** The two-digit code that must match the host's screen. */
+  confirmationCode = '';
+
+  private n = 0;
+  private lastSeen: number;
+  private seatToken: SecretId | null = null;
+  private helloTimer: unknown = null;
+  private watchdog: unknown = null;
+  private readonly offs: (() => void)[] = [];
+
+  private constructor(
+    private readonly deps: SessionDeps,
+    private readonly link: SignalingLink,
+    private readonly name: string,
+  ) {
+    this.lastSeen = deps.now();
+  }
+
+  /**
+   * Starts joining from the host's scanned OFFER. Returns the ANSWER text to show the host; the
+   * session then connects, says HELLO and waits for WELCOME.
+   */
+  static async join(
+    deps: SessionDeps,
+    options: JoinOptions,
+  ): Promise<{ ok: true; session: ClientSession } | { ok: false; error: SessionError }> {
+    const parsed = payloadFromText(options.offerText);
+    if (!parsed.ok) return { ok: false, error: { code: 'REFUSED', reason: 'BAD_CODE' } };
+    const offer = clientReceiveOffer(parsed.value);
+    if (!offer.ok) return { ok: false, error: { code: 'REFUSED', reason: offer.error } };
+    const link = deps.createLink();
+    const session = new ClientSession(deps, link, options.name);
+    session.watch();
+    const answer = await link.acceptOffer(offer.value);
+    if (!answer.ok) {
+      session.finish({ kind: 'bad_pairing', detail: 'answer_failed' });
+      return { ok: false, error: { code: 'REFUSED', reason: 'ANSWER_FAILED' } };
+    }
+    const ready = clientAnswerReady(offer.value, answer.value);
+    const text = payloadToText(answer.value);
+    if (!ready.ok || !text.ok || ready.value.phase !== 'answer_ready') {
+      session.finish({ kind: 'bad_pairing', detail: 'answer_invalid' });
+      return { ok: false, error: { code: 'REFUSED', reason: 'ANSWER_FAILED' } };
+    }
+    session.answerText = text.value;
+    session.confirmationCode = ready.value.code;
+    return { ok: true, session };
+  }
+
+  /** What the app stores to rejoin later (in-game reconnect, S1-M7). Null until WELCOME. */
+  get rejoinRecord(): { sessionId: string; seat: SeatId; seatToken: SecretId } | null {
+    const lobby = this.lobby.get();
+    const seat = this.mySeat.get();
+    if (this.seatToken === null || lobby === null || seat === null) return null;
+    return { sessionId: lobby.sessionId, seat, seatToken: this.seatToken };
+  }
+
+  // --- intents -----------------------------------------------------------------------------------
+
+  setProfile(patch: ProfilePatch): Promise<SessionResult> {
+    return Promise.resolve(this.request({ t: 'SET_PROFILE', d: { ...patch } }));
+  }
+
+  setReady(ready: boolean): Promise<SessionResult> {
+    const lobby = this.lobby.get();
+    if (lobby === null) return Promise.resolve({ ok: false, error: { code: 'NOT_IN_LOBBY' } });
+    return Promise.resolve(
+      this.request({ t: 'SET_READY', d: { ready, configVersion: lobby.configVersion } }),
+    );
+  }
+
+  clearRejection(): void {
+    this.lastRejection.set(null);
+  }
+
+  leave(): Promise<void> {
+    if (this.status.get() === 'closed') return Promise.resolve();
+    this.sendBody({ t: 'GOODBYE', d: { reason: 'leave' } });
+    this.finish({ kind: 'left' });
+    return Promise.resolve();
+  }
+
+  // --- internals ------------------------------------------------------------------------------
+
+  private request(body: MessageBody): SessionResult {
+    if (this.status.get() !== 'lobby')
+      return {
+        ok: false,
+        error: { code: this.status.get() === 'closed' ? 'CLOSED' : 'NOT_IN_LOBBY' },
+      };
+    return this.sendBody(body) ? { ok: true } : { ok: false, error: { code: 'CLOSED' } };
+  }
+
+  private sendBody(body: MessageBody): boolean {
+    const text = encode(envelope(body, ++this.n));
+    return text.ok && this.link.send(text.value).ok;
+  }
+
+  private watch(): void {
+    this.offs.push(
+      this.link.onMessage((text) => {
+        this.onText(text);
+      }),
+      this.link.onState((s) => {
+        if (s === 'open') this.onOpen();
+        if (s === 'closed' && this.status.get() !== 'closed') {
+          this.finish(
+            this.status.get() === 'joining' ? { kind: 'connection_failed' } : { kind: 'host_lost' },
+          );
+        }
+        if (s === 'unstable') this.connection.set('unstable');
+      }),
+    );
+    this.watchdog = this.deps.timers.setInterval(() => {
+      this.checkHost();
+    }, HEARTBEAT_MS);
+  }
+
+  private onOpen(): void {
+    this.sendBody({
+      t: 'HELLO',
+      d: {
+        appVersion: this.deps.appVersion,
+        rulesVersion: RULES_VERSION,
+        protocolVersion: PROTOCOL_VERSION,
+        name: this.name,
+      },
+    });
+    this.helloTimer = this.deps.timers.setTimeout(() => {
+      if (this.status.get() === 'joining') this.finish({ kind: 'connection_failed' });
+    }, HELLO_DEADLINE_MS);
+  }
+
+  private onText(text: string): void {
+    if (this.status.get() === 'closed') return;
+    const decoded = decode(text, 'host');
+    if (!decoded.ok) return;
+    this.lastSeen = this.deps.now();
+    if (this.connection.get() !== 'ok') this.connection.set('ok');
+    const body = decoded.value as MessageBody;
+    switch (body.t) {
+      case 'WELCOME':
+        if (this.status.get() !== 'joining') return;
+        this.clearHello();
+        this.seatToken = body.d.seatToken;
+        this.mySeat.set(body.d.seat);
+        if (body.d.lobby !== undefined) this.lobby.set(body.d.lobby);
+        this.status.set('lobby');
+        return;
+      case 'REJECT':
+        this.finish({ kind: 'rejected', code: body.d.reason });
+        return;
+      case 'LOBBY_UPDATE':
+        this.lobby.set(body.d.lobby);
+        if (body.d.lobby.status === 'starting' && this.status.get() === 'lobby')
+          this.status.set('starting');
+        if (body.d.lobby.status === 'open' && this.status.get() === 'starting')
+          this.status.set('lobby');
+        return;
+      case 'LOBBY_REJECT':
+        this.lastRejection.set(body.d.code);
+        return;
+      case 'START_GAME':
+        this.startPlan.set({
+          config: body.d.config,
+          seed: body.d.seed,
+          seatOrder: body.d.seatOrder,
+        });
+        this.status.set('playing');
+        return;
+      case 'GOODBYE':
+        this.finish(fromGoodbye(body.d.reason));
+        return;
+      case 'PING':
+        this.sendBody({ t: 'PONG', d: { t: this.deps.now(), echo: body.d.t } });
+        return;
+      default:
+        return; // PONG, ERROR and game messages: nothing to do in the lobby
+    }
+  }
+
+  private checkHost(): void {
+    if (this.status.get() === 'closed' || this.status.get() === 'joining') return;
+    const silent = this.deps.now() - this.lastSeen;
+    if (silent > PRESENCE_OFFLINE_MS) {
+      this.connection.set('lost');
+      this.finish({ kind: 'host_lost' });
+    } else if (silent > PRESENCE_UNSTABLE_MS) {
+      this.connection.set('unstable');
+    }
+  }
+
+  private clearHello(): void {
+    if (this.helloTimer !== null) this.deps.timers.clearTimeout(this.helloTimer);
+    this.helloTimer = null;
+  }
+
+  private finish(reason: CloseReason): void {
+    if (this.status.get() === 'closed') return;
+    this.clearHello();
+    if (this.watchdog !== null) this.deps.timers.clearInterval(this.watchdog);
+    this.watchdog = null;
+    for (const off of this.offs) off();
+    this.link.close();
+    this.closeReason.set(reason);
+    this.status.set('closed');
+  }
+}
+
+function fromGoodbye(reason: GoodbyeReason): CloseReason {
+  switch (reason) {
+    case 'kicked':
+      return { kind: 'kicked' };
+    case 'host_closed':
+      return { kind: 'host_closed' };
+    default:
+      return { kind: 'host_lost' };
+  }
+}

@@ -1,4 +1,11 @@
-import { MAX_MESSAGE_BYTES, err, ok, utf8ByteLength, type Result } from '../protocol';
+import {
+  MAX_MESSAGE_BYTES,
+  err,
+  ok,
+  utf8ByteLength,
+  type Result,
+  type SignalPayload,
+} from '../protocol';
 
 /**
  * One reliable, ordered, bidirectional text channel between two devices.
@@ -48,4 +55,19 @@ export class Emitter<T> {
   emit(value: T): void {
     for (const l of [...this.listeners]) l(value);
   }
+}
+
+/**
+ * A Transport that is created by exchanging two signalling payloads by hand (QR or pasted text).
+ * `PeerLink` is the real one; `MemoryLinkHub` makes in-memory ones for tests.
+ */
+export interface SignalingLink extends Transport {
+  readonly pairingId: number | null;
+  createOffer(options: {
+    pairingId: number;
+    seatHint: number;
+    rejoin: boolean;
+  }): Promise<Result<SignalPayload, unknown>>;
+  acceptOffer(offer: SignalPayload): Promise<Result<SignalPayload, unknown>>;
+  acceptAnswer(answer: SignalPayload): Promise<Result<void, unknown>>;
 }

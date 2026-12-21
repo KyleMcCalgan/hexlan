@@ -20,10 +20,15 @@ export interface MemoryNetworkOptions {
   drop?: (text: string, index: number) => boolean;
 }
 
+/** Anything that can receive a delivered message. */
+export interface Deliverable {
+  receive(text: string): void;
+}
+
 interface InFlight {
   at: number;
   seq: number;
-  to: MemoryTransport;
+  to: Deliverable;
   text: string;
 }
 
@@ -60,7 +65,7 @@ export class MemoryNetwork {
   }
 
   /** @internal Called by a transport's `send`. */
-  enqueue(to: MemoryTransport, text: string): void {
+  enqueue(to: Deliverable, text: string): void {
     const index = this.sent++;
     if (this.drop(text, index)) return;
     this.queue.push({ at: this.clock + this.latencyMs, seq: this.seq++, to, text });
