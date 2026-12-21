@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import type { BoardTile, Terrain } from './layout';
+import { enableShadows, loadModel } from './assets';
+import { hexToWorld, type BoardTile, type Terrain } from './layout';
 import { EARTH, TERRAIN_COLOUR } from './palette';
 
 export const TILE_BASE_HEIGHT = 0.5;
 export const TILE_TOP_HEIGHT = 0.16;
+/** Height of a tile's flat centre; the number token sits on it. Matches PLATEAU in scripts/blender/lib.py. */
 export const TILE_HEIGHT = TILE_BASE_HEIGHT + TILE_TOP_HEIGHT;
 
 const TERRAINS: Terrain[] = ['timber', 'fleece', 'grain', 'clay', 'stone', 'barren'];
@@ -37,7 +38,7 @@ function mesh(geometry: THREE.BufferGeometry, colour: number, x: number, y: numb
   return m;
 }
 
-/** Greybox decoration for one terrain. Replaced by Blender GLBs (see the README TODO list). */
+/** Greybox decoration for one terrain: the fallback when no GLB is available. */
 function greyboxDecor(terrain: Terrain, seed: number): THREE.Group {
   const { accent, top } = TERRAIN_COLOUR[terrain];
   const g = new THREE.Group();
@@ -47,10 +48,8 @@ function greyboxDecor(terrain: Terrain, seed: number): THREE.Group {
     const angle = (i * 72 + 18 + rand(seed) * 20) * (Math.PI / 180);
     return [Math.cos(angle) * ringRadius, Math.sin(angle) * ringRadius] as const;
   });
-  spots.forEach(([sx, sz], i) => {
+  spots.forEach(([x, z], i) => {
     const r = rand(seed * 7 + i);
-    const x = sx;
-    const z = sz;
     switch (terrain) {
       case 'timber':
         g.add(mesh(new THREE.ConeGeometry(0.2 + r * 0.06, 0.5 + r * 0.25, 6), accent, x, 0.3, z));
@@ -74,18 +73,26 @@ function greyboxDecor(terrain: Terrain, seed: number): THREE.Group {
   });
   if (terrain === 'barren') {
     // A single standing stone, so the empty tile still reads as a place and not a gap.
-    g.add(mesh(new THREE.BoxGeometry(0.12, 0.5, 0.12), top, 0, 0.25, 0));
+    g.add(mesh(new THREE.BoxGeometry(0.12, 0.5, 0.12), top, 0.4, 0.25, -0.3));
   }
   return g;
 }
 
+/** A turn of -60, 0 or +60 degrees, chosen from the tile's position. Models keep their tall side at the
+ * back, so only small turns are used: it varies repeated terrains without bringing a tall form to the
+ * camera side, where it would hide the number token. */
+export function tileYaw(tile: { q: number; r: number }): number {
+  const k = Math.floor(rand(tile.q * 31 + tile.r * 17 + 3) * 3) - 1;
+  return (k * Math.PI) / 3;
+}
+
 /**
- * Builds one tile from a terrain GLB when one exists, otherwise a greybox. The renderer only ever
- * sees BoardTile data, never game state.
+ * Builds the tiles. Terrains with a GLB are drawn as InstancedMeshes (one draw call per mesh of the model
+ * per terrain, not per tile); terrains without one fall back to a greybox. The renderer only ever sees
+ * BoardTile data, never game state.
  */
 export class TerrainRenderer {
   private readonly models = new Map<Terrain, THREE.Object3D>();
-  private readonly loader = new GLTFLoader();
 
   constructor(private readonly size: number) {}
 
@@ -94,29 +101,65 @@ export class TerrainRenderer {
     const loaded: Terrain[] = [];
     await Promise.all(
       TERRAINS.map(async (terrain) => {
-        try {
-          const gltf = await this.loader.loadAsync(`${baseUrl}assets/terrain/${terrain}.glb`);
-          gltf.scene.traverse((o) => {
-            if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true;
-          });
-          this.models.set(terrain, gltf.scene);
+        const scene = await loadModel(`${baseUrl}assets/terrain/${terrain}.glb`);
+        if (scene) {
+          enableShadows(scene);
+          scene.updateMatrixWorld(true);
+          this.models.set(terrain, scene);
           loaded.push(terrain);
-        } catch {
-          // No model yet: the greybox is used.
         }
       }),
     );
     return loaded;
   }
 
-  build(tile: BoardTile): THREE.Group {
+  buildBoard(tiles: BoardTile[]): THREE.Group {
+    const board = new THREE.Group();
+    board.name = 'tiles';
+    const byTerrain = new Map<Terrain, BoardTile[]>();
+    for (const tile of tiles) {
+      const list = byTerrain.get(tile.terrain) ?? [];
+      list.push(tile);
+      byTerrain.set(tile.terrain, list);
+    }
+    const place = new THREE.Matrix4();
+    const turn = new THREE.Quaternion();
+    const up = new THREE.Vector3(0, 1, 0);
+    const at = new THREE.Vector3();
+    const one = new THREE.Vector3(1, 1, 1);
+    for (const [terrain, list] of byTerrain) {
+      const model = this.models.get(terrain);
+      if (!model) {
+        for (const tile of list) {
+          const p = hexToWorld(tile, this.size);
+          const g = this.buildGreybox(tile);
+          g.position.set(p.x, 0, p.z);
+          board.add(g);
+        }
+        continue;
+      }
+      model.traverse((o) => {
+        const source = o as THREE.Mesh;
+        if (!source.isMesh) return;
+        const instanced = new THREE.InstancedMesh(source.geometry, source.material, list.length);
+        instanced.name = `${terrain}/${source.name}`;
+        list.forEach((tile, i) => {
+          const p = hexToWorld(tile, this.size);
+          turn.setFromAxisAngle(up, tileYaw(tile));
+          place.compose(at.set(p.x, 0, p.z), turn, one).multiply(source.matrixWorld);
+          instanced.setMatrixAt(i, place);
+        });
+        instanced.instanceMatrix.needsUpdate = true;
+        instanced.castShadow = instanced.receiveShadow = true;
+        board.add(instanced);
+      });
+    }
+    return board;
+  }
+
+  private buildGreybox(tile: BoardTile): THREE.Group {
     const group = new THREE.Group();
     group.name = `tile-${tile.terrain}`;
-    const model = this.models.get(tile.terrain);
-    if (model) {
-      group.add(model.clone(true));
-      return group;
-    }
     const base = new THREE.Mesh(hexPrism(this.size, TILE_BASE_HEIGHT), earthMaterial);
     base.position.y = TILE_BASE_HEIGHT / 2;
     base.castShadow = base.receiveShadow = true;

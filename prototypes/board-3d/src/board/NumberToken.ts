@@ -1,47 +1,79 @@
 import * as THREE from 'three';
-import { pipCount } from './layout';
+import { enableShadows, loadModel } from './assets';
+import { hexToWorld, pipCount, type BoardTile } from './layout';
 import { BRASS } from './palette';
 
 /**
- * A raised hexagonal brass medallion with a dark face. The numeral sits in the upper part of the
- * face and the probability dots in their own row below it, with the layout computed so that they
- * can never overlap. (Our own token shape: not a round cream disc.)
+ * A raised hexagonal brass medallion with a dark face. The numeral sits in the upper part of the face and
+ * the probability dots in their own row below it, with the layout computed so that they can never overlap.
+ * (Our own token shape: not a round cream disc.)
+ *
+ * The medallion itself is `assets/tokens/token.glb` (nodes `Token_Rim` and `Token_Face`, unit size). The
+ * numeral is painted on the face at runtime with a canvas: no font file is loaded, so it works offline.
  */
 const FACE = 256;
 const faceCache = new Map<number, THREE.CanvasTexture>();
 
-function drawFace(value: number): THREE.CanvasTexture {
-  const cached = faceCache.get(value);
-  if (cached) return cached;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = FACE;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('2D canvas unavailable');
-  const hot = value === 6 || value === 8;
-  ctx.fillStyle = '#17323f';
-  ctx.fillRect(0, 0, FACE, FACE);
-  ctx.strokeStyle = hot ? '#ff8f7a' : '#c9a24a';
-  ctx.lineWidth = hot ? 7 : 4;
+function hexPath(ctx: CanvasRenderingContext2D, ox: number, oy: number, radius: number): void {
   ctx.beginPath();
-  ctx.arc(FACE / 2, FACE / 2, FACE * 0.45, 0, Math.PI * 2);
+  for (let i = 0; i < 6; i += 1) {
+    const a = (Math.PI / 3) * i;
+    const x = ox + FACE / 2 + Math.cos(a) * radius;
+    const y = oy + FACE / 2 + Math.sin(a) * radius;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+}
+
+/** Paints one token face into the FACE x FACE square whose top-left corner is (ox, oy). */
+function paintFace(ctx: CanvasRenderingContext2D, value: number, ox: number, oy: number, hexagonal: boolean): void {
+  const hot = value === 6 || value === 8;
+  const ink = hot ? '#ff8f7a' : '#f4ecd6';
+  ctx.fillStyle = '#17323f';
+  ctx.fillRect(ox, oy, FACE, FACE);
+  ctx.strokeStyle = hot ? '#ff8f7a' : '#c9a24a';
+  ctx.lineWidth = hot ? 8 : 4;
+  if (hexagonal) hexPath(ctx, ox, oy, FACE * 0.45);
+  else {
+    ctx.beginPath();
+    ctx.arc(ox + FACE / 2, oy + FACE / 2, FACE * 0.45, 0, Math.PI * 2);
+  }
   ctx.stroke();
 
   // Numeral: its own band, centred a little above the middle.
-  ctx.fillStyle = hot ? '#ff8f7a' : '#f4ecd6';
+  ctx.fillStyle = ink;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = `800 ${value >= 10 ? 108 : 124}px system-ui, sans-serif`;
-  ctx.fillText(String(value), FACE / 2, FACE * 0.43);
+  ctx.font = `800 ${value >= 10 ? 104 : 120}px system-ui, sans-serif`;
+  ctx.fillText(String(value), ox + FACE / 2, oy + FACE * 0.43);
 
   // Dots: one row, evenly spaced, clearly below the numeral band.
   const pips = pipCount(value);
   const gap = 26;
-  const start = FACE / 2 - ((pips - 1) * gap) / 2;
+  const start = ox + FACE / 2 - ((pips - 1) * gap) / 2;
   for (let i = 0; i < pips; i += 1) {
     ctx.beginPath();
-    ctx.arc(start + i * gap, FACE * 0.78, 7, 0, Math.PI * 2);
+    ctx.arc(start + i * gap, oy + FACE * 0.77, 7, 0, Math.PI * 2);
     ctx.fill();
   }
+}
+
+function newContext(width: number, height: number): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('2D canvas unavailable');
+  return { canvas, ctx };
+}
+
+/** Texture for the greybox token's round face. */
+function drawFace(value: number): THREE.CanvasTexture {
+  const cached = faceCache.get(value);
+  if (cached) return cached;
+  const { canvas, ctx } = newContext(FACE, FACE);
+  paintFace(ctx, value, 0, 0, false);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
@@ -49,20 +81,34 @@ function drawFace(value: number): THREE.CanvasTexture {
   return texture;
 }
 
-const rimMaterial = new THREE.MeshStandardMaterial({
-  color: BRASS,
-  metalness: 0.55,
-  roughness: 0.4,
-});
+// All faces share one atlas, 4 x 3 cells for the numbers 2 to 12, so every token face is one draw call.
+const ATLAS_COLS = 4;
+const ATLAS_ROWS = 3;
+const atlasCell = (value: number) => ({ col: (value - 2) % ATLAS_COLS, row: Math.floor((value - 2) / ATLAS_COLS) });
 
+function createAtlas(): THREE.CanvasTexture {
+  const { canvas, ctx } = newContext(FACE * ATLAS_COLS, FACE * ATLAS_ROWS);
+  ctx.fillStyle = '#17323f';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  for (let value = 2; value <= 12; value += 1) {
+    const { col, row } = atlasCell(value);
+    paintFace(ctx, value, col * FACE, row * FACE, true);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  texture.flipY = false; // glTF UVs run from the top of the image, so the canvas is not flipped
+  return texture;
+}
+
+const rimMaterial = new THREE.MeshStandardMaterial({ color: BRASS, metalness: 0.55, roughness: 0.4 });
+
+/** Greybox token (a code-made brass hexagon with a round face), used when token.glb is missing. */
 export function createNumberToken(value: number, radius: number): THREE.Group {
   const group = new THREE.Group();
   group.name = `token-${String(value)}`;
   const height = radius * 0.28;
-  const rim = new THREE.Mesh(
-    new THREE.CylinderGeometry(radius, radius * 1.05, height, 6),
-    rimMaterial,
-  );
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 1.05, height, 6), rimMaterial);
   rim.rotation.y = Math.PI / 6; // flat edge towards the camera
   rim.position.y = height / 2;
   rim.castShadow = true;
@@ -74,4 +120,93 @@ export function createNumberToken(value: number, radius: number): THREE.Group {
   face.position.y = height + 0.004;
   group.add(rim, face);
   return group;
+}
+
+/** Draws every token of a board: from the GLB as instances, or the greybox if the model is missing. */
+export class TokenRenderer {
+  private rim: THREE.Mesh | null = null;
+  private face: THREE.Mesh | null = null;
+
+  async load(baseUrl: string): Promise<boolean> {
+    const scene = await loadModel(`${baseUrl}assets/tokens/token.glb`);
+    if (!scene) return false;
+    enableShadows(scene, true, true);
+    scene.updateMatrixWorld(true);
+    scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      if (m.name === 'Token_Rim') this.rim = m;
+      if (m.name === 'Token_Face') this.face = m;
+    });
+    return this.rim !== null && this.face !== null;
+  }
+
+  /** `y` is the height of the tile centre, `radius` the token size relative to a tile of size `size`. */
+  build(tiles: BoardTile[], size: number, y: number): THREE.Group {
+    const group = new THREE.Group();
+    group.name = 'tokens';
+    const radius = size * 0.36;
+    const withToken = tiles.filter((t) => t.token !== null);
+    const { rim, face } = this;
+    if (!rim || !face) {
+      for (const tile of withToken) {
+        const p = hexToWorld(tile, size);
+        const token = createNumberToken(tile.token ?? 0, radius);
+        token.position.set(p.x, y + 0.01, p.z + size * 0.02);
+        group.add(token);
+      }
+      return group;
+    }
+    const place = new THREE.Matrix4();
+    const scale = new THREE.Vector3(radius, radius, radius);
+    const none = new THREE.Quaternion();
+    const at = new THREE.Vector3();
+
+    const rims = new THREE.InstancedMesh(rim.geometry, rim.material, withToken.length);
+    rims.name = 'token-rims';
+    rims.castShadow = rims.receiveShadow = true;
+    withToken.forEach((tile, i) => {
+      const p = hexToWorld(tile, size);
+      rims.setMatrixAt(i, place.compose(at.set(p.x, y + 0.01, p.z), none, scale).multiply(rim.matrixWorld));
+    });
+    group.add(rims);
+
+    // All faces merged into one mesh whose UVs point into the numeral atlas (read through the attribute
+    // accessors, so the quantised positions and UVs in the file are decoded correctly).
+    const source = face.geometry;
+    const position = source.getAttribute('position');
+    const uv = source.getAttribute('uv');
+    const normal = source.getAttribute('normal');
+    const index = source.index;
+    if (!uv || !index) throw new Error('token.glb: Token_Face needs UVs and an index');
+    const count = position.count;
+    const positions = new Float32Array(count * withToken.length * 3);
+    const normals = new Float32Array(count * withToken.length * 3);
+    const uvs = new Float32Array(count * withToken.length * 2);
+    const indices = new Uint16Array(index.count * withToken.length);
+    const v = new THREE.Vector3();
+    withToken.forEach((tile, t) => {
+      const p = hexToWorld(tile, size);
+      const m = place.compose(at.set(p.x, y + 0.01, p.z), none, scale).multiply(face.matrixWorld);
+      const { col, row } = atlasCell(tile.token ?? 2);
+      for (let i = 0; i < count; i += 1) {
+        const o = t * count + i;
+        v.fromBufferAttribute(position, i).applyMatrix4(m).toArray(positions, o * 3);
+        v.fromBufferAttribute(normal, i).transformDirection(m).toArray(normals, o * 3);
+        uvs[o * 2] = (col + uv.getX(i)) / ATLAS_COLS;
+        uvs[o * 2 + 1] = (row + uv.getY(i)) / ATLAS_ROWS;
+      }
+      for (let i = 0; i < index.count; i += 1) indices[t * index.count + i] = t * count + index.getX(i);
+    });
+    const merged = new THREE.BufferGeometry();
+    merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+    merged.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    merged.setIndex(new THREE.BufferAttribute(indices, 1));
+    const faces = new THREE.Mesh(merged, new THREE.MeshStandardMaterial({ map: createAtlas(), roughness: 0.55 }));
+    faces.name = 'token-faces';
+    faces.receiveShadow = true;
+    group.add(faces);
+    return group;
+  }
 }
