@@ -62,6 +62,7 @@ export function makeDepsFactory(clock: SessionClock, appVersion = 'test') {
     timers: clock,
     random32: () => 0x10000000 + ++counter,
     randomSecretId: () => `secret${String(++counter).padStart(16, '0')}`,
+    randomUuid: () => `00000000-0000-4000-8000-${String(++counter).padStart(12, '0')}`,
     randomSeed: () => `seed-${String(++counter).padStart(8, '0')}`,
     appVersion,
   });

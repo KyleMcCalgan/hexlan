@@ -12,6 +12,7 @@ export { Store } from './observable';
 export type { Observable, Unsubscribe } from './observable';
 export type { SessionDeps, SessionTimers } from './deps';
 export type {
+  ActionOutcome,
   CloseReason,
   ConnectionHealth,
   GameSession,

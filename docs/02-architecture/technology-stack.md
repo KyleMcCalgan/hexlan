@@ -90,7 +90,8 @@ Checked against the npm registry on the scaffold date. "Installed" means it is i
 | `vite-plugin-pwa`, `workbox-build`, `workbox-window` | 2.0.0, 7.4.1, 7.4.1 | installed (P1-M3) | Docs said "1.3 or newer". 2.0.0 works with Vite 8 (e2e passes). `workbox-build` pulls `glob` and `minimatch` with 4 moderate advisories (see below) |
 | Zustand | 5.1.0 | installed (P1-M3) | Stores hold UI and platform status only |
 | Zod | 4.6.7 | installed (S1-M1) | Config, protocol and lobby schemas |
-| Immer, `idb` | 11.2.15, 8.0.4 | later | Install when first imported |
+| Immer | 11.2.15 | installed (S1-M5) | The engine applies each action to a draft |
+| `idb` | 8.0.4 | later | Install when first imported |
 | Playwright | 1.66.1 | installed (P1-M3) | Chromium and WebKit |
 | `@axe-core/playwright` | 4.14.1 | installed (P4-M1 early) | Accessibility scans in e2e. MPL-2.0, dev-only (a licence-report warning, not shipped) |
 | `uqr` | 0.1.3 | installed (S1-M4) | QR generation (MIT). Draws an SVG path |

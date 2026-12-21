@@ -26,3 +26,55 @@ export {
   presetConfig,
 } from './config';
 export type { ConfigIssue, ConfigResult, GameConfig, GameConfigPatch, PresetId } from './config';
+
+// Game rules (S1-M5).
+export { applyAction } from './apply';
+export type { ApplyResult } from './apply';
+export { createGame } from './create';
+export { getLegalActions } from './legal';
+export type { LegalActions } from './legal';
+export { projectEventFor, projectFor, hashView } from './project';
+export { hashValue as hashState } from './hash';
+export { replay } from './replay';
+export type { LoggedAction, ReplayResult } from './replay';
+export { checkInvariants } from './invariants';
+export { REJECT_REASONS, rejectReasonSchema } from './reject';
+export type { RejectReason } from './reject';
+export {
+  ACTION_TYPES,
+  actionSchema,
+  bundleSchema,
+  eventSchema,
+  gameDynSchema,
+  gameStaticsSchema,
+  gameViewSchema,
+  mergeView,
+  splitView,
+} from './schemas';
+export type {
+  Action,
+  ActionType,
+  Bundle,
+  GameDyn,
+  GameEvent,
+  GameStatics,
+  GameView,
+  PublicSeat,
+} from './schemas';
+export { totalVp, publicVp } from './scoring';
+export { topology } from './board/topology';
+export type { Topology } from './board/topology';
+export { boardSchema, validateBoard } from './board/generate';
+export type { Board } from './board/generate';
+export {
+  DEV_CARD_TYPES,
+  TERRAINS,
+  TERRAIN_RESOURCE,
+  hexIdSchema,
+  edgeIdSchema,
+  vertexIdSchema,
+} from './ids';
+export type { DevCardType, EdgeId, Hand, HexId, Terrain, VertexId } from './ids';
+export { COSTS } from './hand';
+export { PIECE_LIMITS } from './types';
+export type { GameState, SeatSetup, SeatState, TradeOffer, TurnPhase, TurnState } from './types';

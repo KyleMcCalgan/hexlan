@@ -83,4 +83,10 @@ export default tseslint.config(
     files: ['**/*.test.{ts,tsx}', 'tests/**/*.ts', 'tools/**/*.ts', 'vite.config.ts'],
     languageOptions: { globals: globals.node },
   },
+  {
+    // Engine tests and their kit look things up in plain-JSON state a lot; `as string` there is
+    // clearer than a non-null assertion (which AGENTS.md section 6 keeps out of engine code).
+    files: ['src/engine/**/*.test.ts', 'src/engine/testing/**/*.ts', 'tests/**/*.ts'],
+    rules: { '@typescript-eslint/non-nullable-type-assertion-style': 'off' },
+  },
 );

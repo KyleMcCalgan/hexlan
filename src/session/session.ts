@@ -1,5 +1,15 @@
-import type { ColourId, GameConfigPatch, PresetId, SeatId } from '../engine';
 import type {
+  Action,
+  ColourId,
+  GameConfigPatch,
+  GameEvent,
+  GameView,
+  PresetId,
+  RejectReason,
+  SeatId,
+} from '../engine';
+import type {
+  GameRejectCode,
   GoodbyeReason,
   LobbyRejectCode,
   LobbyState,
@@ -42,6 +52,11 @@ export type SessionError =
 
 export type SessionResult = { ok: true } | { ok: false; error: SessionError };
 
+/** The result of an in-game action as the host decided it. */
+export type ActionOutcome =
+  | { ok: true; version: number }
+  | { ok: false; reason: RejectReason | GameRejectCode | 'TIMEOUT' | 'CLOSED' };
+
 export interface ProfilePatch {
   name?: string;
   colour?: ColourId;
@@ -60,12 +75,20 @@ export interface GameSession {
   readonly closeReason: Observable<CloseReason | null>;
   /** The last request the host refused (for a toast). Cleared by `clearRejection`. */
   readonly lastRejection: Observable<LobbyRejectCode | null>;
-  /** The game parameters once the host has started (the engine takes over in S1-M5). */
+  /** The game parameters once the host has started. */
   readonly startPlan: Observable<StartPlan | null>;
+  /** This seat's view of the game: the only game data the UI may read. Null before the first STATE. */
+  readonly game: Observable<GameView | null>;
+  /** The most recent events this seat may see (redacted), oldest first, at most 200. */
+  readonly events: Observable<readonly GameEvent[]>;
+  /** Seats that are offline while the game is paused. */
+  readonly pausedSeats: Observable<readonly SeatId[]>;
 
   setProfile(patch: ProfilePatch): Promise<SessionResult>;
   setReady(ready: boolean): Promise<SessionResult>;
   clearRejection(): void;
+  /** Asks the host to apply a game action. The host's engine is the only judge. */
+  act(action: Action): Promise<ActionOutcome>;
   leave(): Promise<void>;
 }
 

@@ -1,13 +1,26 @@
 import {
+  RULES_VERSION,
+  applyAction,
+  createGame,
+  hashView,
+  presetConfig,
+  projectEventFor,
+  projectFor,
+  splitView,
+  type Action,
   type GameConfig,
   type GameConfigPatch,
+  type GameEvent,
+  type GameState,
+  type GameView,
   type PresetId,
   type SeatId,
-  presetConfig,
+  type SeatSetup,
 } from '../engine';
 import {
   HEARTBEAT_MS,
   HELLO_DEADLINE_MS,
+  PROTOCOL_VERSION,
   PRESENCE_OFFLINE_MS,
   PRESENCE_UNSTABLE_MS,
   closeLobby,
@@ -18,6 +31,7 @@ import {
   encode,
   envelope,
   handleClientMessage,
+  isCompatible,
   isOccupied,
   kick,
   leave,
@@ -37,6 +51,7 @@ import {
   type LobbyResult,
   type LobbyState,
   type MessageBody,
+  type RejectCode,
   type Outgoing,
   type StartBlocker,
   type StartPlan,
@@ -53,6 +68,7 @@ import {
 import type { SessionDeps } from './deps';
 import { Store, type Observable } from './observable';
 import type {
+  ActionOutcome,
   CloseReason,
   ConnectionHealth,
   GameSession,
@@ -68,6 +84,9 @@ const MAX_MESSAGES_PER_SECOND = 30;
 const MAX_CONSECUTIVE_INVALID = 10;
 const OFFER_TTL_MS = 120_000;
 const GOODBYE_LINGER_MS = 250;
+const RESYNC_MIN_GAP_MS = 2_000;
+const MAX_REMEMBERED_ACTIONS = 64;
+const MAX_EVENT_LOG = 200;
 
 export type PairingPhase = 'offer_ready' | 'connecting' | 'joined' | 'failed' | 'cancelled';
 
@@ -98,6 +117,7 @@ interface Conn {
   closed: boolean;
   /** A goodbye was sent: ignore anything further and close shortly. */
   closing: boolean;
+  lastResyncAt: number;
 }
 
 export interface HostSessionOptions {
@@ -118,11 +138,19 @@ export class HostSession implements GameSession, HostControls {
   readonly closeReason = new Store<CloseReason | null>(null);
   readonly startPlan = new Store<StartPlan | null>(null);
   readonly lastRejection = new Store<LobbyRejectCode | null>(null);
+  readonly game = new Store<GameView | null>(null);
+  readonly events = new Store<readonly GameEvent[]>([]);
+  readonly pausedSeats = new Store<readonly SeatId[]>([]);
 
   private host: HostLobby;
+  /** The authoritative game, once started. Never leaves this class: clients get projections. */
+  private engine: GameState | null = null;
+  private readonly absent = new Set<SeatId>();
+  private readonly answered = new Map<SeatId, Map<string, ActionOutcome>>();
   private readonly conns = new Set<Conn>();
   private heartbeat: unknown = null;
   private pairing: {
+    seat: SeatId;
     state: HostPairing;
     conn: Conn;
     handle: Store<PairingPhase>;
@@ -221,6 +249,7 @@ export class HostSession implements GameSession, HostControls {
       this.route(outgoingFor(done.host, done.effects));
     }
     this.startPlan.set(r.value);
+    this.beginGame(r.value);
     this.status.set('playing');
     return Promise.resolve({ ok: true });
   }
@@ -242,13 +271,29 @@ export class HostSession implements GameSession, HostControls {
     this.host = opened.host;
     this.publish();
     this.route(outgoingFor(opened.host, opened.effects));
+    return this.openOffer(seat, false);
+  }
 
+  /** In a paused game: starts a rejoin pairing for an offline seat (docs/04-networking/disconnection-and-reconnection.md). */
+  async reconnectSeat(
+    seat: SeatId,
+  ): Promise<{ ok: true; handle: PairingHandle } | { ok: false; error: SessionError }> {
+    if (this.engine === null || !this.absent.has(seat))
+      return { ok: false, error: { code: 'NOT_IN_LOBBY' } };
+    if (this.pairing !== null) this.cancelPairing(this.pairing.conn);
+    return this.openOffer(seat, true);
+  }
+
+  private async openOffer(
+    seat: SeatId,
+    rejoin: boolean,
+  ): Promise<{ ok: true; handle: PairingHandle } | { ok: false; error: SessionError }> {
     const link = this.deps.createLink();
     const conn = this.attach(link);
     const offer = await link.createOffer({
       pairingId: this.deps.random32(),
       seatHint: Number(seat.slice(1)),
-      rejoin: false,
+      rejoin,
     });
     if (!offer.ok) {
       this.closeConn(conn);
@@ -271,7 +316,7 @@ export class HostSession implements GameSession, HostControls {
       const next = hostTick(cur.state, this.deps.now() + OFFER_TTL_MS);
       if (next.phase === 'failed') this.failPairing('EXPIRED');
     }, OFFER_TTL_MS);
-    this.pairing = { state: started.value, conn, handle, code, failure, expiry };
+    this.pairing = { seat, state: started.value, conn, handle, code, failure, expiry };
     return {
       ok: true,
       handle: {
@@ -380,6 +425,7 @@ export class HostSession implements GameSession, HostControls {
       offs: [],
       closed: false,
       closing: false,
+      lastResyncAt: -RESYNC_MIN_GAP_MS,
     };
     conn.offs.push(
       link.onMessage((text) => {
@@ -422,6 +468,7 @@ export class HostSession implements GameSession, HostControls {
       this.applyPresence(conn.seat, 'connected', Math.max(0, now - body.d.echo));
       return;
     }
+    if (this.engine !== null && this.onGameMessage(conn, body)) return;
     const result = handleClientMessage(this.host, conn.seat, body, {
       seatToken: this.deps.randomSecretId(),
       nowMs: now,
@@ -448,7 +495,9 @@ export class HostSession implements GameSession, HostControls {
     if (conn.closed) return;
     const seat = conn.seat;
     this.closeConn(conn);
-    if (seat !== null) {
+    if (seat !== null && this.engine !== null) {
+      this.markAbsent(seat);
+    } else if (seat !== null) {
       const r = leave(this.host, seat);
       if (r.ok) {
         this.host = r.host;
@@ -543,8 +592,193 @@ export class HostSession implements GameSession, HostControls {
   private updateHealth(): void {
     const seats = this.host.lobby.seats;
     this.connection.set(
-      seats.some((s) => s.state === 'unstable' || s.state === 'disconnected') ? 'unstable' : 'ok',
+      this.absent.size > 0 ||
+        seats.some((s) => s.state === 'unstable' || s.state === 'disconnected')
+        ? 'unstable'
+        : 'ok',
     );
+  }
+
+  // --- the game ----------------------------------------------------------------------------------
+
+  private beginGame(plan: StartPlan): void {
+    const players: SeatSetup[] = plan.seatOrder.map((id, i) => {
+      const s = this.host.lobby.seats.find((x) => x.seat === id);
+      return {
+        id,
+        name: s?.name ?? id,
+        colour: s?.colour ?? (['c1', 'c2', 'c3', 'c4'] as const)[i] ?? 'c1',
+      };
+    });
+    const engine = createGame(plan.config, plan.seed, players);
+    this.engine = engine;
+    this.game.set(projectFor(engine, this.host.lobby.hostSeat));
+    for (const c of this.conns) if (c.seat !== null) this.sendSnapshot(c, c.seat);
+  }
+
+  act(action: Action): Promise<ActionOutcome> {
+    return Promise.resolve(this.runAction(this.host.lobby.hostSeat, action));
+  }
+
+  private runAction(seat: SeatId, action: unknown): ActionOutcome {
+    const engine = this.engine;
+    const status = this.status.get();
+    if (engine === null || (status !== 'playing' && status !== 'paused' && status !== 'ended'))
+      return { ok: false, reason: 'NOT_PLAYING' };
+    if (status === 'paused') return { ok: false, reason: 'GAME_PAUSED' };
+    const r = applyAction(engine, action, seat);
+    if (!r.ok) return { ok: false, reason: r.error };
+    this.engine = r.state;
+    this.afterAction(r.state, r.events);
+    return { ok: true, version: r.state.stateVersion };
+  }
+
+  /** Tells every seat what it may see of the new state, then ends the game if someone won. */
+  private afterAction(state: GameState, events: readonly GameEvent[]): void {
+    const hostSeat = this.host.lobby.hostSeat;
+    this.game.set(projectFor(state, hostSeat));
+    this.appendEvents(events.flatMap((e) => projectEventFor(e, hostSeat) ?? []));
+    for (const c of this.conns) {
+      const seat = c.seat;
+      if (seat === null || c.closed) continue;
+      const view = projectFor(state, seat);
+      this.send(c, {
+        t: 'STATE_UPDATE',
+        d: {
+          version: state.stateVersion,
+          dyn: splitView(view).dyn,
+          events: events.flatMap((e) => projectEventFor(e, seat) ?? []),
+          viewHash: hashView(view),
+        },
+      });
+    }
+    if (state.winner !== null) this.status.set('ended');
+  }
+
+  private appendEvents(more: readonly GameEvent[]): void {
+    this.events.set([...this.events.get(), ...more].slice(-MAX_EVENT_LOG));
+  }
+
+  private sendSnapshot(conn: Conn, seat: SeatId): void {
+    if (this.engine === null) return;
+    this.send(conn, {
+      t: 'STATE',
+      d: { version: this.engine.stateVersion, view: projectFor(this.engine, seat) },
+    });
+  }
+
+  /** Game messages from a bound or rejoining connection. Returns false to fall through to the lobby handler. */
+  private onGameMessage(conn: Conn, body: MessageBody): boolean {
+    if (conn.seat === null) return body.t === 'HELLO' ? this.onRejoinHello(conn, body.d) : false;
+    const seat = conn.seat;
+    switch (body.t) {
+      case 'ACTION': {
+        const known = this.answered.get(seat)?.get(body.d.actionId);
+        const outcome = known ?? this.runAction(seat, body.d.action);
+        if (known === undefined) this.remember(seat, body.d.actionId, outcome);
+        const version = this.engine?.stateVersion ?? 0;
+        this.send(
+          conn,
+          outcome.ok
+            ? { t: 'ACTION_ACK', d: { actionId: body.d.actionId, version: outcome.version } }
+            : {
+                t: 'ACTION_REJECT',
+                d: {
+                  actionId: body.d.actionId,
+                  reason:
+                    outcome.reason === 'TIMEOUT' || outcome.reason === 'CLOSED'
+                      ? 'NOT_PLAYING'
+                      : outcome.reason,
+                  version,
+                },
+              },
+        );
+        return true;
+      }
+      case 'RESYNC_REQUEST': {
+        const now = this.deps.now();
+        if (now - conn.lastResyncAt >= RESYNC_MIN_GAP_MS) {
+          conn.lastResyncAt = now;
+          this.sendSnapshot(conn, seat);
+        }
+        return true;
+      }
+      case 'GOODBYE':
+        this.dropConn(conn);
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  private remember(seat: SeatId, actionId: string, outcome: ActionOutcome): void {
+    const seen = this.answered.get(seat) ?? new Map<string, ActionOutcome>();
+    seen.set(actionId, outcome);
+    if (seen.size > MAX_REMEMBERED_ACTIONS) {
+      const oldest = seen.keys().next().value;
+      if (oldest !== undefined) seen.delete(oldest);
+    }
+    this.answered.set(seat, seen);
+  }
+
+  /** A returning client says HELLO with its seat token on a rejoin pairing. */
+  private onRejoinHello(conn: Conn, hello: Extract<MessageBody, { t: 'HELLO' }>['d']): boolean {
+    const pairing = this.pairing;
+    if (pairing?.conn !== conn || this.engine === null) return false;
+    const refuse = (reason: RejectCode): true => {
+      this.send(conn, { t: 'REJECT', d: { reason } });
+      this.lingerClose(conn);
+      return true;
+    };
+    if (!isCompatible(PROTOCOL_VERSION, hello.protocolVersion)) return refuse('VERSION_MISMATCH');
+    if (hello.rulesVersion !== RULES_VERSION) return refuse('RULES_MISMATCH');
+    if (hello.sessionId !== this.host.lobby.sessionId) return refuse('SESSION_MISMATCH');
+    const seat = pairing.seat;
+    const token = this.host.tokens[seat];
+    if (!this.absent.has(seat) || token === undefined || hello.seatToken !== token)
+      return refuse('BAD_TOKEN');
+    conn.seat = seat;
+    if (conn.helloTimer !== null) this.deps.timers.clearTimeout(conn.helloTimer);
+    conn.helloTimer = null;
+    pairing.state = hostConnected(pairing.state);
+    this.endPairing('joined');
+    this.absent.delete(seat);
+    this.send(conn, {
+      t: 'WELCOME',
+      d: {
+        sessionId: this.host.lobby.sessionId,
+        seat,
+        seatToken: token,
+        snapshot: projectFor(this.engine, seat),
+      },
+    });
+    this.syncPause(conn);
+    this.updateHealth();
+    return true;
+  }
+
+  /** A seat's connection is gone in a running game: pause until it rejoins. */
+  private markAbsent(seat: SeatId): void {
+    if (this.status.get() === 'ended' || seat === this.host.lobby.hostSeat) return;
+    this.absent.add(seat);
+    this.syncPause();
+    this.updateHealth();
+  }
+
+  /** Brings status and clients in line with who is absent. `rejoined` is told the current state too. */
+  private syncPause(rejoined?: Conn): void {
+    const seats = [...this.absent];
+    this.pausedSeats.set(seats);
+    if (this.status.get() === 'ended') return;
+    if (seats.length > 0) {
+      this.status.set('paused');
+      this.route([{ to: 'all', body: { t: 'PAUSE', d: { reason: 'seat_offline', seats } } }]);
+    } else if (this.status.get() === 'paused') {
+      this.status.set('playing');
+      this.route([{ to: 'all', body: { t: 'RESUME', d: { reason: 'seat_back' } } }]);
+    } else if (rejoined !== undefined) {
+      this.send(rejoined, { t: 'RESUME', d: { reason: 'seat_back' } });
+    }
   }
 
   // --- shared ------------------------------------------------------------------------------------

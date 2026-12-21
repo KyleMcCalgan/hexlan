@@ -1,0 +1,347 @@
+import { z } from 'zod';
+import { boardSchema } from './board/generate';
+import { gameConfigSchema } from './config';
+import {
+  colourIdSchema,
+  devCardTypeSchema,
+  edgeIdSchema,
+  hexIdSchema,
+  resourceSchema,
+  seatIdSchema,
+  vertexIdSchema,
+} from './ids';
+
+/**
+ * Wire schemas for actions, events and views (docs/03-game-engine/actions-and-events.md,
+ * game-state.md). The protocol's ACTION, STATE and STATE_UPDATE messages carry these (ADR-010).
+ */
+const count = z.number().int().min(0).max(19);
+/** A bundle of cards; missing resources mean zero. */
+export const bundleSchema = z.partialRecord(resourceSchema, count);
+export type Bundle = z.infer<typeof bundleSchema>;
+const handSchema = z.strictObject({
+  brick: count,
+  lumber: count,
+  wool: count,
+  grain: count,
+  ore: count,
+});
+
+export const actionSchema = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('SETUP_PLACE_SETTLEMENT'), vertex: vertexIdSchema }),
+  z.strictObject({ type: z.literal('SETUP_PLACE_ROAD'), edge: edgeIdSchema }),
+  z.strictObject({ type: z.literal('ROLL_DICE') }),
+  z.strictObject({ type: z.literal('DISCARD'), cards: bundleSchema }),
+  z.strictObject({ type: z.literal('MOVE_ROBBER'), hex: hexIdSchema }),
+  z.strictObject({ type: z.literal('STEAL_FROM'), seat: seatIdSchema }),
+  z.strictObject({ type: z.literal('BUILD_ROAD'), edge: edgeIdSchema }),
+  z.strictObject({ type: z.literal('BUILD_SETTLEMENT'), vertex: vertexIdSchema }),
+  z.strictObject({ type: z.literal('BUILD_CITY'), vertex: vertexIdSchema }),
+  z.strictObject({ type: z.literal('BUY_DEV_CARD') }),
+  z.strictObject({ type: z.literal('PLAY_KNIGHT') }),
+  z.strictObject({ type: z.literal('PLAY_ROAD_BUILDING') }),
+  z.strictObject({
+    type: z.literal('PLAY_YEAR_OF_PLENTY'),
+    take: z.tuple([resourceSchema, resourceSchema]),
+  }),
+  z.strictObject({ type: z.literal('PLAY_MONOPOLY'), resource: resourceSchema }),
+  z.strictObject({
+    type: z.literal('BANK_TRADE'),
+    give: resourceSchema,
+    giveCount: z.number().int().min(1).max(19),
+    take: resourceSchema,
+  }),
+  z.strictObject({
+    type: z.literal('PROPOSE_TRADE'),
+    give: bundleSchema,
+    want: bundleSchema,
+    to: z.array(seatIdSchema).min(1).max(3),
+  }),
+  z.strictObject({
+    type: z.literal('RESPOND_TRADE'),
+    tradeId: z.string().min(1).max(16),
+    accept: z.boolean(),
+  }),
+  z.strictObject({
+    type: z.literal('CONFIRM_TRADE'),
+    tradeId: z.string().min(1).max(16),
+    with: seatIdSchema,
+  }),
+  z.strictObject({ type: z.literal('CANCEL_TRADE'), tradeId: z.string().min(1).max(16) }),
+  z.strictObject({ type: z.literal('END_TURN') }),
+]);
+export type Action = z.infer<typeof actionSchema>;
+export type ActionType = Action['type'];
+export const ACTION_TYPES = actionSchema.options.map((o) => o.shape.type.value);
+
+// --- events -----------------------------------------------------------------------------------
+
+const v = z.number().int().min(0);
+const awardName = z.enum(['longestRoad', 'largestArmy']);
+const seatBundles = z.partialRecord(seatIdSchema, bundleSchema);
+const seatCounts = z.partialRecord(seatIdSchema, z.number().int().min(0).max(1000));
+
+export const eventSchema = z.discriminatedUnion('type', [
+  z.strictObject({
+    type: z.literal('GAME_STARTED'),
+    version: v,
+    seed: z.string(),
+    order: z.array(seatIdSchema),
+  }),
+  z.strictObject({
+    type: z.literal('SETUP_PLACED'),
+    version: v,
+    seat: seatIdSchema,
+    piece: z.enum(['settlement', 'road']),
+    at: z.string(),
+  }),
+  z.strictObject({
+    type: z.literal('STARTING_RESOURCES'),
+    version: v,
+    seat: seatIdSchema,
+    gained: bundleSchema,
+  }),
+  z.strictObject({ type: z.literal('TURN_STARTED'), version: v, seat: seatIdSchema, turn: v }),
+  z.strictObject({
+    type: z.literal('DICE_ROLLED'),
+    version: v,
+    seat: seatIdSchema,
+    dice: z.tuple([z.number().int().min(1).max(6), z.number().int().min(1).max(6)]),
+    total: z.number().int().min(2).max(12),
+  }),
+  z.strictObject({ type: z.literal('RESOURCES_PRODUCED'), version: v, gains: seatBundles }),
+  z.strictObject({
+    type: z.literal('PRODUCTION_SHORTAGE'),
+    version: v,
+    resource: resourceSchema,
+    seats: z.array(seatIdSchema),
+  }),
+  z.strictObject({ type: z.literal('DISCARD_REQUIRED'), version: v, owed: seatCounts }),
+  z.strictObject({
+    type: z.literal('DISCARDED'),
+    version: v,
+    seat: seatIdSchema,
+    count: v,
+    cards: bundleSchema.optional(),
+  }),
+  z.strictObject({
+    type: z.literal('ROBBER_MOVED'),
+    version: v,
+    seat: seatIdSchema,
+    hex: hexIdSchema,
+  }),
+  z.strictObject({
+    type: z.literal('STOLEN'),
+    version: v,
+    from: seatIdSchema,
+    to: seatIdSchema,
+    card: resourceSchema.optional(),
+  }),
+  z.strictObject({
+    type: z.literal('BUILT'),
+    version: v,
+    seat: seatIdSchema,
+    piece: z.enum(['road', 'settlement', 'city']),
+    at: z.string(),
+    free: z.boolean().optional(),
+    vp: v,
+  }),
+  z.strictObject({
+    type: z.literal('DEV_CARD_BOUGHT'),
+    version: v,
+    seat: seatIdSchema,
+    card: devCardTypeSchema.optional(),
+    deckCount: v,
+  }),
+  z.strictObject({
+    type: z.literal('DEV_CARD_PLAYED'),
+    version: v,
+    seat: seatIdSchema,
+    card: devCardTypeSchema,
+    take: z.array(resourceSchema).optional(),
+    resource: resourceSchema.optional(),
+    taken: seatCounts.optional(),
+  }),
+  z.strictObject({
+    type: z.literal('TRADE_PROPOSED'),
+    version: v,
+    tradeId: z.string(),
+    from: seatIdSchema,
+    give: bundleSchema,
+    want: bundleSchema,
+    to: z.array(seatIdSchema),
+  }),
+  z.strictObject({
+    type: z.literal('TRADE_RESPONDED'),
+    version: v,
+    tradeId: z.string(),
+    seat: seatIdSchema,
+    accept: z.boolean(),
+  }),
+  z.strictObject({
+    type: z.literal('TRADE_COMPLETED'),
+    version: v,
+    tradeId: z.string(),
+    from: seatIdSchema,
+    with: seatIdSchema,
+    give: bundleSchema,
+    want: bundleSchema,
+  }),
+  z.strictObject({
+    type: z.literal('TRADE_CANCELLED'),
+    version: v,
+    tradeId: z.string(),
+    reason: z.enum(['cancelled', 'turn_ended', 'unaffordable', 'replaced']),
+  }),
+  z.strictObject({
+    type: z.literal('BANK_TRADED'),
+    version: v,
+    seat: seatIdSchema,
+    give: resourceSchema,
+    giveCount: v,
+    take: resourceSchema,
+  }),
+  z.strictObject({
+    type: z.literal('AWARD_CHANGED'),
+    version: v,
+    award: awardName,
+    from: seatIdSchema.nullable(),
+    to: seatIdSchema.nullable(),
+    size: v,
+  }),
+  z.strictObject({ type: z.literal('TURN_ENDED'), version: v, seat: seatIdSchema }),
+  z.strictObject({
+    type: z.literal('GAME_WON'),
+    version: v,
+    winner: seatIdSchema,
+    scores: z.partialRecord(seatIdSchema, v),
+    hiddenVp: seatCounts,
+  }),
+]);
+export type GameEvent = z.infer<typeof eventSchema>;
+
+// --- view -------------------------------------------------------------------------------------
+
+const turnPhaseSchema = z.enum([
+  'SETUP',
+  'PRE_ROLL',
+  'DISCARD',
+  'ROBBER_MOVE',
+  'ROBBER_STEAL',
+  'MAIN',
+  'GAME_OVER',
+]);
+const remainingSchema = z.strictObject({ roads: v, settlements: v, cities: v });
+
+export const publicSeatSchema = z.strictObject({
+  id: seatIdSchema,
+  name: z.string().max(80),
+  colour: colourIdSchema,
+  handCount: v,
+  devCardCount: v,
+  playedKnights: v,
+  remaining: remainingSchema,
+  publicVp: v,
+  longestRoadLength: v,
+  playedDevCards: z.array(devCardTypeSchema),
+});
+export type PublicSeat = z.infer<typeof publicSeatSchema>;
+
+const tradeSchema = z.strictObject({
+  id: z.string(),
+  from: seatIdSchema,
+  give: handSchema,
+  want: handSchema,
+  to: z.array(seatIdSchema),
+  responses: z.partialRecord(seatIdSchema, z.enum(['accept', 'decline'])),
+});
+
+export const gameViewSchema = z.strictObject({
+  schema: z.literal(1),
+  rulesVersion: z.number().int().positive(),
+  stateVersion: v,
+  forSeat: z.union([seatIdSchema, z.literal('public')]),
+  config: gameConfigSchema,
+  seed: z.string(),
+  board: boardSchema,
+  robberHex: hexIdSchema,
+  seatOrder: z.array(seatIdSchema).min(2).max(4),
+  seats: z.partialRecord(seatIdSchema, publicSeatSchema),
+  me: z
+    .strictObject({
+      hand: handSchema,
+      devCards: z.array(
+        z.strictObject({
+          type: devCardTypeSchema,
+          playable: z.boolean(),
+          boughtThisTurn: z.boolean(),
+          played: z.boolean(),
+        }),
+      ),
+      totalVp: v,
+    })
+    .optional(),
+  bankCounts: handSchema,
+  devDeckCount: v,
+  pieces: z.strictObject({
+    roads: z.record(edgeIdSchema, seatIdSchema),
+    buildings: z.record(
+      vertexIdSchema,
+      z.strictObject({ seat: seatIdSchema, kind: z.enum(['settlement', 'city']) }),
+    ),
+  }),
+  awards: z.strictObject({
+    longestRoad: z.strictObject({ holder: seatIdSchema.nullable(), length: v }),
+    largestArmy: z.strictObject({ holder: seatIdSchema.nullable(), size: v }),
+  }),
+  turn: z.strictObject({
+    turnNumber: v,
+    activeSeat: seatIdSchema,
+    phase: turnPhaseSchema,
+    resumePhase: z.enum(['PRE_ROLL', 'MAIN']).nullable(),
+    diceRolled: z.boolean(),
+    lastRoll: z.tuple([z.number().int(), z.number().int()]).nullable(),
+    devCardPlayedThisTurn: z.boolean(),
+    freeRoadsLeft: v,
+    discardsOwed: seatCounts,
+    stealTargets: z.array(seatIdSchema),
+    setupStep: z
+      .strictObject({
+        round: z.union([z.literal(1), z.literal(2)]),
+        index: v,
+        expecting: z.enum(['settlement', 'road']),
+        lastSettlement: vertexIdSchema.nullable(),
+      })
+      .nullable(),
+  }),
+  pendingTrade: tradeSchema.nullable(),
+  winner: seatIdSchema.nullable(),
+  /** Only after the game is over. */
+  revealed: z.partialRecord(seatIdSchema, z.strictObject({ hiddenVpCards: v })).optional(),
+});
+export type GameView = z.infer<typeof gameViewSchema>;
+
+/** The parts of a view that never change during a game: sent once in STATE (game-state-synchronisation.md). */
+const STATIC_VIEW_KEYS = {
+  schema: true,
+  rulesVersion: true,
+  forSeat: true,
+  config: true,
+  seed: true,
+  board: true,
+  seatOrder: true,
+} as const;
+export const gameStaticsSchema = gameViewSchema.pick(STATIC_VIEW_KEYS);
+export type GameStatics = z.infer<typeof gameStaticsSchema>;
+/** The changing parts, sent with every STATE_UPDATE. */
+export const gameDynSchema = gameViewSchema.omit(STATIC_VIEW_KEYS);
+export type GameDyn = z.infer<typeof gameDynSchema>;
+
+export function splitView(view: GameView): { statics: GameStatics; dyn: GameDyn } {
+  const { schema, rulesVersion, forSeat, config, seed, board, seatOrder, ...dyn } = view;
+  return { statics: { schema, rulesVersion, forSeat, config, seed, board, seatOrder }, dyn };
+}
+
+export function mergeView(statics: GameStatics, dyn: GameDyn): GameView {
+  return { ...statics, ...dyn };
+}
