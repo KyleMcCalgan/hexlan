@@ -28,11 +28,11 @@ export class BoardCamera {
   /** Frames the whole board: far enough for its width in portrait and for its height in landscape. */
   reset(aspect: number): void {
     const halfFov = THREE.MathUtils.degToRad(this.camera.fov / 2);
-    const toFitWidth = (this.boardRadius * 1.1) / (Math.tan(halfFov) * aspect);
-    const toFitHeight = this.boardRadius * 3.1;
+    const toFitWidth = (this.boardRadius * 1.22) / (Math.tan(halfFov) * aspect);
+    const toFitHeight = this.boardRadius * 2.75;
     const distance = Math.max(toFitWidth, toFitHeight);
-    this.controls.target.set(0, 0, 0.2);
-    this.camera.position.set(0, distance * 0.82, distance * 0.62);
+    this.controls.target.set(0, -0.2, 0.7);
+    this.camera.position.set(0, distance * 0.78, distance * 0.68);
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
     this.controls.update();

@@ -1,20 +1,27 @@
 // Colours for the prototype. These are deliberately our own palette and not a copy of any other
-// game's colour-to-resource mapping. Final values come from the design tokens once the look is chosen.
+// game's colour-to-resource mapping. The terrain colours mirror scripts/blender/palette.py (the GLB
+// models carry their own colours; these values are for the greybox fallback and for code-made parts).
 import type { Terrain } from './layout';
 
 export const TERRAIN_COLOUR: Record<Terrain, { top: number; accent: number }> = {
-  timber: { top: 0x3f8f7a, accent: 0x1f5d4f },
-  fleece: { top: 0xbfe3a8, accent: 0xf4f1e6 },
-  grain: { top: 0xe8b84a, accent: 0xb9822a },
-  clay: { top: 0xcf7a6e, accent: 0x9e4a45 },
-  stone: { top: 0x8790b3, accent: 0x5c6488 },
-  barren: { top: 0xead5a2, accent: 0xc9ac6a },
+  timber: { top: 0x58a27c, accent: 0x1d6a57 },
+  fleece: { top: 0xa6d88c, accent: 0xfbf6ea },
+  grain: { top: 0xebba48, accent: 0xc2832a },
+  clay: { top: 0xcf7a6e, accent: 0xb5523f },
+  stone: { top: 0x8d96bd, accent: 0x59607f },
+  barren: { top: 0xdcc285, accent: 0x80786d },
 };
 
-export const SEAT_COLOUR = [0x5a4fcf, 0xd55e00, 0xa65a8e, 0x333333] as const;
+/** Player colours. Pieces also differ by a small finial shape per seat, so colour is never the only cue. */
+export const SEAT_COLOUR = [0x2f62d8, 0xe2502b, 0xd0409a, 0xf1ede0] as const;
 
-export const SEA = { shallow: 0x7fc6cf, deep: 0x2f7fa3 } as const;
+export const SEA = { shallow: 0x62cdd0, deep: 0x1a74a0, horizon: 0x2b86ae } as const;
 export const EARTH = 0x7a5c45;
 export const ROCK = 0x6f7480;
 export const SAND = 0xe9d9ac;
 export const BRASS = 0xc9a24a;
+
+/** Water level used with the sculpted island (scripts/blender/environment.py SEA_LEVEL). */
+export const SEA_LEVEL = -0.95;
+/** Water level used with the greybox island. */
+export const GREYBOX_SEA_LEVEL = -0.25;

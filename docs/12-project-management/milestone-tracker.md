@@ -30,7 +30,7 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, DONE (criteria met and recorde
 
 **Notes for P1-M4 (owner decision needed before it starts):** Capacitor 9.2.0 now exists next to the documented 8.7.1; its CLI needs Node 24+ and it may change the target SDK (D-020 says 36). This machine also lacks JDK 21 (has JDK 25) and the Android SDK.
 
-**Prototype (not a milestone):** [board-3d-prototype](../05-interface-and-design/board-3d-prototype.md): standalone 3D board exploration, greybox done (D-047); Blender modelling is a TODO for a later session (D-048).
+**Prototype (not a milestone):** [board-3d-prototype](../05-interface-and-design/board-3d-prototype.md): standalone 3D board exploration, Blender-made models are in and wired (D-050); a real-device frame-rate test and the ADR are still open (D-047).
 
 ## Phase 2
 

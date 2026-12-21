@@ -5,7 +5,7 @@ const canvas = document.getElementById('board');
 if (!(canvas instanceof HTMLCanvasElement)) throw new Error('Missing #board canvas');
 
 const board = new BoardScene(canvas);
-const modelled = await board.setBoard(
+const report = await board.setBoard(
   { tiles: SAMPLE_TILES, pieces: SAMPLE_PIECES, harbours: SAMPLE_HARBOURS },
   import.meta.env.BASE_URL,
 );
@@ -15,7 +15,13 @@ const stats = document.getElementById('stats');
 const params = new URLSearchParams(location.search);
 if (stats && params.has('debug')) {
   setInterval(() => {
-    stats.textContent = `${String(board.fps)} fps - models: ${modelled.length > 0 ? modelled.join(', ') : 'greybox'}`;
+    const parts = [
+      report.terrain.length > 0 ? `terrain ${report.terrain.join(',')}` : 'terrain greybox',
+      report.tokens ? 'tokens' : 'tokens greybox',
+      report.pieces.length > 0 ? `pieces ${report.pieces.join(',')}` : 'pieces greybox',
+      report.environment.length > 0 ? `env ${report.environment.join(',')}` : 'env greybox',
+    ];
+    stats.textContent = `${String(board.fps)} fps - ${String(board.drawCalls)} draws - ${String(Math.round(board.triangles / 1000))}k tris - ${parts.join(' - ')}`;
   }, 500);
 }
 

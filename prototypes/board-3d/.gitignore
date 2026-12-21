@@ -1,6 +1,6 @@
-node_modules
-dist
-# Blender working files and renders are kept out of git; only exported GLBs and scripts are committed.
+# Blender working files, raw exports and review renders (regenerate with npm run models)
+build/
+*.blend
 *.blend1
-renders/
-scratch/
+# stage screenshots (the best few are copied into docs/05-interface-and-design/board-3d/)
+screenshots/

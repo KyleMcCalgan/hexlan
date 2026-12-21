@@ -1,6 +1,6 @@
 # Board 3D Prototype
 
-> **Maturity:** Planning baseline v0.1 · **Area:** Interface · **Phases:** 4 (exploration) · **Last reviewed:** 2026-12-20
+> **Maturity:** Planning baseline v0.1 · **Area:** Interface · **Phases:** 4 (exploration) · **Last reviewed:** 2026-12-21
 
 ## Purpose
 
@@ -8,7 +8,7 @@ Record the exploration of a stylised 3D board (a low-poly miniature island in an
 
 ## Status
 
-**INVESTIGATING** (D-047). The owner did not like the first 2D look (tiles too small for the pieces, number dots overlapping numerals, plain patterns, wrong fonts) and supplied a 3D mockup direction. A standalone prototype exists in `prototypes/board-3d/`. It is greybox: layout, camera, number tokens, island and ocean work; terrain, pieces and harbours are stand-in shapes. Blender modelling is a TODO for a later session on the owner's machine ([README](../../prototypes/board-3d/README.md)).
+**INVESTIGATING** (D-047). The owner did not like the first 2D look and supplied a 3D mockup direction. A standalone prototype exists in `prototypes/board-3d/` with real Blender-made models for every part (D-050): terrain, tokens, pieces, harbour piers, a sculpted island and sea rocks. Greybox fallbacks remain. Not yet tested on a physical phone.
 
 ## Independence and reuse
 
@@ -21,11 +21,32 @@ Record the exploration of a stylised 3D board (a low-poly miniature island in an
 
 ## What the prototype demonstrates so far
 
-- Board built from individual components for each hex, positioned from axial coordinates.
-- Number tokens as separate raised objects, with the numeral and the probability dots on separate bands so they cannot overlap (the 2D version's defect).
-- Orbit, zoom and pan by touch and mouse, with limits, framed for both portrait phones and landscape.
-- Island base and animated ocean; decorations kept off the token area so nothing clips.
-- Optional terrain GLBs (`assets/terrain/<terrain>.glb`) loaded automatically when present.
+![Desktop view](board-3d/board-desktop.jpg)
+
+- Board built from plain data (`BoardTile`, `Piece`, `Harbour`) positioned from axial coordinates.
+- Six terrains, each recognisable by silhouette and not only colour: conifers, wool puffs with a crook, crop rows with stooks, terraced terracotta strata, violet crystals, crescent dunes with a standing stone.
+- Number tokens as hexagonal brass medallions, with the numeral and the probability dots on separate bands so they cannot overlap (the 2D version's defect). Painted at runtime, no font file.
+- Camps (tents) and towns (hall with tower) and roads in four seat colours, with a different finial shape per seat.
+- A sculpted island built around the board outline (grass, beach, a stacked-strata rock skirt, foam) and a flat-shaded sea whose waves run on the GPU.
+- Orbit, zoom and pan by touch and mouse, with limits, framed for portrait and landscape phones.
+
+| Close-ups | Phone portrait | Phone landscape | Island from the side |
+|---|---|---|---|
+| ![Terrains](board-3d/terrain-closeups.jpg) | ![Portrait](board-3d/board-phone-portrait.jpg) | ![Landscape](board-3d/board-phone-landscape.jpg) | ![Island](board-3d/island-side.jpg) |
+
+### Models and budgets (measured)
+
+| Item | Result |
+|---|---|
+| Terrain tiles | 530 to 920 triangles each (limit 2,500), no textures; set is 58 KB gzipped (target about 600 KB) |
+| All shipped GLBs | about 135 KB gzipped |
+| Frame cost | 92 draw calls and about 55k triangles per frame including the shadow pass (47 and 32k on Quality: low) |
+| JS | the prototype bundle is 175 KB gzipped with three.js and the meshopt decoder (the app budget is 250 KB for everything, so it must be lazily loaded) |
+| Frame rate | 165 fps (display cap) on a desktop RTX 2060 in Chromium at 1280x800 and phone-sized viewports at 3x. **Not a phone result.** A Galaxy S22 and an iPhone 13 still need testing |
+
+### How the models are made
+
+Procedural Blender Python in `scripts/blender/` (no generative AI), optimised by gltf-transform with meshopt. Each terrain build checks the tile contract and fails on a violation. Details and the regenerate command are in the [prototype README](../../prototypes/board-3d/README.md). Draw calls are kept low by baking colours into vertex colours and merging static scenery, and by instancing tiles, tokens, pieces and piers.
 
 ## Decisions needed before adoption (an ADR is required)
 
@@ -43,7 +64,7 @@ The mockup direction is welcome as a **style** (miniature diorama, layered rocky
 ## Third-party tools
 
 - Three.js (MIT), Vite (MIT), TypeScript (Apache-2.0) in the prototype.
-- Blender (GPL, used as a tool only; exported models are ours) and the `blender-web-3d` skill (MIT, <https://github.com/czlonkowski/blender-web-3d-skill>, reviewed at commit `858762f`). Record both in the [asset register](../13-assets-and-branding/asset-register.csv) when used.
+- Blender (GPL, used as a tool only; exported models are ours) and the `blender-web-3d` skill (MIT, <https://github.com/czlonkowski/blender-web-3d-skill>, reviewed at commit `858762f` and re-checked unchanged on 2026-12-21; used for its workflow only, none of its files or its CDN font link are in this repo). gltf-transform and meshoptimizer (MIT) are dev dependencies of the prototype. All are recorded in the [asset register](../13-assets-and-branding/asset-register.csv).
 
 ## Related Documents
 
