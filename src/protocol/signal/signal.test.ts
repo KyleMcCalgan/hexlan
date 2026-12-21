@@ -346,6 +346,12 @@ describe('SDP', () => {
     const v6 = { kind: 'ipv6' as const, ip: 'fd00:0:0:0:0:0:0:1', port: 1 };
     expect(chooseCandidates([v6, v4('10.0.0.1')])).toEqual([v4('10.0.0.1')]);
     expect(chooseCandidates([v6])).toEqual([v6]);
+    const m = (n: number) => ({
+      kind: 'mdns' as const,
+      uuid: `12345678-1234-1234-1234-12345678000${n}`,
+      port: 1,
+    });
+    expect(chooseCandidates([m(1), m(2), m(3)])).toEqual([m(1), m(2)]);
   });
 });
 

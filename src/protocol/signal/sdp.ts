@@ -74,7 +74,7 @@ function isLinkLocal(c: SignalCandidate): boolean {
 
 /**
  * Candidate filter (webrtc-architecture, "Gathering strategy"): drop loopback; prefer private IPv4
- * (link-local last); use IPv6 or mDNS only when no IPv4 exists; cap at three to keep the QR small.
+ * (link-local last); use IPv6 or mDNS only when no IPv4 exists; cap at three IPv4 (two IPv6 or mDNS) to keep the QR small.
  */
 export function chooseCandidates(all: SignalCandidate[]): SignalCandidate[] {
   const usable = all.filter(
@@ -85,7 +85,8 @@ export function chooseCandidates(all: SignalCandidate[]): SignalCandidate[] {
   const v4 = usable.filter((c) => c.kind === 'ipv4');
   const preferred = [...v4.filter((c) => !isLinkLocal(c)), ...v4.filter(isLinkLocal)];
   const rest = usable.filter((c) => c.kind !== 'ipv4');
-  return (preferred.length > 0 ? preferred : rest).slice(0, 3);
+  // Three IPv4 entries are 21 bytes; IPv6 and mDNS entries are 19 bytes each, so only two fit under the 120-byte limit.
+  return preferred.length > 0 ? preferred.slice(0, 3) : rest.slice(0, 2);
 }
 
 /** Candidate priority from its position (host type preference 126, then falling local preference). */
