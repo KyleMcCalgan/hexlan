@@ -2,6 +2,8 @@
 
 > **Maturity:** Planning baseline v0.1 · **Area:** Features · **Phases:** 4, 5 · **Last reviewed:** 2026-12-20
 
+> **Superseded in part by [D-051](../12-project-management/decision-log.md):** there is only the network game. Ignore the hot-seat mode choice and the 'Hot-seat setup' section.
+
 ## Purpose
 
 The user-facing behaviour of game creation, the lobby and joining. Protocol and sync rules are in [lobby-synchronisation](../04-networking/lobby-synchronisation.md).

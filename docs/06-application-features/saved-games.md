@@ -2,6 +2,8 @@
 
 > **Maturity:** Planning baseline v0.1 · **Area:** Features · **Phases:** 4, 5 · **Last reviewed:** 2026-12-20
 
+> **Superseded in part by [D-051](../12-project-management/decision-log.md):** there are no hot-seat saves; only the host saves a network game.
+
 ## Purpose
 
 The user-facing behaviour of saving, listing, resuming, exporting and importing games (REQ-PERS-02 to REQ-PERS-06). Data formats are in [saved-game-format](../08-storage-and-data/saved-game-format.md).

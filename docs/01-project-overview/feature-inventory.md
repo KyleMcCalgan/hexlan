@@ -2,6 +2,8 @@
 
 > **Maturity:** Planning baseline v0.1 · **Area:** Overview · **Phases:** 3-6 · **Last reviewed:** 2026-12-20
 
+> **Superseded in part by [D-051](../12-project-management/decision-log.md):** hot-seat (pass and play) is **cut**; do not build it. Read every 'hot-seat' row below as removed.
+
 ## Purpose
 
 Every feature with its release scope, delivery phase and documentation home. Use it to see at a glance what is in v1.0 and where a feature is specified.

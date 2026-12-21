@@ -2,6 +2,8 @@
 
 > **Maturity:** Planning baseline v0.1 · **Area:** Features · **Phases:** 1, 4, 6 · **Last reviewed:** 2026-12-20
 
+> **Superseded in part by [D-051](../12-project-management/decision-log.md):** **Create game** means *Host a network game* only; there is no 'Play on one device' option.
+
 ## Purpose
 
 Specify the home screen and the settings the app stores locally (REQ-UI-01, REQ-PERS-01).

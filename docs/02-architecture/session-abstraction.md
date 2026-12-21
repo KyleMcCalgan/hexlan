@@ -2,6 +2,8 @@
 
 > **Maturity:** Planning baseline v0.1 · **Area:** Architecture · **Phases:** 4, 5 · **Last reviewed:** 2026-12-20
 
+> **Superseded in part by [D-051](../12-project-management/decision-log.md):** `LocalSession` is an internal test and bot harness only. There is no hot-seat mode, no pass-the-device screen and no multi-seat `mySeats` in the UI. `HostSession` and `ClientSession` are the real sessions and the placeholder UI is written against them.
+
 ## Purpose
 
 Let the UI be written once, in Phase 4, and work unchanged for hot-seat play, bots, hosting and joining. This removes the main rework risk in the handoff's phase order (F-13).
