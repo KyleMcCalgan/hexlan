@@ -5,7 +5,8 @@ import { useScreenStore, useSessionStore } from '@/stores';
 import { closeMessage } from '../close-message';
 import { useObservable } from '../hooks/use-observable';
 import { Button } from '../components/Button';
-import { QrCode } from '../components/QrCode';
+import { PasteBox, pasteReason } from '../components/PasteBox';
+import { QrDisplay } from '../components/QrDisplay';
 import { QrScanPanel } from '../components/QrScanPanel';
 import { TextCode } from '../components/TextCode';
 
@@ -45,28 +46,24 @@ export function JoinScreen() {
         <>
           <p>{t('join.step1')}</p>
           <QrScanPanel
+            expect="offer"
             startLabel={t('join.scanOffer')}
-            onText={(text) => {
+            onAccept={(text) => {
               setOffer(text);
               void submit(text);
             }}
           />
-          <label className="flex flex-col gap-1 font-bold">
-            {t('join.offerLabel')}
-            <textarea
-              value={offer}
-              rows={4}
-              data-testid="offer-input"
-              onChange={(event) => {
-                setOffer(event.target.value);
-              }}
-              className="break-all border border-ink-900/40 p-2 font-mono text-sm font-normal"
-            />
-          </label>
+          <PasteBox
+            label={t('join.offerLabel')}
+            expect="offer"
+            value={offer}
+            onChange={setOffer}
+            testId="offer-input"
+          />
           <Button
             variant="primary"
             large
-            disabledReason={offer.trim() === '' ? t('join.step1') : undefined}
+            disabledReason={pasteReason(offer, 'offer', t('join.step1'))}
             onClick={() => {
               void submit(offer);
             }}
@@ -110,7 +107,7 @@ function JoinProgress({ client, onLeave }: { client: ClientSession; onLeave: () 
   return (
     <>
       <p>{t('join.step2')}</p>
-      <QrCode text={client.answerText} label={t('join.answerLabel')} />
+      <QrDisplay text={client.answerText} label={t('join.answerLabel')} />
       <p className="text-xl font-bold" data-testid="confirmation-code">
         {t('pair.codeIs', { code: client.confirmationCode })}
       </p>

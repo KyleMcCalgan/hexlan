@@ -8,6 +8,8 @@ export { HostSession } from './host-session';
 export type { HostSessionOptions, PairingHandle, PairingPhase } from './host-session';
 export { createLocalTable } from './local-table';
 export type { LocalTable, LocalTableOptions } from './local-table';
+export { inspectPairingText } from './pairing-check';
+export type { PairingTextCheck } from './pairing-check';
 export { Store } from './observable';
 export type { Observable, Unsubscribe } from './observable';
 export type { SessionDeps, SessionTimers } from './deps';

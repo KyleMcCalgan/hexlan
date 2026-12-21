@@ -45,7 +45,7 @@ describe('host pairing', () => {
   it('accepts the matching answer once and yields a confirmation code', () => {
     const r = hostReceiveAnswer(ready(), answer, 2000);
     expect(r.ok && r.value.phase).toBe('connecting');
-    expect(r.ok && r.value.code).toMatch(/^\d{2}$/);
+    expect(r.ok && r.value.code).toMatch(/^\d{4}$/);
     if (!r.ok) return;
     expect(hostReceiveAnswer(r.value, answer, 2001)).toEqual({ ok: false, error: 'ALREADY_USED' });
     expect(hostConnected(r.value).phase).toBe('joined');

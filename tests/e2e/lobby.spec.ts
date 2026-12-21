@@ -173,3 +173,60 @@ test('lobby, pairing, rules and join screens fit a 360 x 640 phone and pass an a
   }
   await ctx.close();
 });
+
+test('a code is checked before it is used, and the QR can be enlarged', async ({
+  browser,
+}, info) => {
+  test.skip(
+    info.project.name !== 'chromium',
+    'two-context WebRTC pairing is Chromium-only (see R-02)',
+  );
+  const hostCtx = await browser.newContext();
+  const guestCtx = await browser.newContext();
+  const host = await hostCtx.newPage();
+  const guest = await guestCtx.newPage();
+
+  await host.goto('./');
+  await host.getByLabel('Your name').fill('Ana');
+  await host.getByRole('button', { name: 'Host a game' }).click();
+  await host.getByRole('button', { name: 'Add a player' }).click();
+  const offer = await host.getByTestId('code-text').inputValue();
+
+  // The QR can be made bigger and closed again.
+  await host.getByRole('button', { name: 'Make the code bigger' }).click();
+  await expect(host.getByTestId('qr-big')).toBeVisible();
+  await host.getByTestId('qr-big').getByRole('button', { name: 'Close' }).click();
+  await expect(host.getByTestId('qr-big')).toHaveCount(0);
+
+  // The joining phone: rubbish is refused with a reason, the real host code is recognised.
+  await guest.goto('./');
+  await guest.getByLabel('Your name').fill('Ben');
+  await guest.getByRole('button', { name: 'Join a game' }).click();
+  await guest.getByTestId('offer-input').fill('hello there');
+  await expect(guest.getByTestId('text-check')).toHaveAttribute('data-ok', 'false');
+  await expect(guest.getByTestId('text-check')).toContainText('not a Hexlan code');
+  await guest.getByRole('button', { name: 'Use this text' }).click({ force: true });
+  await expect(guest.getByRole('heading', { name: 'Join a game' })).toBeVisible();
+  await expect(guest.getByTestId('qr-code')).toHaveCount(0); // nothing was joined
+
+  await guest.getByTestId('offer-input').fill(offer.slice(0, offer.length - 12));
+  await expect(guest.getByTestId('text-check')).toContainText('damaged or cut off');
+
+  await guest.getByTestId('offer-input').fill(offer);
+  await expect(guest.getByTestId('text-check')).toHaveAttribute('data-ok', 'true');
+  await expect(guest.getByTestId('text-check')).toContainText('Host code for Seat 2');
+  await guest.getByRole('button', { name: 'Use this text' }).click();
+  await expect(guest.getByTestId('qr-code')).toBeVisible();
+  const code = await guest.getByTestId('confirmation-code').textContent();
+  expect(code).toMatch(/\d{4}/);
+
+  // The host's box: the host's own code is the wrong kind of code here.
+  await host.getByTestId('answer-input').fill(offer);
+  await expect(host.getByTestId('text-check')).toContainText("joining phone's code");
+  const answer = await guest.getByTestId('code-text').inputValue();
+  await host.getByTestId('answer-input').fill(answer);
+  await expect(host.getByTestId('text-check')).toContainText("joining phone's code");
+  await expect(host.getByTestId('text-check')).toHaveAttribute('data-ok', 'true');
+  await hostCtx.close();
+  await guestCtx.close();
+});

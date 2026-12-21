@@ -28,6 +28,7 @@ Every unresolved question in one place, with a **working default** so work is ne
 |---|---|---|---|---|---|---|
 | Q-05 | **Two-player rules** which adaptation set (Options A–E) to ship, and whether to ship as experimental. | REQ-ENG-10; game balance | Ship 2-player as **experimental**; choose option by simulation (first-player win rate 50% ±3%). Slice S1 uses the working default preset: bank-only trading at 3:1 and a victory target of 8 (options A and C), see [configurable-rules](../03-game-engine/configurable-rules.md#implementation-s1-m1) | P3-M8, final at P6-M4 | Owner | OPEN |
 | Q-13 | Allow **trades between non-active seats**? Allow **counter-offers**? | Trading UX/engine | No trades between non-active players; counter-offers allowed as a new offer | P3-M6 | Owner | OPEN |
+| Q-26 | Can the **text form of the pairing code be short** (the owner asked for 4 digits)? | Pairing UX | No: the code is the connection (fingerprint 32 bytes, user name, password, address); 4 digits is 13 bits. It stays a long text, with Copy, Share and Paste buttons and a live check. A short code would need a rendezvous server, which breaks the offline design. Alternatives to discuss: a one-tap "send to the other phone" through the OS share sheet, or a second QR in the other direction replacing the paste step | S1-G | Owner | OPEN |
 | Q-14 | Add a **hard board-fairness rule** (no adjacent 6/8, optionally no equal neighbours)? | Generation cost and feel | Adjacent 6/8 forbidden (accepted ≈13.7% of tries); equal neighbours allowed as a soft preference | P3-M2 | Owner | OPEN |
 | Q-15 | **Seat order default** (host chooses, random, join order). | Lobby UI, fairness | Join order with a host-triggered shuffle option, shown before start | P5-M1 | Owner | OPEN |
 | Q-19 | Offer **undo of the last setup placement** before the next player acts? | Mis-tap protection during setup | Tap-confirm on placement and no undo after confirm; revisit after playtest | P4-M4 | Owner | OPEN |
@@ -42,7 +43,7 @@ The engine follows the proposed values in [rules-reference](../03-game-engine/ru
 
 | ID | Question | Why it matters | Working default | Needed by | Owner | Status |
 |---|---|---|---|---|---|---|
-| Q-16 | Show a short **pairing code** on both screens to confirm the right device? | Pairing safety and UX | Yes, 2 digits derived from the pairing id and the fingerprint | P2-M4 | Owner | OPEN |
+| Q-16 | Show a short **pairing code** on both screens to confirm the right device? | Pairing safety and UX | Yes, 4 digits (was 2 until the first phone test) derived from the pairing id and the fingerprint | P2-M4 | Owner | OPEN |
 | Q-18 | **Second language** after English (which)? | i18n effort and QA | English only for v1.0; i18n structure ready | After G6 | Owner | OPEN |
 | Q-21 | **Automatic update check** for the APK (GitHub Releases) in-app, or manual only? | Network contact, privacy, effort | Manual: the About page links to the release page; optional check is COULD | P6-M2 | Owner | OPEN |
 
