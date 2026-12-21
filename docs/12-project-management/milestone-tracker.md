@@ -39,7 +39,7 @@ The order of work after D-051. Goal: two people on two phones can create a lobby
 | Milestone | Title | Draws on | Status |
 |---|---|---|---|
 | S1-M1 | Protocol, config and lobby engine: versioned Zod messages, `GameConfig` (players 2 to 4, rule options), lobby state machine (create, join, seats, colours, ready, leave, kick, start), host-authoritative, with in-memory transport tests | P2-M1, P3-M1, P3-M2 | DONE (unit, property and in-memory wire tests only; no device result, no real transport yet) |
-| S1-M2 | Transport and pairing: `Transport` interface, in-memory implementation, WebRTC data channel, QR and pairing-code signalling, reconnect | P2-M1 to P2-M5 | NOT STARTED |
+| S1-M2 | Transport and pairing: `Transport` interface, in-memory implementation, WebRTC data channel, QR and pairing-code signalling, reconnect | P2-M1 to P2-M5 | IN PROGRESS: part 1 done (Transport interface, in-memory transport, signalling codec, pairing text form); WebRTC link, QR display and scanning, pairing state machine and reconnect still to do |
 | S1-M3 | Sessions: `HostSession` and `ClientSession` (only the host saves), `LocalSession` as a test harness only, one shared contract test suite | session-abstraction | NOT STARTED |
 | S1-M4 | Placeholder UI shell: every screen, button, modal and option for home, host, join, lobby and rules, in plain unstyled components behind the `GameSession` interface | P4 (reduced) | NOT STARTED |
 | S1-M5 | Game rules in the engine: setup, dice, production, building, longest road, robber, trading, development cards, victory, redaction of hidden information; unit and property tests | P3-M3 to P3-M8 | NOT STARTED |

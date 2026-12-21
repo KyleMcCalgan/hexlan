@@ -29,3 +29,4 @@ export type {
   RejectCode,
 } from './messages';
 export * from './lobby';
+export * from './signal';

@@ -115,6 +115,10 @@ Notes: priorities are recomputed from candidate order using the standard formula
 - Always close and drop old connections: leaks are a real risk on a long-running host.
 - The host keeps **at most 3 live links** plus **one pairing-in-progress**.
 
+## Transport interface (S1-M2, part 1)
+
+`src/transport/transport.ts` defines the `Transport` the session layer uses: `send(text)`, `close()`, `onMessage`, `onState`, and a state of `connecting | open | unstable | closed` (no reconnecting state). Every implementation refuses messages over 16 KiB (UTF-8 bytes) and sends on a link that is not open, through the shared `checkSend`. `MemoryNetwork` and `MemoryTransport` are the in-memory implementation: virtual time, latency, deterministic loss and a close that reaches the other side. The WebRTC implementation (`PeerLink`) is the next part of S1-M2 and has no device result yet.
+
 ## Related Documents
 
 [signalling](signalling.md) · [qr-payload-codec](qr-payload-codec.md) · [ice-and-connectivity](ice-and-connectivity.md) · [ADR-003](../02-architecture/architecture-decisions/adr-003-webrtc-transport.md)

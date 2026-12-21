@@ -1,0 +1,19 @@
+{
+  "note": "Frozen test vector for the compact signalling codec version 1 (docs/04-networking/qr-payload-codec.md). Do not edit: a change here is a wire-format change and needs a version bump.",
+  "hex": "a7010012345678010461626364186162636465666768696a6b6c6d6e6f70717273747576777801080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3da0300c0a80114d431000a0000059c4000ac100409c3503744",
+  "bytes": 94,
+  "payload": {
+    "type": "offer",
+    "pairingId": 305419896,
+    "seatHint": 1,
+    "rejoin": false,
+    "ufrag": "abcd",
+    "pwd": "abcdefghijklmnopqrstuvwx",
+    "fingerprintFirstBytes": [1, 8, 15, 22],
+    "candidates": [
+      { "kind": "ipv4", "ip": "192.168.1.20", "port": 54321 },
+      { "kind": "ipv4", "ip": "10.0.0.5", "port": 40000 },
+      { "kind": "ipv4", "ip": "172.16.4.9", "port": 50000 }
+    ]
+  }
+}

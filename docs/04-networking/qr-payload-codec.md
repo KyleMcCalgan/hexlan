@@ -59,7 +59,7 @@ IPv6 and mDNS entries are allowed but optional; the encoder prefers up to three 
 
 ## Decoding rules
 
-1. Reject if length is under 74 bytes, over 140, bad magic, bad CRC, unsupported `version`, reserved flag bits set, or length prefixes inconsistent with the total size. Never read past the buffer.
+1. Reject if length is under 47 bytes (the smallest valid payload: 8 header + 2 + 2 credentials + 32 fingerprint + 1 count + 2 CRC; the original "74" ignored zero-candidate payloads), over 140, bad magic, bad CRC, unsupported `version`, reserved flag bits set, or length prefixes inconsistent with the total size. Never read past the buffer.
 2. Decode into a typed object (`SignalOffer | SignalAnswer`) and pass it to the template builder.
 3. The builder produces SDP exactly as in [webrtc-architecture](webrtc-architecture.md#reconstructing-a-standard-sdp): offer `a=setup:actpass`, answer `a=setup:active`.
 4. The decoded `pairingId` and `type` are validated by the pairing state machine, not by the codec.
@@ -71,6 +71,17 @@ Header byte `0xA8`, version, flags, then raw-deflate (fflate) of the full SDP, a
 ## Versioning
 
 `version` changes whenever the layout or SDP template changes. A device that sees a higher version than it supports shows "Update the app on this device"; a lower version it still supports is accepted if the decoder for it is retained (at most **N-1**). The protocol version ([message-protocol](message-protocol.md)) is the same number while the project is young.
+
+## Implementation (S1-M2, part 1)
+
+IMPLEMENTED in unit and property tests; not yet scanned from a real QR or used for a real connection.
+
+- `src/protocol/signal/`: `encodeCompact` and `decodeCompact` (IPv4, IPv6 and mDNS candidates), `parseSdp` and `buildSdp` (the fixed template), the candidate filter, the text form, and `confirmationCode`.
+- The text form is plain **base64url** of the same bytes (the magic byte makes it self-identifying). Base45 is not implemented; nothing needs it yet.
+- The deflated-SDP fallback (`0xA8`, fflate) is **not implemented**. `parseSdp` returns `unsupported_sdp` where the fallback would apply, and `encodeCompact` returns `payload_too_large` over 120 bytes.
+- The decoder's minimum length is **47 bytes**, not 74: the layout allows zero candidates, and a payload with one-character credentials and no candidates is 47 bytes. A standard three-candidate offer is still exactly 94 bytes.
+- The frozen vector is `tests/fixtures/qr/compact-offer-v1.json`. The captures from real browsers (P2-M1) do not exist yet.
+- `confirmationCode(offer, answer)` gives the two-digit confirmation code (Q-16 working default): CRC-16 of the pairing id and both fingerprints, modulo 100.
 
 ## Test vectors
 
