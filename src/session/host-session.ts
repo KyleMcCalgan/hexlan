@@ -3,6 +3,7 @@ import {
   applyAction,
   createGame,
   hashView,
+  hintsFromView,
   presetConfig,
   projectEventFor,
   projectFor,
@@ -11,6 +12,7 @@ import {
   type GameConfig,
   type GameConfigPatch,
   type GameEvent,
+  type GameHints,
   type GameState,
   type GameView,
   type PresetId,
@@ -139,6 +141,7 @@ export class HostSession implements GameSession, HostControls {
   readonly startPlan = new Store<StartPlan | null>(null);
   readonly lastRejection = new Store<LobbyRejectCode | null>(null);
   readonly game = new Store<GameView | null>(null);
+  readonly hints = new Store<GameHints | null>(null);
   readonly events = new Store<readonly GameEvent[]>([]);
   readonly pausedSeats = new Store<readonly SeatId[]>([]);
 
@@ -612,7 +615,7 @@ export class HostSession implements GameSession, HostControls {
     });
     const engine = createGame(plan.config, plan.seed, players);
     this.engine = engine;
-    this.game.set(projectFor(engine, this.host.lobby.hostSeat));
+    this.publishView(projectFor(engine, this.host.lobby.hostSeat));
     for (const c of this.conns) if (c.seat !== null) this.sendSnapshot(c, c.seat);
   }
 
@@ -636,7 +639,7 @@ export class HostSession implements GameSession, HostControls {
   /** Tells every seat what it may see of the new state, then ends the game if someone won. */
   private afterAction(state: GameState, events: readonly GameEvent[]): void {
     const hostSeat = this.host.lobby.hostSeat;
-    this.game.set(projectFor(state, hostSeat));
+    this.publishView(projectFor(state, hostSeat));
     this.appendEvents(events.flatMap((e) => projectEventFor(e, hostSeat) ?? []));
     for (const c of this.conns) {
       const seat = c.seat;
@@ -653,6 +656,11 @@ export class HostSession implements GameSession, HostControls {
       });
     }
     if (state.winner !== null) this.status.set('ended');
+  }
+
+  private publishView(view: GameView): void {
+    this.game.set(view);
+    this.hints.set(hintsFromView(view));
   }
 
   private appendEvents(more: readonly GameEvent[]): void {

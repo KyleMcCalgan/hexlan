@@ -54,6 +54,10 @@ The UI only receives the view for its seat ([game-state](../03-game-engine/game-
 
 Component tests with fixture views (each phase); privacy test; screenshot comparison for the five turn states at three sizes.
 
+## Implementation status (S1-M6, placeholder)
+
+Built as plain components in `src/ui/game` and `src/ui/screens/GameScreen.tsx` ([D-057](../12-project-management/decision-log.md)): the island as an interactive SVG (tiles, tokens, harbours, pieces, robber, legal spots), a text list of the board, the players panel (points, cards, development cards, knights, road length, pieces left, awards, offline), your hand and the bank, the turn prompt and last roll, an event log, the pause panel with Reconnect, and the end panel. Trading, development cards, discard and steal are in their own panels ([trading-interface](trading-interface.md), [development-card-interface](development-card-interface.md), [building-and-robber-interface](building-and-robber-interface.md)). No zoom, no animation, no sound, no tutorial, no history screen. Checked in Chromium e2e at 390 x 844 with an axe scan; no device has seen it.
+
 ## Related Documents
 
 [layout-and-navigation](../05-interface-and-design/layout-and-navigation.md) · [building-and-robber-interface](building-and-robber-interface.md) · [game-history-and-summary](game-history-and-summary.md)

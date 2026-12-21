@@ -68,3 +68,76 @@ describe('session store', () => {
     expect(session.status.get()).toBe('closed');
   });
 });
+
+describe('rejoin record', () => {
+  it('is kept when the host is lost mid-game and used to take the seat back', async () => {
+    const { presetConfig } = await import('../../src/engine');
+    const { newTable } = await import('../kit/session-kit');
+    const t = await newTable({ config: presetConfig('standard', 2) });
+    useSessionStore.setState({ deps: t.deps, session: null, playerName: '', rejoin: null });
+
+    // Join through the store, like the join screen does.
+    const first = await t.host.addPlayer();
+    if (!first.ok) throw new Error('no offer');
+    expect(await useSessionStore.getState().join(first.handle.offerText, 'Bo')).toEqual({
+      ok: true,
+    });
+    const client = useSessionStore.getState().session;
+    if (client?.role !== 'client') throw new Error('not a client');
+    await first.handle.submitAnswer(client.answerText);
+    t.network.flush();
+    expect(useSessionStore.getState().rejoin).toBeNull(); // still in the lobby
+
+    await client.setReady(true);
+    t.network.flush();
+    await t.host.setReady(true);
+    expect(await t.host.start()).toEqual({ ok: true });
+    t.network.flush();
+    const saved = useSessionStore.getState().rejoin;
+    expect(saved).toMatchObject({ seat: 's1' });
+
+    // The connection dies (not a deliberate leave): the record stays.
+    (client as unknown as { link: { close(): void } }).link.close();
+    t.network.flush();
+    expect(client.status.get()).toBe('closed');
+    expect(useSessionStore.getState().rejoin).toEqual(saved);
+    expect(t.host.status.get()).toBe('paused');
+
+    // Rejoining through the store presents the stored token and gets the seat back.
+    useSessionStore.getState().discard();
+    const again = await t.host.reconnectSeat('s1');
+    if (!again.ok) throw new Error('no rejoin offer');
+    expect(
+      await useSessionStore.getState().join(again.handle.offerText, 'Bo', { rejoin: true }),
+    ).toEqual({ ok: true });
+    const back = useSessionStore.getState().session;
+    if (back?.role !== 'client') throw new Error('not a client');
+    await again.handle.submitAnswer(back.answerText);
+    t.network.flush();
+    expect(back.mySeat.get()).toBe('s1');
+    expect(back.status.get()).toBe('playing');
+    expect(t.host.status.get()).toBe('playing');
+  });
+
+  it('is forgotten when the player leaves on purpose', async () => {
+    const { presetConfig } = await import('../../src/engine');
+    const { newTable } = await import('../kit/session-kit');
+    const t = await newTable({ config: presetConfig('standard', 2) });
+    useSessionStore.setState({ deps: t.deps, session: null, playerName: '', rejoin: null });
+    const first = await t.host.addPlayer();
+    if (!first.ok) throw new Error('no offer');
+    await useSessionStore.getState().join(first.handle.offerText, 'Bo');
+    const client = useSessionStore.getState().session;
+    if (client?.role !== 'client') throw new Error('not a client');
+    await first.handle.submitAnswer(client.answerText);
+    t.network.flush();
+    await client.setReady(true);
+    t.network.flush();
+    await t.host.setReady(true);
+    await t.host.start();
+    t.network.flush();
+    expect(useSessionStore.getState().rejoin).not.toBeNull();
+    await client.leave();
+    expect(useSessionStore.getState().rejoin).toBeNull();
+  });
+});

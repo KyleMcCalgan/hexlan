@@ -1,10 +1,12 @@
 import {
   RULES_VERSION,
   hashView,
+  hintsFromView,
   mergeView,
   splitView,
   type Action,
   type GameEvent,
+  type GameHints,
   type GameStatics,
   type GameView,
   type SecretId,
@@ -68,6 +70,7 @@ export class ClientSession implements GameSession {
   readonly startPlan = new Store<StartPlan | null>(null);
   readonly lastRejection = new Store<LobbyRejectCode | null>(null);
   readonly game = new Store<GameView | null>(null);
+  readonly hints = new Store<GameHints | null>(null);
   readonly events = new Store<readonly GameEvent[]>([]);
   readonly pausedSeats = new Store<readonly SeatId[]>([]);
   /** The text of the ANSWER to show to the host (a QR or to copy). */
@@ -78,6 +81,7 @@ export class ClientSession implements GameSession {
   private n = 0;
   private lastSeen: number;
   private seatToken: SecretId | null = null;
+  private sessionId: string | null = null;
   private helloTimer: unknown = null;
   private watchdog: unknown = null;
   private readonly offs: (() => void)[] = [];
@@ -131,10 +135,9 @@ export class ClientSession implements GameSession {
 
   /** What the app stores to rejoin later (in-game reconnect, S1-M7). Null until WELCOME. */
   get rejoinRecord(): { sessionId: string; seat: SeatId; seatToken: SecretId } | null {
-    const lobby = this.lobby.get();
     const seat = this.mySeat.get();
-    if (this.seatToken === null || lobby === null || seat === null) return null;
-    return { sessionId: lobby.sessionId, seat, seatToken: this.seatToken };
+    if (this.seatToken === null || this.sessionId === null || seat === null) return null;
+    return { sessionId: this.sessionId, seat, seatToken: this.seatToken };
   }
 
   // --- intents -----------------------------------------------------------------------------------
@@ -256,6 +259,7 @@ export class ClientSession implements GameSession {
         if (this.status.get() !== 'joining') return;
         this.clearHello();
         this.seatToken = body.d.seatToken;
+        this.sessionId = body.d.sessionId;
         this.mySeat.set(body.d.seat);
         if (body.d.lobby !== undefined) this.lobby.set(body.d.lobby);
         if (body.d.snapshot !== undefined) {
@@ -322,6 +326,7 @@ export class ClientSession implements GameSession {
     this.statics = statics;
     this.version = view.stateVersion;
     this.game.set(view);
+    this.hints.set(hintsFromView(view));
     if (view.winner !== null && this.status.get() !== 'closed') this.status.set('ended');
   }
 
@@ -343,6 +348,7 @@ export class ClientSession implements GameSession {
     }
     this.version = d.version;
     this.game.set(merged);
+    this.hints.set(hintsFromView(merged));
     this.events.set([...this.events.get(), ...d.events].slice(-MAX_EVENT_LOG));
     if (merged.winner !== null && this.status.get() !== 'closed') this.status.set('ended');
   }

@@ -78,3 +78,5 @@ export type { DevCardType, EdgeId, Hand, HexId, Terrain, VertexId } from './ids'
 export { COSTS } from './hand';
 export { PIECE_LIMITS } from './types';
 export type { GameState, SeatSetup, SeatState, TradeOffer, TurnPhase, TurnState } from './types';
+export { hintsFromView, victimsAt } from './hints';
+export type { GameHints } from './hints';

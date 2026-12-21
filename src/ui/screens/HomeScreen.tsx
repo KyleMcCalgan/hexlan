@@ -17,6 +17,7 @@ export function HomeScreen({ onApplyUpdate }: HomeScreenProps) {
   const playerName = useSessionStore((s) => s.playerName);
   const setPlayerName = useSessionStore((s) => s.setPlayerName);
   const createHost = useSessionStore((s) => s.createHost);
+  const rejoin = useSessionStore((s) => s.rejoin);
   const [error, setError] = useState<string | null>(null);
 
   const name = playerName.trim();
@@ -70,6 +71,17 @@ export function HomeScreen({ onApplyUpdate }: HomeScreenProps) {
           >
             {t('home.joinButton')}
           </Button>
+          {rejoin === null ? null : (
+            <Button
+              variant="primary"
+              large
+              onClick={() => {
+                navigate('join');
+              }}
+            >
+              {t('rejoin.button')}
+            </Button>
+          )}
           {error === null ? null : <p role="alert">{error}</p>}
         </>
       ) : (
@@ -77,7 +89,7 @@ export function HomeScreen({ onApplyUpdate }: HomeScreenProps) {
           variant="primary"
           large
           onClick={() => {
-            navigate('lobby');
+            navigate(session.status.get() === 'lobby' ? 'lobby' : 'game');
           }}
         >
           {t('home.returnButton')}

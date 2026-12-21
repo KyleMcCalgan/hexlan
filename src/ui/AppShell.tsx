@@ -2,6 +2,7 @@ import { useScreenStore, useSessionStore } from '@/stores';
 import { DesignScreen } from './screens/DesignScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { JoinScreen } from './screens/JoinScreen';
+import { GameScreen } from './screens/GameScreen';
 import { LobbyScreen } from './screens/LobbyScreen';
 import { RulesScreen } from './screens/RulesScreen';
 import { VersionScreen } from './screens/VersionScreen';
@@ -25,6 +26,8 @@ export function AppShell({ onApplyUpdate }: AppShellProps) {
       );
     case 'lobby':
       return <LobbyScreen />;
+    case 'game':
+      return <GameScreen />;
     case 'rules':
       return <RulesScreen />;
     case 'about':

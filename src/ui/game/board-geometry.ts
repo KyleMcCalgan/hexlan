@@ -1,0 +1,97 @@
+import { hexCenter, hexCorners, type HexCoord, type Point } from '../board/geometry';
+
+/**
+ * Pixel positions for the engine's board ids (docs/03-game-engine/board-representation.md), worked
+ * out from the id text alone so the UI imports no engine code. Pointy-top hexes; corners run
+ * N, NE, SE, S, SW, NW. `tests/ui/board-geometry.test.ts` checks this against the engine topology.
+ */
+export const HEX_SIZE = 40;
+
+const HEX_RE = /^h(-?\d+),(-?\d+)$/;
+const VERTEX_RE = /^v(-?\d+),(-?\d+)([NS])$/;
+const EDGE_RE = /^e(-?\d+),(-?\d+)(NE|E|SE)$/;
+
+export function parseHex(id: string): HexCoord | null {
+  const m = HEX_RE.exec(id);
+  return m === null ? null : { q: Number(m[1]), r: Number(m[2]) };
+}
+
+export function hexPoint(id: string, size = HEX_SIZE): Point {
+  const c = parseHex(id) ?? { q: 0, r: 0 };
+  return hexCenter(c, size);
+}
+
+export function hexPolygonCorners(id: string, size = HEX_SIZE): Point[] {
+  return hexCorners(hexPoint(id, size), size);
+}
+
+export function vertexPoint(id: string, size = HEX_SIZE): Point {
+  const m = VERTEX_RE.exec(id);
+  if (m === null) return { x: 0, y: 0 };
+  const c = hexCenter({ q: Number(m[1]), r: Number(m[2]) }, size);
+  return { x: c.x, y: c.y + (m[3] === 'N' ? -size : size) };
+}
+
+/** The land hexes around a vertex (only ids that exist on the board are kept by the caller). */
+export function vertexHexIds(id: string): string[] {
+  const m = VERTEX_RE.exec(id);
+  if (m === null) return [];
+  const a = Number(m[1]);
+  const b = Number(m[2]);
+  const ids =
+    m[3] === 'N'
+      ? [
+          `h${String(a)},${String(b)}`,
+          `h${String(a)},${String(b - 1)}`,
+          `h${String(a + 1)},${String(b - 1)}`,
+        ]
+      : [
+          `h${String(a)},${String(b)}`,
+          `h${String(a - 1)},${String(b + 1)}`,
+          `h${String(a)},${String(b + 1)}`,
+        ];
+  return ids;
+}
+
+export function edgeEnds(id: string, size = HEX_SIZE): [Point, Point] {
+  const m = EDGE_RE.exec(id);
+  if (m === null)
+    return [
+      { x: 0, y: 0 },
+      { x: 0, y: 0 },
+    ];
+  const c = hexCorners(hexCenter({ q: Number(m[1]), r: Number(m[2]) }, size), size);
+  const [n, ne, se, s] = [c[0], c[1], c[2], c[3]] as [Point, Point, Point, Point];
+  if (m[3] === 'NE') return [n, ne];
+  if (m[3] === 'E') return [ne, se];
+  return [se, s];
+}
+
+/** The two hexes an edge lies between (one may be sea). */
+export function edgeHexIds(id: string): string[] {
+  const m = EDGE_RE.exec(id);
+  if (m === null) return [];
+  const q = Number(m[1]);
+  const r = Number(m[2]);
+  const own = `h${String(q)},${String(r)}`;
+  const other =
+    m[3] === 'NE'
+      ? `h${String(q + 1)},${String(r - 1)}`
+      : m[3] === 'E'
+        ? `h${String(q + 1)},${String(r)}`
+        : `h${String(q)},${String(r + 1)}`;
+  return [own, other];
+}
+
+export function bounds(points: Point[], margin: number) {
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const minX = Math.min(...xs) - margin;
+  const minY = Math.min(...ys) - margin;
+  return {
+    minX,
+    minY,
+    width: Math.max(...xs) + margin - minX,
+    height: Math.max(...ys) + margin - minY,
+  };
+}

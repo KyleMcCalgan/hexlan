@@ -1,115 +1,159 @@
+import type { Board } from './board/generate';
 import { topology } from './board/topology';
+import type { GameConfig } from './config';
+import { handTotal } from './hand';
 import type { EdgeId, HexId, SeatId, VertexId } from './ids';
 import type { RejectReason } from './reject';
-import { seatOf } from './seats';
 import { publicVp } from './scoring';
-import type { GameState } from './types';
+import { seatOf } from './seats';
+import type { GameState, Remaining } from './types';
 
 /**
- * Placement predicates, shared by the action handlers and by getLegalActions so there is one rule
- * path (engine-overview.md, design rule 3). Each returns a reject reason or null.
+ * Placement predicates, shared by the action handlers, by getLegalActions and by the hints a seat
+ * computes from its own view, so there is one rule path (engine-overview.md, design rule 3). Each
+ * returns a reject reason or null. They read only what a seat can see: the board, the pieces, the
+ * piece counts, card counts and public points.
  */
-export function vertexIssue(state: GameState, vertex: VertexId): RejectReason | null {
+export interface Facts {
+  pieces: GameState['pieces'];
+  board: Board;
+  config: GameConfig;
+  robberHex: HexId;
+  seatOrder: readonly SeatId[];
+  remaining(seat: SeatId): Remaining;
+  cards(seat: SeatId): number;
+  vp(seat: SeatId): number;
+}
+
+/** The facts of the authoritative state. */
+export function factsOf(state: GameState): Facts {
+  return {
+    pieces: state.pieces,
+    board: state.board,
+    config: state.config,
+    robberHex: state.robberHex,
+    seatOrder: state.seatOrder,
+    remaining: (id) => seatOf(state, id).remaining,
+    cards: (id) => handTotal(seatOf(state, id).hand),
+    vp: (id) => publicVp(state, seatOf(state, id)),
+  };
+}
+
+function facts(x: GameState | Facts): Facts {
+  return 'rng' in x ? factsOf(x) : x;
+}
+
+export function vertexIssue(x: GameState | Facts, vertex: VertexId): RejectReason | null {
+  const f = facts(x);
   const t = topology();
   if (t.vertexHexes[vertex] === undefined) return 'INVALID_LOCATION';
-  if (state.pieces.buildings[vertex] !== undefined) return 'OCCUPIED';
+  if (f.pieces.buildings[vertex] !== undefined) return 'OCCUPIED';
   for (const n of t.vertexNeighbours[vertex] ?? []) {
-    if (state.pieces.buildings[n] !== undefined) return 'DISTANCE_RULE';
+    if (f.pieces.buildings[n] !== undefined) return 'DISTANCE_RULE';
   }
   return null;
 }
 
-function ownRoadAt(state: GameState, seat: SeatId, vertex: VertexId): boolean {
-  return (topology().vertexEdges[vertex] ?? []).some((e) => state.pieces.roads[e] === seat);
+function ownRoadAt(f: Facts, seat: SeatId, vertex: VertexId): boolean {
+  return (topology().vertexEdges[vertex] ?? []).some((e) => f.pieces.roads[e] === seat);
 }
 
 export function settlementIssue(
-  state: GameState,
+  x: GameState | Facts,
   seat: SeatId,
   vertex: VertexId,
   setup: boolean,
 ): RejectReason | null {
-  const base = vertexIssue(state, vertex);
+  const f = facts(x);
+  const base = vertexIssue(f, vertex);
   if (base !== null) return base;
-  if (!setup && !ownRoadAt(state, seat, vertex)) return 'NOT_CONNECTED';
-  if (seatOf(state, seat).remaining.settlements <= 0) return 'NO_PIECES_LEFT';
+  if (!setup && !ownRoadAt(f, seat, vertex)) return 'NOT_CONNECTED';
+  if (f.remaining(seat).settlements <= 0) return 'NO_PIECES_LEFT';
   return null;
 }
 
-export function cityIssue(state: GameState, seat: SeatId, vertex: VertexId): RejectReason | null {
+export function cityIssue(
+  x: GameState | Facts,
+  seat: SeatId,
+  vertex: VertexId,
+): RejectReason | null {
+  const f = facts(x);
   if (topology().vertexHexes[vertex] === undefined) return 'INVALID_LOCATION';
-  const b = state.pieces.buildings[vertex];
+  const b = f.pieces.buildings[vertex];
   if (b?.seat !== seat) return 'INVALID_LOCATION';
   if (b.kind === 'city') return 'OCCUPIED';
-  if (seatOf(state, seat).remaining.cities <= 0) return 'NO_PIECES_LEFT';
+  if (f.remaining(seat).cities <= 0) return 'NO_PIECES_LEFT';
   return null;
 }
 
 /** `setupSettlement` limits the road to one endpoint (the settlement just placed). */
 export function roadIssue(
-  state: GameState,
+  x: GameState | Facts,
   seat: SeatId,
   edge: EdgeId,
   setupSettlement: VertexId | null,
 ): RejectReason | null {
+  const f = facts(x);
   const t = topology();
   const ends = t.edgeVertices[edge];
   if (ends === undefined) return 'INVALID_LOCATION';
-  if (state.pieces.roads[edge] !== undefined) return 'OCCUPIED';
-  if (seatOf(state, seat).remaining.roads <= 0) return 'NO_PIECES_LEFT';
+  if (f.pieces.roads[edge] !== undefined) return 'OCCUPIED';
+  if (f.remaining(seat).roads <= 0) return 'NO_PIECES_LEFT';
   if (setupSettlement !== null) return ends.includes(setupSettlement) ? null : 'NOT_CONNECTED';
   const connected = ends.some((v) => {
-    const b = state.pieces.buildings[v];
+    const b = f.pieces.buildings[v];
     if (b?.seat === seat) return true;
     if (b !== undefined) return false; // an opponent's building blocks continuing through v
-    return (t.vertexEdges[v] ?? []).some((e) => e !== edge && state.pieces.roads[e] === seat);
+    return (t.vertexEdges[v] ?? []).some((e) => e !== edge && f.pieces.roads[e] === seat);
   });
   return connected ? null : 'NOT_CONNECTED';
 }
 
 export function legalSettlementVertices(
-  state: GameState,
+  x: GameState | Facts,
   seat: SeatId,
   setup: boolean,
 ): VertexId[] {
-  return topology().vertices.filter((v) => settlementIssue(state, seat, v, setup) === null);
+  const f = facts(x);
+  return topology().vertices.filter((v) => settlementIssue(f, seat, v, setup) === null);
 }
 
-export function legalCityVertices(state: GameState, seat: SeatId): VertexId[] {
-  return topology().vertices.filter((v) => cityIssue(state, seat, v) === null);
+export function legalCityVertices(x: GameState | Facts, seat: SeatId): VertexId[] {
+  const f = facts(x);
+  return topology().vertices.filter((v) => cityIssue(f, seat, v) === null);
 }
 
 export function legalRoadEdges(
-  state: GameState,
+  x: GameState | Facts,
   seat: SeatId,
   setupSettlement: VertexId | null = null,
 ): EdgeId[] {
-  return topology().edges.filter((e) => roadIssue(state, seat, e, setupSettlement) === null);
+  const f = facts(x);
+  return topology().edges.filter((e) => roadIssue(f, seat, e, setupSettlement) === null);
 }
 
 /** Seats other than `actor` with a building on `hex` and at least one card. */
-export function stealVictims(state: GameState, hex: HexId, actor: SeatId): SeatId[] {
-  const t = topology();
+export function stealVictims(x: GameState | Facts, hex: HexId, actor: SeatId): SeatId[] {
+  const f = facts(x);
   const found = new Set<SeatId>();
-  for (const v of t.hexVertices[hex] ?? []) {
-    const b = state.pieces.buildings[v];
+  for (const v of topology().hexVertices[hex] ?? []) {
+    const b = f.pieces.buildings[v];
     if (b === undefined || b.seat === actor) continue;
-    const seat = seatOf(state, b.seat);
-    const cards = Object.values(seat.hand).reduce((a, n) => a + n, 0);
-    if (cards > 0) found.add(b.seat);
+    if (f.cards(b.seat) > 0) found.add(b.seat);
   }
-  return state.seatOrder.filter((s) => found.has(s));
+  return f.seatOrder.filter((s) => found.has(s));
 }
 
 /** Hexes the robber may move to (friendly robber applied). */
-export function legalRobberHexes(state: GameState, actor: SeatId): HexId[] {
+export function legalRobberHexes(x: GameState | Facts, actor: SeatId): HexId[] {
+  const f = facts(x);
   const t = topology();
-  const candidates = t.hexes.filter((h) => h !== state.robberHex);
-  if (!state.config.friendlyRobber) return candidates;
+  const candidates = t.hexes.filter((h) => h !== f.robberHex);
+  if (!f.config.friendlyRobber) return candidates;
   const protectedHex = (h: HexId): boolean =>
     (t.hexVertices[h] ?? []).some((v) => {
-      const b = state.pieces.buildings[v];
-      return b !== undefined && b.seat !== actor && publicVp(state, seatOf(state, b.seat)) <= 2;
+      const b = f.pieces.buildings[v];
+      return b !== undefined && b.seat !== actor && f.vp(b.seat) <= 2;
     });
   const allowed = candidates.filter((h) => !protectedHex(h));
   // "unless all land hexes qualify": when every hex is protected, anything goes.
@@ -117,12 +161,13 @@ export function legalRobberHexes(state: GameState, actor: SeatId): HexId[] {
 }
 
 /** The bank rate this seat gets for giving `give` (2, 3 or the base rate). */
-export function bankRate(state: GameState, seat: SeatId, give: string): number {
-  const base = state.config.twoPlayer?.bankRate ?? 4;
+export function bankRate(x: GameState | Facts, seat: SeatId, give: string): number {
+  const f = facts(x);
+  const base = f.config.twoPlayer?.bankRate ?? 4;
   let rate: number = base;
-  for (const hb of state.board.harbours) {
+  for (const hb of f.board.harbours) {
     const owns = (topology().edgeVertices[hb.edge] ?? []).some(
-      (v) => state.pieces.buildings[v]?.seat === seat,
+      (v) => f.pieces.buildings[v]?.seat === seat,
     );
     if (!owns) continue;
     if (hb.kind === 'generic') rate = Math.min(rate, 3);

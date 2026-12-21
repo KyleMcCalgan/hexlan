@@ -1,13 +1,23 @@
 import { create } from 'zustand';
+import type { SecretId, SeatId } from '../engine';
 import { ClientSession, HostSession, type SessionDeps, type SessionError } from '../session';
 
 export type ActiveSession = HostSession | ClientSession;
+
+/** What a client needs to take its seat back after a drop. Memory only until persistence exists. */
+export interface RejoinRecord {
+  sessionId: string;
+  seat: SeatId;
+  seatToken: SecretId;
+}
 
 interface SessionState {
   deps: SessionDeps | null;
   session: ActiveSession | null;
   /** The name typed on the home screen, kept for the next host or join. */
   playerName: string;
+  /** Set while a client has a game it can rejoin. */
+  rejoin: RejoinRecord | null;
   setDeps: (deps: SessionDeps) => void;
   setPlayerName: (name: string) => void;
   /** Creates a host session. Replaces nothing: the caller must have discarded the old one. */
@@ -16,6 +26,7 @@ interface SessionState {
   join: (
     offerText: string,
     name: string,
+    options?: { rejoin?: boolean },
   ) => Promise<{ ok: true } | { ok: false; error: SessionError }>;
   /** Forgets the session (after it closed, or when the user backs out of joining). */
   discard: () => void;
@@ -28,6 +39,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   deps: null,
   session: null,
   playerName: '',
+  rejoin: null,
   setDeps: (deps) => {
     set({ deps });
   },
@@ -42,12 +54,31 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     set({ session: created.session, playerName: name });
     return { ok: true };
   },
-  join: async (offerText, name) => {
-    const { deps } = get();
+  join: async (offerText, name, options) => {
+    const { deps, rejoin } = get();
     if (deps === null) return { ok: false, error: NO_DEPS };
-    const joined = await ClientSession.join(deps, { offerText, name });
+    const joined = await ClientSession.join(deps, {
+      offerText,
+      name,
+      ...(options?.rejoin === true && rejoin !== null
+        ? { rejoin: { sessionId: rejoin.sessionId, seatToken: rejoin.seatToken } }
+        : {}),
+    });
     if (!joined.ok) return joined;
-    set({ session: joined.session, playerName: name });
+    const session = joined.session;
+    set({ session, playerName: name });
+    // Remember the seat while a game runs; forget it when the player chose to leave or was removed.
+    session.status.subscribe((status) => {
+      if (status === 'playing' || status === 'paused') {
+        const record = session.rejoinRecord;
+        if (record !== null) set({ rejoin: record });
+      } else if (status === 'closed') {
+        const kind = session.closeReason.get()?.kind;
+        if (kind === 'left' || kind === 'kicked' || kind === 'host_closed') set({ rejoin: null });
+      } else if (status === 'ended') {
+        set({ rejoin: null });
+      }
+    });
     return { ok: true };
   },
   discard: () => {

@@ -21,11 +21,12 @@ Two people on two phones can create a lobby, join it, set the rules and options,
 
 | S1-M5 | The rules engine in `src/engine` (D-055), the engine schemas in the protocol (D-056), game handling in `HostSession` / `ClientSession` (`act`, `game`, `events`, `pausedSeats`, pause and rejoin). | 368 tests: unit per rule section, property tests with invariants after every action of random games, a fuzz test, a leak test for views and events, session tests over the in-memory network, a message-size budget test |
 
+| S1-M6 | The placeholder game UI: `src/ui/game/*`, `GameScreen`, `GameHints` on the sessions, a Rejoin entry on Home and Join, and a Reconnect button for the host. D-057. | unit tests for the geometry and the rejoin record, a property test that the hints equal the engine's legal actions, three Chromium e2e tests (two players play the opening on the board, roll and end turns; the pause panel; 390 px fit and an axe scan) |
+
 **No networking item is IMPLEMENTED:** nothing has run on a phone, hotspot or Wi-Fi (AGENTS.md rule 2).
 
 ## Still to do
 
-- **S1-M6 placeholder game UI:** board as a list or plain view, hand, build, trade, robber, discard, dev cards, victory modals, all through host-validated actions.
 - **S1-M7 app and downloads:** finish the PWA release path, then the Capacitor Android shell and APK. **Needs the owner's decision on Capacitor 8 vs 9** ([ADR-005](../02-architecture/architecture-decisions/adr-005-capacitor-android.md), tracker P1-M4 notes) and a **JDK 21 plus Android SDK install** on the owner's machine.
 - **S1-G:** two people test the downloaded app on real devices. The device matrix is in [real-device-testing](../09-testing-and-quality/real-device-testing.md).
 
@@ -34,7 +35,7 @@ Two people on two phones can create a lobby, join it, set the rules and options,
 - **Pairing UI gaps (S1-M4):** the joining phone's camera is not kept on while its answer QR is shown (qr-connection-flow asks for it, for candidate visibility, F-03); the host does not switch to the scanner by itself after 8 s (both the scan button and the paste box are on one screen); no pre-flight checks (Wi-Fi, battery); the camera permission prompt comes when the scan button is tapped. The `.wasm` scanner path, the native `BarcodeDetector` path and `getUserMedia` are untested on any device or in CI (no camera there). The name is remembered only until the app closes (no persistence yet).
 - **WebKit pairing finding (S1-M4):** in Playwright's WebKit on Linux CI, two browser contexts paired by pasted text did not open the data channel within 30 s, while the single-page loopback passes and Chromium passes both. The cause was not investigated (R-02, mDNS-hidden candidates, is the likely suspect), so the two-context e2e tests run in Chromium only. A real iPhone Safari result is what decides.
 - **Rejoin UI:** none yet; `ClientSession.rejoinRecord` is still unused by the UI.
-- **In-game reconnect:** the session layer pauses on a dropped seat and takes it back with a fresh pairing and its seat token (built and tested in memory, S1-M5). Still missing: a Reconnect button and a Rejoin entry in the UI (S1-M6), and a rejoin record that survives an app restart (needs persistence).
+- **In-game reconnect:** the session layer pauses on a dropped seat and takes it back with a fresh pairing and its seat token (built and tested in memory, S1-M5). The UI has the Reconnect button (host) and a Rejoin entry (client) since S1-M6. Still missing: a rejoin record that survives an app restart (needs persistence).
 - **Deflated-SDP fallback** (fflate) and base45 text are not built; `PeerLink` refuses an SDP the compact codec cannot carry.
 - **Saving:** only the host saves; persistence (IndexedDB) is not started. The host's autosave and resume lobby are Phase 5/6 items in the docs; decide in S1 whether the slice needs them (a game lost when the host app dies is acceptable for the first device test, and should be said so).
 - **Camera permission** is needed for real IPs instead of mDNS names while pairing ([ice-and-connectivity](../04-networking/ice-and-connectivity.md)); the text fallback exists.
