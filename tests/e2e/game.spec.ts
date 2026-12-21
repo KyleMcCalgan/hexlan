@@ -14,6 +14,8 @@ test.beforeEach(async ({ request }) => {
 });
 
 async function startGame(browser: Browser) {
+  // Two separate contexts only pair in Chromium here (see lobby.spec.ts and R-02).
+  test.skip(test.info().project.name !== 'chromium', 'two-context WebRTC pairing is Chromium-only');
   const hostCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const guestCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const host = await hostCtx.newPage();
