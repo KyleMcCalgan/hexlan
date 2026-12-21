@@ -356,10 +356,10 @@ describe('SDP', () => {
 });
 
 describe('confirmation code', () => {
-  it('is two digits, the same on both screens, and changes with the fingerprints', () => {
+  it('is four digits, the same on both screens, and changes with the fingerprints', () => {
     const a = offer({ type: 'answer', fingerprint: fp(9) });
     const code = confirmationCode(offer(), a);
-    expect(code).toMatch(/^\d{2}$/);
+    expect(code).toMatch(/^\d{4}$/);
     expect(confirmationCode(offer(), a)).toBe(code);
     const codes = new Set(
       Array.from({ length: 30 }, (_, i) =>

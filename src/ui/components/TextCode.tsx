@@ -25,18 +25,29 @@ export function TextCode({ label, text }: TextCodeProps) {
           }}
         />
       </label>
-      <Button
-        onClick={() => {
-          void navigator.clipboard
-            .writeText(text)
-            .then(() => {
-              setCopied(true);
-            })
-            .catch(() => undefined);
-        }}
-      >
-        {copied ? t('common.copied') : t('common.copy')}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          onClick={() => {
+            void navigator.clipboard
+              .writeText(text)
+              .then(() => {
+                setCopied(true);
+              })
+              .catch(() => undefined);
+          }}
+        >
+          {copied ? t('common.copied') : t('common.copy')}
+        </Button>
+        {typeof navigator.share === 'function' ? (
+          <Button
+            onClick={() => {
+              void navigator.share({ text }).catch(() => undefined);
+            }}
+          >
+            {t('text.share')}
+          </Button>
+        ) : null}
+      </div>
     </div>
   );
 }

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { t } from '@/i18n';
 import type { PairingHandle } from '@/session';
 import { Button } from '../components/Button';
-import { QrCode } from '../components/QrCode';
+import { PasteBox, pasteReason } from '../components/PasteBox';
+import { QrDisplay } from '../components/QrDisplay';
 import { QrScanPanel } from '../components/QrScanPanel';
 import { TextCode } from '../components/TextCode';
 import { useObservable } from '../hooks/use-observable';
@@ -55,33 +56,29 @@ export function PairingSheet({ handle, onClose, onRetry }: PairingSheetProps) {
       {phase === 'offer_ready' ? (
         <>
           <p>{t('pair.step1')}</p>
-          <QrCode text={handle.offerText} label={t('pair.qrLabel')} />
+          <QrDisplay text={handle.offerText} label={t('pair.qrLabel')} />
           <p className="text-sm">{t('pair.expires')}</p>
           <TextCode label={t('pair.offerText')} text={handle.offerText} />
           <p>{t('pair.step2')}</p>
           <QrScanPanel
+            expect="answer"
             startLabel={t('pair.scanAnswer')}
-            onText={(text) => {
+            onAccept={(text) => {
               setAnswer(text);
               void submit(text);
             }}
           />
-          <label className="flex flex-col gap-1 font-bold">
-            {t('pair.answerLabel')}
-            <textarea
-              value={answer}
-              rows={4}
-              data-testid="answer-input"
-              onChange={(event) => {
-                setAnswer(event.target.value);
-              }}
-              className="break-all border border-ink-900/40 p-2 font-mono text-sm font-normal"
-            />
-          </label>
+          <PasteBox
+            label={t('pair.answerLabel')}
+            expect="answer"
+            value={answer}
+            onChange={setAnswer}
+            testId="answer-input"
+          />
           <Button
             variant="primary"
             large
-            disabledReason={answer.trim() === '' ? t('pair.step2') : undefined}
+            disabledReason={pasteReason(answer, 'answer', t('pair.step2'))}
             onClick={() => {
               void submit(answer);
             }}

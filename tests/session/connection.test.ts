@@ -104,7 +104,7 @@ describe('pairing', () => {
     await p.handle.submitAnswer(joined.session.answerText);
     expect(p.handle.phase.get()).toBe('connecting');
     expect(p.handle.confirmationCode.get()).toBe(joined.session.confirmationCode);
-    expect(joined.session.confirmationCode).toMatch(/^\d{2}$/);
+    expect(joined.session.confirmationCode).toMatch(/^\d{4}$/);
     t.network.flush();
     expect(p.handle.phase.get()).toBe('joined');
     expect(joined.session.status.get()).toBe('lobby');

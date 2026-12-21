@@ -57,7 +57,7 @@ describe('session store', () => {
     expect(session?.role).toBe('client');
     if (session?.role !== 'client') throw new Error('not a client');
     expect(session.answerText.length).toBeGreaterThan(10);
-    expect(session.confirmationCode).toMatch(/^\d{2}$/);
+    expect(session.confirmationCode).toMatch(/^\d{4}$/);
 
     await pairing.handle.submitAnswer(session.answerText);
     network.flush();

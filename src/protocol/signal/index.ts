@@ -31,7 +31,7 @@ export function payloadFromText(text: string): Result<SignalPayload, SignalError
 
 /**
  * A short code both screens can show so players confirm they paired the intended devices (Q-16
- * working default: two digits). Derived from the pairing id and both DTLS fingerprints.
+ * working default, four digits since the first phone test). Derived from the pairing id and both DTLS fingerprints.
  */
 export function confirmationCode(offer: SignalPayload, answer: SignalPayload): string {
   const id = offer.pairingId;
@@ -43,5 +43,5 @@ export function confirmationCode(offer: SignalPayload, answer: SignalPayload): s
     ...offer.fingerprint,
     ...answer.fingerprint,
   ]);
-  return String(crc16(bytes) % 100).padStart(2, '0');
+  return String(crc16(bytes) % 10_000).padStart(4, '0');
 }
