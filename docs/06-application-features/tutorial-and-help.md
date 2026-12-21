@@ -31,7 +31,7 @@ All help text lives in the i18n catalogue; images are SVG in the app bundle (off
 
 ## Contextual hints
 
-A **hints** setting (on for the first 3 games, then off) shows non-blocking tips: "You can build a Camp on any glowing spot". Hints never block play and are logged as dismissed per hint id so they are not repeated.
+A **hints** setting (on for the first 3 games, then off) shows non-blocking tips: "You can build a Settlement on any glowing spot". Hints never block play and are logged as dismissed per hint id so they are not repeated.
 
 ## Interactive tutorial (OPEN)
 

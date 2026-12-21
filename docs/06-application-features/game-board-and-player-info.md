@@ -33,7 +33,7 @@ Name, colour+shape, **public VP**, number of resource cards, number of developme
 | Your turn, before roll | Big **Roll dice** button; optional knight card |
 | Rolling | Dice animation, result |
 | 7 rolled | "Discard N cards" overlay (for seats owing) or "Waiting for X to discard" |
-| Robber | "Move the Storm" with hex highlights, then victim picker |
+| Robber | "Move the Robber" with hex highlights, then victim picker |
 | Main | Action bar enabled; **End turn** |
 | Not your turn | Dim action bar; show whose turn it is and what they are doing ("Sam is choosing where to build") |
 | Paused | Overlay naming missing seat(s) |

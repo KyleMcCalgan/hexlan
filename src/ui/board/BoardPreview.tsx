@@ -6,12 +6,12 @@ import { PREVIEW_HEXES, PREVIEW_PIECES, type PreviewPiece, type Terrain } from '
 const SIZE = 34;
 
 const TERRAIN_NAME: Record<Terrain, StringKey> = {
-  timber: 'resource.timber',
-  fleece: 'resource.fleece',
+  lumber: 'resource.lumber',
+  wool: 'resource.wool',
   grain: 'resource.grain',
-  clay: 'resource.clay',
-  stone: 'resource.stone',
-  barren: 'terrain.barren',
+  brick: 'resource.brick',
+  ore: 'resource.ore',
+  desert: 'terrain.desert',
 };
 
 const SEAT_STROKE = ['stroke-seat-1', 'stroke-seat-2', 'stroke-seat-3', 'stroke-seat-4'] as const;
@@ -108,7 +108,7 @@ export function BoardPreview() {
         ))}
         {PREVIEW_PIECES.filter((p) => p.kind !== 'road').map((p, i) => {
           const at = pieceCorner(p);
-          const scale = p.kind === 'town' ? 1.5 : 1.3;
+          const scale = p.kind === 'city' ? 1.5 : 1.3;
           return (
             <use
               key={`piece${String(i)}`}

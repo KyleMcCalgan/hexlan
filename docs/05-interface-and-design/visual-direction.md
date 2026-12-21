@@ -53,9 +53,20 @@ A short list so that agents do not drift into generic output:
 6. Copying the reference game's hex-tile art, number-disc style, resource icons, card art or colours ([legal-and-ip](../01-project-overview/legal-and-ip.md)).
 7. Placeholder lorem ipsum or "AI-sounding" copy in shipped screens.
 
-## Theme names (placeholders, Q-01/Q-09)
+## Game terms (standard names, D-052)
 
-Internal ids stay neutral. Working UI names (not final): resources **Clay, Timber, Fleece, Grain, Stone**; development cards **Scout** (knight), **Cartographer** (victory point), **Surveyors** (road building), **Harvest** (year of plenty), **Charter** (monopoly); awards **Longest Route** and **Largest Company**. Settlement is **Camp**, city is **Town**, robber is **Storm** (all to be confirmed; the final theme must differ clearly from the reference game).
+The UI uses the **standard names** for game things, so nobody has to learn a second vocabulary. They are catalogue strings in `src/i18n`, so they can still be changed in one place ([terminology](../01-project-overview/terminology.md#ui-names)).
+
+| Thing | UI name |
+|---|---|
+| Resources | **Brick, Lumber, Wool, Grain, Ore** |
+| Terrains | Hills, Forest, Pasture, Fields, Mountains, Desert |
+| Pieces | Road, **Settlement**, **City** |
+| Blocking piece | **Robber** |
+| Development cards | **Knight**, **Victory Point**, **Road Building**, **Year of Plenty**, **Monopoly** |
+| Awards | **Longest Road**, **Largest Army** |
+
+This replaces the earlier working theme names (D-044 had approved "themed resource names" only as a starting point). Art, icons, board look, wording and the product name stay original. See [legal-and-ip](../01-project-overview/legal-and-ip.md) for what is still off limits.
 
 ## Deliverables of the design work (Phase 4 M1/M3, Phase 6 M1)
 

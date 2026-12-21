@@ -2,12 +2,12 @@ import { t, type StringKey } from '@/i18n';
 import type { Terrain } from '../board/preview-data';
 
 const NAME: Record<Terrain, StringKey> = {
-  timber: 'resource.timber',
-  fleece: 'resource.fleece',
+  lumber: 'resource.lumber',
+  wool: 'resource.wool',
   grain: 'resource.grain',
-  clay: 'resource.clay',
-  stone: 'resource.stone',
-  barren: 'terrain.barren',
+  brick: 'resource.brick',
+  ore: 'resource.ore',
+  desert: 'terrain.desert',
 };
 
 interface ResourceChipProps {

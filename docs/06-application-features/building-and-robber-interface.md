@@ -8,7 +8,7 @@ The user flows for setup placement, building, discarding, moving the robber and 
 
 ## Setup placement
 
-1. Banner: "Place your first camp" with a count of placements left.
+1. Banner: "Place your first settlement" with a count of placements left.
 2. Legal vertices glow; pips overlay is available. Tap a vertex → preview piece → confirm (tap again or Confirm button).
 3. Then "Place a road next to it": only the legal edges (touching the new settlement) glow.
 4. Round 2 repeats and shows the starting resources gained as a card animation.
@@ -16,9 +16,9 @@ The user flows for setup placement, building, discarding, moving the robber and 
 
 ## Building (main phase)
 
-The action bar **Build** opens a sheet with Road, Camp (settlement), Town (city) and Development card, each showing:
+The action bar **Build** opens a sheet with Road, Settlement, City and Development card, each showing:
 - the cost as resource chips;
-- enabled/disabled with the reason (not enough Clay; no pieces left; no legal spot);
+- enabled/disabled with the reason (not enough Brick; no pieces left; no legal spot);
 - how many pieces remain.
 
 Choosing an item closes the sheet and highlights legal targets. A **Cancel** chip is always visible. Confirm per [interaction-and-animation](../05-interface-and-design/interaction-and-animation.md): roads place on one tap during setup and free-road phases; otherwise a confirm step for towns, a light confirm for camps and roads (decision in P4-M5 after playtests; default: confirm all costly builds).
@@ -33,9 +33,9 @@ After **Roll**, dice animate and `RESOURCES_PRODUCED` plays: each gaining seat s
 
 For seats owing cards: a blocking sheet "Too many cards. Discard N" with a stepper per resource, a running count and a **Confirm** that enables only at exactly N. Other players see "Waiting for Ana, Raj to discard". The host cannot proceed until all are done. A timeout does not exist; the host may pause.
 
-## Moving the robber (Storm)
+## Moving the robber
 
-1. Active player: all valid hexes are highlighted (not the current one); tap one → preview with the effect ("blocks Timber 8"), confirm.
+1. Active player: all valid hexes are highlighted (not the current one); tap one → preview with the effect ("blocks Lumber 8"), confirm.
 2. If one or more victims: a **victim picker** lists the players with a settlement or city adjacent and at least one card (showing card counts, never contents). One victim: auto-resolved with a "steals a card" animation; several: choose.
 3. Result: the active player sees the stolen card; the victim sees which card was taken; others see only that a card moved ([game-state](../03-game-engine/game-state.md)).
 

@@ -37,7 +37,7 @@ v1.0 ships **English only**, but all text goes through an i18n layer so adding a
 | Numbers and dates | `Intl.NumberFormat`, `Intl.DateTimeFormat` |
 | Layout | Allow +40% length; no fixed-width labels; logical CSS properties (`margin-inline-start`) so right-to-left can be added |
 | Fonts | The bundled fonts cover Latin extended; other scripts require new font bundles (later) |
-| Themed names | Resource, card and award names are catalogue entries, so rebranding or localising does not touch engine code ([ADR-009](../02-architecture/architecture-decisions/adr-009-original-ip-and-branding.md)) |
+| Game terms | Resource, card and award names are catalogue entries, so renaming or localising does not touch engine code ([ADR-009](../02-architecture/architecture-decisions/adr-009-original-ip-and-branding.md), D-052) |
 | Engine | Emits codes and data only, never display text |
 | Language choice | Follows the OS language when supported; override in settings |
 

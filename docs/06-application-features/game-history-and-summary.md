@@ -9,7 +9,7 @@ The in-game activity log, dice history and end-of-game summary (REQ-UI-07, REQ-E
 ## Activity log
 
 - A scrolling list built from **events** received by this seat (already redacted per recipient), newest first, with the last entry mirrored in a one-line ticker on the game screen.
-- Entries are plain sentences from the i18n catalogue with player colour/shape markers: "Sam rolled 8", "Ana built a Camp", "Raj took a card from Sam", "Ana bought a development card".
+- Entries are plain sentences from the i18n catalogue with player colour/shape markers: "Sam rolled 8", "Ana built a Settlement", "Raj took a card from Sam", "Ana bought a development card".
 - Private details appear only for participants (the card Ana stole is shown to Ana and Sam only).
 - Filters: All, Mine, Trades, Robber. Tap an entry to highlight the affected location on the board.
 - Length: the view keeps the last 200 entries in memory; the host keeps the full action log in the save for replay and the summary.

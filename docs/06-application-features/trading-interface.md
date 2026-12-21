@@ -15,7 +15,7 @@ Action bar **Trade** (active player, main phase) opens a sheet with two tabs: **
 - Row per resource: "Give" stepper (in multiples of the best ratio), tap the resource to receive.
 - A ratio badge per resource shows 4:1, 3:1 or 2:1 with a harbour icon if applicable ([trading-rules](../03-game-engine/trading-rules.md)).
 - Disabled with a reason when the bank is out of the wanted resource or the player lacks cards.
-- One confirm button: "Trade 4 Timber for 1 Stone".
+- One confirm button: "Trade 4 Lumber for 1 Ore".
 
 ## Players tab (propose)
 
@@ -26,7 +26,7 @@ Action bar **Trade** (active player, main phase) opens a sheet with two tabs: **
 
 ## Responding (other players)
 
-A bottom card appears: "Sam offers 2 Clay for 1 Grain". Buttons **Accept** and **Decline**; Accept is disabled with the reason "You don't have 1 Grain" when you cannot afford it. The card auto-dismisses when the offer is cancelled or resolved. Notifications use a short haptic and a sound if enabled.
+A bottom card appears: "Sam offers 2 Brick for 1 Grain". Buttons **Accept** and **Decline**; Accept is disabled with the reason "You don't have 1 Grain" when you cannot afford it. The card auto-dismisses when the offer is cancelled or resolved. Notifications use a short haptic and a sound if enabled.
 
 ## Confirm and completion
 

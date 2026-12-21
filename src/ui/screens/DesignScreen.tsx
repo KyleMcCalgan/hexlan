@@ -100,7 +100,7 @@ export function DesignScreen() {
             <ResourceChip
               key={terrain}
               terrain={terrain}
-              count={terrain === 'barren' ? undefined : i + 1}
+              count={terrain === 'desert' ? undefined : i + 1}
             />
           ))}
         </div>
