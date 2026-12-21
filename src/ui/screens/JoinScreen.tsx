@@ -15,6 +15,7 @@ export function JoinScreen() {
   const session = useSessionStore((s) => s.session);
   const playerName = useSessionStore((s) => s.playerName);
   const join = useSessionStore((s) => s.join);
+  const rejoin = useSessionStore((s) => s.rejoin);
   const discard = useSessionStore((s) => s.discard);
   const [offer, setOffer] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -26,7 +27,7 @@ export function JoinScreen() {
     if (busy || client !== null) return;
     setBusy(true);
     setError(null);
-    const result = await join(text, playerName.trim());
+    const result = await join(text, playerName.trim(), { rejoin: rejoin !== null });
     setBusy(false);
     if (!result.ok) {
       const reason = result.error.code === 'REFUSED' ? result.error.reason : result.error.code;
@@ -36,7 +37,10 @@ export function JoinScreen() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 p-6">
-      <h1 className="text-2xl font-semibold">{t('join.title')}</h1>
+      <h1 className="text-2xl font-semibold">
+        {rejoin === null ? t('join.title') : t('rejoin.title')}
+      </h1>
+      {rejoin === null ? null : <p>{t('rejoin.help')}</p>}
       {client === null ? (
         <>
           <p>{t('join.step1')}</p>
@@ -98,7 +102,9 @@ function JoinProgress({ client, onLeave }: { client: ClientSession; onLeave: () 
   const closeReason = useObservable(client.closeReason);
 
   useEffect(() => {
-    if (status === 'lobby' && seat !== null) navigate('lobby');
+    if (seat === null) return;
+    if (status === 'lobby') navigate('lobby');
+    if (status === 'playing' || status === 'paused') navigate('game');
   }, [status, seat, navigate]);
 
   return (

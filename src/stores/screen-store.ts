@@ -4,7 +4,7 @@ import { create } from 'zustand';
  * In-memory screen state machine (no URL router: GitHub Pages has no SPA fallback and the
  * Capacitor build serves local files). See docs/05-interface-and-design/layout-and-navigation.md.
  */
-export const SCREENS = ['home', 'join', 'lobby', 'rules', 'about', 'design'] as const;
+export const SCREENS = ['home', 'join', 'lobby', 'game', 'rules', 'about', 'design'] as const;
 export type Screen = (typeof SCREENS)[number];
 
 export function isScreen(value: unknown): value is Screen {

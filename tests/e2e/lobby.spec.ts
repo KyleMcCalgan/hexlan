@@ -89,8 +89,8 @@ test('two players pair by text, set rules, ready up and start', async ({ browser
   await guest.getByRole('button', { name: 'I am ready' }).click();
   await expect(host.getByTestId('start-blockers')).toHaveCount(0);
   await host.getByRole('button', { name: 'Start the game' }).click();
-  await expect(host.getByText('The game has started.')).toBeVisible();
-  await expect(guest.getByText('The game has started.')).toBeVisible({ timeout: 15_000 });
+  await expect(host.getByTestId('game')).toBeVisible();
+  await expect(guest.getByTestId('game')).toBeVisible({ timeout: 15_000 });
 
   expect(problems).toEqual([]);
   await hostCtx.close();

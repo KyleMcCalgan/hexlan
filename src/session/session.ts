@@ -3,6 +3,7 @@ import type {
   ColourId,
   GameConfigPatch,
   GameEvent,
+  GameHints,
   GameView,
   PresetId,
   RejectReason,
@@ -79,6 +80,8 @@ export interface GameSession {
   readonly startPlan: Observable<StartPlan | null>;
   /** This seat's view of the game: the only game data the UI may read. Null before the first STATE. */
   readonly game: Observable<GameView | null>;
+  /** What this seat can do right now, for highlighting legal spots and enabling buttons. */
+  readonly hints: Observable<GameHints | null>;
   /** The most recent events this seat may see (redacted), oldest first, at most 200. */
   readonly events: Observable<readonly GameEvent[]>;
   /** Seats that are offline while the game is paused. */

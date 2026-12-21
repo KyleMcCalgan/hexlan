@@ -53,6 +53,9 @@ function LobbyView({ session }: { session: ActiveSession }) {
   const rejection = useObservable(session.lastRejection);
   const plan = useObservable(session.startPlan);
   const [pairing, setPairing] = useState<PairingHandle | null>(null);
+  useEffect(() => {
+    if (status === 'playing' || status === 'paused' || status === 'ended') navigate('game');
+  }, [status, navigate]);
   const [message, setMessage] = useState<string | null>(null);
 
   const goHome = () => {
