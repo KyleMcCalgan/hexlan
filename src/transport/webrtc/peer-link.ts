@@ -11,7 +11,7 @@ import {
   Emitter,
   checkSend,
   type SendError,
-  type Transport,
+  type SignalingLink,
   type TransportState,
   type Unsubscribe,
 } from '../transport';
@@ -90,7 +90,7 @@ export interface OfferOptions {
 
 type Phase = 'new' | 'offered' | 'answered' | 'done';
 
-export class PeerLink implements Transport {
+export class PeerLink implements SignalingLink {
   private current: TransportState = 'connecting';
   private phase: Phase = 'new';
   private pairing: { id: number; seatHint: number; rejoin: boolean } | null = null;

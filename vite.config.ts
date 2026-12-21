@@ -126,6 +126,7 @@ export default defineConfig(({ mode }) => {
       environment: 'node',
       // The on-disk transform cache went stale between runs on Windows ("Cannot read properties of undefined (reading 'config')" at the first describe). Tests are fast enough without it.
       fsModuleCache: false,
+      cache: false,
       include: ['src/**/*.test.{ts,tsx}', 'tests/**/*.test.ts', 'tools/**/*.test.ts'],
     },
   };

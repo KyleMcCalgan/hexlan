@@ -1,0 +1,29 @@
+import type { SecretId } from '../engine';
+import type { SignalingLink } from '../transport';
+
+/**
+ * Everything a session needs from the outside world. Randomness and time are injected so the
+ * session logic is deterministic in tests; `src/app` supplies the real ones (crypto, Date, timers).
+ */
+export interface SessionTimers {
+  setTimeout(fn: () => void, ms: number): unknown;
+  clearTimeout(handle: unknown): void;
+  setInterval(fn: () => void, ms: number): unknown;
+  clearInterval(handle: unknown): void;
+}
+
+export interface SessionDeps {
+  /** A new, unconnected link (PeerLink in the app, MemoryLink in tests). */
+  createLink(): SignalingLink;
+  /** Milliseconds on a monotonic clock. */
+  now(): number;
+  timers: SessionTimers;
+  /** 32 random bits from a secure source. */
+  random32(): number;
+  /** A fresh 128-bit id as 22 base64url characters from a secure source. */
+  randomSecretId(): SecretId;
+  /** A fresh game seed from a secure source. */
+  randomSeed(): string;
+  /** The app version string sent in HELLO. */
+  appVersion: string;
+}

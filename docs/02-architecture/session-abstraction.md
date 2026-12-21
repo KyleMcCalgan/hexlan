@@ -60,6 +60,18 @@ Return types and error codes use the structured `RejectReason` from the engine a
 6. `LocalSession` can attach bots (see [simulation-and-bots](../03-game-engine/simulation-and-bots.md)) to any seat.
 7. A `SessionFactory` creates sessions: `createLocal(config)`, `createHost(config, saveId?)`, `joinAsClient(pairingDriver)`.
 
+## Implementation (S1-M3)
+
+IMPLEMENTED for the **lobby** in unit, contract and in-memory tests; there is no game yet (the engine arrives in S1-M5) and no device result.
+
+- `src/session/session.ts` is the interface the placeholder UI will use. It differs from the sketch above on purpose (D-051): one device has **one seat** (`mySeat`, no `mySeats`), lobby requests are `setProfile` and `setReady` (the seat is implied), and `lastRejection` carries the host's reason for a refused request (for a toast). A client cannot name another seat, and has no host controls: `HostControls` (`updateConfig`, `kick`, `startBlockers`, `start`, `setSeatProfile`) and `addPlayer` exist only on `HostSession`.
+- `HostSession` owns the lobby state machine ([lobby-synchronisation](../04-networking/lobby-synchronisation.md)), plays seat `s0` through the same code path as remote seats, pairs players with `addPlayer()` (a `PairingHandle` with the offer text, a phase, the confirmation code and `submitAnswer`), sends a `PING` every 3 s, marks a seat unstable after 6 s of silence and frees it after 15 s, drops a connection that sends more than 30 messages in a second or 10 invalid ones in a row, and gives a connection 5 s to say `HELLO`. After a `GOODBYE` or `REJECT` it closes the link 250 ms later so the message can leave.
+- `ClientSession.join({ offerText, name })` returns the answer text and confirmation code to show the host, then connects, says `HELLO` and waits for `WELCOME`. It reports `host_lost` after 15 s of silence. `rejoinRecord` is what the app will store for rejoining (used from S1-M7).
+- Everything outside the session is injected through `SessionDeps` (links, clock, timers, secure random), so the sessions are deterministic in tests. `src/app` will supply the real ones.
+- `createLocalTable` builds a host and N clients in one process over the in-memory network. It is a test and bot harness only; there is no hot-seat mode.
+- The shared contract tests run each lobby behaviour from the host seat and from a client seat and check both devices (`tests/session/lobby-contract.test.ts`).
+- A lobby request returns once it has been **sent**; the host's refusal arrives later as `lastRejection` (and the host's own refusal is also returned).
+
 ## State machine
 
 ```mermaid
