@@ -11,7 +11,7 @@ Read this file completely before changing anything. It is short on purpose. The 
 
 Players connect device-to-device with **WebRTC data channels**, signalled by **QR codes**, over a phone hotspot or local Wi-Fi. The host device runs the authoritative game. There is **no backend, no account system and no internet need during play**.
 
-Current state: **Phase 1 (foundation) in progress; no game code yet.** The next work is slice S1, a network-first playable slice with a placeholder UI and no hot-seat mode (D-051). Check [docs/12-project-management/milestone-tracker.md](docs/12-project-management/milestone-tracker.md) for what is actually done.
+Current state: **slice S1 in progress.** Done and merged: protocol, `GameConfig` and the lobby machine (S1-M1), the `Transport` interface, in-memory transport, signalling codec, `PeerLink` and pairing machines (S1-M2), and `HostSession` / `ClientSession` for the lobby (S1-M3). **There is no UI beyond the shell, no game rules and no device test yet.** Read [slice-s1-handoff](docs/12-project-management/slice-s1-handoff.md) first. The next work is slice S1, a network-first playable slice with a placeholder UI and no hot-seat mode (D-051). Check [docs/12-project-management/milestone-tracker.md](docs/12-project-management/milestone-tracker.md) for what is actually done.
 
 ## 2. Non-negotiable rules
 
