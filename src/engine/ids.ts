@@ -31,3 +31,37 @@ export type SeedString = z.infer<typeof seedSchema>;
  */
 export const secretIdSchema = z.string().regex(/^[A-Za-z0-9_-]{22,64}$/, 'bad id shape');
 export type SecretId = z.infer<typeof secretIdSchema>;
+
+/** Board ids (docs/03-game-engine/board-representation.md). Plain strings so state stays JSON. */
+export const hexIdSchema = z.string().regex(/^h-?\d+,-?\d+$/);
+export const vertexIdSchema = z.string().regex(/^v-?\d+,-?\d+[NS]$/);
+export const edgeIdSchema = z.string().regex(/^e-?\d+,-?\d+(NE|E|SE)$/);
+export type HexId = string;
+export type VertexId = string;
+export type EdgeId = string;
+
+export const TERRAINS = ['forest', 'pasture', 'fields', 'hills', 'mountains', 'desert'] as const;
+export type Terrain = (typeof TERRAINS)[number];
+export const terrainSchema = z.enum(TERRAINS);
+
+/** The resource each terrain produces (desert: none). */
+export const TERRAIN_RESOURCE: Record<Terrain, Resource | null> = {
+  forest: 'lumber',
+  pasture: 'wool',
+  fields: 'grain',
+  hills: 'brick',
+  mountains: 'ore',
+  desert: null,
+};
+
+export const DEV_CARD_TYPES = [
+  'knight',
+  'victory_point',
+  'road_building',
+  'year_of_plenty',
+  'monopoly',
+] as const;
+export type DevCardType = (typeof DEV_CARD_TYPES)[number];
+export const devCardTypeSchema = z.enum(DEV_CARD_TYPES);
+
+export type Hand = Record<Resource, number>;
