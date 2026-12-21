@@ -32,6 +32,23 @@ Status values: NOT STARTED, IN PROGRESS, BLOCKED, DONE (criteria met and recorde
 
 **Prototype (not a milestone):** [board-3d-prototype](../05-interface-and-design/board-3d-prototype.md): standalone 3D board exploration, Blender-made models are in and wired (D-050); a real-device frame-rate test and the ADR are still open (D-047).
 
+## Slice S1: two-device playable slice (D-051)
+
+The order of work after D-051. Goal: two people on two phones can create a lobby, set rules, start a game and play it to the end, using a plain placeholder UI that is replaced later. Pass-and-play is never built. Each milestone lists the phase it draws on; their gates (G2 networking, G3 engine) still apply, and networking claims stay unproven until a physical-device result exists (AGENTS.md rule 2).
+
+| Milestone | Title | Draws on | Status |
+|---|---|---|---|
+| S1-M1 | Protocol, config and lobby engine: versioned Zod messages, `GameConfig` (players 2 to 4, rule options), lobby state machine (create, join, seats, colours, ready, leave, kick, start), host-authoritative, with in-memory transport tests | P2-M1, P3-M1, P3-M2 | NOT STARTED |
+| S1-M2 | Transport and pairing: `Transport` interface, in-memory implementation, WebRTC data channel, QR and pairing-code signalling, reconnect | P2-M1 to P2-M5 | NOT STARTED |
+| S1-M3 | Sessions: `HostSession` and `ClientSession` (only the host saves), `LocalSession` as a test harness only, one shared contract test suite | session-abstraction | NOT STARTED |
+| S1-M4 | Placeholder UI shell: every screen, button, modal and option for home, host, join, lobby and rules, in plain unstyled components behind the `GameSession` interface | P4 (reduced) | NOT STARTED |
+| S1-M5 | Game rules in the engine: setup, dice, production, building, longest road, robber, trading, development cards, victory, redaction of hidden information; unit and property tests | P3-M3 to P3-M8 | NOT STARTED |
+| S1-M6 | Placeholder game UI: board list view, hand, build, trade, robber, discard, dev cards and victory modals, all driven by host-validated actions | P4 (reduced) | NOT STARTED |
+| S1-M7 | App and downloads: finish the PWA release path, then the Capacitor Android shell and APK on GitHub Releases (this resumes parked P1-M4; owner decision on Capacitor 8 or 9 needed first) | P1-M4, P1-M5 | NOT STARTED |
+| **S1-G** | Two people test the downloaded app on real devices | | NOT STARTED |
+
+After S1-G: visual overhaul (the 3D board prototype in `prototypes/board-3d/`, art, motion), replacing placeholder screens one at a time.
+
 ## Phase 2
 
 | Milestone | Title | Status | Evidence / report |

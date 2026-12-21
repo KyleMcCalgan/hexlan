@@ -2,6 +2,8 @@
 
 > **Maturity:** Planning baseline v0.1 · **Area:** Overview · **Phases:** all · **Last reviewed:** 2026-12-20
 
+> **Superseded in part by [D-051](../12-project-management/decision-log.md):** Phase 4 (a full UI against `LocalSession`, hot-seat and bots) is replaced by slice S1: a network-first playable slice with a plain placeholder UI, tested by two people on real devices. Polished UI work follows it. Follow the [milestone-tracker](../12-project-management/milestone-tracker.md) for the current order.
+
 ## Purpose
 
 The high-level path from planning to release. Milestone-level detail is in [12-project-management](../12-project-management/phase-plan.md).

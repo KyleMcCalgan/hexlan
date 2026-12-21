@@ -2,6 +2,8 @@
 
 > **Maturity:** Planning baseline v0.1 · **Area:** Interface · **Phases:** 4 · **Last reviewed:** 2026-12-20
 
+> **Superseded in part by [D-051](../12-project-management/decision-log.md):** remove the 'Hot-seat game setup' branch from Home. Until the visual overhaul the UI is a plain placeholder (slice S1).
+
 ## Purpose
 
 Define screens, how users move between them, and how the game screen is laid out on a phone (the primary device), tablets and landscape.
