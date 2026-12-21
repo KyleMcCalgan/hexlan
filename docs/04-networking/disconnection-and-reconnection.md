@@ -66,6 +66,10 @@ If a client's browser/app is killed and restarted, it reads its rejoin record fr
 
 Host migration (a client taking over live) is DEFERRED because it requires giving the secret state to another device and a new pairing for all clients (F-12, [ADR-002](../02-architecture/architecture-decisions/adr-002-host-authoritative.md)).
 
+## Implementation status (S1-M5)
+
+In-memory tests only. Built: a seat whose connection closes or goes silent for 15 s pauses the game (`PAUSE` to the others, actions refused with `GAME_PAUSED`); the host starts a rejoin offer for that seat (`HostSession.reconnectSeat`); the returning client says HELLO with the session id and its seat token, gets a `WELCOME` with its snapshot, and `RESUME` follows when nobody is missing. A wrong token or session id is refused (`BAD_TOKEN`, `SESSION_MISMATCH`). Not built: the rejoin record outliving the app (it lives in memory only, no persistence yet), host autosave and resume, "claim the seat by name", skipping a missing seat.
+
 ## User-facing messaging
 
 Messages explain cause and next step, not jargon: "Sam's phone lost the connection. The game is paused. Ask Sam to open the app and tap Rejoin." The host sees the same plus the **Reconnect Sam** button.

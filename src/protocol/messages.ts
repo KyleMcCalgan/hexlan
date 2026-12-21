@@ -1,7 +1,12 @@
 import { z } from 'zod';
 import {
+  actionSchema,
   colourIdSchema,
+  eventSchema,
   gameConfigSchema,
+  gameDynSchema,
+  gameViewSchema,
+  rejectReasonSchema,
   secretIdSchema,
   seatIdSchema,
   seedSchema,
@@ -21,9 +26,12 @@ import { PROTOCOL_VERSION } from './version';
  * The wire protocol: a JSON envelope `{ v, t, n, d }` and one Zod schema per message type.
  * Specification: docs/04-networking/message-protocol.md.
  *
- * Game payloads (`view`, `dyn`, `events`, `action`) are `unknown` here and are tightened with the
- * engine's own schemas in S1-M5; their envelope fields are already strict.
+ * Game payloads (`view`, `dyn`, `events`, `action`, `snapshot`) use the engine's own schemas (ADR-010).
  */
+
+/** Why the host refuses an ACTION before the engine sees it. */
+export const GAME_REJECT_CODES = ['GAME_PAUSED', 'NOT_PLAYING'] as const;
+export type GameRejectCode = (typeof GAME_REJECT_CODES)[number];
 
 export const REJECT_CODES = [
   'VERSION_MISMATCH',
@@ -74,8 +82,8 @@ const data = {
       seat: seatIdSchema,
       seatToken: secretIdSchema,
       lobby: lobbyStateSchema.optional(),
-      /** Present instead of `lobby` when a game is running (rejoin). Tightened in S1-M5. */
-      snapshot: z.unknown().optional(),
+      /** Present instead of `lobby` when a game is running (rejoin): the seat's own full view. */
+      snapshot: gameViewSchema.optional(),
     })
     .refine((d) => (d.lobby === undefined) !== (d.snapshot === undefined), {
       error: 'exactly one of lobby and snapshot',
@@ -103,24 +111,25 @@ const data = {
 
   STATE: z.strictObject({
     version: z.number().int().min(0),
-    view: z.unknown(),
-    eventsSince: z.array(z.unknown()).optional(),
+    view: gameViewSchema,
+    eventsSince: z.array(eventSchema).optional(),
   }),
   STATE_UPDATE: z.strictObject({
     version: z.number().int().min(0),
-    dyn: z.unknown(),
-    events: z.array(z.unknown()),
+    dyn: gameDynSchema,
+    events: z.array(eventSchema),
     viewHash: z.string().min(1).max(128),
   }),
   ACTION: z.strictObject({
     actionId: z.uuid(),
     baseVersion: z.number().int().min(0),
-    action: z.unknown(),
+    action: actionSchema,
   }),
   ACTION_ACK: z.strictObject({ actionId: z.uuid(), version: z.number().int().min(0) }),
   ACTION_REJECT: z.strictObject({
     actionId: z.uuid(),
-    reason: z.string().min(1).max(64),
+    /** An engine reason, or a session-level one. */
+    reason: z.union([rejectReasonSchema, z.enum(GAME_REJECT_CODES)]),
     version: z.number().int().min(0),
   }),
   RESYNC_REQUEST: z.strictObject({ haveVersion: z.number().int().min(0) }),

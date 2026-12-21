@@ -22,6 +22,8 @@ export interface SessionDeps {
   random32(): number;
   /** A fresh 128-bit id as 22 base64url characters from a secure source. */
   randomSecretId(): SecretId;
+  /** A fresh UUIDv4 for an action id. */
+  randomUuid(): string;
   /** A fresh game seed from a secure source. */
   randomSeed(): string;
   /** The app version string sent in HELLO. */

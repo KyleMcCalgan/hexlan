@@ -5,6 +5,7 @@ export { err, ok } from './result';
 export type { Result } from './result';
 export { utf8ByteLength } from './utf8';
 export {
+  GAME_REJECT_CODES,
   GOODBYE_REASONS,
   LOBBY_REJECT_CODES,
   MESSAGE_TYPES,
@@ -21,6 +22,7 @@ export type {
   BodyOf,
   DecodeError,
   EncodeError,
+  GameRejectCode,
   GoodbyeReason,
   LobbyRejectCode,
   Message,

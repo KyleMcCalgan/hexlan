@@ -1,5 +1,17 @@
-import { RULES_VERSION, type SecretId, type SeatId } from '../engine';
 import {
+  RULES_VERSION,
+  hashView,
+  mergeView,
+  splitView,
+  type Action,
+  type GameEvent,
+  type GameStatics,
+  type GameView,
+  type SecretId,
+  type SeatId,
+} from '../engine';
+import {
+  ACTION_RESPONSE_DEADLINE_MS,
   HEARTBEAT_MS,
   HELLO_DEADLINE_MS,
   PRESENCE_OFFLINE_MS,
@@ -20,6 +32,7 @@ import { clientAnswerReady, clientReceiveOffer, type SignalingLink } from '../tr
 import type { SessionDeps } from './deps';
 import { Store } from './observable';
 import type {
+  ActionOutcome,
   CloseReason,
   ConnectionHealth,
   GameSession,
@@ -34,7 +47,12 @@ export interface JoinOptions {
   offerText: string;
   /** The name to join with (the host may add a number to keep names unique). */
   name: string;
+  /** Set to take back a seat in a running game (see `ClientSession.rejoinRecord`). */
+  rejoin?: { sessionId: string; seatToken: SecretId };
 }
+
+const RESYNC_MIN_GAP_MS = 2_000;
+const MAX_EVENT_LOG = 200;
 
 /**
  * A joining device. It holds no game rules: it renders what the host sends and sends intents back.
@@ -49,6 +67,9 @@ export class ClientSession implements GameSession {
   readonly closeReason = new Store<CloseReason | null>(null);
   readonly startPlan = new Store<StartPlan | null>(null);
   readonly lastRejection = new Store<LobbyRejectCode | null>(null);
+  readonly game = new Store<GameView | null>(null);
+  readonly events = new Store<readonly GameEvent[]>([]);
+  readonly pausedSeats = new Store<readonly SeatId[]>([]);
   /** The text of the ANSWER to show to the host (a QR or to copy). */
   answerText = '';
   /** The two-digit code that must match the host's screen. */
@@ -60,11 +81,19 @@ export class ClientSession implements GameSession {
   private helloTimer: unknown = null;
   private watchdog: unknown = null;
   private readonly offs: (() => void)[] = [];
+  private statics: GameStatics | null = null;
+  private version = -1;
+  private lastResyncAt = -RESYNC_MIN_GAP_MS;
+  private readonly pending = new Map<
+    string,
+    { resolve: (outcome: ActionOutcome) => void; timer: unknown }
+  >();
 
   private constructor(
     private readonly deps: SessionDeps,
     private readonly link: SignalingLink,
     private readonly name: string,
+    private readonly rejoin: JoinOptions['rejoin'],
   ) {
     this.lastSeen = deps.now();
   }
@@ -82,7 +111,7 @@ export class ClientSession implements GameSession {
     const offer = clientReceiveOffer(parsed.value);
     if (!offer.ok) return { ok: false, error: { code: 'REFUSED', reason: offer.error } };
     const link = deps.createLink();
-    const session = new ClientSession(deps, link, options.name);
+    const session = new ClientSession(deps, link, options.name, options.rejoin);
     session.watch();
     const answer = await link.acceptOffer(offer.value);
     if (!answer.ok) {
@@ -120,6 +149,36 @@ export class ClientSession implements GameSession {
     return Promise.resolve(
       this.request({ t: 'SET_READY', d: { ready, configVersion: lobby.configVersion } }),
     );
+  }
+
+  act(action: Action): Promise<ActionOutcome> {
+    const status = this.status.get();
+    if (status === 'closed') return Promise.resolve({ ok: false, reason: 'CLOSED' });
+    if (status === 'ended') return Promise.resolve({ ok: false, reason: 'GAME_OVER' });
+    if (status !== 'playing' && status !== 'paused')
+      return Promise.resolve({ ok: false, reason: 'NOT_PLAYING' });
+    if (status === 'paused') return Promise.resolve({ ok: false, reason: 'GAME_PAUSED' });
+    const actionId = this.deps.randomUuid();
+    return new Promise<ActionOutcome>((resolve) => {
+      const timer = this.deps.timers.setTimeout(() => {
+        this.pending.delete(actionId);
+        resolve({ ok: false, reason: 'TIMEOUT' });
+      }, ACTION_RESPONSE_DEADLINE_MS);
+      this.pending.set(actionId, { resolve, timer });
+      const sent = this.sendBody({
+        t: 'ACTION',
+        d: { actionId, baseVersion: Math.max(0, this.version), action },
+      });
+      if (!sent) this.settle(actionId, { ok: false, reason: 'CLOSED' });
+    });
+  }
+
+  private settle(actionId: string, outcome: ActionOutcome): void {
+    const entry = this.pending.get(actionId);
+    if (entry === undefined) return;
+    this.deps.timers.clearTimeout(entry.timer);
+    this.pending.delete(actionId);
+    entry.resolve(outcome);
   }
 
   clearRejection(): void {
@@ -177,6 +236,7 @@ export class ClientSession implements GameSession {
         rulesVersion: RULES_VERSION,
         protocolVersion: PROTOCOL_VERSION,
         name: this.name,
+        ...(this.rejoin ?? {}),
       },
     });
     this.helloTimer = this.deps.timers.setTimeout(() => {
@@ -198,7 +258,12 @@ export class ClientSession implements GameSession {
         this.seatToken = body.d.seatToken;
         this.mySeat.set(body.d.seat);
         if (body.d.lobby !== undefined) this.lobby.set(body.d.lobby);
-        this.status.set('lobby');
+        if (body.d.snapshot !== undefined) {
+          this.applySnapshot(body.d.snapshot);
+          this.status.set('playing');
+        } else {
+          this.status.set('lobby');
+        }
         return;
       case 'REJECT':
         this.finish({ kind: 'rejected', code: body.d.reason });
@@ -221,6 +286,26 @@ export class ClientSession implements GameSession {
         });
         this.status.set('playing');
         return;
+      case 'STATE':
+        this.applySnapshot(body.d.view);
+        return;
+      case 'STATE_UPDATE':
+        this.applyUpdate(body.d);
+        return;
+      case 'PAUSE':
+        this.pausedSeats.set(body.d.seats ?? []);
+        if (this.status.get() === 'playing') this.status.set('paused');
+        return;
+      case 'RESUME':
+        this.pausedSeats.set([]);
+        if (this.status.get() === 'paused') this.status.set('playing');
+        return;
+      case 'ACTION_ACK':
+        this.settle(body.d.actionId, { ok: true, version: body.d.version });
+        return;
+      case 'ACTION_REJECT':
+        this.settle(body.d.actionId, { ok: false, reason: body.d.reason });
+        return;
       case 'GOODBYE':
         this.finish(fromGoodbye(body.d.reason));
         return;
@@ -230,6 +315,43 @@ export class ClientSession implements GameSession {
       default:
         return; // PONG, ERROR and game messages: nothing to do in the lobby
     }
+  }
+
+  private applySnapshot(view: GameView): void {
+    const { statics } = splitView(view);
+    this.statics = statics;
+    this.version = view.stateVersion;
+    this.game.set(view);
+    if (view.winner !== null && this.status.get() !== 'closed') this.status.set('ended');
+  }
+
+  private applyUpdate(d: {
+    version: number;
+    dyn: Parameters<typeof mergeView>[1];
+    events: GameEvent[];
+    viewHash: string;
+  }): void {
+    if (d.version <= this.version) return; // duplicate
+    if (this.statics === null || d.version !== this.version + 1) {
+      this.requestResync();
+      return;
+    }
+    const merged = mergeView(this.statics, d.dyn);
+    if (hashView(merged) !== d.viewHash) {
+      this.requestResync();
+      return;
+    }
+    this.version = d.version;
+    this.game.set(merged);
+    this.events.set([...this.events.get(), ...d.events].slice(-MAX_EVENT_LOG));
+    if (merged.winner !== null && this.status.get() !== 'closed') this.status.set('ended');
+  }
+
+  private requestResync(): void {
+    const now = this.deps.now();
+    if (now - this.lastResyncAt < RESYNC_MIN_GAP_MS) return;
+    this.lastResyncAt = now;
+    this.sendBody({ t: 'RESYNC_REQUEST', d: { haveVersion: Math.max(0, this.version) } });
   }
 
   private checkHost(): void {
@@ -251,6 +373,7 @@ export class ClientSession implements GameSession {
   private finish(reason: CloseReason): void {
     if (this.status.get() === 'closed') return;
     this.clearHello();
+    for (const id of [...this.pending.keys()]) this.settle(id, { ok: false, reason: 'CLOSED' });
     if (this.watchdog !== null) this.deps.timers.clearInterval(this.watchdog);
     this.watchdog = null;
     for (const off of this.offs) off();

@@ -10,7 +10,6 @@ import {
   seatIdSchema,
   vertexIdSchema,
 } from './ids';
-import { rejectReasonSchema } from './reject';
 
 /**
  * Wire schemas for actions, events and views (docs/03-game-engine/actions-and-events.md,
@@ -322,4 +321,27 @@ export const gameViewSchema = z.strictObject({
 });
 export type GameView = z.infer<typeof gameViewSchema>;
 
-export const actionResultReasonSchema = rejectReasonSchema;
+/** The parts of a view that never change during a game: sent once in STATE (game-state-synchronisation.md). */
+const STATIC_VIEW_KEYS = {
+  schema: true,
+  rulesVersion: true,
+  forSeat: true,
+  config: true,
+  seed: true,
+  board: true,
+  seatOrder: true,
+} as const;
+export const gameStaticsSchema = gameViewSchema.pick(STATIC_VIEW_KEYS);
+export type GameStatics = z.infer<typeof gameStaticsSchema>;
+/** The changing parts, sent with every STATE_UPDATE. */
+export const gameDynSchema = gameViewSchema.omit(STATIC_VIEW_KEYS);
+export type GameDyn = z.infer<typeof gameDynSchema>;
+
+export function splitView(view: GameView): { statics: GameStatics; dyn: GameDyn } {
+  const { schema, rulesVersion, forSeat, config, seed, board, seatOrder, ...dyn } = view;
+  return { statics: { schema, rulesVersion, forSeat, config, seed, board, seatOrder }, dyn };
+}
+
+export function mergeView(statics: GameStatics, dyn: GameDyn): GameView {
+  return { ...statics, ...dyn };
+}

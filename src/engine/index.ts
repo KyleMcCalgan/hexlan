@@ -40,8 +40,27 @@ export type { LoggedAction, ReplayResult } from './replay';
 export { checkInvariants } from './invariants';
 export { REJECT_REASONS, rejectReasonSchema } from './reject';
 export type { RejectReason } from './reject';
-export { ACTION_TYPES, actionSchema, bundleSchema, eventSchema, gameViewSchema } from './schemas';
-export type { Action, ActionType, Bundle, GameEvent, GameView, PublicSeat } from './schemas';
+export {
+  ACTION_TYPES,
+  actionSchema,
+  bundleSchema,
+  eventSchema,
+  gameDynSchema,
+  gameStaticsSchema,
+  gameViewSchema,
+  mergeView,
+  splitView,
+} from './schemas';
+export type {
+  Action,
+  ActionType,
+  Bundle,
+  GameDyn,
+  GameEvent,
+  GameStatics,
+  GameView,
+  PublicSeat,
+} from './schemas';
 export { totalVp, publicVp } from './scoring';
 export { topology } from './board/topology';
 export type { Topology } from './board/topology';

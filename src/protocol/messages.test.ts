@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { presetConfig } from '../engine';
+import { createGame, presetConfig, projectFor, splitView } from '../engine';
 import { MAX_MESSAGE_BYTES } from './constants';
 import {
   decode,
@@ -13,6 +13,12 @@ import {
 import { PROTOCOL_VERSION } from './version';
 
 const ID = 'AAAAAAAAAAAAAAAAAAAAAA';
+const game = createGame(presetConfig('standard', 2), 'protocol-test-seed', [
+  { id: 's0', name: 'Ana', colour: 'c1' },
+  { id: 's1', name: 'Ben', colour: 'c2' },
+]);
+const view = projectFor(game, 's0');
+const { dyn } = splitView(view);
 const UUID = '123e4567-e89b-42d3-a456-426614174000';
 const lobby = {
   schema: 1 as const,
@@ -70,7 +76,7 @@ const EXAMPLES: { from: 'client' | 'host'; body: MessageBody }[] = [
     from: 'host',
     body: {
       t: 'WELCOME',
-      d: { sessionId: ID, seat: 's1', seatToken: ID, snapshot: { any: 'thing' } },
+      d: { sessionId: ID, seat: 's1', seatToken: ID, snapshot: projectFor(game, 's1') },
     },
   },
   { from: 'host', body: { t: 'REJECT', d: { reason: 'SESSION_FULL', detail: 'no seats' } } },
@@ -91,10 +97,18 @@ const EXAMPLES: { from: 'client' | 'host'; body: MessageBody }[] = [
   },
   { from: 'client', body: { t: 'GOODBYE', d: { reason: 'leave' } } },
   { from: 'host', body: { t: 'GOODBYE', d: { reason: 'kicked' } } },
-  { from: 'host', body: { t: 'STATE', d: { version: 0, view: { board: [] } } } },
+  { from: 'host', body: { t: 'STATE', d: { version: 0, view } } },
   {
     from: 'host',
-    body: { t: 'STATE_UPDATE', d: { version: 4, dyn: {}, events: [], viewHash: 'abc' } },
+    body: {
+      t: 'STATE_UPDATE',
+      d: {
+        version: 4,
+        dyn,
+        events: [{ type: 'TURN_ENDED', version: 4, seat: 's0' }],
+        viewHash: 'abc',
+      },
+    },
   },
   {
     from: 'client',
@@ -269,12 +283,57 @@ describe('decode rejects bad input', () => {
   });
 });
 
+describe('game payloads', () => {
+  const wire = (t: string, d: unknown, from: 'client' | 'host') =>
+    decode(JSON.stringify({ v: 1, t, n: 1, d }), from);
+
+  it('refuses an ACTION that is not a known action, and a STATE whose view is invalid', () => {
+    expect(
+      wire('ACTION', { actionId: UUID, baseVersion: 0, action: { type: 'CHEAT' } }, 'client').ok,
+    ).toBe(false);
+    expect(
+      wire('ACTION', { actionId: UUID, baseVersion: 0, action: { type: 'BUILD_ROAD' } }, 'client')
+        .ok,
+    ).toBe(false);
+    expect(wire('STATE', { version: 0, view: { board: [] } }, 'host').ok).toBe(false);
+    expect(wire('STATE', { version: 0, view: { ...view, extra: 1 } }, 'host').ok).toBe(false);
+  });
+
+  it('accepts engine reasons and session reasons in ACTION_REJECT, nothing else', () => {
+    for (const reason of ['NOT_YOUR_TURN', 'GAME_PAUSED', 'NOT_PLAYING']) {
+      expect(wire('ACTION_REJECT', { actionId: UUID, reason, version: 1 }, 'host').ok).toBe(true);
+    }
+    expect(
+      wire('ACTION_REJECT', { actionId: UUID, reason: 'because', version: 1 }, 'host').ok,
+    ).toBe(false);
+  });
+
+  it("carries a seat's snapshot in WELCOME instead of a lobby", () => {
+    const d = { sessionId: ID, seat: 's1', seatToken: ID, snapshot: projectFor(game, 's1') };
+    expect(wire('WELCOME', d, 'host').ok).toBe(true);
+  });
+
+  it('keeps a full STATE and a STATE_UPDATE of a fresh game well under the 16 KiB limit', () => {
+    const state = encode(envelope({ t: 'STATE', d: { version: 0, view } }, 1));
+    const update = encode(
+      envelope({ t: 'STATE_UPDATE', d: { version: 1, dyn, events: [], viewHash: 'h' } }, 2),
+    );
+    expect(state.ok && state.value.length).toBeLessThan(10_000);
+    expect(update.ok && update.value.length).toBeLessThan(4_000);
+  });
+});
+
 describe('encode', () => {
   it('refuses to send an invalid or oversize message', () => {
     const bad = { v: 1, n: 1, t: 'PING', d: { t: 'x' } } as unknown as Message;
     expect(encode(bad).ok).toBe(false);
+    const events = Array.from({ length: 1500 }, () => ({
+      type: 'TURN_ENDED' as const,
+      version: 1,
+      seat: 's0' as const,
+    }));
     const huge: Message = envelope(
-      { t: 'STATE', d: { version: 1, view: 'x'.repeat(MAX_MESSAGE_BYTES) } },
+      { t: 'STATE_UPDATE', d: { version: 1, dyn, events, viewHash: 'h' } },
       1,
     );
     const r = encode(huge);

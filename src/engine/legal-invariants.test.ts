@@ -19,7 +19,9 @@ import {
 
 describe('checkInvariants catches corruption', () => {
   const healthy = playing(3);
-  it('is clean on a healthy game', () => expect(checkInvariants(healthy)).toEqual([]));
+  it('is clean on a healthy game', () => {
+    expect(checkInvariants(healthy)).toEqual([]);
+  });
   it('I-1 a missing card', () => {
     const s = edit(healthy, (d) => {
       d.bank.brick -= 1;

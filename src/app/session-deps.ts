@@ -53,6 +53,7 @@ export function createSessionDeps(appVersion: string): SessionDeps {
     timers,
     random32: () => new DataView(randomBytes(4).buffer).getUint32(0),
     randomSecretId: (): SecretId => base64url(randomBytes(16)),
+    randomUuid: () => crypto.randomUUID(),
     randomSeed: () => base64url(randomBytes(9)),
     appVersion,
   };

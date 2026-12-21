@@ -34,6 +34,10 @@ Every unresolved question in one place, with a **working default** so work is ne
 | Q-08 | Build the **interactive tutorial** for v1.0? | Scope | Static help pages + rules summary; interactive tutorial is COULD | P4-M8 | Owner | OPEN |
 | Q-07 | **Sound** in v1.0 (effects, none, optional)? | Asset licensing, bundle size | Optional, off by default; a few original/CC0 cues | P6-M1 | Owner | OPEN |
 
+### Q-12: working defaults the engine uses (S1-M5)
+
+The engine follows the proposed values in [rules-reference](../03-game-engine/rules-reference.md) until the owner confirms them. The ones that were a judgement call: bank shortage (one entitled seat takes what is left, two or more get nothing of that resource); Longest Road ties exactly as [scoring-and-victory](../03-game-engine/scoring-and-victory.md) rule 4; the win is also checked when a turn starts; Road Building with no legal spot still uses the card (nothing placed); Year of Plenty is refused when the bank lacks a requested card, except that with exactly one card left in the whole bank the seat takes it; Monopoly with nothing to take still counts as the turn's card; a trade whose cards changed is dropped (not an error); one robber victim is robbed automatically; fixed-hand mode skips the second-round setup cards.
+
 ## Design, platform and process questions
 
 | ID | Question | Why it matters | Working default | Needed by | Owner | Status |

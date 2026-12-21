@@ -83,6 +83,14 @@ src/engine/
 | I-11 | No `GameView` for seat A contains any value derivable only from seat B's private data. |
 | I-12 | A rejected action leaves `hashState` unchanged. |
 
+## Implementation status (S1-M5)
+
+IMPLEMENTED in unit, property and in-memory tests (no device involved; the engine has no I/O). Public API: `createGame`, `applyAction`, `getLegalActions`, `projectFor`, `projectEventFor`, `replay`, `hashState`, `hashView`, `checkInvariants`, all from `src/engine/index.ts`. Differences from the specification above are listed in [D-055](../12-project-management/decision-log.md): no `state.log`, no `PublicSeat.connected`, no neutral seats, an extra `FRIENDLY_ROBBER` reason. Invariants I-1 to I-10 and I-12 are checked after every action of random games; I-11 is checked by serialising every seat's view and events.
+
+```text
+src/engine/{rng,board,ids,hand,types,schemas,reject,scoring,placement,create,apply,legal,project,invariants,replay,hash}
+```
+
 ## Dependencies
 
 [rules-reference](rules-reference.md) · [game-state](game-state.md) · [actions-and-events](actions-and-events.md) · [board-representation](board-representation.md)

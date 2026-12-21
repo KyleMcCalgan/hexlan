@@ -96,6 +96,10 @@ IMPLEMENTED in unit and in-memory tests only (no device result; see [milestone-t
 - `GameConfig` inside `LOBBY_UPDATE` and `START_GAME` is checked with the engine's own schema ([ADR-010](../02-architecture/architecture-decisions/adr-010-protocol-may-import-engine-schemas.md)).
 - `START_GAME.seatOrder` lists the seats taking part in lobby order; the turn order is derived by the engine from `config.seatOrderMode` and the seed.
 
+## Implementation status (S1-M5)
+
+The game payloads are the engine's Zod schemas now ([D-056](../12-project-management/decision-log.md)): `ACTION`, `ACTION_REJECT` (engine reasons plus `GAME_PAUSED` and `NOT_PLAYING`), `STATE`, `STATE_UPDATE` (with `dyn` = the view without config, seed, board and seat order, and a `viewHash` the client recomputes), `WELCOME.snapshot`. Measured over random games with real encoding (tests/protocol/message-size.test.ts): the largest `STATE` was about 4.1 KB and the largest `STATE_UPDATE` about 2.8 KB, against the 12 KiB budget. `PROTOCOL_VERSION` was **not** bumped (nothing deployed); the owner is asked to confirm.
+
 ## Handshake sequence
 
 ```mermaid
