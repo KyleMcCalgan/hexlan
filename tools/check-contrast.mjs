@@ -54,12 +54,12 @@ const PAIRS = [
   ['seat-2', 'paper-100', 3, 'player colour as UI stroke'],
   ['seat-3', 'paper-100', 3, 'player colour as UI stroke'],
   ['seat-4', 'paper-100', 3, 'player colour as UI stroke'],
-  ['ink-900', 'terrain-timber', 4.5, 'ink over terrain'],
-  ['ink-900', 'terrain-fleece', 4.5, 'ink over terrain'],
+  ['ink-900', 'terrain-lumber', 4.5, 'ink over terrain'],
+  ['ink-900', 'terrain-wool', 4.5, 'ink over terrain'],
   ['ink-900', 'terrain-grain', 4.5, 'ink over terrain'],
-  ['ink-900', 'terrain-clay', 4.5, 'ink over terrain'],
-  ['ink-900', 'terrain-stone', 4.5, 'ink over terrain'],
-  ['ink-900', 'terrain-barren', 4.5, 'ink over terrain'],
+  ['ink-900', 'terrain-brick', 4.5, 'ink over terrain'],
+  ['ink-900', 'terrain-ore', 4.5, 'ink over terrain'],
+  ['ink-900', 'terrain-desert', 4.5, 'ink over terrain'],
 ];
 
 // Colour-vision-deficiency simulation matrices (Machado et al. 2009, severity 1.0), on linear RGB.
