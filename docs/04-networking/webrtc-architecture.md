@@ -117,7 +117,15 @@ Notes: priorities are recomputed from candidate order using the standard formula
 
 ## Transport interface (S1-M2, part 1)
 
-`src/transport/transport.ts` defines the `Transport` the session layer uses: `send(text)`, `close()`, `onMessage`, `onState`, and a state of `connecting | open | unstable | closed` (no reconnecting state). Every implementation refuses messages over 16 KiB (UTF-8 bytes) and sends on a link that is not open, through the shared `checkSend`. `MemoryNetwork` and `MemoryTransport` are the in-memory implementation: virtual time, latency, deterministic loss and a close that reaches the other side. The WebRTC implementation (`PeerLink`) is the next part of S1-M2 and has no device result yet.
+`src/transport/transport.ts` defines the `Transport` the session layer uses: `send(text)`, `close()`, `onMessage`, `onState`, and a state of `connecting | open | unstable | closed` (no reconnecting state). Every implementation refuses messages over 16 KiB (UTF-8 bytes) and sends on a link that is not open, through the shared `checkSend`. `MemoryNetwork` and `MemoryTransport` are the in-memory implementation: virtual time, latency, deterministic loss and a close that reaches the other side. 
+
+### PeerLink (S1-M2, part 2)
+
+`src/transport/webrtc/peer-link.ts` is the WebRTC `Transport`. The browser APIs come in through small interfaces (`PeerConnectionLike`, `DataChannelLike`, `Timers`), so it is unit-tested with fakes. It follows this document: no ICE servers, `max-bundle`, a negotiated reliable ordered channel with id 0, non-trickle gathering (finish when complete, 2 s after the first candidate, or 5 s at most), a 15 s connect timeout, and ICE `disconnected` shown as `unstable` and closed after 10 s. `failed` is terminal; no `restartIce()`. A link with no usable candidate, or an SDP outside the compact codec, is refused with an error (the deflated-SDP fallback is not built).
+
+Evidence level: unit tests with fakes, and `tests/e2e/webrtc.spec.ts`, which runs two real `RTCPeerConnection`s **in one page on one machine** through the codec and the text form (offer, answer, channel open, a 16 KiB message, close). That is desktop evidence only. **No phone, hotspot or Wi-Fi result exists**, so networking stays PROPOSED/RECOMMENDED (AGENTS.md rule 2).
+
+`src/transport/pairing/` holds the pairing state machines: the host's offer is valid for 120 s and answers once, the answer must echo the pairing id and seat hint, and both screens get the same two-digit confirmation code.
 
 ## Related Documents
 

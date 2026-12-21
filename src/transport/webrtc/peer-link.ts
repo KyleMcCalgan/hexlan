@@ -1,0 +1,336 @@
+import {
+  buildSdp,
+  err,
+  ok,
+  parseSdp,
+  type Result,
+  type SignalError,
+  type SignalPayload,
+} from '../../protocol';
+import {
+  Emitter,
+  checkSend,
+  type SendError,
+  type Transport,
+  type TransportState,
+  type Unsubscribe,
+} from '../transport';
+
+/**
+ * PeerLink: one WebRTC data-channel connection, signalled by hand (QR or pasted text), with no
+ * STUN or TURN. Specification: docs/04-networking/webrtc-architecture.md.
+ *
+ * The browser APIs are injected through the small interfaces below, so the logic is tested with
+ * fakes. NOTHING in this file has been run on a phone: a real-device result is required before any
+ * networking item is IMPLEMENTED (AGENTS.md rule 2).
+ */
+
+export interface DataChannelLike {
+  readonly readyState: string;
+  send(data: string): void;
+  close(): void;
+  onopen: (() => void) | null;
+  onclose: (() => void) | null;
+  onmessage: ((event: { data: unknown }) => void) | null;
+  onerror: (() => void) | null;
+}
+
+export interface PeerConnectionLike {
+  readonly localDescription: { type: string; sdp: string } | null;
+  readonly iceGatheringState: string;
+  readonly iceConnectionState: string;
+  createDataChannel(
+    label: string,
+    init: { negotiated: boolean; id: number; ordered: boolean },
+  ): DataChannelLike;
+  createOffer(): Promise<{ type: 'offer'; sdp?: string }>;
+  createAnswer(): Promise<{ type: 'answer'; sdp?: string }>;
+  setLocalDescription(description: { type: 'offer' | 'answer'; sdp?: string }): Promise<void>;
+  setRemoteDescription(description: { type: 'offer' | 'answer'; sdp: string }): Promise<void>;
+  close(): void;
+  onicecandidate: ((event: { candidate: unknown }) => void) | null;
+  onicegatheringstatechange: (() => void) | null;
+  oniceconnectionstatechange: (() => void) | null;
+}
+
+/** Timer functions, injected so tests can run on a fake clock. */
+export interface Timers {
+  setTimeout(fn: () => void, ms: number): unknown;
+  clearTimeout(handle: unknown): void;
+}
+
+export interface PeerLinkDeps {
+  /** Creates the browser's RTCPeerConnection with the given configuration. */
+  createPeerConnection(config: {
+    iceServers: never[];
+    iceCandidatePoolSize: number;
+    bundlePolicy: 'max-bundle';
+  }): PeerConnectionLike;
+  timers: Timers;
+}
+
+export type LinkError =
+  | SignalError
+  | { kind: 'wrong_state'; state: string }
+  | { kind: 'wrong_type'; expected: 'offer' | 'answer' }
+  | { kind: 'gathering_failed'; detail: string }
+  | { kind: 'sdp_rejected'; detail: string };
+
+export const GATHER_AFTER_FIRST_CANDIDATE_MS = 2_000;
+export const GATHER_HARD_CAP_MS = 5_000;
+export const CONNECT_TIMEOUT_MS = 15_000;
+export const DISCONNECTED_TO_CLOSED_MS = 10_000;
+
+export interface OfferOptions {
+  /** 32-bit random value from the platform's secure RNG. */
+  pairingId: number;
+  seatHint: number;
+  rejoin: boolean;
+}
+
+type Phase = 'new' | 'offered' | 'answered' | 'done';
+
+export class PeerLink implements Transport {
+  private current: TransportState = 'connecting';
+  private phase: Phase = 'new';
+  private pairing: { id: number; seatHint: number; rejoin: boolean } | null = null;
+  private pc: PeerConnectionLike | null = null;
+  private channel: DataChannelLike | null = null;
+  private connectTimer: unknown = null;
+  private disconnectTimer: unknown = null;
+  private readonly messages = new Emitter<string>();
+  private readonly states = new Emitter<TransportState>();
+
+  constructor(private readonly deps: PeerLinkDeps) {}
+
+  get state(): TransportState {
+    return this.current;
+  }
+
+  /** The pairing this link was created for, once an offer was made or accepted. */
+  get pairingId(): number | null {
+    return this.pairing?.id ?? null;
+  }
+
+  /** Host side: builds the OFFER payload to show as a QR or text. */
+  async createOffer(options: OfferOptions): Promise<Result<SignalPayload, LinkError>> {
+    if (this.phase !== 'new') return err({ kind: 'wrong_state', state: this.phase });
+    this.pairing = { id: options.pairingId, seatHint: options.seatHint, rejoin: options.rejoin };
+    const pc = this.open();
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    const local = await this.gather(pc);
+    if (!local.ok) return this.fail(local.error);
+    const payload = this.payloadFrom('offer', local.value);
+    if (!payload.ok) return this.fail(payload.error);
+    this.phase = 'offered';
+    return payload;
+  }
+
+  /** Client side: takes the scanned OFFER and builds the ANSWER payload to show to the host. */
+  async acceptOffer(offer: SignalPayload): Promise<Result<SignalPayload, LinkError>> {
+    if (this.phase !== 'new') return err({ kind: 'wrong_state', state: this.phase });
+    if (offer.type !== 'offer') return err({ kind: 'wrong_type', expected: 'offer' });
+    this.pairing = { id: offer.pairingId, seatHint: offer.seatHint, rejoin: offer.rejoin };
+    const pc = this.open();
+    try {
+      await pc.setRemoteDescription({ type: 'offer', sdp: buildSdp(offer) });
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+    } catch (e) {
+      return this.fail({ kind: 'sdp_rejected', detail: describe(e) });
+    }
+    const local = await this.gather(pc);
+    if (!local.ok) return this.fail(local.error);
+    const payload = this.payloadFrom('answer', local.value);
+    if (!payload.ok) return this.fail(payload.error);
+    this.phase = 'answered';
+    this.armConnectTimer();
+    return payload;
+  }
+
+  /** Host side: applies the scanned ANSWER. The pairing machine has already matched the pairing id. */
+  async acceptAnswer(answer: SignalPayload): Promise<Result<void, LinkError>> {
+    if (this.phase !== 'offered' || this.pc === null)
+      return err({ kind: 'wrong_state', state: this.phase });
+    if (answer.type !== 'answer') return err({ kind: 'wrong_type', expected: 'answer' });
+    try {
+      await this.pc.setRemoteDescription({ type: 'answer', sdp: buildSdp(answer) });
+    } catch (e) {
+      return this.fail({ kind: 'sdp_rejected', detail: describe(e) });
+    }
+    this.phase = 'answered';
+    this.armConnectTimer();
+    return ok(undefined);
+  }
+
+  send(text: string): Result<void, SendError> {
+    const checked = checkSend(this.current, text);
+    if (!checked.ok) return checked;
+    if (this.channel?.readyState !== 'open') return err({ kind: 'not_open', state: this.current });
+    try {
+      this.channel.send(text);
+    } catch {
+      return err({ kind: 'not_open', state: this.current });
+    }
+    return ok(undefined);
+  }
+
+  close(): void {
+    this.teardown();
+  }
+
+  onMessage(listener: (text: string) => void): Unsubscribe {
+    return this.messages.on(listener);
+  }
+
+  onState(listener: (state: TransportState) => void): Unsubscribe {
+    return this.states.on(listener);
+  }
+
+  // --- internals ------------------------------------------------------------------------------
+
+  private open(): PeerConnectionLike {
+    const pc = this.deps.createPeerConnection({
+      iceServers: [],
+      iceCandidatePoolSize: 0,
+      bundlePolicy: 'max-bundle',
+    });
+    this.pc = pc;
+    // Negotiated channel with a fixed id: both sides create it, so the SDP only needs the application section.
+    const channel = pc.createDataChannel('game', { negotiated: true, id: 0, ordered: true });
+    this.channel = channel;
+    channel.onopen = () => {
+      this.clearTimer('connectTimer');
+      this.setState('open');
+    };
+    channel.onclose = () => {
+      this.teardown();
+    };
+    channel.onerror = () => {
+      this.teardown();
+    };
+    channel.onmessage = (event) => {
+      if (typeof event.data === 'string' && this.current !== 'closed')
+        this.messages.emit(event.data);
+    };
+    pc.oniceconnectionstatechange = () => {
+      this.onIceState(pc.iceConnectionState);
+    };
+    return pc;
+  }
+
+  private onIceState(ice: string): void {
+    if (this.current === 'closed') return;
+    if (ice === 'failed' || ice === 'closed') {
+      this.teardown();
+    } else if (ice === 'disconnected') {
+      // Transient: ICE may recover by itself. The session's heartbeat decides real health.
+      if (this.current === 'open') this.setState('unstable');
+      this.disconnectTimer ??= this.deps.timers.setTimeout(() => {
+        this.teardown();
+      }, DISCONNECTED_TO_CLOSED_MS);
+    } else if (ice === 'connected' || ice === 'completed') {
+      this.clearTimer('disconnectTimer');
+      if (this.current === 'unstable') this.setState('open');
+    }
+  }
+
+  /** Waits for ICE gathering: complete, or 2 s after the first candidate, or 5 s at most. */
+  private gather(pc: PeerConnectionLike): Promise<Result<string, LinkError>> {
+    return new Promise((resolve) => {
+      let settled = false;
+      let afterFirst: unknown = null;
+      let cap: unknown = null;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        if (afterFirst !== null) this.deps.timers.clearTimeout(afterFirst);
+        if (cap !== null) this.deps.timers.clearTimeout(cap);
+        pc.onicecandidate = null;
+        pc.onicegatheringstatechange = null;
+        const sdp = pc.localDescription?.sdp;
+        if (sdp === undefined || sdp === '')
+          resolve(err({ kind: 'gathering_failed', detail: 'no local description' }));
+        else resolve(ok(sdp));
+      };
+      cap = this.deps.timers.setTimeout(finish, GATHER_HARD_CAP_MS);
+      pc.onicecandidate = (event) => {
+        if (event.candidate === null) finish();
+        else afterFirst ??= this.deps.timers.setTimeout(finish, GATHER_AFTER_FIRST_CANDIDATE_MS);
+      };
+      pc.onicegatheringstatechange = () => {
+        if (pc.iceGatheringState === 'complete') finish();
+      };
+      if (pc.iceGatheringState === 'complete') finish();
+    });
+  }
+
+  private payloadFrom(type: 'offer' | 'answer', sdp: string): Result<SignalPayload, LinkError> {
+    const parsed = parseSdp(sdp);
+    if (!parsed.ok) return err(parsed.error);
+    if (parsed.value.candidates.length === 0) {
+      return err({ kind: 'gathering_failed', detail: 'no usable candidates' });
+    }
+    const p = this.pairing;
+    if (p === null) return err({ kind: 'wrong_state', state: this.phase });
+    return ok({ type, pairingId: p.id, seatHint: p.seatHint, rejoin: p.rejoin, ...parsed.value });
+  }
+
+  private armConnectTimer(): void {
+    this.clearTimer('connectTimer');
+    this.connectTimer = this.deps.timers.setTimeout(() => {
+      if (this.current === 'connecting') this.teardown();
+    }, CONNECT_TIMEOUT_MS);
+  }
+
+  private clearTimer(which: 'connectTimer' | 'disconnectTimer'): void {
+    const handle = this[which];
+    if (handle !== null) this.deps.timers.clearTimeout(handle);
+    this[which] = null;
+  }
+
+  private fail(error: LinkError): { ok: false; error: LinkError } {
+    this.teardown();
+    return err(error);
+  }
+
+  private teardown(): void {
+    this.clearTimer('connectTimer');
+    this.clearTimer('disconnectTimer');
+    this.phase = 'done';
+    const { channel, pc } = this;
+    this.channel = null;
+    this.pc = null;
+    if (channel !== null) {
+      channel.onopen = null;
+      channel.onclose = null;
+      channel.onmessage = null;
+      channel.onerror = null;
+      try {
+        channel.close();
+      } catch {
+        // already closed
+      }
+    }
+    if (pc !== null) {
+      pc.oniceconnectionstatechange = null;
+      try {
+        pc.close();
+      } catch {
+        // already closed
+      }
+    }
+    this.setState('closed');
+  }
+
+  private setState(state: TransportState): void {
+    if (this.current === state) return;
+    this.current = state;
+    this.states.emit(state);
+  }
+}
+
+function describe(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
