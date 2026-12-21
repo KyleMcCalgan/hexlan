@@ -1,5 +1,6 @@
 import { createPlatform } from '@/platform';
-import { useAppInfoStore, useStatusStore } from '@/stores';
+import { useAppInfoStore, useCapabilitiesStore, useSessionStore, useStatusStore } from '@/stores';
+import { createSessionDeps } from './session-deps';
 import { syncScreenWithHistory } from './history';
 import { collectVersionInfo } from './versions';
 
@@ -26,11 +27,22 @@ export function bootstrap(): { applyUpdate: () => void } {
       .setStorage(persisted || (await platform.storage.isPersisted()), estimate);
   })();
 
+  useSessionStore.getState().setDeps(createSessionDeps(__APP_VERSION__));
+  useCapabilitiesStore.getState().setScanner(platform.scanner);
+  // Keep the screen on while a session exists (REQ: app-lifecycle-and-keep-awake).
+  useSessionStore.subscribe((state, previous) => {
+    if (state.session === previous.session) return;
+    if (state.session === null) platform.keepAwake.release();
+    else void platform.keepAwake.acquire();
+  });
+
   syncScreenWithHistory();
 
   return {
     applyUpdate: () => {
-      // No game exists yet. Once sessions exist, this must refuse while a session is active.
+      // Never reload under an active session: that would drop the lobby or game.
+      const session = useSessionStore.getState().session;
+      if (session !== null && session.status.get() !== 'closed') return;
       void platform.updates.applyUpdate();
     },
   };

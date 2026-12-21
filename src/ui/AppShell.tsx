@@ -1,6 +1,9 @@
-import { useScreenStore } from '@/stores';
+import { useScreenStore, useSessionStore } from '@/stores';
 import { DesignScreen } from './screens/DesignScreen';
 import { HomeScreen } from './screens/HomeScreen';
+import { JoinScreen } from './screens/JoinScreen';
+import { LobbyScreen } from './screens/LobbyScreen';
+import { RulesScreen } from './screens/RulesScreen';
 import { VersionScreen } from './screens/VersionScreen';
 
 interface AppShellProps {
@@ -10,7 +13,20 @@ interface AppShellProps {
 /** Renders the current screen of the state machine. */
 export function AppShell({ onApplyUpdate }: AppShellProps) {
   const screen = useScreenStore((s) => s.screen);
+  const hasSession = useSessionStore((s) => s.session !== null);
+  // The browser back button must not strand an active session on the home screen with no way back
+  // to it other than the button there; the lobby screen is the session's home.
   switch (screen) {
+    case 'join':
+      return hasSession && useSessionStore.getState().session?.role === 'host' ? (
+        <LobbyScreen />
+      ) : (
+        <JoinScreen />
+      );
+    case 'lobby':
+      return <LobbyScreen />;
+    case 'rules':
+      return <RulesScreen />;
     case 'about':
       return <VersionScreen />;
     case 'design':

@@ -1,4 +1,4 @@
-import type { ColourId, GameConfigPatch, SeatId } from '../engine';
+import type { ColourId, GameConfigPatch, PresetId, SeatId } from '../engine';
 import type {
   GoodbyeReason,
   LobbyRejectCode,
@@ -74,6 +74,8 @@ export interface HostControls {
   /** Rename or recolour any seat. */
   setSeatProfile(seat: SeatId, patch: ProfilePatch): Promise<SessionResult>;
   updateConfig(patch: GameConfigPatch): Promise<SessionResult>;
+  /** Replaces every rule option with a preset (Standard, Quick, Long, Beginner, Two players). */
+  applyPreset(id: PresetId): Promise<SessionResult>;
   kick(seat: SeatId): Promise<SessionResult>;
   /** Why Start is disabled right now. Empty means it can start. */
   startBlockers(): StartBlocker[];

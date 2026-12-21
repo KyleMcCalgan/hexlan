@@ -44,6 +44,15 @@ export function createFakePlatform(
       },
     },
     install: { hint: () => options.hint ?? 'not-applicable' },
+    scanner: {
+      available: false,
+      start: () => Promise.resolve({ ok: false, error: 'unsupported' }),
+    },
+    keepAwake: {
+      supported: false,
+      acquire: () => Promise.resolve(false),
+      release: () => undefined,
+    },
     setOffline(state) {
       offline = state;
       offlineListeners.forEach((cb) => {

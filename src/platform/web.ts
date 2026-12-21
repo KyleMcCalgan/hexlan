@@ -1,6 +1,8 @@
 import { registerSW } from 'virtual:pwa-register';
 import { browserStorage } from './browser-storage';
 import { computeInstallHint } from './install-hint';
+import { createQrScanner } from './qr-scanner';
+import { createKeepAwake } from './wake-lock';
 import type { OfflineReadiness, PlatformServices } from './types';
 
 const UPDATE_CHECK_MS = 6 * 60 * 60 * 1000;
@@ -76,6 +78,8 @@ export function createWebPlatform(): PlatformServices {
         await updateSW?.(true);
       },
     },
+    scanner: createQrScanner(),
+    keepAwake: createKeepAwake(),
     install: {
       hint: () =>
         computeInstallHint({

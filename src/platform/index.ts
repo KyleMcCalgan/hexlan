@@ -4,9 +4,13 @@ import type { PlatformServices } from './types';
 
 export type {
   InstallHint,
+  KeepAwakeService,
   OfflineReadiness,
   PlatformKind,
   PlatformServices,
+  QrScanHandle,
+  QrScannerService,
+  ScanError,
   StorageEstimate,
   Unsubscribe,
 } from './types';

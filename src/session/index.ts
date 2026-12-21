@@ -1,5 +1,7 @@
 // Public surface of the session module. See docs/02-architecture/session-abstraction.md.
 // The UI imports the interfaces and types; the implementations are constructed in src/app.
+// Option ranges and preset ids come from the engine; the UI reads them here (it may not import engine values).
+export { CONFIG_RANGES, PRESET_IDS } from '../engine';
 export { ClientSession } from './client-session';
 export type { JoinOptions } from './client-session';
 export { HostSession } from './host-session';

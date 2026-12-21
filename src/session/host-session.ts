@@ -1,4 +1,10 @@
-import { type GameConfig, type GameConfigPatch, type SeatId, presetConfig } from '../engine';
+import {
+  type GameConfig,
+  type GameConfigPatch,
+  type PresetId,
+  type SeatId,
+  presetConfig,
+} from '../engine';
 import {
   HEARTBEAT_MS,
   HELLO_DEADLINE_MS,
@@ -168,6 +174,26 @@ export class HostSession implements GameSession, HostControls {
 
   updateConfig(patch: GameConfigPatch): Promise<SessionResult> {
     return Promise.resolve(this.apply(updateConfig(this.host, 's0', patch)));
+  }
+
+  /** Replaces every option with a preset, keeping the player count unless the preset sets one. */
+  applyPreset(id: PresetId): Promise<SessionResult> {
+    const current = this.host.lobby.config.playerCount;
+    const c = presetConfig(id, current);
+    return this.updateConfig({
+      playerCount: c.playerCount,
+      seatOrderMode: c.seatOrderMode,
+      board: { layout: c.board.layout, balance: c.board.balance },
+      victoryTarget: c.victoryTarget,
+      discardLimit: c.discardLimit,
+      startingMode: c.startingMode,
+      ...(c.fixedHand === undefined ? {} : { fixedHand: c.fixedHand }),
+      friendlyRobber: c.friendlyRobber,
+      tradeMode: c.tradeMode,
+      longestRoadMin: c.longestRoadMin,
+      largestArmyMin: c.largestArmyMin,
+      ...(c.twoPlayer === undefined ? {} : { twoPlayer: c.twoPlayer }),
+    });
   }
 
   kick(seat: SeatId): Promise<SessionResult> {
