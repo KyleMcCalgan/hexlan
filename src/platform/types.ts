@@ -12,6 +12,30 @@ export type InstallHint = 'ios-share-sheet' | 'already-installed' | 'not-applica
 
 export type StorageEstimate = { usage: number; quota: number } | null;
 
+export type ScanError = 'unsupported' | 'denied' | 'no_camera' | 'failed';
+
+export interface QrScanHandle {
+  stop(): void;
+}
+
+/** Camera QR scanning into a <video> element the caller owns. */
+export interface QrScannerService {
+  /** False when the browser has no camera API at all (use the text fallback). */
+  readonly available: boolean;
+  /** Asks for the camera and reports each QR text it reads (repeats are possible). */
+  start(
+    video: HTMLVideoElement,
+    onText: (text: string) => void,
+  ): Promise<{ ok: true; stop: () => void } | { ok: false; error: ScanError }>;
+}
+
+/** Keeps the screen on while a game is running. */
+export interface KeepAwakeService {
+  readonly supported: boolean;
+  acquire(): Promise<boolean>;
+  release(): void;
+}
+
 export interface PlatformServices {
   readonly kind: PlatformKind;
   readonly offline: {
@@ -33,4 +57,6 @@ export interface PlatformServices {
   readonly install: {
     hint(): InstallHint;
   };
+  readonly scanner: QrScannerService;
+  readonly keepAwake: KeepAwakeService;
 }

@@ -2,7 +2,9 @@ import { en, type StringKey } from './en';
 
 export type { StringKey } from './en';
 
-/** Looks up a string in the (currently only) English catalogue. */
-export function t(key: StringKey): string {
-  return en[key];
+/** Looks up a string in the (currently only) English catalogue. `{name}` markers take `params`. */
+export function t(key: StringKey, params?: Record<string, string | number>): string {
+  const text = en[key];
+  if (params === undefined) return text;
+  return text.replace(/\{(\w+)\}/g, (whole, name: string) => String(params[name] ?? whole));
 }

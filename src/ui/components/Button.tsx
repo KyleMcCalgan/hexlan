@@ -17,7 +17,7 @@ interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'dis
    * When set the button is unavailable. It stays focusable and, when tapped, explains why
    * (design-system.md: "disabled state explains why in a hint when tapped").
    */
-  disabledReason?: string;
+  disabledReason?: string | undefined;
 }
 
 export function Button({

@@ -27,8 +27,10 @@
     "check:contrast": "node tools/check-contrast.mjs"
   },
   "dependencies": {
+    "barcode-detector": "^3.2.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "uqr": "^0.1.3",
     "workbox-window": "^7.4.1",
     "zod": "4.6.7",
     "zustand": "^5.1.0"

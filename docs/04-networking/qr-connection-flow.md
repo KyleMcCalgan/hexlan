@@ -106,6 +106,10 @@ OFFER age is measured on the **host** only (it knows when it created the offer a
 - Whether auto-switching the host to `SCANNING_ANSWER` after a delay is better than a manual button (measure confusion in the beta).
 - Whether a **single** bidirectional exchange could reduce taps (for example the host's camera reads the client's QR while the client camera reads the host's, simultaneously, as both screens and cameras face each other). Technically possible: both show and scan at once. Test in P2-M4.
 
+## Implementation status (S1-M4)
+
+Built, desktop-browser evidence only: the host sheet (QR, text, scan or paste the answer, confirmation code, cancel, failure with try again, 120 s expiry from the session), the client screen (scan or paste the offer, answer QR and text, confirmation code, waiting). Not built: the client camera staying on while the answer is shown, the 8 s automatic switch to scanning, the pre-flight table, rejoin. Camera scanning has not run on a phone, so R-04 and R-02 stay OPEN. See [slice-s1-handoff](../12-project-management/slice-s1-handoff.md).
+
 ## Related Documents
 
 [signalling](signalling.md) · [lobby-and-player-setup](../06-application-features/lobby-and-player-setup.md) · [real-device-testing](../09-testing-and-quality/real-device-testing.md)
