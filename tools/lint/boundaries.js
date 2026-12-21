@@ -9,7 +9,8 @@ import tseslint from 'typescript-eslint';
  */
 const ALLOWED = {
   engine: {},
-  protocol: { engine: 'types' },
+  // ADR-010: the protocol reuses the engine's Zod schemas (values), through engine/index.ts only.
+  protocol: { engine: 'value' },
   transport: { protocol: 'value' },
   session: { engine: 'value', protocol: 'value', transport: 'value', persistence: 'value' },
   persistence: { engine: 'types', protocol: 'types', platform: 'value' },

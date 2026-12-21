@@ -1,0 +1,14 @@
+/**
+ * Protocol constants. RECOMMENDED starting values from docs/04-networking/message-protocol.md;
+ * they are tuned on real devices in the networking milestones.
+ */
+export const MAX_MESSAGE_BYTES = 16 * 1024;
+export const HEARTBEAT_MS = 3_000;
+export const HELLO_DEADLINE_MS = 5_000;
+export const ACTION_RESPONSE_DEADLINE_MS = 10_000;
+export const PRESENCE_UNSTABLE_MS = 6_000;
+export const PRESENCE_OFFLINE_MS = 15_000;
+export const IDEMPOTENCY_WINDOW = 64;
+export const MAX_NAME_LENGTH = 20;
+export const MAX_APP_VERSION_LENGTH = 32;
+export const MAX_DETAIL_LENGTH = 200;

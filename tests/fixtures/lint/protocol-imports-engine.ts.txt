@@ -1,0 +1,6 @@
+// Linted as if it lived at src/protocol/fixture.ts (ADR-010): the engine index is allowed, deep paths and ui are not.
+import { gameConfigSchema } from '@/engine';
+import { deep } from '../engine/config/game-config';
+import { BRAND } from '@/brand';
+
+export const value = [gameConfigSchema, deep, BRAND];

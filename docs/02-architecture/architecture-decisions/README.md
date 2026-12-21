@@ -19,6 +19,7 @@ An ADR records one significant, hard-to-reverse decision, its context and its co
 | [ADR-007](adr-007-deterministic-engine-and-projections.md) | Deterministic engine with per-seat projections | RECOMMENDED | |
 | [ADR-008](adr-008-android-distribution-and-signing.md) | Android distribution, signing and developer verification | RECOMMENDED | Q-04 |
 | [ADR-009](adr-009-original-ip-and-branding.md) | Original IP and centralised branding | RECOMMENDED | Q-01 |
+| [ADR-010](adr-010-protocol-may-import-engine-schemas.md) | The protocol may import engine schemas | DECIDED | D-053 |
 
 Statuses use the shared labels in the [docs index](../../README.md#status-labels). An accepted ADR is not edited in substance; a new ADR supersedes it and the old one is marked `SUPERSEDED by ADR-nnn`.
 

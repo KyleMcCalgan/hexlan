@@ -52,6 +52,14 @@ interface GameConfig {
 
 New variants go behind config keys with defaults that preserve current behaviour, never as forks of rule code. Expansions and larger boards require a new `board.radius`/layout and a separate decision (DEFERRED).
 
+## Implementation (S1-M1)
+
+`src/engine/config/`: `gameConfigSchema` (strict, one Zod schema reused by the protocol, ADR-010), `defaultGameConfig`, `applyConfigPatch` (merges a partial edit, keeps dependent fields consistent, re-validates) and `presetConfig`. Additional rules enforced by the schema:
+
+- `fixedHand` is required with `startingMode: 'fixedHand'` and forbidden otherwise; the hand must not be empty and every resource times `playerCount` must fit the bank's 19 (invariant I-1).
+- `twoPlayer` is required for 2 players and forbidden otherwise. The `twoPlayer` preset is the **Q-05 working default**: bank-only trading at a universal 3:1 rate and a victory target of 8 (options A and C of [two-player-rules](two-player-rules.md)); 2-player stays experimental. `neutralSeats` exists in the schema but is not implemented.
+- `rulesVersion` is stamped from `RULES_VERSION` when a config is created.
+
 ## Testing and Validation
 
 Schema tests (valid, invalid, ranges); a "config grid" simulation (P3-M8) runs each preset and sampled combinations to completion with bots and checks invariants.

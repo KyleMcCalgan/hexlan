@@ -1,0 +1,324 @@
+import * as fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import { presetConfig } from '../engine';
+import { MAX_MESSAGE_BYTES } from './constants';
+import {
+  decode,
+  encode,
+  envelope,
+  MESSAGE_TYPES,
+  type Message,
+  type MessageBody,
+} from './messages';
+import { PROTOCOL_VERSION } from './version';
+
+const ID = 'AAAAAAAAAAAAAAAAAAAAAA';
+const UUID = '123e4567-e89b-42d3-a456-426614174000';
+const lobby = {
+  schema: 1 as const,
+  sessionId: ID,
+  status: 'open' as const,
+  config: presetConfig('standard', 2),
+  configVersion: 0,
+  seats: [
+    {
+      seat: 's0' as const,
+      name: 'Ana',
+      colour: 'c1' as const,
+      state: 'connected' as const,
+      ready: false,
+      isHost: true,
+    },
+    {
+      seat: 's1' as const,
+      name: '',
+      colour: null,
+      state: 'empty' as const,
+      ready: false,
+      isHost: false,
+    },
+  ],
+  hostSeat: 's0' as const,
+  pairing: { open: false },
+};
+
+/** One valid example per message type, with the side that sends it. */
+const EXAMPLES: { from: 'client' | 'host'; body: MessageBody }[] = [
+  {
+    from: 'client',
+    body: {
+      t: 'HELLO',
+      d: { appVersion: '1.0.0', rulesVersion: 1, protocolVersion: 1, name: 'Ana' },
+    },
+  },
+  {
+    from: 'client',
+    body: {
+      t: 'HELLO',
+      d: {
+        appVersion: '1.0.0',
+        rulesVersion: 1,
+        protocolVersion: 1,
+        name: 'Ana',
+        sessionId: ID,
+        seatToken: ID,
+      },
+    },
+  },
+  { from: 'host', body: { t: 'WELCOME', d: { sessionId: ID, seat: 's1', seatToken: ID, lobby } } },
+  {
+    from: 'host',
+    body: {
+      t: 'WELCOME',
+      d: { sessionId: ID, seat: 's1', seatToken: ID, snapshot: { any: 'thing' } },
+    },
+  },
+  { from: 'host', body: { t: 'REJECT', d: { reason: 'SESSION_FULL', detail: 'no seats' } } },
+  { from: 'host', body: { t: 'LOBBY_UPDATE', d: { lobby } } },
+  {
+    from: 'host',
+    body: { t: 'LOBBY_REJECT', d: { request: 'SET_PROFILE', code: 'COLOUR_TAKEN' } },
+  },
+  { from: 'client', body: { t: 'SET_PROFILE', d: { name: 'Bo' } } },
+  { from: 'client', body: { t: 'SET_PROFILE', d: { colour: 'c2' } } },
+  { from: 'client', body: { t: 'SET_READY', d: { ready: true, configVersion: 3 } } },
+  {
+    from: 'host',
+    body: {
+      t: 'START_GAME',
+      d: { config: presetConfig('standard', 2), seed: 'abcdefgh12345678', seatOrder: ['s0', 's1'] },
+    },
+  },
+  { from: 'client', body: { t: 'GOODBYE', d: { reason: 'leave' } } },
+  { from: 'host', body: { t: 'GOODBYE', d: { reason: 'kicked' } } },
+  { from: 'host', body: { t: 'STATE', d: { version: 0, view: { board: [] } } } },
+  {
+    from: 'host',
+    body: { t: 'STATE_UPDATE', d: { version: 4, dyn: {}, events: [], viewHash: 'abc' } },
+  },
+  {
+    from: 'client',
+    body: { t: 'ACTION', d: { actionId: UUID, baseVersion: 3, action: { type: 'ROLL_DICE' } } },
+  },
+  { from: 'host', body: { t: 'ACTION_ACK', d: { actionId: UUID, version: 4 } } },
+  {
+    from: 'host',
+    body: { t: 'ACTION_REJECT', d: { actionId: UUID, reason: 'NOT_YOUR_TURN', version: 4 } },
+  },
+  { from: 'client', body: { t: 'RESYNC_REQUEST', d: { haveVersion: 2 } } },
+  { from: 'host', body: { t: 'PAUSE', d: { reason: 'seat_lost', seats: ['s1'] } } },
+  { from: 'host', body: { t: 'RESUME', d: { reason: 'seat_back' } } },
+  { from: 'host', body: { t: 'PRESENCE', d: { seats: { s0: 'online', s1: 'unstable' } } } },
+  { from: 'client', body: { t: 'PING', d: { t: 1234 } } },
+  { from: 'host', body: { t: 'PONG', d: { t: 1300, echo: 1234 } } },
+  { from: 'client', body: { t: 'ERROR', d: { code: 'BAD', message: 'oops' } } },
+];
+
+function example(t: MessageBody['t']): MessageBody {
+  const found = EXAMPLES.find((e) => e.body.t === t);
+  if (found === undefined) throw new Error(`no example for ${t}`);
+  return found.body;
+}
+
+function wire(body: MessageBody, n = 1): string {
+  const r = encode(envelope(body, n));
+  if (!r.ok) throw new Error(`encode failed: ${JSON.stringify(r.error)}`);
+  return r.value;
+}
+
+describe('message catalogue', () => {
+  it('has an example for every message type', () => {
+    const covered = new Set(EXAMPLES.map((e) => e.body.t));
+    expect([...covered].sort()).toEqual([...MESSAGE_TYPES].sort());
+  });
+
+  it.each(EXAMPLES.map((e, i) => [`${i} ${e.body.t}`, e] as const))('round-trips %s', (_n, e) => {
+    const decoded = decode(wire(e.body, 7), e.from);
+    expect(decoded).toEqual({ ok: true, value: { v: PROTOCOL_VERSION, n: 7, ...e.body } });
+  });
+});
+
+describe('decode rejects bad input', () => {
+  const hello = { appVersion: '1', rulesVersion: 1, protocolVersion: 1, name: 'A' };
+  const raw = (o: Record<string, unknown>) =>
+    JSON.stringify({ v: 1, t: 'HELLO', n: 1, d: hello, ...o });
+
+  it('rejects text that is not JSON', () => {
+    expect(decode('{nope', 'client')).toEqual({ ok: false, error: { kind: 'invalid_json' } });
+  });
+
+  it('rejects oversize messages before parsing', () => {
+    const big = raw({ d: { ...hello, name: 'x'.repeat(MAX_MESSAGE_BYTES) } });
+    const r = decode(big, 'client');
+    expect(!r.ok && r.error.kind).toBe('too_large');
+  });
+
+  it('counts UTF-8 bytes, not characters', () => {
+    const text = JSON.stringify({ v: 1, t: 'PING', n: 1, d: { t: 1 }, pad: '€'.repeat(6000) });
+    expect(text.length).toBeLessThan(MAX_MESSAGE_BYTES);
+    const r = decode(text, 'client');
+    expect(!r.ok && r.error.kind).toBe('too_large');
+  });
+
+  it.each([
+    ['an array', '[]'],
+    ['a string', '"hi"'],
+    ['null', 'null'],
+    ['a missing t', JSON.stringify({ v: 1, n: 1, d: {} })],
+    ['a missing n', JSON.stringify({ v: 1, t: 'PING', d: { t: 1 } })],
+    ['n = 0', raw({ n: 0 })],
+    ['a fractional n', raw({ n: 1.5 })],
+    ['a non-object d', raw({ d: 5 })],
+    ['an array d', raw({ d: [] })],
+    ['an extra envelope key', raw({ extra: true })],
+  ])('rejects %s as a bad envelope', (_n, text) => {
+    const r = decode(text, 'client');
+    expect(!r.ok && r.error.kind).toBe('bad_envelope');
+  });
+
+  it('rejects another protocol version', () => {
+    const r = decode(raw({ v: PROTOCOL_VERSION + 1 }), 'client');
+    expect(r).toEqual({
+      ok: false,
+      error: { kind: 'unsupported_version', version: PROTOCOL_VERSION + 1 },
+    });
+  });
+
+  it('reports an unknown type so it can be ignored', () => {
+    const r = decode(raw({ t: 'TELEPORT' }), 'client');
+    expect(r).toEqual({ ok: false, error: { kind: 'unknown_type', t: 'TELEPORT' } });
+    // Inherited object keys are not message types.
+    const proto = decode(raw({ t: 'toString' }), 'client');
+    expect(!proto.ok && proto.error.kind).toBe('unknown_type');
+  });
+
+  it('rejects a message sent in the wrong direction', () => {
+    const welcome = wire(example('WELCOME'));
+    const r = decode(welcome, 'client');
+    expect(!r.ok && r.error.kind).toBe('wrong_direction');
+    const action = wire(example('ACTION'));
+    expect(decode(action, 'host').ok).toBe(false);
+  });
+
+  it.each([
+    ['a missing field', { appVersion: '1', rulesVersion: 1, protocolVersion: 1 }],
+    ['an extra field', { ...hello, admin: true }],
+    ['a wrong type', { ...hello, rulesVersion: '1' }],
+    ['a fractional version', { ...hello, protocolVersion: 1.5 }],
+    ['an empty app version', { ...hello, appVersion: '' }],
+    ['a malformed session id', { ...hello, sessionId: 'short' }],
+  ])('rejects HELLO with %s', (_n, d) => {
+    const r = decode(raw({ d }), 'client');
+    expect(!r.ok && r.error.kind).toBe('bad_data');
+  });
+
+  it('rejects SET_PROFILE with neither name nor colour, and an unknown colour', () => {
+    expect(decode(JSON.stringify({ v: 1, t: 'SET_PROFILE', n: 1, d: {} }), 'client').ok).toBe(
+      false,
+    );
+    expect(
+      decode(JSON.stringify({ v: 1, t: 'SET_PROFILE', n: 1, d: { colour: 'red' } }), 'client').ok,
+    ).toBe(false);
+  });
+
+  it('rejects SET_READY without a config version, and ACTION with a bad action id', () => {
+    expect(
+      decode(JSON.stringify({ v: 1, t: 'SET_READY', n: 1, d: { ready: true } }), 'client').ok,
+    ).toBe(false);
+    expect(
+      decode(
+        JSON.stringify({
+          v: 1,
+          t: 'ACTION',
+          n: 1,
+          d: { actionId: 'x', baseVersion: 0, action: {} },
+        }),
+        'client',
+      ).ok,
+    ).toBe(false);
+  });
+
+  it('rejects WELCOME with both or neither of lobby and snapshot', () => {
+    const base = { sessionId: ID, seat: 's1', seatToken: ID };
+    const none = JSON.stringify({ v: 1, t: 'WELCOME', n: 1, d: base });
+    const both = JSON.stringify({ v: 1, t: 'WELCOME', n: 1, d: { ...base, lobby, snapshot: {} } });
+    expect(decode(none, 'host').ok).toBe(false);
+    expect(decode(both, 'host').ok).toBe(false);
+  });
+
+  it('rejects a lobby whose seat count does not match the config', () => {
+    const bad = { ...lobby, seats: [lobby.seats[0]] };
+    const r = decode(JSON.stringify({ v: 1, t: 'LOBBY_UPDATE', n: 1, d: { lobby: bad } }), 'host');
+    expect(r.ok).toBe(false);
+  });
+
+  it('rejects START_GAME with an invalid config or seed', () => {
+    const config = { ...presetConfig('standard', 2), victoryTarget: 99 };
+    const good = {
+      config: presetConfig('standard', 2),
+      seed: 'abcdefgh12345678',
+      seatOrder: ['s0', 's1'],
+    };
+    for (const d of [
+      { ...good, config },
+      { ...good, seed: 'x' },
+      { ...good, seatOrder: ['s0'] },
+    ]) {
+      expect(decode(JSON.stringify({ v: 1, t: 'START_GAME', n: 1, d }), 'host').ok).toBe(false);
+    }
+  });
+});
+
+describe('encode', () => {
+  it('refuses to send an invalid or oversize message', () => {
+    const bad = { v: 1, n: 1, t: 'PING', d: { t: 'x' } } as unknown as Message;
+    expect(encode(bad).ok).toBe(false);
+    const huge: Message = envelope(
+      { t: 'STATE', d: { version: 1, view: 'x'.repeat(MAX_MESSAGE_BYTES) } },
+      1,
+    );
+    const r = encode(huge);
+    expect(!r.ok && r.error.kind).toBe('too_large');
+  });
+});
+
+describe('decode fuzzing', () => {
+  it('never throws, whatever the text', async () => {
+    await fc.assert(
+      fc.property(
+        fc.string({ maxLength: 400 }),
+        fc.constantFrom('client', 'host'),
+        (text, from) => {
+          const r = decode(text, from);
+          expect(typeof r.ok).toBe('boolean');
+        },
+      ),
+    );
+  });
+
+  it('never throws for arbitrary JSON values, and only accepts valid envelopes', async () => {
+    await fc.assert(
+      fc.property(fc.jsonValue(), fc.constantFrom('client', 'host'), (value, from) => {
+        const r = decode(JSON.stringify(value), from);
+        if (r.ok) {
+          expect(r.value.v).toBe(PROTOCOL_VERSION);
+          expect(MESSAGE_TYPES).toContain(r.value.t);
+        }
+      }),
+    );
+  });
+
+  it('never throws for envelopes with random data of every type', async () => {
+    await fc.assert(
+      fc.property(
+        fc.constantFrom(...MESSAGE_TYPES),
+        fc.dictionary(fc.string({ maxLength: 8 }), fc.jsonValue(), { maxKeys: 6 }),
+        fc.constantFrom('client', 'host'),
+        (t, d, from) => {
+          const r = decode(JSON.stringify({ v: PROTOCOL_VERSION, t, n: 1, d }), from);
+          expect(typeof r.ok).toBe('boolean');
+        },
+      ),
+    );
+  });
+});
