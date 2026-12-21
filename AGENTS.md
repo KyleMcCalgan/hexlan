@@ -28,7 +28,7 @@ Current state: **Phase 1 (foundation) in progress; no game code yet.** The next 
 
 ```
 engine      -> (nothing)                      pure TypeScript, no DOM, no Date, no Math.random, no I/O
-protocol    -> engine (types only)            message schemas, codecs, versioning
+protocol    -> engine (schemas and types)     message schemas, codecs, versioning (ADR-010)
 transport   -> protocol                       Transport interface; WebRTC and in-memory implementations
 session     -> engine, protocol, transport, persistence   GameSession: Local, Host, Client (only the host saves)
 persistence -> engine (types), platform       IndexedDB repositories

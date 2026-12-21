@@ -26,7 +26,7 @@ Every unresolved question in one place, with a **working default** so work is ne
 
 | ID | Question | Why it matters | Working default | Needed by | Owner | Status |
 |---|---|---|---|---|---|---|
-| Q-05 | **Two-player rules** which adaptation set (Options A–E) to ship, and whether to ship as experimental. | REQ-ENG-10; game balance | Ship 2-player as **experimental**; choose option by simulation (first-player win rate 50% ±3%) | P3-M8, final at P6-M4 | Owner | OPEN |
+| Q-05 | **Two-player rules** which adaptation set (Options A–E) to ship, and whether to ship as experimental. | REQ-ENG-10; game balance | Ship 2-player as **experimental**; choose option by simulation (first-player win rate 50% ±3%). Slice S1 uses the working default preset: bank-only trading at 3:1 and a victory target of 8 (options A and C), see [configurable-rules](../03-game-engine/configurable-rules.md#implementation-s1-m1) | P3-M8, final at P6-M4 | Owner | OPEN |
 | Q-13 | Allow **trades between non-active seats**? Allow **counter-offers**? | Trading UX/engine | No trades between non-active players; counter-offers allowed as a new offer | P3-M6 | Owner | OPEN |
 | Q-14 | Add a **hard board-fairness rule** (no adjacent 6/8, optionally no equal neighbours)? | Generation cost and feel | Adjacent 6/8 forbidden (accepted ≈13.7% of tries); equal neighbours allowed as a soft preference | P3-M2 | Owner | OPEN |
 | Q-15 | **Seat order default** (host chooses, random, join order). | Lobby UI, fairness | Join order with a host-triggered shuffle option, shown before start | P5-M1 | Owner | OPEN |

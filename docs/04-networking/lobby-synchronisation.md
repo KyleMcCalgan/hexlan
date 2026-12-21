@@ -75,6 +75,17 @@ sequenceDiagram
 
 A resumed game opens a **resume lobby**: seats are pre-filled with names and colours from the save; each client claims a seat by connecting and choosing the name; the host confirms claims; the game starts when all seats are claimed and ready. See [game-recovery](../08-storage-and-data/game-recovery.md).
 
+## Implementation (S1-M1)
+
+IMPLEMENTED in unit, property and in-memory wire tests; **not** proven on devices.
+
+- `src/protocol/lobby/lobby-machine.ts` is the pure host-side state machine: `createLobby`, `openPairing`, `closePairing`, `join`, `setProfile`, `setReady`, `setPresence`, `updateConfig`, `kick`, `leave`, `closeLobby`, `startBlockers`, `start`, `confirmStarted`, `cancelStart`. It has no clock and no randomness: the session passes in the session id, seat tokens and seed. A refused operation returns an error code and leaves the lobby unchanged.
+- `src/protocol/lobby/lobby-host.ts` turns decoded client messages into results and outgoing messages (`handleClientMessage`, `outgoingFor`).
+- The number of seats always equals `config.playerCount`. `updateConfig` may not drop the count below an occupied or reserved seat (`SEATS_OCCUPIED`). Editing the config clears every ready flag and bumps `configVersion`; an edit that changes nothing does neither.
+- A `seatToken` in `HELLO` is ignored in the lobby: a departing client frees its seat, so a returning one joins afresh. Rejoin with tokens belongs to the in-game reconnect work ([session-and-identity](session-and-identity.md)).
+- Joins are bound to the open pairing's seat. HELLO checks, in order: lobby state, protocol version, rules version, session id, an open pairing, the name.
+- Invariants checked by property tests: seats equal player count, exactly one host in `s0`, unique colours and names among occupied seats, tokens only for occupied non-host seats, at most one reserved seat and only while a pairing is open, `starting` and `started` only when every precondition held.
+
 ## Testing and Validation
 
 Contract tests with the in-memory transport: every operation × every actor (allowed and not allowed), races (two simultaneous colour picks), config edits unreadying seats, start preconditions.

@@ -46,9 +46,10 @@ Receivers drop (and count) any message that fails: JSON parse, size, envelope sc
 | `REJECT` | H→C | `{ reason: RejectCode, detail? }` and the host then closes |
 | `LOBBY_UPDATE` | H→C | `{ lobby }` full lobby state (names, colours, ready, connection, config) |
 | `SET_PROFILE` | C→H | `{ name?, colour? }` |
-| `SET_READY` | C→H | `{ ready: boolean }` |
+| `SET_READY` | C→H | `{ ready: boolean, configVersion: number }` (`ready: true` is ignored unless `configVersion` is current; see [lobby-synchronisation](lobby-synchronisation.md)) |
+| `LOBBY_REJECT` | H→C | `{ request: 'SET_PROFILE' \| 'SET_READY', code: 'NOT_OPEN' \| 'NOT_ALLOWED' \| 'BAD_NAME' \| 'COLOUR_TAKEN' \| 'STALE_CONFIG' \| 'NOT_IN_LOBBY' }` sent with a fresh `LOBBY_UPDATE` so the client can show why (added in S1-M1) |
 | `START_GAME` | H→C | `{ config, seed, seatOrder }` followed by `STATE` |
-| `GOODBYE` | both | `{ reason: 'leave' | 'kicked' | 'host_closed' | 'shutdown' }` |
+| `GOODBYE` | both | `{ reason: 'leave' \| 'kicked' \| 'host_closed' \| 'shutdown' \| 'replaced' }` |
 
 `RejectCode`: `VERSION_MISMATCH`, `RULES_MISMATCH`, `SESSION_MISMATCH`, `SESSION_FULL`, `GAME_IN_PROGRESS`, `BAD_TOKEN`, `SEAT_TAKEN`, `HOST_BUSY`, `MALFORMED`.
 
@@ -84,6 +85,16 @@ Receivers drop (and count) any message that fails: JSON parse, size, envelope sc
 7. **No secrets:** `STATE`, `STATE_UPDATE` and `WELCOME.lobby` contain only the recipient's view ([game-state](../03-game-engine/game-state.md)).
 8. **Versioning:** adding an optional field is backward compatible; renaming, removing or changing semantics bumps `PROTOCOL_VERSION`. A host refuses clients with a different **major** protocol version (`VERSION_MISMATCH`); rules version must match exactly (`RULES_MISMATCH`) because it changes game outcomes.
 9. **Time:** no message relies on synchronised clocks; `PING.t` is only echoed back.
+
+## Implementation status (S1-M1)
+
+IMPLEMENTED in unit and in-memory tests only (no device result; see [milestone-tracker](../12-project-management/milestone-tracker.md)):
+
+- `src/protocol/messages.ts` holds one strict Zod schema per type, `encode(message)` (validates and enforces the 16 KiB UTF-8 limit) and `decode(text, from)` (never throws; order: size, JSON, envelope, version, type, direction, data). `from` is the sender (`'client'` or `'host'`), so a message sent the wrong way is `wrong_direction`.
+- The envelope allows no extra keys, `n` is at least 1 and `d` must be an object. Unknown `t` values come back as `unknown_type` for the caller to log and ignore.
+- Game payloads (`view`, `dyn`, `events`, `action`, `snapshot`) are `unknown` until the engine's schemas exist (S1-M5); their envelope fields are already strict.
+- `GameConfig` inside `LOBBY_UPDATE` and `START_GAME` is checked with the engine's own schema ([ADR-010](../02-architecture/architecture-decisions/adr-010-protocol-may-import-engine-schemas.md)).
+- `START_GAME.seatOrder` lists the seats taking part in lobby order; the turn order is derived by the engine from `config.seatOrderMode` and the seed.
 
 ## Handshake sequence
 

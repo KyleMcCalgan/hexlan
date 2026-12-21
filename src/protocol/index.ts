@@ -1,1 +1,31 @@
+// Public surface of the protocol module. See docs/04-networking/message-protocol.md.
 export { PROTOCOL_VERSION } from './version';
+export * from './constants';
+export { err, ok } from './result';
+export type { Result } from './result';
+export { utf8ByteLength } from './utf8';
+export {
+  GOODBYE_REASONS,
+  LOBBY_REJECT_CODES,
+  MESSAGE_TYPES,
+  REJECT_CODES,
+  decode,
+  encode,
+  envelope,
+  goodbyeReasonSchema,
+  isCompatible,
+  lobbyRejectCodeSchema,
+  rejectCodeSchema,
+} from './messages';
+export type {
+  BodyOf,
+  DecodeError,
+  EncodeError,
+  GoodbyeReason,
+  LobbyRejectCode,
+  Message,
+  MessageBody,
+  MessageType,
+  RejectCode,
+} from './messages';
+export * from './lobby';

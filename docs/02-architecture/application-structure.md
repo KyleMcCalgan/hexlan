@@ -46,7 +46,7 @@ The allowed-imports matrix. A cell **Y** means *row may import column*. Anything
 | ↓ imports → | engine | protocol | transport | session | persistence | platform | stores | ui | brand | i18n |
 |---|---|---|---|---|---|---|---|---|---|---|
 | **engine** | | | | | | | | | | |
-| **protocol** | types | | | | | | | | | |
+| **protocol** | Y (ADR-010) | | | | | | | | | |
 | **transport** | | Y | | | | | | | | |
 | **session** | Y | Y | Y | | Y (host saves) | | | | | |
 | **persistence** | types | types | | | | Y | | | | |

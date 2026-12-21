@@ -47,6 +47,15 @@ describe('import boundaries and engine purity', () => {
     expect(restricted).toHaveLength(2);
   });
 
+  it('lets the protocol import engine values through its index only (ADR-010)', async () => {
+    const messages = await lintFixture('protocol-imports-engine.ts.txt', 'src/protocol/fixture.ts');
+    const restricted = messages.filter(
+      (m) => m.ruleId === '@typescript-eslint/no-restricted-imports',
+    );
+    // engine index: allowed. Deep engine path: forbidden. brand: forbidden.
+    expect(restricted).toHaveLength(2);
+  });
+
   it('accepts a clean engine file', async () => {
     expect(await lintFixture('engine-clean.ts.txt', 'src/engine/fixture.ts')).toEqual([]);
   });
