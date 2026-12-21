@@ -1,5 +1,5 @@
 // English string catalogue. All user-visible text goes through `t()` (AGENTS.md section 6).
-// Theme names (Clay, Timber, ...) are working names from docs/05-interface-and-design/visual-direction.md.
+// Game terms use the standard names (decision D-052, docs/01-project-overview/terminology.md).
 export const en = {
   'home.subtitle': 'Walking skeleton. Nothing to play yet.',
   'home.aboutButton': 'About and versions',
@@ -27,12 +27,12 @@ export const en = {
   'about.storageUnknown': 'Unknown',
   'about.codename': 'Hexlan is a working codename.',
 
-  'resource.clay': 'Clay',
-  'resource.timber': 'Timber',
-  'resource.fleece': 'Fleece',
+  'resource.brick': 'Brick',
+  'resource.lumber': 'Lumber',
+  'resource.wool': 'Wool',
   'resource.grain': 'Grain',
-  'resource.stone': 'Stone',
-  'terrain.barren': 'Barren',
+  'resource.ore': 'Ore',
+  'terrain.desert': 'Desert',
 
   'design.title': 'Design preview',
   'design.intro':
@@ -58,7 +58,7 @@ export const en = {
   'design.player.3': 'Caz',
   'design.player.4': 'Dee',
   'design.stepper': 'Stepper',
-  'design.stepper.label': 'Timber to trade',
+  'design.stepper.label': 'Lumber to trade',
   'design.board': 'Board',
   'board.label': 'Sample island with nineteen land tiles, number tokens and some pieces',
   'board.caption': 'Sample island. The layout is fixed and the pieces are placeholders.',

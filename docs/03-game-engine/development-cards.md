@@ -8,7 +8,7 @@ Specify the deck, buying, playing restrictions and each card's effect.
 
 ## Deck
 
-25 cards: 14 knight, 5 victory point, 2 road building, 2 year of plenty, 2 monopoly. Shuffled at game creation with the game PRNG; stored in `state.devDeck` (top = last element). **Secret**: only the count is public ([game-state](game-state.md)). User-facing card names are themed originally ([legal-and-ip](../01-project-overview/legal-and-ip.md)).
+25 cards: 14 knight, 5 victory point, 2 road building, 2 year of plenty, 2 monopoly. Shuffled at game creation with the game PRNG; stored in `state.devDeck` (top = last element). **Secret**: only the count is public ([game-state](game-state.md)). User-facing card names are the standard names: Knight, Victory Point, Road Building, Year of Plenty, Monopoly ([terminology](../01-project-overview/terminology.md#ui-names), D-052).
 
 ## Buying (`BUY_DEV_CARD`)
 

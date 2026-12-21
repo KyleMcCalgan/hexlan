@@ -24,7 +24,7 @@ Implementation uses **Pointer Events** with `touch-action: none` on the board an
 1. The player taps **Build → Road / Settlement / City** (or taps a highlighted spot directly).
 2. All legal targets from `getLegalActions` glow (halo + pattern, not colour alone); illegal spots are inert.
 3. Tap a target → a **preview piece** appears with a confirm button (or second tap) for costly or irreversible actions (REQ-UI-09). For roads during Setup or free roads, one tap places.
-4. Tapping an illegal location gives a short shake and a toast naming the reason from the `RejectReason` (for example "Too close to another camp").
+4. Tapping an illegal location gives a short shake and a toast naming the reason from the `RejectReason` (for example "Too close to another settlement").
 5. After sending, the UI shows a pending state (spinner on the piece) until the host's update arrives or a 10 s timeout.
 
 ## Feedback
@@ -34,7 +34,7 @@ Implementation uses **Pointer Events** with `touch-action: none` on the board an
 | Dice roll | Dice tumble 600 ms, then settle on values; highlight matching hexes | short tick | clatter |
 | Production | Cards fly from hexes to the hand; hex pulses | light | soft pops |
 | Build | Piece lowers into place | tap | thunk |
-| Robber | Storm shape slides to the hex | medium | low tone |
+| Robber | Robber piece slides to the hex | medium | low tone |
 | Steal | Card slides between panels (card back for others) | light | |
 | Trade complete | Cards swap | light | |
 | Award change | Banner and badge move to the new holder | success | chime |

@@ -3,8 +3,8 @@ import { SeatMarker } from './SeatMarker';
 
 const STROKE = 'fill-none stroke-ink-900';
 
-function pieceBody(kind: 'camp' | 'town') {
-  return kind === 'camp'
+function pieceBody(kind: 'settlement' | 'city') {
+  return kind === 'settlement'
     ? '-7,6 -7,-1 0,-8 7,-1 7,6'
     : '-9,7 -9,0 -3,0 -3,-6 1,-10 5,-6 5,0 9,0 9,7';
 }
@@ -17,8 +17,8 @@ export function TerrainDefs() {
   return (
     <svg width="0" height="0" aria-hidden="true" focusable="false" className="absolute">
       <defs>
-        <pattern id="pattern-timber" width="8" height="8" patternUnits="userSpaceOnUse">
-          <rect width="8" height="8" className="fill-terrain-timber" />
+        <pattern id="pattern-lumber" width="8" height="8" patternUnits="userSpaceOnUse">
+          <rect width="8" height="8" className="fill-terrain-lumber" />
           <path
             d="M-2 2 L2 -2 M0 8 L8 0 M6 10 L10 6"
             className={STROKE}
@@ -26,8 +26,8 @@ export function TerrainDefs() {
             strokeOpacity="0.4"
           />
         </pattern>
-        <pattern id="pattern-fleece" width="8" height="8" patternUnits="userSpaceOnUse">
-          <rect width="8" height="8" className="fill-terrain-fleece" />
+        <pattern id="pattern-wool" width="8" height="8" patternUnits="userSpaceOnUse">
+          <rect width="8" height="8" className="fill-terrain-wool" />
           <circle cx="2" cy="2" r="0.9" className="fill-ink-900" fillOpacity="0.45" />
           <circle cx="6" cy="6" r="0.9" className="fill-ink-900" fillOpacity="0.45" />
         </pattern>
@@ -40,8 +40,8 @@ export function TerrainDefs() {
             strokeOpacity="0.35"
           />
         </pattern>
-        <pattern id="pattern-clay" width="8" height="8" patternUnits="userSpaceOnUse">
-          <rect width="8" height="8" className="fill-terrain-clay" />
+        <pattern id="pattern-brick" width="8" height="8" patternUnits="userSpaceOnUse">
+          <rect width="8" height="8" className="fill-terrain-brick" />
           <path
             d="M0 2 Q2 0 4 2 T8 2 M0 6 Q2 4 4 6 T8 6"
             className={STROKE}
@@ -49,8 +49,8 @@ export function TerrainDefs() {
             strokeOpacity="0.4"
           />
         </pattern>
-        <pattern id="pattern-stone" width="8" height="8" patternUnits="userSpaceOnUse">
-          <rect width="8" height="8" className="fill-terrain-stone" />
+        <pattern id="pattern-ore" width="8" height="8" patternUnits="userSpaceOnUse">
+          <rect width="8" height="8" className="fill-terrain-ore" />
           <path
             d="M1 7 L3.5 2.5 L6 7 Z"
             className={STROKE}
@@ -58,8 +58,8 @@ export function TerrainDefs() {
             strokeOpacity="0.45"
           />
         </pattern>
-        <pattern id="pattern-barren" width="8" height="8" patternUnits="userSpaceOnUse">
-          <rect width="8" height="8" className="fill-terrain-barren" />
+        <pattern id="pattern-desert" width="8" height="8" patternUnits="userSpaceOnUse">
+          <rect width="8" height="8" className="fill-terrain-desert" />
           <circle cx="2" cy="6" r="0.5" className="fill-ink-900" fillOpacity="0.4" />
           <circle cx="6" cy="2" r="0.5" className="fill-ink-900" fillOpacity="0.4" />
         </pattern>
@@ -73,7 +73,7 @@ export function TerrainDefs() {
           />
         </pattern>
         {SEATS.flatMap((seat: Seat) =>
-          (['camp', 'town'] as const).map((kind) => (
+          (['settlement', 'city'] as const).map((kind) => (
             <symbol
               key={`${kind}-${seat}`}
               id={`piece-${kind}-${seat}`}

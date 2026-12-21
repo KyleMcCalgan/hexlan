@@ -9,16 +9,16 @@ The handoff imitates a commercial board game's mechanics and uses its name as th
 ## Decision
 
 1. The product uses an **original name, theme, art, icons and rules text**. "Hexlan" is a **codename** only; the final name is decided in Q-23 after a trademark search (Q-01 kept the codename, D-032).
-2. Internal identifiers stay neutral (`brick`, `lumber`, `knight`...). User-facing names for resources, cards and awards are **themed originally** and live in `src/i18n` and `src/brand`, not in engine code.
+2. Internal identifiers stay neutral (`brick`, `lumber`, `knight`...). User-facing names for resources, cards and awards live in `src/i18n` and `src/brand`, not in engine code. **Amended by D-052:** the UI now uses the standard game names instead of themed ones; the catalogue location is unchanged, so a rename stays a catalogue edit.
 3. **All brand strings** (product name, short name, tagline, package id, URLs, about text) live in `src/brand/` and `docs/13-assets-and-branding/brand-direction.md`. A rebrand is a one-folder change plus asset swap.
 4. No assets derived from the reference game. Asset provenance is logged ([asset-inventory-and-guidelines](../../13-assets-and-branding/asset-inventory-and-guidelines.md)).
 5. The repository does not use the reference game's name in the package id, repo name, domain, store text or release notes.
 
 ## Consequences
 
-- Marginal extra work to theme names; large reduction in takedown risk.
+- Original name, art and wording still reduce takedown risk. Using the standard terms (D-052) removes part of that reduction; it is accepted by the owner and logged as a risk (R-09).
 - The repository is public (D-031), so documentation refers to the reference game only by the codename `voldemort`; its real name appears nowhere in the repo, including history. The banned-terms check stores hashes, not words.
-- Phase 4 UI work uses placeholder themed names until Q-01 resolves; the engine is unaffected.
+- Phase 4 UI work uses the standard names (D-052); the engine is unaffected.
 
 ## Alternatives considered
 

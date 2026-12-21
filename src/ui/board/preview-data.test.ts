@@ -35,14 +35,14 @@ describe('preview board fixture', () => {
   });
   it('uses the standard terrain mix', () => {
     const terrain = count(PREVIEW_HEXES, (h) => h.terrain);
-    expect(terrain.get('timber')).toBe(4);
-    expect(terrain.get('fleece')).toBe(4);
+    expect(terrain.get('lumber')).toBe(4);
+    expect(terrain.get('wool')).toBe(4);
     expect(terrain.get('grain')).toBe(4);
-    expect(terrain.get('clay')).toBe(3);
-    expect(terrain.get('stone')).toBe(3);
-    expect(terrain.get('barren')).toBe(1);
+    expect(terrain.get('brick')).toBe(3);
+    expect(terrain.get('ore')).toBe(3);
+    expect(terrain.get('desert')).toBe(1);
   });
-  it('uses the standard token multiset on the 18 non-barren hexes', () => {
+  it('uses the standard token multiset on the 18 non-desert hexes', () => {
     const tokens = count(PREVIEW_HEXES, (h) => h.token);
     expect(tokens.get(null)).toBe(1);
     expect(tokens.get(2)).toBe(1);

@@ -13,8 +13,8 @@ List every asset the app needs, how each is made and tracked, and the technical 
 | App icons | Master mark, PWA icons (192/512/maskable), Apple touch (180), Android adaptive icon, favicon | SVG master → PNG | Original, designed in-house | 4/6 |
 | Splash | Android splash, iOS splash (optional) | PNG generated | Original | 6 |
 | Terrain patterns | 6 SVG patterns | SVG | Original | 4 |
-| Board elements | Number token style, harbour pier and ratio badges, robber (Storm) glyph | SVG | Original | 4 |
-| Pieces | Road, camp (settlement), town (city) × 4 player silhouettes | SVG symbols | Original | 4 |
+| Board elements | Number token style, harbour pier and ratio badges, robber glyph | SVG | Original | 4 |
+| Pieces | Road, settlement, city × 4 player silhouettes | SVG symbols | Original | 4 |
 | Resource icons | 5 + back-of-card | SVG | Original | 4 |
 | Development card art | 5 card faces + back | SVG | Original (simple, typographic) | 4/6 |
 | UI icons | about 30 (build, trade, cards, settings, camera, QR, wifi, host, ...) | SVG | Original or permissive icon set with recorded licence | 4 |

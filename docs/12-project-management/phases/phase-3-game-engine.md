@@ -50,7 +50,7 @@ G1 passed. Q-12 rule confirmations should be answered by the start of P3-M3 (wor
 ### P3-M4 Building and longest road
 **Objective:** Building rules and the longest-road computation.
 **Tasks**
-- P3-M4-T1 Build road, camp, town with cost, distance, connectivity and limits ([building-rules](../../03-game-engine/building-rules.md)).
+- P3-M4-T1 Build road, settlement, city with cost, distance, connectivity and limits ([building-rules](../../03-game-engine/building-rules.md)).
 - P3-M4-T2 Longest-road algorithm (DFS with interruption by opponent buildings), tie rules, recalculation on build and on break ([scoring-and-victory](../../03-game-engine/scoring-and-victory.md)).
 - P3-M4-T3 Golden-file tests of tricky road graphs (loops, forks, cut roads).
 **Deliverables:** Building and longest-road modules.

@@ -4,7 +4,7 @@
 
 ## Purpose
 
-One shared vocabulary for humans and agents. Use these terms in code identifiers, docs and (where user-facing) the UI. User-facing names are RECOMMENDED to be **themed originally** ([legal-and-ip](legal-and-ip.md)); the **internal ids** below are stable and neutral.
+One shared vocabulary for humans and agents. Use these terms in code identifiers, docs and (where user-facing) the UI. User-facing names are the **standard names** (D-052, see [UI names](#ui-names)); the **internal ids** below are stable.
 
 ## Game terms
 
@@ -15,7 +15,7 @@ One shared vocabulary for humans and agents. Use these terms in code identifiers
 | Edge | A side between two vertices; a road sits here. | 72 on the standard board. |
 | Coast | Edges and vertices bordering only one hex. | 30 edges, 30 vertices. |
 | Harbour | A coastal trade site giving better bank rates. | 9: four 3:1, five 2:1. |
-| Resource | One of `brick`, `lumber`, `wool`, `grain`, `ore`. | Internal ids; UI names are themed. |
+| Resource | One of `brick`, `lumber`, `wool`, `grain`, `ore`. | Internal ids; the UI shows Brick, Lumber, Wool, Grain, Ore. |
 | Terrain | `hills`, `forest`, `pasture`, `fields`, `mountains`, `desert`. | Produce brick, lumber, wool, grain, ore, nothing. |
 | Token | A number disc on a hex (2-12 except 7). | 18 tokens. |
 | Settlement, city | 1 and 2 victory points; city doubles production. | 5 and 4 pieces per player. |
@@ -26,6 +26,21 @@ One shared vocabulary for humans and agents. Use these terms in code identifiers
 | Longest Road, Largest Army | 2-point awards. | |
 | Hand | A seat's private resource and development cards. | |
 | Turn, phase | One seat's turn; `TurnPhase` is the engine's state-machine step. | |
+
+## UI names
+
+The UI uses the standard names for game things (decision D-052). All of them are catalogue strings in `src/i18n`, never hard-coded.
+
+| Internal id | UI name |
+|---|---|
+| `brick`, `lumber`, `wool`, `grain`, `ore` | Brick, Lumber, Wool, Grain, Ore |
+| `hills`, `forest`, `pasture`, `fields`, `mountains`, `desert` | Hills, Forest, Pasture, Fields, Mountains, Desert |
+| settlement, city, road | Settlement, City, Road |
+| robber | Robber |
+| `knight`, `victoryPoint`, `roadBuilding`, `yearOfPlenty`, `monopoly` | Knight, Victory Point, Road Building, Year of Plenty, Monopoly |
+| Longest Road, Largest Army | Longest Road, Largest Army |
+
+Still off limits: the reference game's name, art, icons, card art, rulebook text and any sound-alike product name ([legal-and-ip](legal-and-ip.md)).
 
 ## System terms
 

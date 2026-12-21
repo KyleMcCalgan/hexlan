@@ -53,12 +53,12 @@
   --color-accent-600: #a63e20;
 
   /* Terrain fills; each also has a pattern so terrain reads without colour */
-  --color-terrain-timber: #7c9a6e;
-  --color-terrain-fleece: #bccb86;
+  --color-terrain-lumber: #7c9a6e;
+  --color-terrain-wool: #bccb86;
   --color-terrain-grain: #e6c96a;
-  --color-terrain-clay: #c98660;
-  --color-terrain-stone: #a3abb2;
-  --color-terrain-barren: #e8ddb8;
+  --color-terrain-brick: #c98660;
+  --color-terrain-ore: #a3abb2;
+  --color-terrain-desert: #e8ddb8;
 
   /* Player colours: colour-blind separable, each paired with a shape and a letter */
   --color-seat-1: #5a4fcf;

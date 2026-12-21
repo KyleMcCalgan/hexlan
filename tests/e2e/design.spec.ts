@@ -105,7 +105,7 @@ test('a disabled button explains why when tapped', async ({ page }) => {
 
 test('the stepper steps once per tap and repeats while held', async ({ page }) => {
   await openDesign(page);
-  const group = page.getByRole('group', { name: 'Timber to trade' });
+  const group = page.getByRole('group', { name: 'Lumber to trade' });
   const value = group.locator('output');
   await expect(value).toHaveText('2');
   await group.getByRole('button', { name: 'Increase' }).click();
