@@ -1,8 +1,8 @@
-// Rebuilds every model from source: Blender scripts -> build/raw/*.glb -> optimise -> public/assets/.
+// Rebuilds every model from source: Blender scripts -> build/pilot/raw/contract/ -> optimise -> public/assets/.
 //
 //   npm run models                      all models
-//   npm run models -- --only terrain    one group (terrain, tokens, pieces, harbour, environment)
-//   npm run models -- --render          also write preview renders to build/renders
+//   npm run models -- --only terrain    one group (terrain, or pieces: tokens, pieces and ports)
+//   npm run models -- --render          also write preview renders of the tiles to build/pilot/renders
 //
 // Blender is found through $BLENDER, then PATH, then the usual install folders.
 import { spawnSync } from 'node:child_process';
@@ -42,17 +42,22 @@ if (!blender) {
   process.exit(1);
 }
 
-const groups = ['terrain', 'tokens', 'pieces', 'harbour', 'environment'];
-for (const group of groups.filter((g) => !only || only.includes(g))) {
-  console.log(`\n== ${group}`);
-  const extra = render ? ['--render', join(root, 'build', 'renders')] : [];
+// terrain.py, tokens.py, pieces.py, harbour.py and environment.py made the first board; they are no longer run.
+const jobs = [
+  { group: 'terrain', script: 'timber_pilot.py', args: ['--layout', 'contract'] },
+  { group: 'terrain', script: 'terrain_pilot.py', args: [] },
+  { group: 'pieces', script: 'pieces_pilot.py', args: [] },
+];
+for (const job of jobs.filter((j) => !only || only.includes(j.group))) {
+  console.log(`\n== ${job.script}`);
+  const extra = render && job.group === 'terrain' ? ['--render'] : [];
   const r = spawnSync(
     blender,
-    ['--background', '--factory-startup', '--python', join(root, 'scripts', 'blender', `${group}.py`), '--', ...extra],
+    ['--background', '--factory-startup', '--python-exit-code', '1', '--python', join(root, 'scripts', 'blender', job.script), '--', ...job.args, ...extra],
     { stdio: 'inherit', shell: false },
   );
   if (r.status !== 0) {
-    console.error(`Blender failed on ${group}`);
+    console.error(`Blender failed on ${job.script}`);
     process.exit(r.status ?? 1);
   }
 }

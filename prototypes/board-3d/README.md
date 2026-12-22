@@ -1,6 +1,6 @@
 # Board 3D prototype
 
-A standalone prototype for a stylised, low-poly 3D board (a small floating island in an ocean).
+A standalone prototype for a stylised, low-poly 3D board on a plain blue background.
 It is **not** part of the app, its tests, its lint or its CI, and nothing from here is published to
 GitHub Pages. The design notes, budgets and the decision path to adopting it are in
 [docs/05-interface-and-design/board-3d-prototype.md](../../docs/05-interface-and-design/board-3d-prototype.md).
@@ -19,27 +19,40 @@ npm run build        # typecheck and production build into dist/
 Add `?debug` to the URL for a readout of fps, draw calls, triangles and which parts use real models.
 
 Controls: one finger or left mouse rotates, two fingers or the wheel zoom, right mouse or two-finger
-drag pans. **Reset view** re-frames the board. **Quality** switches shadows and pixel ratio.
+drag pans. **Reset view** re-frames the board. **Mode** switches between
+Detailed (shadows, full sharpness) and Fast (no shadows, fewer pixels). The board is only redrawn when something changes;
+call `BoardScene.invalidate()` after changing its scene. `?debug` redraws all the time, to measure.
 
 ## Status
 
-All models are real and wired in: six terrains, number token, camp / town / road in four seat colours,
-harbour pier and lantern, and a sculpted island with sea rocks. Every one still has a greybox fallback
-(delete a file from `public/assets/` and the code-made stand-in is used). The shipped GLBs are committed,
-so you do not need Blender to run the prototype.
+All models are real and wired in: six terrains, number token, house / city / road in four seat colours, robber and
+trading ports (D-062). Most have a greybox fallback (delete a file from `public/assets/` and the code-made stand-in is
+used). You do not need Blender to run the prototype. The picture above still shows the first board.
+
+The first board's island, sea rocks, brass token, pier and lantern are no longer shown. Their files and scripts
+(`terrain.py`, `tokens.py`, `pieces.py`, `harbour.py`, `environment.py`, `IslandEnvironment.ts`) are kept for now.
 
 ## Regenerate the models (needs Blender 4.2 or newer; 5.1 tested, and Node 22+)
 
 ```text
-npm run models                      # Blender scripts -> build/raw -> optimise -> public/assets
-npm run models -- --only terrain    # one group: terrain, tokens, pieces, harbour, environment
-npm run models -- --render          # also write preview renders to build/renders (EEVEE, game lighting)
-npm run models:optimize             # only the optimise step (build/raw -> public/assets)
+npm run models                      # Blender scripts -> build/pilot/raw -> optimise -> public/assets
+npm run models -- --only terrain    # one group: terrain, or pieces (tokens, pieces and ports)
+npm run models -- --render          # also write preview renders of the tiles to build/pilot/renders
+npm run models:optimize             # only the optimise step (build/pilot/raw/contract -> public/assets)
 ```
 
 Blender is found through `$BLENDER`, then `PATH`, then the usual install folders. The terrain build fails if
 a tile breaks the contract below (footprint, token clearance, corner clearance, triangle budget). Working
 files, raw exports and renders go to `build/` and `screenshots/`, which are git-ignored.
+
+## Look at the models without a server
+
+```text
+node scripts/viewer/build.mjs      # -> build/pilot/view/tiles.html and board.html, open with a double click
+```
+
+The models follow the owner's reference images, which are kept out of this public repository (`references/`). The ground patterns are painted at runtime by
+`src/board/GroundPattern.ts` (the desert's ripples are modelled), and the port signs by `src/board/Ports.ts`.
 
 ## Layout
 
@@ -50,7 +63,9 @@ src/board/                the reusable renderer; knows nothing about game rules 
   BoardScene.ts           builds the scene from plain data, owns the render loop and lights
   TerrainRenderer.ts      instanced tiles from assets/terrain/*.glb, greybox fallback
   NumberToken.ts          token rims instanced, all faces merged with a numeral atlas painted on a canvas
-  Pieces.ts               camps, towns, roads, piers and lanterns, instanced per kind and seat
+  GroundPattern.ts        painted ground of the tiles
+  Pieces.ts               camps, towns, roads and ports, instanced per kind and seat; the robber
+  Ports.ts                where a port stands, and its painted sign
   IslandEnvironment.ts    island, rocks, foam and the GPU-animated sea
   BoardCamera.ts          orbit / zoom / pan with limits, frames portrait and landscape
   palette.ts              colours (our own, not another game's)
@@ -70,25 +85,23 @@ Terrain tiles (`assets/terrain/<terrain>.glb`):
 - origin at the tile centre on the ground, +Y up, hexagon circumradius 1 with a vertex along +Z;
 - flat centre plateau at y = 0.66 (the token sits there) and **nothing above it within radius 0.45**;
 - every decoration inside the hex, at least 0.066 from an edge (roads) and 0.27 from a corner (towns);
-- 2,500 triangles or fewer (the six tiles are 530 to 920), no textures, no emissive;
+- 2,500 triangles or fewer (the six tiles are 826 to 2,488), no texture files, no emissive;
 - the tall forms are on the back half (Blender +Y), the front half stays low, so a tall form never hides the
   token from the default camera. The renderer turns tiles by -60, 0 or +60 degrees for variety.
 
-Other models: `Token_Rim` and `Token_Face` (unit size, face has UVs); `Seat_Colour` material and `Finial_0..3`
-meshes on pieces (the renderer swaps the colour and keeps one finial per seat); pier runs +X from its inner
-end with the deck top at y = 0; island nodes `Island_*` with `Island_Foam` translucent; rocks have their
+Other models: `Token_Rim` and `Token_Face` (unit size, face has UVs); `Seat_Colour` material on pieces (the renderer swaps
+the colour); the port's origin is the middle of the tile edge at the tile's underside, +X out to sea; island nodes `Island_*` with `Island_Foam` translucent; rocks have their
 origin at the waterline. Names are the contract between model and code.
 
-Budget: terrain set 58 KB gzipped, everything about 135 KB (target was 600 KB for the terrain set).
+Budget: terrain set 57 KB gzipped, tokens, pieces and ports 23 KB (target was 600 KB for the terrain set).
 
 ## Identity rules for the assets
 
 Keep what is stylistic: low-poly miniature diorama, layered rocky island edges, soft light, small
 environmental details. Do **not** reproduce the reference game's identity: its resource-to-colour mapping
 and icons, cream round number discs, the 2:1 and 3:1 flag harbours, the cactus desert.
-(AGENTS.md rule 5; D-031, D-049.) Our own: Timber (conifers), Fleece (wool puffs and a shepherd's crook),
-Grain (crop rows and stooks), Clay (terraced terracotta strata), Stone (violet crystals), Barren (crescent
-dunes and a standing stone); hexagonal brass tokens; lantern piers.
+(AGENTS.md rule 5; D-031, D-049.) Our own: hedged pasture, bales and bundles in the grain, terraced clay, a mine in the
+stone, a rippled empty desert; white number cards with bars; timber docks with a hexagonal sign and our own pictures.
 
 ## Still to do
 

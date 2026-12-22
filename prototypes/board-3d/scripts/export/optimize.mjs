@@ -16,7 +16,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const rawDir = resolve(process.argv[2] ?? join(root, 'build', 'raw'));
+const rawDir = resolve(process.argv[2] ?? join(root, 'build', 'pilot', 'raw', 'contract'));
 const outDir = resolve(process.argv[3] ?? join(root, 'public', 'assets'));
 
 function* walk(dir) {

@@ -29,6 +29,8 @@ export interface Harbour {
   /** Edge facing the sea: 0 is the NE edge (corners 0-1) and runs clockwise. */
   edge: number;
   ratio: 2 | 3;
+  /** What a 2:1 harbour trades. Leave it out for a 3:1 harbour, which takes any resource. */
+  resource?: Exclude<Terrain, 'barren'>;
 }
 
 /** World position (x, z) of a hex centre. Y is up. */

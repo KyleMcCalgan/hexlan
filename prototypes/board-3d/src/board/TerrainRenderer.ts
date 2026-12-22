@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { enableShadows, loadModel } from './assets';
+import { groundPattern } from './GroundPattern';
 import { hexToWorld, type BoardTile, type Terrain } from './layout';
 import { EARTH, TERRAIN_COLOUR } from './palette';
 
@@ -94,7 +95,11 @@ export function tileYaw(tile: { q: number; r: number }): number {
 export class TerrainRenderer {
   private readonly models = new Map<Terrain, THREE.Object3D>();
 
-  constructor(private readonly size: number) {}
+  /** `patterns` paints the ground of the pilot tiles; the shipped tiles have a different ground height. */
+  constructor(
+    private readonly size: number,
+    private readonly patterns = false,
+  ) {}
 
   /** Tries to load `assets/terrain/<terrain>.glb` for each terrain. Missing files are fine. */
   async loadModels(baseUrl: string): Promise<Terrain[]> {
@@ -138,7 +143,8 @@ export class TerrainRenderer {
         }
         continue;
       }
-      model.traverse((o) => {
+      const pattern = this.patterns ? groundPattern(terrain) : null;
+      const add = (o: THREE.Object3D, cast: boolean) => {
         const source = o as THREE.Mesh;
         if (!source.isMesh) return;
         const instanced = new THREE.InstancedMesh(source.geometry, source.material, list.length);
@@ -150,9 +156,12 @@ export class TerrainRenderer {
           instanced.setMatrixAt(i, place);
         });
         instanced.instanceMatrix.needsUpdate = true;
-        instanced.castShadow = instanced.receiveShadow = true;
+        instanced.castShadow = cast;
+        instanced.receiveShadow = true;
         board.add(instanced);
-      });
+      };
+      model.traverse((o) => { add(o, true); });
+      if (pattern) add(pattern, false);
     }
     return board;
   }
