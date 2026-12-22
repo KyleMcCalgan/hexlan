@@ -17,6 +17,13 @@ async function hasWebRtc(page: Page): Promise<boolean> {
   return page.evaluate(() => typeof RTCPeerConnection !== 'undefined');
 }
 
+/** Pastes a code. The text box is folded away where there is a camera to scan with. */
+async function pasteCode(page: Page, testId: string, text: string): Promise<void> {
+  const box = page.getByTestId(testId);
+  if (!(await box.isVisible())) await page.getByText('Paste text instead').click();
+  await box.fill(text);
+}
+
 // Two separate browser contexts only connect in Chromium. In Playwright's WebKit on Linux CI the data
 // channel never opened between contexts (the single-page loopback in webrtc.spec.ts does). Not
 // investigated; consistent with risk R-02 (mDNS-hidden candidates). A real-device result decides.
@@ -44,9 +51,11 @@ test('two players pair by text, set rules, ready up and start', async ({ browser
   await host.getByRole('button', { name: 'Host a game' }).click();
   await expect(host.getByRole('heading', { name: 'Lobby' })).toBeVisible();
   await host.getByRole('button', { name: 'Rules and options' }).click();
-  await host.getByLabel('Players', { exact: true }).selectOption('2');
-  await host.getByLabel('Victory points to win', { exact: true }).selectOption('9');
-  await host.getByRole('button', { name: 'Back' }).click();
+  await host.getByRole('radio', { name: '2', exact: true }).check();
+  const target = host.getByRole('group', { name: 'Points to win' });
+  await target.getByRole('button', { name: 'Decrease' }).click();
+  await expect(target.locator('output')).toHaveText('9');
+  await host.getByRole('button', { name: 'Done' }).click();
   await expect(host.getByTestId('rules-summary')).toHaveText('2 players, 9 points to win');
 
   // Host: add a player and read the offer text.
@@ -59,14 +68,14 @@ test('two players pair by text, set rules, ready up and start', async ({ browser
   await guest.goto('./');
   await guest.getByLabel('Your name').fill('Ben');
   await guest.getByRole('button', { name: 'Join a game' }).click();
-  await guest.getByTestId('offer-input').fill(offer);
+  await pasteCode(guest, 'offer-input', offer);
   await guest.getByRole('button', { name: 'Use this text' }).click();
   await expect(guest.getByTestId('qr-code')).toBeVisible();
   const answer = await guest.getByTestId('code-text').inputValue();
   const guestCode = await guest.getByTestId('confirmation-code').textContent();
 
   // Host: paste the answer; both phones show the same code.
-  await host.getByTestId('answer-input').fill(answer);
+  await pasteCode(host, 'answer-input', answer);
   await host.getByRole('button', { name: 'Use this text' }).click();
   await expect(host.getByTestId('confirmation-code')).toHaveText(guestCode ?? 'missing');
 
@@ -80,7 +89,10 @@ test('two players pair by text, set rules, ready up and start', async ({ browser
 
   // The client sees the rules but cannot change them.
   await guest.getByRole('button', { name: 'View the rules' }).click();
-  await expect(guest.getByLabel('Victory points to win', { exact: true })).toBeDisabled();
+  await expect(guest.getByText('Only the host can change these.')).toBeVisible();
+  await expect(guest.getByTestId('rules')).toContainText('Points to win9');
+  await expect(guest.getByTestId('rules').getByRole('button')).toHaveCount(0);
+  await expect(guest.getByTestId('rules').locator('input')).toHaveCount(0);
   await guest.getByRole('button', { name: 'Back' }).click();
 
   // Start is blocked until both are ready, and the reason is shown.
@@ -113,10 +125,10 @@ test('a client sees the host close the lobby', async ({ browser }, info) => {
   await guest.goto('./');
   await guest.getByLabel('Your name').fill('Ben');
   await guest.getByRole('button', { name: 'Join a game' }).click();
-  await guest.getByTestId('offer-input').fill(offer);
+  await pasteCode(guest, 'offer-input', offer);
   await guest.getByRole('button', { name: 'Use this text' }).click();
   const answer = await guest.getByTestId('code-text').inputValue();
-  await host.getByTestId('answer-input').fill(answer);
+  await pasteCode(host, 'answer-input', answer);
   await host.getByRole('button', { name: 'Use this text' }).click();
   await expect(guest.getByRole('heading', { name: 'Lobby' })).toBeVisible({ timeout: 30_000 });
   await host.getByRole('button', { name: 'Back' }).click();
@@ -140,6 +152,19 @@ test('lobby, pairing, rules and join screens fit a 360 x 640 phone and pass an a
     );
     expect(wider).toBe(false);
   };
+  const tallEnough = async (): Promise<void> => {
+    const small = await page
+      .locator(
+        'button:visible, summary:visible, .tile:visible, .switch-row:visible, input[type=text]:visible',
+      )
+      .evaluateAll((nodes) =>
+        nodes
+          .map((n) => ({ text: n.textContent, box: n.getBoundingClientRect() }))
+          .filter(({ box }) => box.width < 47.5 || box.height < 47.5)
+          .map(({ text }) => text),
+      );
+    expect(small).toEqual([]);
+  };
   const noViolations = async (): Promise<void> => {
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations.map((v) => `${v.id}: ${v.nodes[0]?.html ?? ''}`)).toEqual([]);
@@ -147,6 +172,8 @@ test('lobby, pairing, rules and join screens fit a 360 x 640 phone and pass an a
 
   await page.goto('./');
   await page.getByLabel('Your name').fill('Ana');
+  await noOverflow();
+  await tallEnough();
   await page.getByRole('button', { name: 'Join a game' }).click();
   await expect(page.getByRole('heading', { name: 'Join a game' })).toBeVisible();
   await noOverflow();
@@ -162,7 +189,18 @@ test('lobby, pairing, rules and join screens fit a 360 x 640 phone and pass an a
   await expect(page.getByRole('heading', { name: 'Rules and options' })).toBeVisible();
   await noOverflow();
   await noViolations();
-  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByText('More rules').click();
+  await page.getByRole('radio', { name: 'Fixed hand for everyone' }).check();
+  await noOverflow();
+  await noViolations();
+  await tallEnough();
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  await page.getByTestId('seat-s0').getByRole('button').click();
+  await expect(page.getByTestId('seat-dialog')).toBeInViewport({ ratio: 1 });
+  await noViolations();
+  await tallEnough();
+  await page.getByTestId('seat-dialog').getByRole('button', { name: 'Close' }).click();
 
   // Windows WebKit has no RTCPeerConnection, so no offer can be made there.
   if (await hasWebRtc(await ctx.newPage())) {
@@ -170,6 +208,26 @@ test('lobby, pairing, rules and join screens fit a 360 x 640 phone and pass an a
     await expect(page.getByTestId('pairing-sheet')).toBeVisible();
     await noOverflow();
     await noViolations();
+    await tallEnough();
+    // The code uses nearly the whole width of the phone.
+    expect((await page.getByTestId('qr-code').boundingBox())?.width).toBeGreaterThan(300);
+    // The host can reconnect a player in the middle of a landscape game: the whole code must be on the screen.
+    await page.setViewportSize({ width: 640, height: 360 });
+    await noOverflow();
+    await noViolations();
+    const scan = page.getByTestId('scan-panel');
+    expect((await scan.boundingBox())?.x).toBeGreaterThan(300);
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+    });
+    await expect(page.getByTestId('qr-code')).toBeInViewport({ ratio: 1 });
+    await page.getByRole('button', { name: 'Make the code bigger' }).click();
+    for (const part of [
+      page.getByTestId('qr-big').getByTestId('qr-code'),
+      page.getByTestId('qr-big').getByRole('button', { name: 'Close' }),
+    ]) {
+      await expect(part).toBeInViewport({ ratio: 1 });
+    }
   }
   await ctx.close();
 });
@@ -202,17 +260,17 @@ test('a code is checked before it is used, and the QR can be enlarged', async ({
   await guest.goto('./');
   await guest.getByLabel('Your name').fill('Ben');
   await guest.getByRole('button', { name: 'Join a game' }).click();
-  await guest.getByTestId('offer-input').fill('hello there');
+  await pasteCode(guest, 'offer-input', 'hello there');
   await expect(guest.getByTestId('text-check')).toHaveAttribute('data-ok', 'false');
   await expect(guest.getByTestId('text-check')).toContainText('not a Hexlan code');
   await guest.getByRole('button', { name: 'Use this text' }).click({ force: true });
   await expect(guest.getByRole('heading', { name: 'Join a game' })).toBeVisible();
   await expect(guest.getByTestId('qr-code')).toHaveCount(0); // nothing was joined
 
-  await guest.getByTestId('offer-input').fill(offer.slice(0, offer.length - 12));
+  await pasteCode(guest, 'offer-input', offer.slice(0, offer.length - 12));
   await expect(guest.getByTestId('text-check')).toContainText('damaged or cut off');
 
-  await guest.getByTestId('offer-input').fill(offer);
+  await pasteCode(guest, 'offer-input', offer);
   await expect(guest.getByTestId('text-check')).toHaveAttribute('data-ok', 'true');
   await expect(guest.getByTestId('text-check')).toContainText('Host code for Seat 2');
   await guest.getByRole('button', { name: 'Use this text' }).click();
@@ -221,12 +279,75 @@ test('a code is checked before it is used, and the QR can be enlarged', async ({
   expect(code).toMatch(/\d{4}/);
 
   // The host's box: the host's own code is the wrong kind of code here.
-  await host.getByTestId('answer-input').fill(offer);
+  await pasteCode(host, 'answer-input', offer);
   await expect(host.getByTestId('text-check')).toContainText("joining phone's code");
   const answer = await guest.getByTestId('code-text').inputValue();
-  await host.getByTestId('answer-input').fill(answer);
+  await pasteCode(host, 'answer-input', answer);
   await expect(host.getByTestId('text-check')).toContainText("joining phone's code");
   await expect(host.getByTestId('text-check')).toHaveAttribute('data-ok', 'true');
   await hostCtx.close();
   await guestCtx.close();
+});
+
+test('the host renames and recolours a seat, and removes a player', async ({ browser }, info) => {
+  test.skip(info.project.name !== 'chromium', PAIRING_SKIP);
+  const hostCtx = await browser.newContext({ viewport: { width: 360, height: 640 } });
+  const guestCtx = await browser.newContext({ viewport: { width: 360, height: 640 } });
+  const host = await hostCtx.newPage();
+  const guest = await guestCtx.newPage();
+  await host.goto('./');
+  await host.getByLabel('Your name').fill('Ana');
+  await host.getByRole('button', { name: 'Host a game' }).click();
+  await host.getByRole('button', { name: 'Add a player' }).click();
+  const offer = await host.getByTestId('code-text').inputValue();
+  await guest.goto('./');
+  await guest.getByLabel('Your name').fill('Ben');
+  await guest.getByRole('button', { name: 'Join a game' }).click();
+  await pasteCode(guest, 'offer-input', offer);
+  await guest.getByRole('button', { name: 'Use this text' }).click();
+  await pasteCode(host, 'answer-input', await guest.getByTestId('code-text').inputValue());
+  await host.getByRole('button', { name: 'Use this text' }).click();
+  await expect(host.getByText('Joined.')).toBeVisible({ timeout: 30_000 });
+  await host.getByRole('button', { name: 'Back' }).click();
+
+  // The guest changes their own seat and cannot open the host's.
+  await expect(guest.getByTestId('seat-s0')).toContainText('Ana');
+  await expect(guest.getByTestId('seat-s0').getByRole('button')).toHaveCount(0);
+  await expect(guest.getByRole('button', { name: 'Start the game' })).toHaveCount(0);
+  await guest.getByTestId('seat-s1').getByRole('button').click();
+  await guest.getByTestId('seat-dialog').getByLabel('Name').fill('Benny');
+  await guest.getByRole('button', { name: 'Save name' }).click();
+  await expect(guest.getByTestId('seat-dialog')).toHaveCount(0);
+  await expect(host.getByTestId('seat-s1')).toContainText('Benny');
+
+  // The host changes it too. A colour somebody has cannot be chosen.
+  await host.getByTestId('seat-s1').getByRole('button').click();
+  const dialog = host.getByTestId('seat-dialog');
+  await expect(dialog.getByRole('radio', { name: /Ana/ })).toBeDisabled();
+  await dialog.getByRole('radio', { name: 'White' }).check();
+  await expect(guest.getByTestId('seat-s1')).toContainText('White');
+  await expect(guest.getByRole('button', { name: 'Remove' })).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Remove' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(host.getByTestId('seat-s1')).toContainText('Add a player');
+  await expect(guest.getByText('The host removed you from the game.')).toBeVisible();
+  await hostCtx.close();
+  await guestCtx.close();
+});
+
+test('presets are marked, and changing an option clears the mark', async ({ page }) => {
+  await page.goto('./');
+  await page.getByLabel('Your name').fill('Ana');
+  await page.getByRole('button', { name: 'Host a game' }).click();
+  await page.getByRole('button', { name: 'Rules and options' }).click();
+  await expect(page.getByRole('radio', { name: 'Standard' }).first()).toBeChecked();
+  await page.getByRole('radio', { name: 'Two players' }).check();
+  await expect(page.getByRole('radio', { name: '2', exact: true })).toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Player trading' })).not.toBeChecked();
+  await page.getByRole('switch', { name: 'Friendly Robber' }).check();
+  await expect(page.getByRole('radio', { name: 'Two players' })).not.toBeChecked();
+  await page.getByRole('radio', { name: 'Long' }).check();
+  await expect(page.getByRole('switch', { name: 'Friendly Robber' })).not.toBeChecked();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByTestId('rules-summary')).toHaveText('2 players, 12 points to win');
 });
