@@ -33,6 +33,12 @@ export interface Harbour {
   resource?: Exclude<Terrain, 'barren'>;
 }
 
+export interface BoardData {
+  tiles: BoardTile[];
+  pieces: Piece[];
+  harbours: Harbour[];
+}
+
 /** World position (x, z) of a hex centre. Y is up. */
 export function hexToWorld({ q, r }: HexCoord, size: number): { x: number; z: number } {
   return { x: size * Math.sqrt(3) * (q + r / 2), z: size * 1.5 * r };

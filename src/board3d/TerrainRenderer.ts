@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { enableShadows, loadModel } from './assets';
+import { enableShadows, loadModel, type ModelUrl } from './assets';
 import { groundPattern } from './GroundPattern';
 import { hexToWorld, type BoardTile, type Terrain } from './layout';
 import { EARTH, TERRAIN_COLOUR } from './palette';
@@ -101,12 +101,12 @@ export class TerrainRenderer {
     private readonly patterns = false,
   ) {}
 
-  /** Tries to load `assets/terrain/<terrain>.glb` for each terrain. Missing files are fine. */
-  async loadModels(baseUrl: string): Promise<Terrain[]> {
+  /** Tries to load `terrain/<terrain>.glb` for each terrain. Missing files are fine. */
+  async loadModels(url: ModelUrl): Promise<Terrain[]> {
     const loaded: Terrain[] = [];
     await Promise.all(
       TERRAINS.map(async (terrain) => {
-        const scene = await loadModel(`${baseUrl}assets/terrain/${terrain}.glb`);
+        const scene = await loadModel(url(`terrain/${terrain}.glb`));
         if (scene) {
           enableShadows(scene);
           scene.updateMatrixWorld(true);
@@ -145,8 +145,8 @@ export class TerrainRenderer {
       }
       const pattern = this.patterns ? groundPattern(terrain) : null;
       const add = (o: THREE.Object3D, cast: boolean) => {
+        if (!(o instanceof THREE.Mesh)) return;
         const source = o as THREE.Mesh;
-        if (!source.isMesh) return;
         const instanced = new THREE.InstancedMesh(source.geometry, source.material, list.length);
         instanced.name = `${terrain}/${source.name}`;
         list.forEach((tile, i) => {
@@ -160,7 +160,9 @@ export class TerrainRenderer {
         instanced.receiveShadow = true;
         board.add(instanced);
       };
-      model.traverse((o) => { add(o, true); });
+      model.traverse((o) => {
+        add(o, true);
+      });
       if (pattern) add(pattern, false);
     }
     return board;

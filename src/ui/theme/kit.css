@@ -1,0 +1,312 @@
+/*
+ * The game kit (D-064): glossy buttons, ribbons, pills, cream dialogs and the sea. Shapes and shading only;
+ * every colour comes from tokens.css. Used through the components in src/ui/components.
+ */
+:root {
+  --safe-l: max(8px, env(safe-area-inset-left));
+  --safe-r: max(8px, env(safe-area-inset-right));
+  --safe-t: max(8px, env(safe-area-inset-top));
+  --safe-b: max(8px, env(safe-area-inset-bottom));
+  /* Width of the column of resource tokens on the game screen. */
+  --rail: 78px;
+  --shine: rgb(255 255 255 / 0.5);
+  --shade: rgb(0 0 0 / 0.22);
+}
+
+@layer components {
+  .sea {
+    background-color: var(--color-ocean-600);
+    background-image:
+      url('./waves.svg'),
+      radial-gradient(
+        ellipse at 45% 45%,
+        var(--color-ocean-400),
+        var(--color-ocean-600) 55%,
+        var(--color-ocean-800)
+      );
+    background-size:
+      240px 120px,
+      cover;
+  }
+
+  .btn {
+    --btn-top: var(--color-pine-500);
+    --btn-base: var(--color-pine-600);
+    --btn-low: var(--color-pine-700);
+    --btn-edge: var(--color-pine-900);
+    --btn-ink: var(--color-cream-50);
+    display: inline-flex;
+    min-width: 48px;
+    min-height: 48px;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 4px 16px;
+    border: 2px solid var(--btn-edge);
+    border-radius: var(--radius-2xl);
+    background: linear-gradient(var(--btn-top), var(--btn-base) 50%, var(--btn-low));
+    box-shadow:
+      inset 0 2px 1px var(--shine),
+      inset 0 -3px 2px var(--shade),
+      0 3px 0 var(--btn-edge),
+      0 5px 8px var(--shade);
+    color: var(--btn-ink);
+    font-family: var(--font-display);
+    line-height: 1.1;
+    text-align: center;
+    transition: transform var(--motion-fast) var(--ease-out-quick);
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  .btn:active {
+    transform: translateY(2px);
+  }
+  .btn-primary {
+    --btn-top: var(--color-gold-300);
+    --btn-base: var(--color-gold-500);
+    --btn-low: var(--color-gold-500);
+    --btn-edge: var(--color-gold-700);
+    --btn-ink: var(--color-ink-900);
+  }
+  .btn-confirm {
+    --btn-top: var(--color-leaf-300);
+    --btn-base: var(--color-leaf-500);
+    --btn-low: var(--color-leaf-500);
+    --btn-edge: var(--color-leaf-700);
+  }
+  .btn-danger {
+    --btn-top: var(--color-berry-300);
+    --btn-base: var(--color-berry-500);
+    --btn-low: var(--color-berry-500);
+    --btn-edge: var(--color-berry-700);
+  }
+  .btn[aria-disabled='true'] {
+    --btn-top: var(--color-slate-300);
+    --btn-base: var(--color-slate-500);
+    --btn-low: var(--color-slate-500);
+    --btn-edge: var(--color-slate-700);
+    --btn-ink: var(--color-cream-50);
+  }
+  .btn-quiet {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+    color: var(--color-ink-900);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .btn-round {
+    width: 60px;
+    height: 60px;
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
+    border-color: var(--color-gold-500);
+    border-radius: var(--radius-full);
+    font-size: var(--text-xs);
+  }
+  .btn-round[aria-disabled='true'] {
+    border-color: var(--color-slate-300);
+  }
+
+  .ribbon {
+    display: inline-flex;
+    max-width: 100%;
+    align-items: center;
+    justify-content: center;
+    padding: 3px 16px 4px;
+    border: 2px solid var(--color-gold-500);
+    border-radius: var(--radius-xl);
+    background: linear-gradient(var(--color-pine-600), var(--color-pine-900) 70%);
+    box-shadow:
+      inset 0 1px 1px var(--shine),
+      0 0 0 2px var(--color-pine-900),
+      0 4px 6px var(--shade);
+    color: var(--color-cream-50);
+    font-family: var(--font-display);
+    font-weight: 400;
+    line-height: 1.15;
+    text-align: center;
+  }
+
+  .pill {
+    display: flex;
+    align-items: center;
+    border: 2px solid var(--color-gold-500);
+    border-radius: var(--radius-full);
+    background: linear-gradient(var(--color-pine-700), var(--color-pine-900) 70%);
+    box-shadow:
+      inset 0 1px 1px var(--shine),
+      0 2px 4px var(--shade);
+    color: var(--color-cream-50);
+    font-weight: 800;
+  }
+  .pill-empty {
+    border-color: var(--color-slate-300);
+    background: linear-gradient(var(--color-slate-500), var(--color-slate-700) 70%);
+  }
+  .pill-active {
+    box-shadow:
+      0 0 0 2px var(--color-gold-300),
+      0 0 14px 4px var(--color-gold-500);
+  }
+  .count {
+    display: inline-flex;
+    min-width: 26px;
+    height: 26px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+    border: 1px solid var(--color-cream-300);
+    border-radius: var(--radius-full);
+    background: var(--color-cream-100);
+    color: var(--color-ink-900);
+    font-size: var(--text-base);
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bubble {
+    padding: 6px 14px;
+    border: 1px solid var(--color-cream-300);
+    border-radius: var(--radius-xl);
+    background: linear-gradient(var(--color-cream-50), var(--color-cream-100));
+    box-shadow: 0 3px 6px var(--shade);
+    color: var(--color-ink-900);
+    font-size: var(--text-sm);
+    font-weight: 800;
+  }
+
+  .card-row {
+    border: 1px solid var(--color-cream-300);
+    border-radius: var(--radius-xl);
+    background: var(--color-cream-50);
+    box-shadow: 0 1px 2px var(--shade);
+  }
+
+  /* One centred dialog that keeps clear of the resource tokens (ui-mockup-review, change 3). */
+  .dialog {
+    position: fixed;
+    inset: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
+    width: min(var(--dialog-width, 440px), 100%);
+    max-width: none;
+    height: fit-content;
+    max-height: none;
+    margin: auto;
+    padding: 14px 10px 0;
+    overflow: visible;
+    border: 0;
+    background: none;
+    color: var(--color-ink-900);
+    outline: none;
+  }
+  .dialog-game {
+    left: calc(var(--safe-l) + var(--rail) + 8px);
+    width: min(
+      var(--dialog-width, 440px),
+      calc(100vw - var(--safe-l) - var(--safe-r) - var(--rail) - 8px)
+    );
+  }
+  .dialog::backdrop {
+    background: rgb(4 22 44 / 0.55);
+  }
+  .dialog-game::backdrop {
+    background: linear-gradient(
+      to right,
+      transparent calc(env(safe-area-inset-left) + 60px),
+      rgb(4 22 44 / 0.55) calc(env(safe-area-inset-left) + 120px)
+    );
+  }
+  .dialog-frame {
+    position: relative;
+    display: flex;
+    max-height: calc(100dvh - var(--safe-t) - var(--safe-b) - 14px);
+    flex-direction: column;
+    padding: 24px 6px 6px;
+    border: 3px solid var(--color-pine-600);
+    border-radius: var(--radius-2xl);
+    background: var(--color-cream-100);
+    box-shadow:
+      0 0 0 2px var(--color-pine-900),
+      inset 0 0 0 1px var(--color-pine-500),
+      0 10px 24px rgb(0 0 0 / 0.4);
+  }
+  .dialog-title {
+    position: absolute;
+    top: -18px;
+    right: 44px;
+    left: 44px;
+    display: flex;
+    justify-content: center;
+  }
+  .dialog-close {
+    position: absolute;
+    top: -20px;
+    right: -12px;
+    min-height: 48px;
+    width: 48px;
+    padding: 0;
+    border-radius: var(--radius-full);
+  }
+  .dialog-body {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+    gap: 8px;
+    padding: 6px 8px 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* Game screen */
+  .game {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .board-surface {
+    position: absolute;
+    inset: 0;
+    touch-action: none;
+  }
+  .board-surface canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .flat-board {
+    position: absolute;
+    inset: calc(var(--safe-t) + 50px) calc(var(--safe-r) + 236px) var(--safe-b)
+      calc(var(--safe-l) + var(--rail) + 8px);
+  }
+  .target {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border: 3px solid var(--color-ink-900);
+    background: var(--color-cream-50);
+    box-shadow:
+      0 0 0 2px var(--color-gold-500),
+      0 0 10px 3px var(--color-gold-300);
+  }
+  .target-hex {
+    background: rgb(255 229 131 / 0.45);
+  }
+
+  .turn-phone {
+    display: none;
+  }
+  @media (orientation: portrait) and (max-width: 599px) {
+    .turn-phone {
+      display: flex;
+    }
+    .game-play,
+    .dialog-game {
+      display: none;
+    }
+  }
+}

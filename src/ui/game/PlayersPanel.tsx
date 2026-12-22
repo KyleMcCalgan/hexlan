@@ -1,7 +1,7 @@
 import type { GameView, SeatId } from '@/engine';
 import { t } from '@/i18n';
-import { Panel } from '../components/Panel';
-import { SEAT_BG, SEAT_GLYPH, colourIndex } from './format';
+import { SeatBadge } from '../board/SeatMarker';
+import { colourIndex } from './format';
 
 interface PlayersPanelProps {
   view: GameView;
@@ -10,7 +10,7 @@ interface PlayersPanelProps {
 
 export function PlayersPanel({ view, offline }: PlayersPanelProps) {
   return (
-    <Panel title={t('players.title')}>
+    <>
       <ul className="flex flex-col gap-3" data-testid="players">
         {view.seatOrder.map((id) => {
           const p = view.seats[id];
@@ -23,12 +23,7 @@ export function PlayersPanel({ view, offline }: PlayersPanelProps) {
               data-testid={`player-${id}`}
             >
               <div className="flex flex-wrap items-center gap-2 font-bold">
-                <span
-                  aria-hidden="true"
-                  className={`${SEAT_BG[idx]} inline-flex h-6 w-6 items-center justify-center rounded-sm text-paper-50`}
-                >
-                  {SEAT_GLYPH[idx]}
-                </span>
+                <SeatBadge seat={idx} />
                 <span>{p.name}</span>
                 {view.forSeat === id ? <span>({t('players.you')})</span> : null}
                 {view.turn.activeSeat === id && view.turn.phase !== 'GAME_OVER' ? (
@@ -75,6 +70,6 @@ export function PlayersPanel({ view, offline }: PlayersPanelProps) {
           );
         })}
       </ul>
-    </Panel>
+    </>
   );
 }

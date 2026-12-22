@@ -31,7 +31,11 @@ const ALLOWED = {
     stores: 'value',
     brand: 'value',
     i18n: 'value',
+    // ADR-011: types only, so the renderer (and three.js) can only be loaded with import().
+    board3d: 'types',
   },
+  // ADR-011: draws plain data; knows nothing of the app.
+  board3d: {},
   brand: {},
   i18n: {},
 };
@@ -44,6 +48,7 @@ const MODULES = [
   'platform',
   'stores',
   'ui',
+  'board3d',
   'i18n',
   'brand',
   'app',
@@ -59,6 +64,7 @@ function patternsFor(from) {
     if (kind === undefined) {
       patterns.push({
         group: [`@/${to}`, `@/${to}/**`, `**/${to}`, `**/${to}/**`],
+        caseSensitive: true,
         message: `${from} must not import ${to} (docs/02-architecture/application-structure.md).`,
       });
       continue;
@@ -71,6 +77,7 @@ function patternsFor(from) {
     if (kind === 'types') {
       patterns.push({
         group: [`@/${to}`, `**/${to}`],
+        caseSensitive: true,
         allowTypeImports: true,
         message: `${from} may only use \`import type\` from ${to}.`,
       });

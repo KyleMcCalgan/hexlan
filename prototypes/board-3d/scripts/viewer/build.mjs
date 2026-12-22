@@ -1,13 +1,13 @@
 // Builds the two pilot viewers as single HTML files that open with a double click (no server, no network):
 //   node scripts/viewer/build.mjs   ->  build/pilot/view/tiles.html and board.html
-// Models come from public/assets, reference sheets from references/ (not in the repository; left out if missing).
+// Models come from src/board3d/models, reference sheets from references/ (not in the repository; left out if missing).
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const models = join(root, 'public', 'assets');
+const models = join(root, '..', '..', 'src', 'board3d', 'models');
 const out = join(root, 'build', 'pilot', 'view');
 const base64 = (path, type) => `data:${type};base64,${readFileSync(path).toString('base64')}`;
 

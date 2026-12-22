@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import '../ui/theme/tokens.css';
+@import '../ui/theme/kit.css';
 
 html {
   background-color: var(--color-paper-100);
@@ -22,4 +23,16 @@ h3 {
 :focus-visible {
   outline: 2px solid var(--color-ink-900);
   outline-offset: 2px;
+}
+/* Over the sea and the dark controls the ring is gold; inside a cream dialog it is ink again. */
+.game :focus-visible {
+  outline-color: var(--color-gold-300);
+}
+.game .dialog-body:focus-visible,
+.game .dialog-body :focus-visible {
+  outline-color: var(--color-ink-900);
+}
+/* A dialog takes the focus when it opens; that is not a choice the player made. */
+.game dialog:focus-visible {
+  outline: none;
 }

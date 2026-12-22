@@ -23,7 +23,6 @@ export function BoardList({ view }: { view: GameView }) {
   const roads = Object.values(view.pieces.roads);
   return (
     <div data-testid="board-list" className="flex flex-col gap-1 text-sm">
-      <h3 className="font-bold">{t('board.listTitle')}</h3>
       <ul>
         {[...rows.entries()]
           .sort(([a], [b]) => a - b)

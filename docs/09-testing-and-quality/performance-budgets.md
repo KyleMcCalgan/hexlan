@@ -14,6 +14,8 @@ Decided: the owner's **Samsung Galaxy S22** and **iPhone 13**. The S22 is a 2022
 
 After the first design pass: JS 77 KB gzip against a 250 KB budget, CSS 4.6 KB against 30 KB, fonts 102 KB against 150 KB at the time; since D-060 about 64 KB (Bagel Fat One 24 KB, Nunito 39 KB), precache 376 KiB (17 entries) against 3 MB. Cold-start and device timings are measured in P1-M5. Bundle-size checks in CI are not yet enforced.
 
+With the 3D board and the landscape game screen (2026-12-22, `build:web`): first-load JS 163 KB gzip, CSS 7.2 KB, 3D board chunk 178 KB gzip (loaded when a game starts), 13 models 159 KB, precache 2,454 KiB (32 entries). All within budget; nothing measured on a phone.
+
 ## Budgets
 
 ### Size and load
@@ -21,6 +23,8 @@ After the first design pass: JS 77 KB gzip against a 250 KB budget, CSS 4.6 KB a
 | Metric | Budget | Notes |
 |---|---|---|
 | JS (gzip), initial route | ≤ 250 KB | React, state, engine, UI; split the QR decoder and rarely used screens |
+| 3D board chunk (gzip, lazy) | ≤ 200 KB | three.js and our renderer; loaded when a game starts, precached |
+| 3D models | ≤ 300 KB total | Separate files, precached |
 | QR decoder WASM | ≤ 450 KB (lazy, cached) | Loaded when pairing starts; precached |
 | CSS (gzip) | ≤ 30 KB | |
 | Fonts | ≤ 150 KB total (subsetted, woff2) | |

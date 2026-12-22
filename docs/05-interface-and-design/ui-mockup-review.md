@@ -70,14 +70,14 @@ The mockups use purple, red, cyan and green. The 3D board uses blue, red, pink a
 
 ## Build notes
 
-- The renderer is in `prototypes/board-3d/src/board/`, models in `prototypes/board-3d/public/assets/`. It draws from plain data and knows no game rules.
-- It has no tap detection, no legal-spot highlights and no previews. Suggested approach: project corner, edge and tile positions to screen coordinates and put real HTML buttons there, which keeps keyboard access and the existing tests.
+- The renderer and its models are in `src/board3d/` (moved from the prototype, D-063). It draws from plain data and knows no game rules.
+- Tap detection and legal-spot buttons exist; previews with tick and cross come with the placement stage. Approach used: project corner, edge and tile positions to screen coordinates and put real HTML buttons there, which keeps keyboard access and the existing tests.
 - Terrain: forest=timber, pasture=fleece, fields=grain, hills=clay, mountains=stone, desert=barren.
 - Pieces: settlement=camp, city=town, road=road.
 - Positions: corner 0 is north, then clockwise. Engine vertex `vq,rN` is corner 0 of hex (q,r) and `vq,rS` is corner 3. Engine edges `NE`, `E`, `SE` are road corners 0, 1, 2.
 - Fonts are already bundled: Bagel Fat One (headings, buttons) and Nunito (D-060).
-- Adopting Three.js needs an ADR: it was rejected in [technology-stack](../02-architecture/technology-stack.md), and D-047 and D-062 ask for an ADR and a phone test. Load it lazily; the JavaScript budget is 250 KB gzip ([performance-budgets](../09-testing-and-quality/performance-budgets.md)). Keep the SVG board as the fallback.
-- The glossy style departs from [design-system](design-system.md), which needs a decision-log entry.
+- Three.js is adopted by [ADR-011](../02-architecture/architecture-decisions/adr-011-3d-board-in-the-app.md); the phone test is outstanding. It loads lazily; the JavaScript budget is 250 KB gzip ([performance-budgets](../09-testing-and-quality/performance-budgets.md)). Keep the SVG board as the fallback.
+- The glossy style is recorded as D-064 in [design-system](design-system.md).
 
 ## Related Documents
 

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { enableShadows, loadModel } from './assets';
-import { EARTH, GREYBOX_SEA_LEVEL, ROCK, SAND, SEA, SEA_LEVEL } from './palette';
+import { enableShadows, loadModel } from '../../../src/board3d/assets';
+import { EARTH, GREYBOX_SEA_LEVEL, ROCK, SAND, SEA, SEA_LEVEL } from '../../../src/board3d/palette';
 
 export interface Environment {
   group: THREE.Group;
@@ -14,7 +14,10 @@ const SEA_SEGMENTS = 64;
 
 /** Sea: a flat-shaded plane whose waves run on the GPU (no per-frame JavaScript over vertices). Waves are
  * calm near the island so the foam ring stays clean, and the colour deepens with distance. */
-function createSea(level: number, calmFrom: number): { mesh: THREE.Mesh; update: (t: number) => void } {
+function createSea(
+  level: number,
+  calmFrom: number,
+): { mesh: THREE.Mesh; update: (t: number) => void } {
   const geometry = new THREE.PlaneGeometry(140, 140, SEA_SEGMENTS, SEA_SEGMENTS);
   geometry.rotateX(-Math.PI / 2);
   const uniforms = {
@@ -33,7 +36,10 @@ function createSea(level: number, calmFrom: number): { mesh: THREE.Mesh; update:
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform float uCalm;\nvarying vec2 vSeaXZ;')
+      .replace(
+        '#include <common>',
+        '#include <common>\nuniform float uTime;\nuniform float uCalm;\nvarying vec2 vSeaXZ;',
+      )
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
@@ -42,7 +48,10 @@ function createSea(level: number, calmFrom: number): { mesh: THREE.Mesh; update:
         transformed.y += (sin(transformed.x * 0.45 + uTime * 0.9) * 0.07 + cos(transformed.z * 0.38 + uTime * 0.7) * 0.06) * calm;`,
       );
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uShallow;\nuniform vec3 uDeep;\nuniform float uCalm;\nvarying vec2 vSeaXZ;')
+      .replace(
+        '#include <common>',
+        '#include <common>\nuniform vec3 uShallow;\nuniform vec3 uDeep;\nuniform float uCalm;\nvarying vec2 vSeaXZ;',
+      )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -107,7 +116,10 @@ function greyboxIsland(boardRadius: number, group: THREE.Group): void {
 
 /** The island and its ocean. Uses `assets/environment/island.glb` (and rock_a/b/c.glb) when present, otherwise
  * stacked hexagon slabs. Resolves once loading is done. */
-export async function createIslandEnvironment(boardRadius: number, baseUrl: string): Promise<Environment> {
+export async function createIslandEnvironment(
+  boardRadius: number,
+  baseUrl: string,
+): Promise<Environment> {
   const group = new THREE.Group();
   group.name = 'island-environment';
   const models: string[] = [];
@@ -136,7 +148,10 @@ export async function createIslandEnvironment(boardRadius: number, baseUrl: stri
     group.add(island);
 
     const rocks = await Promise.all(
-      (['rock_a', 'rock_b', 'rock_c'] as const).map(async (name) => [name, await loadModel(`${baseUrl}assets/environment/${name}.glb`)] as const),
+      (['rock_a', 'rock_b', 'rock_c'] as const).map(
+        async (name) =>
+          [name, await loadModel(`${baseUrl}assets/environment/${name}.glb`)] as const,
+      ),
     );
     const available = new Map(rocks);
     for (const [name, radius, degrees, scale] of ROCK_SPOTS) {

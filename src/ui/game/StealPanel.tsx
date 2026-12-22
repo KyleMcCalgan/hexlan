@@ -1,7 +1,6 @@
 import type { Action, GameHints, GameView } from '@/engine';
 import { t } from '@/i18n';
 import { Button } from '../components/Button';
-import { Panel } from '../components/Panel';
 import { seatName } from './format';
 
 export function StealPanel({
@@ -15,7 +14,7 @@ export function StealPanel({
 }) {
   if (hints.stealTargets.length === 0) return null;
   return (
-    <Panel title={t('steal.title')}>
+    <>
       <div className="flex flex-wrap gap-2" data-testid="steal">
         {hints.stealTargets.map((s) => (
           <Button
@@ -29,6 +28,6 @@ export function StealPanel({
           </Button>
         ))}
       </div>
-    </Panel>
+    </>
   );
 }

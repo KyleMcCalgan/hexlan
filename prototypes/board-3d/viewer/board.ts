@@ -1,11 +1,11 @@
 // Viewer 2: the whole mixed board on a plain blue background, without the island. Built by scripts/viewer/build.mjs.
-import { BoardScene } from '../src/board/BoardScene';
-import type { HexCoord } from '../src/board/layout';
-import { SAMPLE_HARBOURS, SAMPLE_PIECES, SAMPLE_TILES } from '../src/board/sample-board';
+import { BoardScene } from '../../../src/board3d/BoardScene';
+import type { HexCoord } from '../../../src/board3d/layout';
+import { SAMPLE_HARBOURS, SAMPLE_PIECES, SAMPLE_TILES } from '../src/sample-board';
 import { button, element } from './ui';
 
 const board = new BoardScene(element('view') as HTMLCanvasElement);
-await board.setBoard({ tiles: SAMPLE_TILES, pieces: SAMPLE_PIECES, harbours: SAMPLE_HARBOURS }, '');
+await board.setBoard({ tiles: SAMPLE_TILES, pieces: SAMPLE_PIECES, harbours: SAMPLE_HARBOURS }, (path) => `assets/${path}`);
 // The robber starts on the empty tile and can be walked over a few numbered ones.
 const STOPS: HexCoord[] = [{ q: 0, r: 0 }, { q: -1, r: 1 }, { q: 1, r: 0 }, { q: 0, r: 1 }, { q: 0, r: 2 }, { q: -2, r: 1 }];
 let stop = 0;
@@ -25,7 +25,7 @@ function toggle(names: string[]): (on: boolean) => void {
 const tools = element('tools');
 button(tools, 'Show numbers', toggle(['tokens', 'robber-number']), true);
 button(tools, 'Pieces', toggle(['pieces', 'robber']), true);
-button(tools, 'Ports', toggle(['ports']), true);
+button(tools, 'Ports', toggle(['harbours']), true);
 button(tools, 'Move robber', () => {
   stop = (stop + 1) % STOPS.length;
   void board.setRobber(STOPS[stop] ?? null);

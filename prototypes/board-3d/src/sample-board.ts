@@ -1,4 +1,4 @@
-import type { BoardTile, Harbour, Piece } from './layout';
+import type { BoardTile, Harbour, Piece } from '../../../src/board3d';
 
 // A fixed sample layout (the standard terrain and token mix, no adjacent 6 or 8). It is only here so
 // the prototype has something to draw; the real board comes from the game engine.

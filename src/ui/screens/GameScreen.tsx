@@ -1,23 +1,29 @@
-import { useEffect, useState } from 'react';
-import type { Action, GameHints, GameView, SeatId } from '@/engine';
+import { useEffect, useMemo, useState } from 'react';
+import type { Action } from '@/engine';
 import { t } from '@/i18n';
 import type { PairingHandle } from '@/session';
 import { useScreenStore, useSessionStore, type ActiveSession } from '@/stores';
+import { Art, Die } from '../art';
 import { TerrainDefs } from '../board/TerrainDefs';
 import { Button } from '../components/Button';
-import { Panel } from '../components/Panel';
+import { Dialog } from '../components/Dialog';
 import { closeMessage } from '../close-message';
-import { Board, type PlaceMode } from '../game/Board';
+import { Board } from '../game/Board';
+import { Board3D } from '../game/Board3D';
 import { BoardList } from '../game/BoardList';
+import { BuildPanel } from '../game/BuildPanel';
 import { DevCardPanel } from '../game/DevCardPanel';
 import { DiscardPanel } from '../game/DiscardPanel';
 import { EventLog } from '../game/EventLog';
-import { BankPanel, HandPanel } from '../game/HandPanel';
+import { BankPanel } from '../game/BankPanel';
+import { CardStack, OpponentPills, ResourceTokens, TurnRibbon } from '../game/Hud';
 import { PlayersPanel } from '../game/PlayersPanel';
 import { EndPanel, PausePanel } from '../game/StatusPanels';
 import { StealPanel } from '../game/StealPanel';
 import { TradePanel } from '../game/TradePanel';
 import { reasonText, seatName } from '../game/format';
+import { targetsFor, type PlaceMode, type Target } from '../game/targets';
+import { waitingText } from '../game/turn-text';
 import { useObservable } from '../hooks/use-observable';
 import { PairingSheet } from './PairingSheet';
 
@@ -31,36 +37,14 @@ export function GameScreen() {
   return <GameBody session={session} />;
 }
 
-type SheetId = 'trade' | 'cards' | 'players' | 'log';
-const SHEETS: readonly SheetId[] = ['trade', 'cards', 'players', 'log'];
+type PanelId = 'menu' | 'build' | 'trade' | 'cards' | 'players' | 'log' | 'list';
 
-function prompt(view: GameView, hints: GameHints): string {
-  const t0 = view.turn;
-  const names = (ids: readonly SeatId[]) => ids.map((s) => seatName(view, s)).join(', ');
-  if (t0.phase === 'GAME_OVER') return '';
-  if (t0.phase === 'DISCARD') {
-    return hints.discardOwed > 0
-      ? t('prompt.discard', { count: hints.discardOwed })
-      : t('prompt.waitingDiscard', { names: names(hints.waitingFor) });
-  }
-  if (!hints.myTurn) return t('prompt.waiting', { names: names(hints.waitingFor) });
-  switch (t0.phase) {
-    case 'SETUP':
-      return t(t0.setupStep?.expecting === 'road' ? 'prompt.setupRoad' : 'prompt.setupSettlement');
-    case 'PRE_ROLL':
-      return t('prompt.roll');
-    case 'ROBBER_MOVE':
-      return t('prompt.robber');
-    case 'ROBBER_STEAL':
-      return t('prompt.steal');
-    case 'MAIN':
-      return t0.freeRoadsLeft > 0
-        ? t('prompt.freeRoad', { count: t0.freeRoadsLeft })
-        : t('prompt.main');
-    default:
-      return '';
-  }
+/** A passing message above the buttons: a refusal, or why a button is unavailable. */
+interface Note {
+  text: string;
+  kind: 'error' | 'hint';
 }
+const NOTE_MS = 4000;
 
 function GameBody({ session }: { session: ActiveSession }) {
   const navigate = useScreenStore((s) => s.navigate);
@@ -72,12 +56,41 @@ function GameBody({ session }: { session: ActiveSession }) {
   const status = useObservable(session.status);
   const paused = useObservable(session.pausedSeats);
   const closeReason = useObservable(session.closeReason);
-  const [message, setMessage] = useState<string | null>(null);
+  const [note, setNote] = useState<Note | null>(null);
   const [chosen, setChosen] = useState<PlaceMode>(null);
-  const [showList, setShowList] = useState(false);
+  const [flat, setFlat] = useState(false);
+  const [no3D, setNo3D] = useState(false);
   const [pairing, setPairing] = useState<PairingHandle | null>(null);
-  const [panel, setPanel] = useState<SheetId | null>(null);
+  const [panel, setPanel] = useState<PanelId | null>(null);
   const [seenOffer, setSeenOffer] = useState<string | null>(null);
+  useEffect(() => {
+    if (note === null) return;
+    const timer = window.setTimeout(() => {
+      setNote(null);
+    }, NOTE_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [note]);
+  // Hooks come before the early returns below, so the placing mode is worked out here.
+  const phase = view?.turn.phase;
+  const auto: PlaceMode =
+    hints === null
+      ? null
+      : phase === 'SETUP'
+        ? hints.settlementVertices.length > 0
+          ? 'settlement'
+          : 'road'
+        : hints.robberHexes.length > 0
+          ? 'robber'
+          : hints.placingFreeRoad
+            ? 'road'
+            : null;
+  const mode: PlaceMode = auto ?? (phase === 'MAIN' && hints?.myTurn === true ? chosen : null);
+  const targets = useMemo(
+    () => (view === null || hints === null ? [] : targetsFor(view, hints, mode)),
+    [view, hints, mode],
+  );
 
   const goHome = () => {
     discard();
@@ -134,227 +147,348 @@ function GameBody({ session }: { session: ActiveSession }) {
     );
   }
 
-  const phase = view.turn.phase;
-  const auto: PlaceMode =
-    phase === 'SETUP'
-      ? hints.settlementVertices.length > 0
-        ? 'settlement'
-        : 'road'
-      : hints.robberHexes.length > 0
-        ? 'robber'
-        : hints.placingFreeRoad
-          ? 'road'
-          : null;
-  const mode: PlaceMode = auto ?? (phase === 'MAIN' && hints.myTurn ? chosen : null);
-
   const run = (action: Action) => {
     void session.act(action).then((r) => {
-      setMessage(r.ok ? null : reasonText(r.reason));
+      setNote(r.ok ? null : { kind: 'error', text: reasonText(r.reason) });
       if (r.ok) setChosen(null);
     });
   };
-  const onVertex = (id: string) => {
-    if (mode === 'settlement')
-      run(
-        phase === 'SETUP'
-          ? { type: 'SETUP_PLACE_SETTLEMENT', vertex: id }
-          : { type: 'BUILD_SETTLEMENT', vertex: id },
-      );
-    else if (mode === 'city') run({ type: 'BUILD_CITY', vertex: id });
+  const hint = (text: string) => {
+    setNote({ kind: 'hint', text });
   };
-  const onEdge = (id: string) => {
-    if (mode === 'road')
-      run(
-        phase === 'SETUP'
-          ? { type: 'SETUP_PLACE_ROAD', edge: id }
-          : { type: 'BUILD_ROAD', edge: id },
-      );
+  const pick = (target: Target) => {
+    const setup = phase === 'SETUP';
+    switch (mode) {
+      case 'settlement':
+        run({ type: setup ? 'SETUP_PLACE_SETTLEMENT' : 'BUILD_SETTLEMENT', vertex: target.id });
+        break;
+      case 'city':
+        run({ type: 'BUILD_CITY', vertex: target.id });
+        break;
+      case 'road':
+        run({ type: setup ? 'SETUP_PLACE_ROAD' : 'BUILD_ROAD', edge: target.id });
+        break;
+      case 'robber':
+        run({ type: 'MOVE_ROBBER', hex: target.id });
+        break;
+      case null:
+        break;
+    }
   };
-  const onHex = (id: string) => {
-    if (mode === 'robber') run({ type: 'MOVE_ROBBER', hex: id });
-  };
-
-  const main = phase === 'MAIN' && hints.myTurn && !hints.placingFreeRoad;
-  const pick = (m: PlaceMode) => (
-    <Button
-      variant={chosen === m ? 'primary' : 'secondary'}
-      disabledReason={
-        !main
-          ? t('act.need.turn')
-          : (m === 'road'
-                ? hints.roadEdges
-                : m === 'settlement'
-                  ? hints.settlementVertices
-                  : hints.cityVertices
-              ).length === 0
-            ? t('act.need.cards')
-            : undefined
-      }
-      onClick={() => {
-        setChosen(chosen === m ? null : m);
-      }}
-    >
-      {t(
-        m === 'road'
-          ? 'act.buildRoad'
-          : m === 'settlement'
-            ? 'act.buildSettlement'
-            : 'act.buildCity',
-      )}
-    </Button>
-  );
 
   // An offer made to this player opens the trade panel by itself, until they close it.
   const offer = view.pendingTrade;
   const offerForMe =
     offer !== null && hints.seat !== null && offer.to.includes(hints.seat) ? offer.id : null;
-  const sheet: SheetId | null =
-    panel ?? (offerForMe !== null && offerForMe !== seenOffer ? 'trade' : null);
-  const closeSheet = () => {
+  const open = (id: PanelId) => () => {
+    setNote(null);
+    setPanel(id);
+  };
+  const closePanel = () => {
     setPanel(null);
     setSeenOffer(offerForMe);
   };
-  const playCard = (action: Action) => {
-    closeSheet();
+  const thenClose = (action: Action) => {
+    closePanel();
     run(action);
   };
 
-  const last = view.turn.lastRoll;
+  const over = phase === 'GAME_OVER';
+  const canAct = phase === 'MAIN' && hints.myTurn && !hints.placingFreeRoad;
+  const notNow = canAct
+    ? undefined
+    : hints.canRoll
+      ? t('hud.rollFirst')
+      : hints.myTurn
+        ? t('reason.WRONG_PHASE')
+        : t('act.need.turn');
+  const placing = canAct && chosen !== null;
+  const waiting = waitingText(view, hints);
   const hostCtl = session.role === 'host' ? session : null;
 
+  // One dialog at a time. What the player opened comes first, so the menu can be reached while the game is paused.
+  const infoPanel =
+    panel === 'menu' || panel === 'players' || panel === 'log' || panel === 'list' ? panel : null;
+  const dialog =
+    infoPanel ??
+    (paused.length > 0
+      ? 'pause'
+      : over
+        ? 'end'
+        : hints.discardOwed > 0
+          ? 'discard'
+          : hints.stealTargets.length > 0
+            ? 'steal'
+            : (panel ?? (offerForMe !== null && offerForMe !== seenOffer ? 'trade' : null)));
+
   return (
-    <main className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-3 px-3 pt-3" data-testid="game">
+    <main className="game sea" data-testid="game">
       <TerrainDefs />
       <h1 className="sr-only">{t('game.title')}</h1>
-      <Panel>
-        <p className="font-bold" data-testid="turn-line">
-          {t('game.turn', {
-            turn: view.turn.turnNumber,
-            name: seatName(view, view.turn.activeSeat),
-          })}
-        </p>
-        {last === null ? null : (
-          <p data-testid="last-roll">
-            {t('game.lastRoll', { a: last[0], b: last[1], total: last[0] + last[1] })}
-          </p>
+      <div className="turn-phone h-full flex-col items-center justify-center gap-4 p-8 text-center text-cream-50">
+        <Art name="turnPhone" size={120} />
+        <p className="font-display text-2xl">{t('turnPhone.title')}</p>
+        <p>{t('turnPhone.help')}</p>
+      </div>
+
+      <div className="game-play absolute inset-0">
+        {flat || no3D ? (
+          <div className="flat-board">
+            <Board view={view} targets={targets} onPick={pick} />
+          </div>
+        ) : (
+          <Board3D
+            key={view.seed}
+            view={view}
+            targets={targets}
+            onPick={pick}
+            onFail={() => {
+              setNo3D(true);
+            }}
+          />
         )}
-        <p role="status" data-testid="prompt">
-          {prompt(view, hints)}
-        </p>
-        {mode !== null && phase === 'MAIN' && !hints.placingFreeRoad ? (
-          <p>{t(`prompt.placing.${mode === 'robber' ? 'road' : mode}`)}</p>
-        ) : null}
-        {message === null ? null : (
-          <p role="alert" data-testid="message">
-            {message}
-          </p>
-        )}
-        {status === 'ended' && closeReason !== null ? <p>{closeMessage(closeReason)}</p> : null}
-      </Panel>
 
-      <PausePanel
-        view={view}
-        paused={paused}
-        onReconnect={
-          hostCtl === null
-            ? null
-            : (seat) => {
-                void hostCtl.reconnectSeat(seat).then((r) => {
-                  if (r.ok) setPairing(r.handle);
-                  else setMessage(reasonText('NOT_PLAYING'));
-                });
-              }
-        }
-      />
-      <EndPanel view={view} onHome={goHome} />
-      <DiscardPanel view={view} hints={hints} run={run} />
-      <StealPanel view={view} hints={hints} run={run} />
+        <div className="pointer-events-none absolute inset-0 *:pointer-events-auto">
+          <div className="absolute top-(--safe-t) bottom-(--safe-b) left-(--safe-l) flex flex-col justify-between">
+            <button
+              type="button"
+              className="btn btn-round size-12"
+              aria-label={t('menu.title')}
+              data-board-avoid=""
+              onClick={open('menu')}
+            >
+              <Art name="menu" size={28} />
+            </button>
+            <ResourceTokens view={view} />
+            <CardStack view={view} hints={hints} onOpen={open('cards')} />
+          </div>
 
-      <Board
-        view={view}
-        hints={hints}
-        mode={mode}
-        onVertex={onVertex}
-        onEdge={onEdge}
-        onHex={onHex}
-      />
-      <HandPanel view={view} />
-      <Button
-        variant="quiet"
-        onClick={() => {
-          setShowList((v) => !v);
-        }}
-      >
-        {t('board.listToggle')}
-      </Button>
-      {showList ? <BoardList view={view} /> : null}
+          <button
+            type="button"
+            className="pill absolute top-[calc(var(--safe-t)+4px)] left-[calc(var(--safe-l)+56px)] h-10 gap-1 px-2 after:absolute after:-inset-1.5"
+            data-board-avoid=""
+            data-testid="my-points"
+            onClick={open('players')}
+          >
+            <Art name="star" size={18} />
+            <span className="sr-only">{t('hud.myPoints')}</span>
+            <span className="tabular-nums">{view.me?.totalVp ?? 0}</span>
+          </button>
 
-      <div className="sticky bottom-0 z-10 -mx-3 mt-auto flex flex-col gap-2 border-t border-ink-900/30 bg-paper-50 p-2">
-        {sheet === null ? null : (
-          <div className="flex max-h-[55dvh] flex-col gap-2 overflow-y-auto" data-testid="sheet">
-            <Button onClick={closeSheet}>{t('bar.close')}</Button>
-            {sheet === 'trade' ? <TradePanel view={view} hints={hints} run={run} /> : null}
-            {sheet === 'cards' ? <DevCardPanel view={view} hints={hints} run={playCard} /> : null}
-            {sheet === 'players' ? (
+          <div className="pointer-events-none! absolute top-[calc(var(--safe-t)-6px)] right-[calc(var(--safe-r)+152px)] left-[calc(var(--safe-l)+118px)]">
+            <TurnRibbon view={view} hints={hints} />
+          </div>
+
+          <div className="absolute top-(--safe-t) right-(--safe-r)">
+            <OpponentPills view={view} offline={paused} onOpen={open('players')} />
+          </div>
+
+          <div
+            className={`absolute right-(--safe-r) bottom-(--safe-b) flex items-end gap-1.5 ${dialog !== null || phase === 'SETUP' || over ? 'invisible' : ''}`}
+            data-board-avoid=""
+            data-testid="actions"
+          >
+            {placing ? (
+              <Button
+                variant="danger"
+                className="h-15 w-[126px]"
+                onClick={() => {
+                  setChosen(null);
+                }}
+              >
+                {t('act.cancel')}
+              </Button>
+            ) : (
               <>
-                <PlayersPanel view={view} offline={paused} />
-                <BankPanel view={view} />
-                <Button variant="danger" onClick={goHome}>
-                  {session.role === 'host' ? t('lobby.closeLobby') : t('game.leave')}
+                <Button
+                  round
+                  disabledReason={offerForMe === null ? notNow : undefined}
+                  onUnavailable={hint}
+                  onClick={open('trade')}
+                >
+                  <Art name="trade" size={28} />
+                  {t('bar.trade')}
+                </Button>
+                <Button round disabledReason={notNow} onUnavailable={hint} onClick={open('build')}>
+                  <Art name="build" size={28} />
+                  {t('bar.build')}
                 </Button>
               </>
-            ) : null}
-            {sheet === 'log' ? <EventLog view={view} events={events} /> : null}
+            )}
+            {hints.canRoll ? (
+              <Button
+                variant="primary"
+                className="h-16 w-24 flex-col gap-0 text-base"
+                onClick={() => {
+                  run({ type: 'ROLL_DICE' });
+                }}
+              >
+                <span className="flex">
+                  <Die value={5} size={24} turn={-8} />
+                  <Die value={3} size={24} turn={8} />
+                </span>
+                {t('act.roll')}
+              </Button>
+            ) : (
+              <Button
+                variant="primary"
+                className="h-16 w-24 text-lg"
+                disabledReason={
+                  !hints.canEndTurn
+                    ? (notNow ?? t('act.need.turn'))
+                    : placing
+                      ? t('hud.placeFirst')
+                      : undefined
+                }
+                onUnavailable={hint}
+                onClick={() => {
+                  run({ type: 'END_TURN' });
+                }}
+              >
+                {t('act.endTurn')}
+              </Button>
+            )}
           </div>
-        )}
-        <div className="grid grid-cols-3 gap-2" data-testid="actions">
-          <Button
-            variant="primary"
-            large
-            disabledReason={hints.canRoll ? undefined : t('act.need.turn')}
-            onClick={() => {
-              run({ type: 'ROLL_DICE' });
-            }}
-          >
-            {t('act.roll')}
-          </Button>
-          {pick('road')}
-          {pick('settlement')}
-          {pick('city')}
-          <Button
-            disabledReason={hints.canBuyDevCard ? undefined : t('act.need.cards')}
-            onClick={() => {
-              run({ type: 'BUY_DEV_CARD' });
-            }}
-          >
-            {t('act.buyDev')}
-          </Button>
-          <Button
-            variant="primary"
-            disabledReason={hints.canEndTurn ? undefined : t('act.need.turn')}
-            onClick={() => {
-              run({ type: 'END_TURN' });
-            }}
-          >
-            {t('act.endTurn')}
-          </Button>
-        </div>
-        <div className="grid grid-cols-4 gap-2">
-          {SHEETS.map((id) => (
-            <Button
-              key={id}
-              variant={sheet === id ? 'primary' : 'secondary'}
-              aria-pressed={sheet === id}
-              onClick={() => {
-                if (sheet === id) closeSheet();
-                else setPanel(id);
-              }}
-            >
-              {t(`bar.${id}`)}
-            </Button>
-          ))}
+
+          <div className="pointer-events-none! absolute right-(--safe-r) bottom-[calc(var(--safe-b)+74px)] flex w-56 flex-col items-end gap-1.5 text-right">
+            {status === 'ended' && closeReason !== null ? (
+              <p className="bubble">{closeMessage(closeReason)}</p>
+            ) : null}
+            {placing ? (
+              <p className="bubble">
+                {t(`prompt.placing.${chosen === 'robber' ? 'road' : chosen}`)}
+              </p>
+            ) : null}
+            {note === null ? (
+              waiting === null ? null : (
+                <p className="bubble">{waiting}</p>
+              )
+            ) : (
+              <p
+                className="bubble"
+                role={note.kind === 'error' ? 'alert' : 'status'}
+                data-testid="message"
+              >
+                {note.text}
+              </p>
+            )}
+          </div>
         </div>
       </div>
+
+      {dialog === 'menu' ? (
+        <Dialog game title={t('menu.title')} onClose={closePanel} testId="menu">
+          <div className="grid grid-cols-2 gap-2 *:w-full">
+            <Button variant="primary" onClick={closePanel}>
+              {t('menu.resume')}
+            </Button>
+            <Button onClick={open('players')}>{t('bar.players')}</Button>
+            <Button
+              onClick={() => {
+                navigate('rules');
+              }}
+            >
+              {t('menu.rules')}
+            </Button>
+            <Button onClick={open('log')}>{t('bar.log')}</Button>
+            <Button onClick={open('list')}>{t('menu.boardText')}</Button>
+            <Button
+              disabledReason={no3D ? t('menu.no3D') : undefined}
+              onClick={() => {
+                setFlat((v) => !v);
+                closePanel();
+              }}
+            >
+              {t(flat || no3D ? 'menu.board3D' : 'menu.boardFlat')}
+            </Button>
+          </div>
+          <Button variant="danger" onClick={goHome}>
+            {session.role === 'host' ? t('game.close') : t('game.leave')}
+          </Button>
+        </Dialog>
+      ) : null}
+      {dialog === 'players' ? (
+        <Dialog game title={t('players.title')} onClose={closePanel}>
+          <p className="font-bold" data-testid="turn-line">
+            {t('game.turn', {
+              turn: view.turn.turnNumber,
+              name: seatName(view, view.turn.activeSeat),
+            })}
+          </p>
+          <PlayersPanel view={view} offline={paused} />
+          <BankPanel view={view} />
+        </Dialog>
+      ) : null}
+      {dialog === 'log' ? (
+        <Dialog game title={t('log.title')} onClose={closePanel}>
+          <EventLog view={view} events={events} />
+        </Dialog>
+      ) : null}
+      {dialog === 'list' ? (
+        <Dialog game title={t('board.listTitle')} onClose={closePanel}>
+          <BoardList view={view} />
+        </Dialog>
+      ) : null}
+      {dialog === 'pause' ? (
+        <Dialog game title={t('pause.title')}>
+          <PausePanel
+            view={view}
+            paused={paused}
+            onMenu={open('menu')}
+            onReconnect={
+              hostCtl === null
+                ? null
+                : (seat) => {
+                    void hostCtl.reconnectSeat(seat).then((r) => {
+                      if (r.ok) setPairing(r.handle);
+                      else setNote({ kind: 'error', text: reasonText('NOT_PLAYING') });
+                    });
+                  }
+            }
+          />
+        </Dialog>
+      ) : null}
+      {dialog === 'end' ? (
+        <Dialog game title={t('end.title')}>
+          <EndPanel view={view} onHome={goHome} />
+        </Dialog>
+      ) : null}
+      {dialog === 'discard' ? (
+        <Dialog game title={t('discard.title')}>
+          <DiscardPanel view={view} hints={hints} run={run} />
+        </Dialog>
+      ) : null}
+      {dialog === 'steal' ? (
+        <Dialog game title={t('steal.title')}>
+          <StealPanel view={view} hints={hints} run={run} />
+        </Dialog>
+      ) : null}
+      {dialog === 'build' ? (
+        <Dialog game title={t('build.title')} onClose={closePanel}>
+          <BuildPanel
+            view={view}
+            hints={hints}
+            onBuild={(piece) => {
+              setChosen(piece);
+              closePanel();
+            }}
+            onBuy={() => {
+              thenClose({ type: 'BUY_DEV_CARD' });
+            }}
+          />
+        </Dialog>
+      ) : null}
+      {dialog === 'trade' ? (
+        <Dialog game title={t('trade.title')} onClose={closePanel}>
+          <TradePanel view={view} hints={hints} run={run} />
+          {note?.kind === 'error' ? <p role="alert">{note.text}</p> : null}
+        </Dialog>
+      ) : null}
+      {dialog === 'cards' ? (
+        <Dialog game title={t('dev.title')} onClose={closePanel}>
+          <DevCardPanel view={view} hints={hints} run={thenClose} />
+        </Dialog>
+      ) : null}
     </main>
   );
 }

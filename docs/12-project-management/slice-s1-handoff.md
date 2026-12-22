@@ -23,6 +23,14 @@ Two people on two phones can create a lobby, join it, set the rules and options,
 
 | S1-M6 | The placeholder game UI: `src/ui/game/*`, `GameScreen`, `GameHints` on the sessions, a Rejoin entry on Home and Join, and a Reconnect button for the host. D-057. | unit tests for the geometry and the rejoin record, a property test that the hints equal the engine's legal actions, three Chromium e2e tests (two players play the opening on the board, roll and end turns; the pause panel; 390 px fit and an axe scan) |
 
+**Interface rebuild from the mockups (from 2026-12-22, D-063, D-064), in seven stages; the owner tries each on a phone before the next.** Rules and changes: [ui-mockup-review](../05-interface-and-design/ui-mockup-review.md).
+
+| Stage | Content | Status |
+|---|---|---|
+| 1 | 3D board with the live game inside the landscape game screen; shared buttons, dialog and pictures | Built, waiting for the owner's phone test |
+| 2 | Placement with preview, tick and cross | Next. "Finish early" for free roads seems to need an engine change (`FREE_ROADS_PENDING`) and is left out |
+| 3 to 7 | Dice and turn states; trading; development cards; info panels, paused, game over; home, lobby, rules, pairing | Not started. These still show their old content, inside the new dialog where they are part of the game |
+
 **No networking item is IMPLEMENTED.** On 2026-12-22 the owner reported that a laptop and a phone on the same network paired and played (after PRs #22 to #24). Devices and browsers are not recorded and no hotspot test has been run, so no status changes (AGENTS.md rule 2).
 
 ## Still to do

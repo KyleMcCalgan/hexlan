@@ -50,10 +50,15 @@ const PAIRS = [
   ['ok', 'paper-100', 4.5, 'status text'],
   ['warn', 'paper-100', 4.5, 'status text'],
   ['bad', 'paper-100', 4.5, 'status text'],
-  ['seat-1', 'paper-100', 3, 'player colour as UI stroke'],
-  ['seat-2', 'paper-100', 3, 'player colour as UI stroke'],
-  ['seat-3', 'paper-100', 3, 'player colour as UI stroke'],
-  ['seat-4', 'paper-100', 3, 'player colour as UI stroke'],
+  ['ink-900', 'gold-500', 4.5, 'label on a gold button'],
+  ['cream-50', 'pine-600', 4.5, 'label on a teal button'],
+  ['cream-50', 'leaf-500', 4.5, 'label on a green button'],
+  ['cream-50', 'berry-500', 4.5, 'label on a red button'],
+  ['cream-50', 'slate-500', 4.5, 'label on an unavailable button'],
+  ['cream-50', 'pine-900', 4.5, 'ribbon and pill text'],
+  ['ink-900', 'cream-100', 4.5, 'dialog text'],
+  ['ink-700', 'cream-100', 4.5, 'secondary dialog text'],
+  ['bad', 'cream-50', 4.5, 'reason in a dialog row'],
   ['ink-900', 'terrain-lumber', 4.5, 'ink over terrain'],
   ['ink-900', 'terrain-wool', 4.5, 'ink over terrain'],
   ['ink-900', 'terrain-grain', 4.5, 'ink over terrain'],
@@ -101,6 +106,25 @@ for (const [fg, bg, min, what] of PAIRS) {
   console.log(
     `  ${ok ? 'ok  ' : 'FAIL'} ${r.toFixed(2).padStart(5)}:1 (min ${min})  ${fg} on ${bg}  - ${what}`,
   );
+}
+
+// A seat marker has a fill and an outline (ink on light surfaces, cream on dark ones). One of the two
+// has to stand out from the surface: the fourth player colour is white, so its fill alone does not (D-064).
+console.log('\nSeat markers, fill or outline against the surface (need >= 3):');
+for (const [surface, outline] of [
+  ['paper-100', 'ink-900'],
+  ['cream-50', 'ink-900'],
+  ['pine-700', 'cream-50'],
+  ['pine-900', 'cream-50'],
+  ['slate-500', 'cream-50'],
+]) {
+  for (const seat of ['seat-1', 'seat-2', 'seat-3', 'seat-4']) {
+    const r = Math.max(ratio(get(seat), get(surface)), ratio(get(outline), get(surface)));
+    if (r < 3) failures += 1;
+    console.log(
+      `  ${r < 3 ? 'FAIL' : 'ok  '} ${r.toFixed(2).padStart(5)}:1  ${seat} on ${surface}`,
+    );
+  }
 }
 
 console.log(`\nPlayer colours, minimum colour difference (CIE76, need >= ${MIN_SEAT_DELTA_E}):`);

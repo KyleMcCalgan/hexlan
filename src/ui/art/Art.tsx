@@ -1,0 +1,300 @@
+import type { ReactNode } from 'react';
+
+/**
+ * Every picture of the interface, by name. They are drawn here as simple shapes on a 48 x 48 grid; a rendered
+ * image can replace any of them without touching the screens that use it. All original (asset-register.csv).
+ */
+
+/** A box seen from the front, a little from above and the right. */
+function Box({
+  x,
+  y,
+  w,
+  h,
+  d,
+  front,
+  side,
+  top,
+}: {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  d: number;
+  front: string;
+  side: string;
+  top: string;
+}) {
+  const u = d * 0.7;
+  return (
+    <g stroke="#00000055" strokeWidth="0.8" strokeLinejoin="round">
+      <path d={`M${x} ${y}h${w}v${h}h${-w}z`} fill={front} />
+      <path d={`M${x} ${y}l${d} ${-u}h${w}l${-d} ${u}z`} fill={top} />
+      <path d={`M${x + w} ${y}l${d} ${-u}v${h}l${-d} ${u}z`} fill={side} />
+    </g>
+  );
+}
+
+function Log({ x, y }: { x: number; y: number }) {
+  return (
+    <g>
+      <path d={`M${x} ${y}l26 -8`} stroke="#6b3d17" strokeWidth="13" strokeLinecap="round" />
+      <path d={`M${x} ${y - 2}l26 -8`} stroke="#9a5f2b" strokeWidth="7" strokeLinecap="round" />
+      <circle cx={x} cy={y} r="6.5" fill="#f2cf91" stroke="#6b3d17" strokeWidth="1.5" />
+      <circle cx={x} cy={y} r="3" fill="none" stroke="#c08a45" strokeWidth="1.3" />
+    </g>
+  );
+}
+
+function Ear({ turn }: { turn: number }) {
+  return (
+    <g transform={`rotate(${turn} 24 46)`}>
+      <path d="M24 46V16" stroke="#b97a12" strokeWidth="2.4" strokeLinecap="round" />
+      {[14, 21, 28].flatMap((y) =>
+        [-1, 1].map((s) => (
+          <ellipse
+            key={`${y}${s}`}
+            cx={24 + s * 4.2}
+            cy={y}
+            rx="3.3"
+            ry="5.6"
+            transform={`rotate(${s * 28} ${24 + s * 4.2} ${y})`}
+            fill="#ffcf3f"
+            stroke="#a96f0a"
+            strokeWidth="1"
+          />
+        )),
+      )}
+      <ellipse cx="24" cy="8" rx="3.2" ry="5.8" fill="#ffdc68" stroke="#a96f0a" strokeWidth="1" />
+    </g>
+  );
+}
+
+const WOOL = [
+  [13, 25],
+  [18, 17],
+  [27, 14],
+  [35, 19],
+  [38, 27],
+  [32, 32],
+  [23, 33],
+  [15, 31],
+] as const;
+
+const PICTURES = {
+  brick: (
+    <>
+      <Box x={3} y={29} w={17} h={11} d={5} front="#d2562b" side="#9c3515" top="#f08a5c" />
+      <Box x={23} y={29} w={17} h={11} d={5} front="#d2562b" side="#9c3515" top="#f08a5c" />
+      <Box x={13} y={16} w={17} h={11} d={5} front="#dd6334" side="#a63c19" top="#f59a6d" />
+    </>
+  ),
+  lumber: (
+    <>
+      <Log x={12} y={26} />
+      <Log x={9} y={38} />
+      <Log x={20} y={40} />
+    </>
+  ),
+  wool: (
+    <>
+      <path
+        d="M17 32v10M23 34v9M30 34v9M35 31v10"
+        stroke="#4a3b33"
+        strokeWidth="3.4"
+        strokeLinecap="round"
+      />
+      {WOOL.map(([x, y]) => (
+        <circle key={`${x}`} cx={x} cy={y} r="7.6" fill="#fff" stroke="#9d9486" strokeWidth="1.4" />
+      ))}
+      <ellipse cx="26" cy="24" rx="13" ry="9.5" fill="#fff" />
+      <path
+        d="M21 20q3 3 6 0M28 26q3 3 6 0M18 27q3 3 6 0"
+        stroke="#d6cebf"
+        strokeWidth="1.5"
+        fill="none"
+      />
+      <ellipse cx="9" cy="21" rx="5.6" ry="7.6" fill="#e9c9a8" stroke="#6d5442" strokeWidth="1.4" />
+      <ellipse
+        cx="14.5"
+        cy="16.5"
+        rx="4.4"
+        ry="2.4"
+        fill="#e9c9a8"
+        stroke="#6d5442"
+        strokeWidth="1.2"
+        transform="rotate(-20 14.5 16.5)"
+      />
+      <circle cx="7.6" cy="20" r="1.3" fill="#2b2320" />
+    </>
+  ),
+  grain: (
+    <>
+      <Ear turn={-22} />
+      <Ear turn={22} />
+      <Ear turn={0} />
+    </>
+  ),
+  ore: (
+    <g strokeLinejoin="round" stroke="#3c4249" strokeWidth="1.2">
+      <path d="M13 27L19 11l13-3 8 10-2 12-14 5z" fill="#8d96a0" />
+      <path d="M19 11l13-3 8 10-11 2z" fill="#c3cad1" />
+      <path d="M29 20l11-2-2 12-9 3z" fill="#6c757f" />
+      <path d="M3 38l4-12 10-3 8 7-2 11-13 2z" fill="#7d8690" />
+      <path d="M7 26l10-3 8 7-10 2z" fill="#b3bbc3" />
+      <path d="M25 42l3-11 9-3 8 6-1 8-10 3z" fill="#717a84" />
+      <path d="M28 31l9-3 8 6-9 2z" fill="#a9b1ba" />
+    </g>
+  ),
+  star: (
+    <path
+      d="M24 4l6 13 14 1.6-10.5 9.6 3 14L24 35l-12.5 7.2 3-14L4 18.6 18 17z"
+      fill="#ffcb2e"
+      stroke="#8a5a00"
+      strokeWidth="2.4"
+      strokeLinejoin="round"
+    />
+  ),
+  cards: (
+    <g strokeLinejoin="round" stroke="#a86b00" strokeWidth="1.6">
+      <rect
+        x="6"
+        y="12"
+        width="24"
+        height="32"
+        rx="4"
+        fill="#f7dfa9"
+        transform="rotate(-14 18 28)"
+      />
+      <rect
+        x="11"
+        y="9"
+        width="24"
+        height="33"
+        rx="4"
+        fill="#fdeec7"
+        transform="rotate(-5 23 26)"
+      />
+      <rect x="17" y="6" width="25" height="35" rx="4" fill="#fff6dc" />
+      <rect x="20.5" y="9.5" width="18" height="28" rx="2.5" fill="#1c6f94" stroke="none" />
+      <path d="M29.5 16l7 4v7l-7 4-7-4v-7z" fill="#ffd968" stroke="none" />
+    </g>
+  ),
+  trade: (
+    <g fill="currentColor">
+      <path d="M8 21a16 13 0 0 1 25-8l4-4 3 14-14-1 4-4a11 9 0 0 0-16 4z" />
+      <path d="M40 27a16 13 0 0 1-25 8l-4 4-3-14 14 1-4 4a11 9 0 0 0 16-4z" />
+    </g>
+  ),
+  build: (
+    <g transform="rotate(38 24 24)" strokeLinejoin="round" strokeWidth="1.4">
+      <rect x="20.5" y="17" width="7" height="28" rx="3" fill="#d99a55" stroke="#6b3d17" />
+      <path d="M10 6h22l7 6-3 1-4-1v6H10z" fill="#e8ecee" stroke="#4a5156" />
+    </g>
+  ),
+  menu: (
+    <path
+      d="M10 14h28M10 24h28M10 34h28"
+      stroke="currentColor"
+      strokeWidth="5"
+      strokeLinecap="round"
+    />
+  ),
+  check: (
+    <path
+      d="M9 25l10 10 20-22"
+      stroke="currentColor"
+      strokeWidth="7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+    />
+  ),
+  cross: (
+    <path
+      d="M12 12l24 24M36 12L12 36"
+      stroke="currentColor"
+      strokeWidth="7"
+      strokeLinecap="round"
+    />
+  ),
+  chevron: (
+    <path
+      d="M17 9l15 15-15 15"
+      stroke="currentColor"
+      strokeWidth="6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+    />
+  ),
+  recentre: (
+    <g stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" fill="none">
+      <path d="M6 16V6h10M32 6h10v10M42 32v10H32M16 42H6V32" />
+      <path d="M24 15l8 4.500v9L24 33l-8-4.500v-9z" strokeLinejoin="round" />
+    </g>
+  ),
+  road: (
+    <g transform="rotate(-24 24 24)">
+      <Box x={5} y={20} w={33} h={9} d={5} front="#c98a4a" side="#8c5522" top="#e7b277" />
+    </g>
+  ),
+  settlement: (
+    <g stroke="#00000066" strokeWidth="1" strokeLinejoin="round">
+      <path d="M9 24h19v18H9z" fill="#e8c795" />
+      <path d="M28 24l11-5v17l-11 6z" fill="#c79a5c" />
+      <path d="M5 25L18 9l13 16z" fill="#b5522c" />
+      <path d="M18 9l13-3 12 14-12 5z" fill="#8f3d1e" />
+      <path d="M15 31h7v11h-7z" fill="#7a4a22" />
+    </g>
+  ),
+  city: (
+    <g stroke="#00000066" strokeWidth="1" strokeLinejoin="round">
+      <path d="M4 27h24v16H4z" fill="#e8c795" />
+      <path d="M2 27l7-8h16l7 8z" fill="#b5522c" />
+      <path d="M25 16h15v27H25z" fill="#f0d7ab" />
+      <path d="M22 17L32.5 3 43 17z" fill="#8f3d1e" />
+      <path d="M12 33h6v10h-6zM30 22h5v6h-5z" fill="#7a4a22" />
+    </g>
+  ),
+  turnPhone: (
+    <g fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+      <rect
+        x="6"
+        y="6"
+        width="16"
+        height="28"
+        rx="3.5"
+        strokeWidth="2.4"
+        strokeDasharray="3 4"
+        opacity="0.7"
+      />
+      <rect x="14" y="26" width="30" height="17" rx="3.5" strokeWidth="3" fill="#0e5557" />
+      <path d="M28 8c7 0 11 4 11 11M34.5 15.500l4.5 4.5 4.5-4.5" strokeWidth="3" />
+    </g>
+  ),
+} satisfies Record<string, ReactNode>;
+
+export type ArtName = keyof typeof PICTURES;
+
+interface ArtProps {
+  name: ArtName;
+  size?: number;
+  className?: string;
+}
+
+/** Decorative: the text or label beside it carries the meaning. */
+export function Art({ name, size = 28, className }: ArtProps) {
+  return (
+    <svg
+      viewBox="0 0 48 48"
+      width={size}
+      height={size}
+      aria-hidden="true"
+      focusable="false"
+      className={`shrink-0 ${className ?? ''}`}
+    >
+      {PICTURES[name]}
+    </svg>
+  );
+}

@@ -1,4 +1,5 @@
-import type { GameHints, GameView } from '@/engine';
+import type { KeyboardEvent } from 'react';
+import type { GameView } from '@/engine';
 import { t } from '@/i18n';
 import { NumberToken } from '../board/NumberToken';
 import { SeatMarker } from '../board/SeatMarker';
@@ -10,12 +11,10 @@ import {
   edgeHexIds,
   hexPoint,
   hexPolygonCorners,
-  vertexHexIds,
   vertexPoint,
 } from './board-geometry';
 import { colourIndex, resourceName } from './format';
-
-export type PlaceMode = 'road' | 'settlement' | 'city' | 'robber' | null;
+import type { Target } from './targets';
 
 const TERRAIN_FILL = {
   forest: 'fill-terrain-lumber',
@@ -34,37 +33,17 @@ const SEAT_STROKE = {
 
 interface BoardProps {
   view: GameView;
-  hints: GameHints;
-  mode: PlaceMode;
-  onVertex: (id: string) => void;
-  onEdge: (id: string) => void;
-  onHex: (id: string) => void;
+  targets: readonly Target[];
+  onPick: (target: Target) => void;
 }
 
-function terrainLabel(view: GameView, id: string): string {
-  const cell = view.board.hexes[id];
-  if (cell === undefined) return t('board.sea');
-  const terrain = t(`terrain.${cell.terrain}`);
-  return cell.token === null ? terrain : `${terrain} ${String(cell.token)}`;
-}
-
-/** The island with its pieces, the robber, harbours and, while placing, the legal spots. */
-export function Board({ view, hints, mode, onVertex, onEdge, onHex }: BoardProps) {
+/** The flat board: used when the 3D one cannot be drawn, or when the player prefers it. */
+export function Board({ view, targets, onPick }: BoardProps) {
   const hexIds = Object.keys(view.board.hexes).sort();
   const all = hexIds.flatMap((h) => hexPolygonCorners(h));
   const box = bounds(all, HEX_SIZE * 0.6);
   const seatOf = (id: string) =>
     colourIndex(view.seats[id as keyof typeof view.seats]?.colour ?? 'c1');
-  const near = (ids: string[]) =>
-    ids
-      .filter((h) => view.board.hexes[h] !== undefined)
-      .map((h) => terrainLabel(view, h))
-      .join(', ');
-
-  const vertexTargets =
-    mode === 'settlement' ? hints.settlementVertices : mode === 'city' ? hints.cityVertices : [];
-  const edgeTargets = mode === 'road' ? hints.roadEdges : [];
-  const hexTargets = mode === 'robber' ? hints.robberHexes : [];
 
   return (
     <svg
@@ -72,7 +51,8 @@ export function Board({ view, hints, mode, onVertex, onEdge, onHex }: BoardProps
       role="group"
       aria-label={t('board.diagramLabel')}
       data-testid="board"
-      className="h-auto w-full rounded-md border border-ink-900/20 bg-sea-300"
+      data-renderer="flat"
+      className="h-full w-full"
     >
       {hexIds.map((h) => {
         const cell = view.board.hexes[h];
@@ -121,7 +101,7 @@ export function Board({ view, hints, mode, onVertex, onEdge, onHex }: BoardProps
               y1={a.y}
               x2={out.x}
               y2={out.y}
-              className="stroke-ink-900/70"
+              className="stroke-paper-50"
               strokeWidth="1"
             />
             <line
@@ -129,15 +109,15 @@ export function Board({ view, hints, mode, onVertex, onEdge, onHex }: BoardProps
               y1={b.y}
               x2={out.x}
               y2={out.y}
-              className="stroke-ink-900/70"
+              className="stroke-paper-50"
               strokeWidth="1"
             />
             <text
               x={out.x}
               y={out.y + 2.5}
               textAnchor="middle"
-              className="fill-ink-900"
-              fontSize="7"
+              className="fill-paper-50"
+              fontSize="9"
               fontWeight="700"
             >
               {label}
@@ -213,94 +193,59 @@ export function Board({ view, hints, mode, onVertex, onEdge, onHex }: BoardProps
         );
       })()}
 
-      {hexTargets.map((h) => {
-        const c = hexPoint(h);
-        return (
-          <polygon
-            key={h}
-            role="button"
-            tabIndex={0}
-            data-testid="target-hex"
-            aria-label={t('board.moveRobber', { hex: terrainLabel(view, h) })}
-            points={toPoints(
-              hexPolygonCorners(h).map((p) => ({
-                x: c.x + (p.x - c.x) * 0.92,
-                y: c.y + (p.y - c.y) * 0.92,
-              })),
-            )}
-            className="cursor-pointer fill-paper-50/30 stroke-accent-600 hover:fill-paper-50/60"
-            strokeWidth="3"
-            strokeDasharray="5 3"
-            onClick={() => {
-              onHex(h);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') onHex(h);
-            }}
-          />
-        );
-      })}
-
-      {edgeTargets.map((e) => {
-        const [a, b] = edgeEnds(e);
-        return (
-          <g
-            key={e}
-            role="button"
-            tabIndex={0}
-            data-testid="target-edge"
-            aria-label={t('board.spot.edge', { hexes: near(edgeHexIds(e)) })}
-            className="cursor-pointer"
-            onClick={() => {
-              onEdge(e);
-            }}
-            onKeyDown={(ev) => {
-              if (ev.key === 'Enter' || ev.key === ' ') onEdge(e);
-            }}
-          >
-            <line
-              x1={a.x}
-              y1={a.y}
-              x2={b.x}
-              y2={b.y}
-              className="stroke-paper-50"
-              strokeWidth="11"
-              strokeOpacity="0.85"
+      {targets.map((target) => {
+        const pick = () => {
+          onPick(target);
+        };
+        const common = {
+          role: 'button',
+          tabIndex: 0,
+          'data-testid': `target-${target.kind}`,
+          'aria-label': target.label,
+          onClick: pick,
+          onKeyDown: (e: KeyboardEvent) => {
+            if (e.key === 'Enter' || e.key === ' ') pick();
+          },
+        };
+        if (target.kind === 'vertex') {
+          const p = vertexPoint(target.id);
+          return (
+            <circle
+              key={target.id}
+              {...common}
+              cx={p.x}
+              cy={p.y}
+              r="8"
+              className="cursor-pointer fill-paper-50 stroke-accent-600"
+              strokeWidth="3"
             />
-            <line
-              x1={a.x}
-              y1={a.y}
-              x2={b.x}
-              y2={b.y}
-              className="stroke-accent-600"
-              strokeWidth="5"
-              strokeDasharray="4 3"
+          );
+        }
+        if (target.kind === 'hex') {
+          const c = hexPoint(target.id);
+          return (
+            <polygon
+              key={target.id}
+              {...common}
+              points={toPoints(
+                hexPolygonCorners(target.id).map((p) => ({
+                  x: c.x + (p.x - c.x) * 0.92,
+                  y: c.y + (p.y - c.y) * 0.92,
+                })),
+              )}
+              className="cursor-pointer fill-paper-50/30 stroke-accent-600 hover:fill-paper-50/60"
+              strokeWidth="3"
+              strokeDasharray="5 3"
             />
+          );
+        }
+        const [a, b] = edgeEnds(target.id);
+        const ends = { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
+        return (
+          <g key={target.id} {...common} className="cursor-pointer">
+            <line {...ends} className="stroke-paper-50" strokeWidth="11" strokeOpacity="0.85" />
+            <line {...ends} className="stroke-accent-600" strokeWidth="5" strokeDasharray="4 3" />
           </g>
-        );
-      })}
-
-      {vertexTargets.map((v) => {
-        const p = vertexPoint(v);
-        return (
-          <circle
-            key={v}
-            role="button"
-            tabIndex={0}
-            data-testid="target-vertex"
-            aria-label={t('board.spot.vertex', { hexes: near(vertexHexIds(v)) })}
-            cx={p.x}
-            cy={p.y}
-            r="8"
-            className="cursor-pointer fill-paper-50 stroke-accent-600"
-            strokeWidth="3"
-            onClick={() => {
-              onVertex(v);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') onVertex(v);
-            }}
-          />
         );
       })}
     </svg>

@@ -11,7 +11,7 @@ Read this file completely before changing anything. It is short on purpose. The 
 
 Players connect device-to-device with **WebRTC data channels**, signalled by **QR codes**, over a phone hotspot or local Wi-Fi. The host device runs the authoritative game. There is **no backend, no account system and no internet need during play**.
 
-Current state: **slice S1 in progress.** Done and merged: protocol, `GameConfig` and the lobby machine (S1-M1), the `Transport` interface, in-memory transport, signalling codec, `PeerLink` and pairing machines (S1-M2), `HostSession` / `ClientSession` for the lobby (S1-M3) the placeholder lobby UI with QR pairing (S1-M4) and the rules engine with host-owned game sessions (S1-M5). the placeholder game screens (S1-M6). **The PWA release path is live on GitHub Pages but no device test has happened yet.** Read [slice-s1-handoff](docs/12-project-management/slice-s1-handoff.md) first. The next work is slice S1, a network-first playable slice with a placeholder UI and no hot-seat mode (D-051). Check [docs/12-project-management/milestone-tracker.md](docs/12-project-management/milestone-tracker.md) for what is actually done.
+Current state: **slice S1 in progress.** Done and merged: protocol, `GameConfig` and the lobby machine (S1-M1), the `Transport` interface, in-memory transport, signalling codec, `PeerLink` and pairing machines (S1-M2), `HostSession` / `ClientSession` for the lobby (S1-M3) the placeholder lobby UI with QR pairing (S1-M4) and the rules engine with host-owned game sessions (S1-M5). the placeholder game screens (S1-M6), and the landscape game screen with the 3D board (stage 1 of 7 of the interface rebuild, D-063, D-064). **The PWA release path is live on GitHub Pages but no device test has happened yet.** Read [slice-s1-handoff](docs/12-project-management/slice-s1-handoff.md) first. The next work is slice S1, a network-first playable slice with a placeholder UI and no hot-seat mode (D-051). Check [docs/12-project-management/milestone-tracker.md](docs/12-project-management/milestone-tracker.md) for what is actually done.
 
 ## 2. Non-negotiable rules
 
@@ -34,7 +34,8 @@ session     -> engine, protocol, transport, persistence   GameSession: Local, Ho
 persistence -> engine (types), platform       IndexedDB repositories
 platform    -> (nothing)                      PWA / Capacitor adapters behind interfaces
 stores      -> session, persistence, platform Zustand
-ui          -> stores, session (interfaces)   React; never imports engine rules, transport or persistence directly
+board3d     -> (nothing)                      three.js board renderer; plain data in, no rules (ADR-011)
+ui          -> stores, session (interfaces)   React; loads board3d with import() only; never imports engine rules, transport or persistence directly
 ```
 
 - The engine is deterministic: `applyAction(state, action, actor) -> { ok, state, events } | { ok: false, error }`. Randomness only through the engine's own serialisable PRNG held in state.
@@ -64,7 +65,7 @@ Full detail: [system-architecture](docs/02-architecture/system-architecture.md),
 
 ## 5. Stack (pinned in Phase 1; see [technology-stack](docs/02-architecture/technology-stack.md))
 
-React, TypeScript (strict), Vite, Tailwind CSS, Zustand, `vite-plugin-pwa` (prompt mode), Capacitor 8 (Android), WebRTC data channels, IndexedDB via `idb`, Zod, Immer, Vitest, `fast-check`, Playwright, ESLint with import-boundary rules, Prettier, GitHub Actions. Toolchain: Node 22+, JDK 21.
+React, TypeScript (strict), Vite, Tailwind CSS, Zustand, three.js (3D board, loaded on demand), `vite-plugin-pwa` (prompt mode), Capacitor 8 (Android), WebRTC data channels, IndexedDB via `idb`, Zod, Immer, Vitest, `fast-check`, Playwright, ESLint with import-boundary rules, Prettier, GitHub Actions. Toolchain: Node 22+, JDK 21.
 
 `dev`, `build`, `lint`, `typecheck`, `test`, `build:web` exist (P1-M1). The rest are planned for their Phase 1 milestone. Check `package.json`.
 

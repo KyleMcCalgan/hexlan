@@ -1,4 +1,4 @@
-// Rebuilds every model from source: Blender scripts -> build/pilot/raw/contract/ -> optimise -> public/assets/.
+// Rebuilds every model from source: Blender scripts -> build/pilot/raw/contract/ -> optimise -> src/board3d/models/.
 //
 //   npm run models                      all models
 //   npm run models -- --only terrain    one group (terrain, or pieces: tokens, pieces and ports)

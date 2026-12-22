@@ -2,7 +2,6 @@ import { useState } from 'react';
 import type { Action, DevCardType, GameHints, GameView, Resource } from '@/engine';
 import { t } from '@/i18n';
 import { Button } from '../components/Button';
-import { Panel } from '../components/Panel';
 import { ResourceButtons } from './ResourceButtons';
 
 interface DevCardPanelProps {
@@ -26,7 +25,7 @@ export function DevCardPanel({ view, hints, run }: DevCardPanelProps) {
   };
 
   return (
-    <Panel title={t('dev.title')}>
+    <>
       {cards.length === 0 ? <p>{t('dev.none')}</p> : null}
       <ul className="flex flex-col gap-2" data-testid="dev-cards">
         {cards.map((c, i) => (
@@ -103,6 +102,6 @@ export function DevCardPanel({ view, hints, run }: DevCardPanelProps) {
           </div>
         </div>
       ) : null}
-    </Panel>
+    </>
   );
 }

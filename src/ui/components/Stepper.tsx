@@ -1,8 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { t } from '@/i18n';
+import { Art, type ArtName } from '../art';
 
 interface StepperProps {
   label: string;
+  /** Picture in front of the buttons, so it is clear what is being counted. */
+  art?: ArtName;
   value: number;
   min: number;
   max: number;
@@ -13,7 +16,7 @@ const HOLD_DELAY_MS = 400;
 const HOLD_REPEAT_MS = 120;
 
 /** Quantity control for trades and discards. Holding a button repeats it. */
-export function Stepper({ label, value, min, max, onChange }: StepperProps) {
+export function Stepper({ label, art, value, min, max, onChange }: StepperProps) {
   const current = useRef(value);
   const timers = useRef<{ delay?: number; repeat?: number }>({});
   useEffect(() => {
@@ -44,10 +47,10 @@ export function Stepper({ label, value, min, max, onChange }: StepperProps) {
     }, HOLD_DELAY_MS);
   };
 
-  const button =
-    'inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-ink-900 bg-paper-50 text-xl font-bold touch-none select-none';
+  const button = 'btn rounded-full p-0 text-xl touch-none';
   return (
     <div role="group" aria-label={label} className="inline-flex items-center gap-2">
+      {art === undefined ? null : <Art name={art} size={32} />}
       <button
         type="button"
         aria-label={t('stepper.decrease')}

@@ -17,7 +17,10 @@ export function RulesScreen() {
   const back = (
     <Button
       onClick={() => {
-        navigate('lobby');
+        const status = session?.status.get();
+        navigate(
+          status === 'playing' || status === 'paused' || status === 'ended' ? 'game' : 'lobby',
+        );
       }}
     >
       {t('common.back')}

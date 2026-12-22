@@ -15,29 +15,59 @@ interface SeatMarkerProps {
   r: number;
   /** Use the paper colour instead of the seat colour (for marks on top of a seat-coloured piece). */
   inverse?: boolean;
+  /** Cream outline instead of ink, for dark pills and ribbons. */
+  onDark?: boolean;
 }
 
-/** Circle, square, triangle and diamond: the shape half of "colour plus shape" for players. */
-export function SeatMarker({ seat, x, y, r, inverse = false }: SeatMarkerProps) {
-  const fill = inverse ? 'fill-paper-50' : FILL[seat];
+/** Circle, triangle, hexagon and square: the shape half of "colour plus shape" for players. */
+export function SeatMarker({ seat, x, y, r, inverse = false, onDark = false }: SeatMarkerProps) {
+  const look = {
+    className: `${inverse ? 'fill-paper-50' : FILL[seat]} ${onDark ? 'stroke-cream-50' : 'stroke-ink-900'}`,
+    strokeWidth: r * 0.2,
+    strokeLinejoin: 'round' as const,
+  };
+  const corners = (n: number, radius: number, turn: number) =>
+    Array.from({ length: n }, (_, k) => {
+      const a = turn + (k * 2 * Math.PI) / n;
+      return `${(x + radius * Math.cos(a)).toFixed(2)},${(y + radius * Math.sin(a)).toFixed(2)}`;
+    }).join(' ');
   switch (seat) {
     case 1:
-      return <circle cx={x} cy={y} r={r} className={fill} />;
+      return <circle cx={x} cy={y} r={r} {...look} />;
     case 2:
-      return <rect x={x - r} y={y - r} width={2 * r} height={2 * r} className={fill} />;
+      return (
+        <polygon
+          points={`${x},${y - r} ${x + r * 1.15},${y + r * 0.95} ${x - r * 1.15},${y + r * 0.95}`}
+          {...look}
+        />
+      );
     case 3:
-      return (
-        <polygon
-          points={`${x},${y - r * 1.15} ${x + r * 1.15},${y + r * 0.9} ${x - r * 1.15},${y + r * 0.9}`}
-          className={fill}
-        />
-      );
+      return <polygon points={corners(6, r * 1.1, 0)} {...look} />;
     case 4:
-      return (
-        <polygon
-          points={`${x},${y - r * 1.25} ${x + r * 1.25},${y} ${x},${y + r * 1.25} ${x - r * 1.25},${y}`}
-          className={fill}
-        />
-      );
+      return <polygon points={corners(4, r * 1.3, Math.PI / 4)} {...look} />;
   }
+}
+
+/** The marker on its own, for lists and pills. */
+export function SeatBadge({
+  seat,
+  size = 24,
+  onDark = false,
+}: {
+  seat: Seat;
+  size?: number;
+  onDark?: boolean;
+}) {
+  return (
+    <svg
+      viewBox="-12 -12 24 24"
+      width={size}
+      height={size}
+      aria-hidden="true"
+      focusable="false"
+      className="shrink-0"
+    >
+      <SeatMarker seat={seat} x={0} y={0} r={9} onDark={onDark} />
+    </svg>
+  );
 }

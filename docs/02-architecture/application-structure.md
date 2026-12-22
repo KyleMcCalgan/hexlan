@@ -24,7 +24,8 @@ hexlan/
     persistence/                # idb repositories, migrations
     platform/                   # web/, capacitor/, index.ts (selects at build time)
     stores/                     # Zustand stores
-    ui/                         # screens/, board/, components/, hooks/, theme/
+    ui/                         # screens/, game/, board/, components/, art/, hooks/, theme/
+    board3d/                    # the 3D board renderer and its models; knows no rules (ADR-011)
     i18n/                       # string catalogue (en)
     brand/                      # the ONLY place with product name and brand strings
     app/                        # bootstrap, providers, router-less screen machine
@@ -43,17 +44,18 @@ Test files sit beside code as `*.test.ts`; slow, end-to-end and simulation suite
 
 The allowed-imports matrix. A cell **Y** means *row may import column*. Anything else is a lint error.
 
-| ↓ imports → | engine | protocol | transport | session | persistence | platform | stores | ui | brand | i18n |
-|---|---|---|---|---|---|---|---|---|---|---|
-| **engine** | | | | | | | | | | |
-| **protocol** | Y (ADR-010) | | | | | | | | | |
-| **transport** | | Y | | | | | | | | |
-| **session** | Y | Y | Y | | Y (host saves) | | | | | |
-| **persistence** | types | types | | | | Y | | | | |
-| **platform** | | | | | | | | | | |
-| **stores** | types | types | | Y | Y | Y | | | | |
-| **ui** | types | types | | iface | | Y (hooks) | Y | | Y | Y |
-| **brand / i18n** | | | | | | | | | | |
+| ↓ imports → | engine | protocol | transport | session | persistence | platform | stores | ui | brand | i18n | board3d |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| **engine** | | | | | | | | | | | |
+| **protocol** | Y (ADR-010) | | | | | | | | | | |
+| **transport** | | Y | | | | | | | | | |
+| **session** | Y | Y | Y | | Y (host saves) | | | | | | |
+| **persistence** | types | types | | | | Y | | | | | |
+| **platform** | | | | | | | | | | | |
+| **stores** | types | types | | Y | Y | Y | | | | | |
+| **ui** | types | types | | iface | | Y (hooks) | Y | | Y | Y | types, and `import()` |
+| **board3d** | | | | | | | | | | | |
+| **brand / i18n** | | | | | | | | | | | |
 
 "types" means `import type` only. "iface" means the `GameSession` interface only, not implementations.
 

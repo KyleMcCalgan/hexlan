@@ -1,0 +1,5 @@
+import { BoardScene } from '@/board3d';
+import type { BoardData } from '@/board3d';
+
+export const lazy = () => import('@/board3d');
+export const scene = (data: BoardData) => [BoardScene, data];

@@ -27,10 +27,16 @@ function random(seed: number): Rng {
 }
 
 const inside = (x: number, y: number, margin: number): boolean =>
-  Math.max(Math.abs(x), Math.abs(x) / 2 + (Math.abs(y) * Math.sqrt(3)) / 2) < APOTHEM - margin && Math.hypot(x, y) > 0.405 + margin;
+  Math.max(Math.abs(x), Math.abs(x) / 2 + (Math.abs(y) * Math.sqrt(3)) / 2) < APOTHEM - margin &&
+  Math.hypot(x, y) > 0.405 + margin;
 
 /** Evenly scattered points, at least `gap` apart. */
-function scatter(rng: Rng, gap: number, wanted: number, accept: (x: number, y: number) => boolean): Point[] {
+function scatter(
+  rng: Rng,
+  gap: number,
+  wanted: number,
+  accept: (x: number, y: number) => boolean,
+): Point[] {
   const out: Point[] = [];
   for (let i = 0; i < wanted * 40 && out.length < wanted; i += 1) {
     const x = (rng() * 2 - 1) * EXTENT;
@@ -43,17 +49,27 @@ function scatter(rng: Rng, gap: number, wanted: number, accept: (x: number, y: n
 /** The cells nearest to each point (Voronoi), found by cutting a square with the line between each pair. */
 function cells(points: Point[]): Point[][] {
   return points.map(([px, py]) => {
-    let poly: Point[] = [[-1.2, -1.2], [1.2, -1.2], [1.2, 1.2], [-1.2, 1.2]];
+    let poly: Point[] = [
+      [-1.2, -1.2],
+      [1.2, -1.2],
+      [1.2, 1.2],
+      [-1.2, 1.2],
+    ];
     for (const [qx, qy] of points) {
       if (qx === px && qy === py) continue;
-      const side = ([x, y]: Point) => (x - (px + qx) / 2) * (qx - px) + (y - (py + qy) / 2) * (qy - py);
+      const side = ([x, y]: Point) =>
+        (x - (px + qx) / 2) * (qx - px) + (y - (py + qy) / 2) * (qy - py);
       const next: Point[] = [];
       poly.forEach((a, i) => {
         const b = poly[(i + 1) % poly.length] ?? a;
         const da = side(a);
         const db = side(b);
         if (da <= 0) next.push(a);
-        if (da * db < 0) next.push([a[0] + ((b[0] - a[0]) * da) / (da - db), a[1] + ((b[1] - a[1]) * da) / (da - db)]);
+        if (da * db < 0)
+          next.push([
+            a[0] + ((b[0] - a[0]) * da) / (da - db),
+            a[1] + ((b[1] - a[1]) * da) / (da - db),
+          ]);
       });
       poly = next;
     }
@@ -62,7 +78,14 @@ function cells(points: Point[]): Point[][] {
 }
 
 /** Traces a cell pulled in towards its centre, with corners rounded by `round` (0 to 1). */
-function traceCell(ctx: CanvasRenderingContext2D, [cx, cy]: Point, poly: Point[], shrink: number, round: number, dy = 0): void {
+function traceCell(
+  ctx: CanvasRenderingContext2D,
+  [cx, cy]: Point,
+  poly: Point[],
+  shrink: number,
+  round: number,
+  dy = 0,
+): void {
   const p = poly.map(([x, y]): Point => {
     const d = Math.hypot(x - cx, y - cy);
     const k = Math.max(0, 1 - shrink / d);
@@ -80,7 +103,13 @@ function traceCell(ctx: CanvasRenderingContext2D, [cx, cy]: Point, poly: Point[]
 }
 
 /** Soft-edged round patches of another tone, made of overlapping circles. */
-function patches(ctx: CanvasRenderingContext2D, rng: Rng, colour: string, count: number, r: number): void {
+function patches(
+  ctx: CanvasRenderingContext2D,
+  rng: Rng,
+  colour: string,
+  count: number,
+  r: number,
+): void {
   ctx.fillStyle = colour;
   for (const [x, y] of scatter(rng, r * 2.3, count, () => true)) {
     ctx.beginPath();
@@ -95,18 +124,36 @@ function patches(ctx: CanvasRenderingContext2D, rng: Rng, colour: string, count:
 }
 
 /** A fan of curved blades growing from one point. */
-function tuft(ctx: CanvasRenderingContext2D, x: number, y: number, h: number, blades: number): void {
+function tuft(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  h: number,
+  blades: number,
+): void {
   for (let i = 0; i < blades; i += 1) {
     const lean = (i / (blades - 1) - 0.5) * 2;
     ctx.beginPath();
     ctx.moveTo(x + lean * h * 0.12, y);
-    ctx.quadraticCurveTo(x + lean * h * 0.2, y - h * 0.6, x + lean * h * 0.75, y - h * (1 - Math.abs(lean) * 0.35));
+    ctx.quadraticCurveTo(
+      x + lean * h * 0.2,
+      y - h * 0.6,
+      x + lean * h * 0.75,
+      y - h * (1 - Math.abs(lean) * 0.35),
+    );
     ctx.stroke();
   }
 }
 
 /** Large flat plates with thin gaps between them, in tones close to the ground. */
-function plates(ctx: CanvasRenderingContext2D, rng: Rng, tones: string[], size: number, gap: number, round: number): void {
+function plates(
+  ctx: CanvasRenderingContext2D,
+  rng: Rng,
+  tones: string[],
+  size: number,
+  gap: number,
+  round: number,
+): void {
   const points = scatter(rng, size, 60, () => true);
   cells(points).forEach((cell, i) => {
     const at = points[i];
@@ -122,7 +169,9 @@ const PATTERNS: Partial<Record<Terrain, Pattern>> = {
   // forest floor: soft patches of moss
   timber: {
     base: '#186d58',
-    paint: (ctx, rng) => { patches(ctx, rng, '#1f7762', 9, 0.17); },
+    paint: (ctx, rng) => {
+      patches(ctx, rng, '#1f7762', 9, 0.17);
+    },
   },
   // meadow: soft patches and a few tufts
   fleece: {
@@ -131,7 +180,8 @@ const PATTERNS: Partial<Record<Terrain, Pattern>> = {
       patches(ctx, rng, '#92b944', 8, 0.17);
       ctx.strokeStyle = '#749a2a';
       ctx.lineWidth = 0.016;
-      for (const [x, y] of scatter(rng, 0.27, 14, (a, b) => inside(a, b, 0.07))) tuft(ctx, x, y + 0.03, 0.062, 3);
+      for (const [x, y] of scatter(rng, 0.27, 14, (a, b) => inside(a, b, 0.07)))
+        tuft(ctx, x, y + 0.03, 0.062, 3);
     },
   },
   // golden field: soft patches and a few ears of the crop
@@ -149,7 +199,13 @@ const PATTERNS: Partial<Record<Terrain, Pattern>> = {
         ctx.moveTo(0, 0.07);
         ctx.lineTo(0, -0.02);
         ctx.stroke();
-        for (const [gx, gy, turn] of [[-0.016, 0.005, -0.5], [0.016, 0.005, 0.5], [-0.016, -0.028, -0.5], [0.016, -0.028, 0.5], [0, -0.056, 0]] as const) {
+        for (const [gx, gy, turn] of [
+          [-0.016, 0.005, -0.5],
+          [0.016, 0.005, 0.5],
+          [-0.016, -0.028, -0.5],
+          [0.016, -0.028, 0.5],
+          [0, -0.056, 0],
+        ] as const) {
           ctx.beginPath();
           ctx.ellipse(gx, gy, 0.011, 0.02, turn, 0, Math.PI * 2);
           ctx.fill();
@@ -161,12 +217,16 @@ const PATTERNS: Partial<Record<Terrain, Pattern>> = {
   // sun-baked clay: large rounded plates with soft cracks between them
   clay: {
     base: '#a04e2e',
-    paint: (ctx, rng) => { plates(ctx, rng, ['#b55d3b'], 0.3, 0.011, 0.4); },
+    paint: (ctx, rng) => {
+      plates(ctx, rng, ['#b55d3b'], 0.3, 0.011, 0.4);
+    },
   },
   // bedrock: large angular plates in two close greys
   stone: {
     base: '#4d5057',
-    paint: (ctx, rng) => { plates(ctx, rng, ['#565960', '#5b5e66'], 0.34, 0.008, 0.05); },
+    paint: (ctx, rng) => {
+      plates(ctx, rng, ['#565960', '#5b5e66'], 0.34, 0.008, 0.05);
+    },
   },
 };
 
@@ -177,7 +237,10 @@ function groundGeometry(y: number): THREE.BufferGeometry {
   const index: number[] = [];
   for (let i = 0; i < 6; i += 1) {
     const a = ((30 + 60 * i) * Math.PI) / 180;
-    for (const r of [HOLE / Math.cos(Math.PI / 6) - 0.06, APOTHEM / Math.cos(Math.PI / 6) - 0.006]) {
+    for (const r of [
+      HOLE / Math.cos(Math.PI / 6) - 0.06,
+      APOTHEM / Math.cos(Math.PI / 6) - 0.006,
+    ]) {
       const x = Math.cos(a) * r;
       const z = Math.sin(a) * r;
       position.push(x, y, z);
@@ -219,7 +282,13 @@ export function groundPattern(terrain: Terrain): THREE.Mesh | null {
   map.anisotropy = 8;
   const mesh = new THREE.Mesh(
     groundGeometry(GROUND + 0.0015),
-    new THREE.MeshStandardMaterial({ map, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+    new THREE.MeshStandardMaterial({
+      map,
+      roughness: 0.85,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    }),
   );
   mesh.name = 'ground-pattern';
   mesh.receiveShadow = true;

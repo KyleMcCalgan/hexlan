@@ -1,0 +1,288 @@
+import * as THREE from 'three';
+import type { ModelUrl } from './assets';
+import { BoardCamera } from './BoardCamera';
+import type { ScreenPoint, ScreenRect } from './framing';
+import { cornerToWorld, hexToWorld, type BoardData, type HexCoord, type Piece } from './layout';
+import { TokenRenderer, type TokenStyle } from './NumberToken';
+import { BACKDROP } from './palette';
+import { PieceFactory } from './Pieces';
+import { DOCK_TOP, portMatrices, portPlace, SIGN_RADIUS } from './Ports';
+import { TILE_HEIGHT, TerrainRenderer } from './TerrainRenderer';
+
+/** Height of the ground that pieces and tokens stand on. Tiles have a circumradius of 1. */
+export const TILE_TOP = TILE_HEIGHT;
+const SIZE = 1;
+/** The buried part of the tiles is cut off, which leaves slabs. */
+const CUT = TILE_HEIGHT - 0.27;
+
+/** 'high' has shadows and full sharpness; 'low' drops the shadows and draws fewer pixels, for slower phones. */
+export type Quality = 'high' | 'low';
+const PIXEL_RATIO: Record<Quality, number> = { high: 2, low: 1.5 };
+
+export interface BoardSceneOptions {
+  /** Colour behind the board, or null to let the page show through. */
+  background?: number | null;
+  /** Element that receives the touches. Default: the canvas. */
+  surface?: HTMLElement;
+  /** Look of the number tokens. Default: 'card'. */
+  tokenStyle?: TokenStyle;
+  /** Paint patterns on the ground of the tiles (default: yes). */
+  groundPatterns?: boolean;
+}
+
+/** Which parts of the board came from models (as opposed to greybox fallbacks). */
+export interface ModelReport {
+  terrain: string[];
+  tokens: boolean;
+  pieces: string[];
+}
+
+/** Frees what a removed part of the scene holds on the graphics card. Shared models upload again when needed. */
+function release(root: THREE.Object3D, everything: boolean): void {
+  root.traverse((o) => {
+    if (o instanceof THREE.InstancedMesh) o.dispose();
+    if (!everything || !(o instanceof THREE.Mesh)) return;
+    const mesh = o as THREE.Mesh;
+    mesh.geometry.dispose();
+    for (const material of [mesh.material].flat()) {
+      if (material instanceof THREE.MeshStandardMaterial) material.map?.dispose();
+      material.dispose();
+    }
+  });
+}
+
+/**
+ * Draws a board from plain data. It knows nothing about game rules, networking or the app, so the
+ * game and the prototype share it.
+ */
+export class BoardScene {
+  readonly scene = new THREE.Scene();
+  readonly cameraRig: BoardCamera;
+  private readonly renderer: THREE.WebGLRenderer;
+  private readonly terrain: TerrainRenderer;
+  private readonly tokens: TokenRenderer;
+  private readonly tokenStyle: TokenStyle;
+  private readonly pieces = new PieceFactory();
+  private readonly sun = new THREE.DirectionalLight(0xfff1d6, 3.0);
+  private data: BoardData | null = null;
+  private modelUrl: ModelUrl = (path) => path;
+  private outline: THREE.Vector3[] = [];
+  private frameId = 0;
+  private dirty = true;
+  private robberTurn = 0;
+  private disposed = false;
+  private width = 1;
+  private height = 1;
+  private quality: Quality = 'high';
+  /** Draw every frame even when nothing changes, to measure the frame rate. */
+  continuous = false;
+  /** Called after every drawn frame: the moment to move page elements that sit on the board. */
+  onDraw: (() => void) | null = null;
+  /** The screen areas the default view must keep clear, measured when the board is framed. */
+  obstacles: () => ScreenRect[] = () => [];
+  /** Frames drawn in the last full second, for the debug counter. */
+  fps = 0;
+  /** Draw calls and triangles of the last frame, for the debug counter. */
+  drawCalls = 0;
+  triangles = 0;
+  private fpsFrames = 0;
+  private fpsStart = performance.now();
+
+  /** Throws when the browser has no WebGL. */
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    options: BoardSceneOptions = {},
+  ) {
+    const background = options.background === undefined ? BACKDROP : options.background;
+    this.renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: background === null,
+      powerPreference: 'high-performance',
+    });
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.autoUpdate = false; // the board stands still: see invalidate()
+    this.renderer.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -CUT)];
+    canvas.addEventListener('webglcontextrestored', () => {
+      this.invalidate();
+    });
+    if (background !== null) this.scene.background = new THREE.Color(background);
+
+    this.cameraRig = new BoardCamera(options.surface ?? canvas, SIZE * Math.sqrt(3) * 2.5);
+    this.terrain = new TerrainRenderer(SIZE, options.groundPatterns ?? true);
+    this.tokenStyle = options.tokenStyle ?? 'card';
+    this.tokens = new TokenRenderer(this.tokenStyle);
+
+    this.scene.add(new THREE.HemisphereLight(0xbfe6ff, 0x6a5a48, 0.9));
+    this.sun.position.set(9, 16, 7);
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(2048, 2048);
+    const reach = 6.5; // a tight fit gives sharp shadows
+    this.sun.shadow.camera.left = -reach;
+    this.sun.shadow.camera.right = reach;
+    this.sun.shadow.camera.top = reach;
+    this.sun.shadow.camera.bottom = -reach;
+    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.normalBias = 0.02;
+    // A soft cool fill from the camera side, so faces turned away from the sun are shaded, not black.
+    const fill = new THREE.DirectionalLight(0xb9dcff, 0.7);
+    fill.position.set(-6, 5, 12);
+    this.scene.add(this.sun, fill);
+  }
+
+  /** Loads the models that exist, then builds the board. Anything missing falls back to a greybox. */
+  async setBoard(data: BoardData, modelUrl: ModelUrl): Promise<ModelReport> {
+    const [terrain, tokens, pieces] = await Promise.all([
+      this.terrain.loadModels(modelUrl),
+      this.tokens.load(modelUrl),
+      this.pieces.load(modelUrl),
+    ]);
+    if (!this.disposed) {
+      this.data = data;
+      this.modelUrl = modelUrl;
+      const board = new THREE.Group();
+      board.name = 'board';
+      board.add(this.terrain.buildBoard(data.tiles));
+      board.add(this.tokens.build(data.tiles, SIZE, TILE_HEIGHT));
+      const harbours = this.pieces.build([], data.harbours, SIZE);
+      harbours.name = 'harbours';
+      board.add(harbours);
+      this.scene.add(board);
+      this.outline = this.outlineOf(data);
+      this.setPieces(data.pieces);
+      this.resize();
+      this.resetCamera();
+    }
+    return { terrain, tokens, pieces };
+  }
+
+  /** Replaces the roads, houses and cities. */
+  setPieces(pieces: Piece[]): void {
+    const old = this.scene.getObjectByName('pieces');
+    if (old) {
+      release(old, false);
+      old.removeFromParent();
+    }
+    this.scene.add(this.pieces.build(pieces, [], SIZE));
+    this.invalidate();
+  }
+
+  /** Puts the robber on a tile, or takes it off the board with null. */
+  async setRobber(hex: HexCoord | null): Promise<void> {
+    const turn = (this.robberTurn += 1);
+    const tile = hex && this.data?.tiles.find((t) => t.q === hex.q && t.r === hex.r);
+    const token =
+      tile && tile.token !== null ? { value: tile.token, style: this.tokenStyle } : null;
+    const next = tile ? await this.pieces.buildRobber(this.modelUrl, tile, SIZE, token) : null;
+    if (turn !== this.robberTurn || this.disposed) return; // it moved again while the model loaded
+    const old = this.scene.getObjectByName('robber');
+    if (old) {
+      const number = old.getObjectByName('robber-number');
+      if (number) release(number, true);
+      old.removeFromParent();
+    }
+    if (next) this.scene.add(next);
+    this.invalidate();
+  }
+
+  /** Where a point of the board is on the screen, in CSS pixels from the top left of the canvas. */
+  project(x: number, z: number, y = TILE_HEIGHT): ScreenPoint {
+    return this.cameraRig.project(x, y, z, this.width, this.height);
+  }
+
+  /** Call after changing anything in `scene`: the picture and its shadows are only redrawn when needed. */
+  invalidate(): void {
+    this.dirty = true;
+    this.renderer.shadowMap.needsUpdate = true;
+  }
+
+  setQuality(quality: Quality): void {
+    this.quality = quality;
+    this.renderer.shadowMap.enabled = quality === 'high';
+    this.sun.castShadow = quality === 'high';
+    this.resize();
+  }
+
+  getQuality(): Quality {
+    return this.quality;
+  }
+
+  /** Call when the canvas changes size. The default view is framed again; a view the person chose is kept. */
+  resize(): void {
+    this.width = this.canvas.clientWidth || window.innerWidth;
+    this.height = this.canvas.clientHeight || window.innerHeight;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, PIXEL_RATIO[this.quality]));
+    this.renderer.setSize(this.width, this.height, false);
+    if (this.cameraRig.moved) this.cameraRig.resize(this.width, this.height);
+    else this.resetCamera();
+    this.invalidate();
+  }
+
+  resetCamera(): void {
+    this.cameraRig.frame(this.outline, this.width, this.height, this.obstacles());
+    this.dirty = true;
+  }
+
+  start(): void {
+    const loop = () => {
+      this.frameId = requestAnimationFrame(loop);
+      const moving = this.cameraRig.update();
+      if (!moving && !this.dirty && !this.continuous) return;
+      this.dirty = false;
+      this.renderer.render(this.scene, this.cameraRig.camera);
+      this.onDraw?.();
+      this.drawCalls = this.renderer.info.render.calls;
+      this.triangles = this.renderer.info.render.triangles;
+      this.fpsFrames += 1;
+      const now = performance.now();
+      if (now - this.fpsStart >= 1000) {
+        this.fps = this.fpsFrames;
+        this.fpsFrames = 0;
+        this.fpsStart = now;
+      }
+    };
+    loop();
+  }
+
+  /** Stops drawing and gives the graphics context back. The canvas cannot be used again. */
+  dispose(): void {
+    this.disposed = true;
+    cancelAnimationFrame(this.frameId);
+    this.cameraRig.dispose();
+    release(this.scene, true);
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
+  }
+
+  /** Points around and across the board, port signs included, that the default view keeps in sight. */
+  private outlineOf(data: BoardData): THREE.Vector3[] {
+    const points = new Map<string, THREE.Vector3>();
+    const add = (x: number, y: number, z: number) => {
+      points.set(`${x.toFixed(2)},${y.toFixed(2)},${z.toFixed(2)}`, new THREE.Vector3(x, y, z));
+    };
+    for (const tile of data.tiles) {
+      const centre = hexToWorld(tile, SIZE);
+      add(centre.x, TILE_HEIGHT, centre.z);
+      for (let k = 0; k < 6; k += 1) {
+        const a = cornerToWorld(tile, k, SIZE);
+        const b = cornerToWorld(tile, (k + 1) % 6, SIZE);
+        add(a.x, TILE_HEIGHT, a.z);
+        add(a.x, CUT, a.z);
+        add((a.x + b.x) / 2, TILE_HEIGHT, (a.z + b.z) / 2);
+      }
+    }
+    for (const harbour of data.harbours) {
+      const at = new THREE.Vector3().setFromMatrixPosition(
+        portMatrices(portPlace(harbour, hexToWorld(harbour.hex, SIZE), SIZE)).sign,
+      );
+      const reach = SIGN_RADIUS * 1.3; // the dock and its posts stick out from under the sign
+      for (let k = 0; k < 6; k += 1) {
+        const angle = (k * Math.PI) / 3;
+        add(at.x + Math.cos(angle) * reach, DOCK_TOP, at.z + Math.sin(angle) * reach);
+      }
+    }
+    return [...points.values()];
+  }
+}

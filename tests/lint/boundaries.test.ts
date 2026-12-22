@@ -56,6 +56,15 @@ describe('import boundaries and engine purity', () => {
     expect(restricted).toHaveLength(2);
   });
 
+  it('lets ui load the 3D board with import() only, and keeps the renderer apart (ADR-011)', async () => {
+    const rule = '@typescript-eslint/no-restricted-imports';
+    const ui = await lintFixture('ui-imports-board3d.ts.txt', 'src/ui/fixture.ts');
+    // The static value import is the only problem: types and import() are allowed.
+    expect(ui.filter((m) => m.ruleId === rule).map((m) => m.line)).toEqual([1]);
+    const board = await lintFixture('board3d-imports-ui.ts.txt', 'src/board3d/fixture.ts');
+    expect(board.filter((m) => m.ruleId === rule)).toHaveLength(2);
+  });
+
   it('accepts a clean engine file', async () => {
     expect(await lintFixture('engine-clean.ts.txt', 'src/engine/fixture.ts')).toEqual([]);
   });

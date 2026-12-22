@@ -6,7 +6,20 @@
 
 Decide how the hex board is drawn and hit-tested, and how it scales across phones.
 
-## Decision: SVG, not canvas or WebGL (RECOMMENDED)
+## The 3D board (DECIDED, D-063)
+
+The game draws its board in 3D ([ADR-011](../02-architecture/architecture-decisions/adr-011-3d-board-in-the-app.md)); **the SVG board described in the rest of this file is now the fallback** and a menu choice. Not tested on a phone yet.
+
+| Topic | How it works |
+|---|---|
+| Renderer | `src/board3d/`, loaded on demand by `src/ui/game/Board3D.tsx`; `board-data.ts` turns the player's view into plain data for it |
+| Framing | The largest board that fits without going under an element marked `data-board-avoid`, ports included. Recalculated when the screen size changes, unless the player moved the camera |
+| Camera | One finger turns, two fingers zoom and move. A button puts the view back once it has moved |
+| Tapping | Legal spots are HTML buttons kept over the picture. A tap goes to the nearest one within 44 px; more than 10 px of movement or a second finger is not a tap |
+| Small screens | At 640 x 360 neighbouring corners are closer together than 48 px, so touch areas overlap and the nearest spot wins; zooming in separates them |
+| Fallback | No WebGL, a failed load, or a lost graphics context that does not return within 4 s |
+
+## SVG board (fallback; was the first choice)
 
 The board has 19 hexes, 54 vertex spots, 72 edge spots and a few dozen pieces. That is a few hundred SVG elements, well within what mobile browsers handle at 60 fps when only transforms are animated.
 
@@ -17,7 +30,7 @@ The board has 19 hexes, 54 vertex spots, 72 edge spots and a few dozen pieces. T
 | WebGL / PixiJS | Effects, particles | Weight, complexity, iOS memory | Not needed |
 | HTML/CSS grid | Easy for hexes with clip-path | Poor for vertices/edges | No |
 
-Revisit only if the performance budget fails on the lowest-end target device (R-14). A 3D alternative is being explored in a standalone prototype ([board-3d-prototype](board-3d-prototype.md), D-047); it changes nothing here until an ADR adopts it.
+This table is the original reasoning. The owner later chose the 3D look over it (D-063).
 
 ## Coordinate mapping
 

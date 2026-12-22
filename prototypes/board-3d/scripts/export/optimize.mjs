@@ -1,8 +1,8 @@
-// Raw GLBs (from Blender) -> runtime GLBs in public/assets/: dedup, prune, quantise, meshopt compression.
+// Raw GLBs (from Blender) -> runtime GLBs in src/board3d/models/: dedup, prune, quantise, meshopt compression.
 //
 //   node scripts/export/optimize.mjs [rawDir] [outDir]
 //
-// Names are the contract between the models and src/board/, so nothing here may merge, rename or
+// Names are the contract between the models and src/board3d/, so nothing here may merge, rename or
 // flatten nodes or materials (no join(), flatten() or palette()). Only dev dependencies are used; the
 // shipped game only needs three's MeshoptDecoder, which is bundled (no CDN).
 import { Logger, NodeIO } from '@gltf-transform/core';
@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const rawDir = resolve(process.argv[2] ?? join(root, 'build', 'pilot', 'raw', 'contract'));
-const outDir = resolve(process.argv[3] ?? join(root, 'public', 'assets'));
+const outDir = resolve(process.argv[3] ?? join(root, '..', '..', 'src', 'board3d', 'models'));
 
 function* walk(dir) {
   for (const name of readdirSync(dir)) {

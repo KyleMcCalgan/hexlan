@@ -5,7 +5,7 @@ import type { Harbour } from './layout';
 
 type Kind = NonNullable<Harbour['resource']> | 'any';
 const PIXELS = 256;
-/** Sign size on the board: the hexagon's circumradius. Its rim (assets/harbour/sign.glb) is modelled at unit size. */
+/** Sign size on the board: the hexagon's circumradius. Its rim (harbour/sign.glb) is modelled at unit size. */
 export const SIGN_RADIUS = 0.33;
 /** Centre of the sign, measured from the middle of the tile's edge out to sea, and the height of the dock (pieces_pilot.py). */
 export const SIGN_OUT = 0.74;
@@ -24,7 +24,15 @@ function shape(ctx: CanvasRenderingContext2D, points: number[][], colour: string
   ctx.fill();
   ctx.stroke();
 }
-function oval(ctx: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, colour: string, turn = 0): void {
+function oval(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  rx: number,
+  ry: number,
+  colour: string,
+  turn = 0,
+): void {
   ctx.fillStyle = colour;
   ctx.beginPath();
   ctx.ellipse(x, y, rx, ry, turn, 0, Math.PI * 2);
@@ -42,21 +50,55 @@ const ICONS: Record<Kind, (ctx: CanvasRenderingContext2D) => void> = {
       ctx.beginPath();
       ctx.arc(0, 6, 36, Math.PI * 1.08, Math.PI * 1.72);
       ctx.stroke();
-      shape(ctx, [[44, -34], [44, -6], [17, -8]], INK);
+      shape(
+        ctx,
+        [
+          [44, -34],
+          [44, -6],
+          [17, -8],
+        ],
+        INK,
+      );
       ctx.restore();
     }
   },
   timber: (ctx) => {
     ctx.fillStyle = '#8f4a1e';
     ctx.fillRect(-9, 30, 18, 20);
-    shape(ctx, [[0, -20], [40, 28], [-40, 28]], '#1f7a3c');
-    shape(ctx, [[0, -48], [28, -8], [-28, -8]], '#2a8f49');
+    shape(
+      ctx,
+      [
+        [0, -20],
+        [40, 28],
+        [-40, 28],
+      ],
+      '#1f7a3c',
+    );
+    shape(
+      ctx,
+      [
+        [0, -48],
+        [28, -8],
+        [-28, -8],
+      ],
+      '#2a8f49',
+    );
   },
   fleece: (ctx) => {
     // seen from the side: woolly body, dark head and legs
     ctx.fillStyle = INK;
     for (const x of [-26, -10, 12, 26]) ctx.fillRect(x - 4, 20, 9, 28);
-    const puffs = [[-32, 0], [-20, -20], [2, -26], [24, -18], [30, 4], [14, 16], [-10, 18], [-26, 14], [0, -4]];
+    const puffs = [
+      [-32, 0],
+      [-20, -20],
+      [2, -26],
+      [24, -18],
+      [30, 4],
+      [14, 16],
+      [-10, 18],
+      [-26, 14],
+      [0, -4],
+    ];
     for (const [x = 0, y = 0] of puffs) oval(ctx, x, y, 21, 19, INK);
     for (const [x = 0, y = 0] of puffs) oval(ctx, x, y, 16, 14, '#ffffff');
     oval(ctx, -46, -14, 13, 18, INK, 0.5);
@@ -65,7 +107,8 @@ const ICONS: Record<Kind, (ctx: CanvasRenderingContext2D) => void> = {
   grain: (ctx) => {
     ctx.fillStyle = '#a8651c';
     ctx.fillRect(-4, -14, 8, 64);
-    for (const y of [-8, 22]) for (const side of [-1, 1]) oval(ctx, side * 21, y, 11, 21, '#e39a12', side * 0.75);
+    for (const y of [-8, 22])
+      for (const side of [-1, 1]) oval(ctx, side * 21, y, 11, 21, '#e39a12', side * 0.75);
     oval(ctx, 0, -32, 11, 20, '#e39a12');
   },
   clay: (ctx) => {
@@ -76,9 +119,38 @@ const ICONS: Record<Kind, (ctx: CanvasRenderingContext2D) => void> = {
     oval(ctx, 0, -36, 20, 6, '#5e2712');
   },
   stone: (ctx) => {
-    shape(ctx, [[-46, 34], [-34, -14], [-4, -38], [24, -22], [34, 34]], '#7d808a');
-    shape(ctx, [[-4, -38], [24, -22], [34, 34], [2, 4]], '#93969f');
-    shape(ctx, [[6, 38], [14, 12], [34, 6], [48, 22], [46, 38]], '#a9acb4');
+    shape(
+      ctx,
+      [
+        [-46, 34],
+        [-34, -14],
+        [-4, -38],
+        [24, -22],
+        [34, 34],
+      ],
+      '#7d808a',
+    );
+    shape(
+      ctx,
+      [
+        [-4, -38],
+        [24, -22],
+        [34, 34],
+        [2, 4],
+      ],
+      '#93969f',
+    );
+    shape(
+      ctx,
+      [
+        [6, 38],
+        [14, 12],
+        [34, 6],
+        [48, 22],
+        [46, 38],
+      ],
+      '#a9acb4',
+    );
   },
 };
 
@@ -105,7 +177,10 @@ function face(kind: Kind): THREE.Mesh {
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
-  const mesh = new THREE.Mesh(new THREE.CircleGeometry(SIGN_RADIUS * 0.89, 6), new THREE.MeshStandardMaterial({ map, roughness: 0.7 }));
+  const mesh = new THREE.Mesh(
+    new THREE.CircleGeometry(SIGN_RADIUS * 0.89, 6),
+    new THREE.MeshStandardMaterial({ map, roughness: 0.7 }),
+  );
   mesh.rotation.x = -Math.PI / 2;
   mesh.receiveShadow = true;
   mesh.name = `port-sign-${kind}`;
@@ -121,15 +196,27 @@ export interface PortPlace {
   resource: Harbour['resource'];
 }
 
-export function portPlace(harbour: Harbour, centre: { x: number; z: number }, size: number): PortPlace {
+export function portPlace(
+  harbour: Harbour,
+  centre: { x: number; z: number },
+  size: number,
+): PortPlace {
   // Edge e faces direction (-60 + 60 * e) degrees from +x (edge 0 = NE).
   const angle = ((-60 + 60 * harbour.edge) * Math.PI) / 180;
   const reach = (size * Math.sqrt(3)) / 2;
-  return { x: centre.x + Math.cos(angle) * reach, z: centre.z + Math.sin(angle) * reach, angle, resource: harbour.resource };
+  return {
+    x: centre.x + Math.cos(angle) * reach,
+    z: centre.z + Math.sin(angle) * reach,
+    angle,
+    resource: harbour.resource,
+  };
 }
 
 /** Matrices for the dock, which turns with the edge, and the sign, which always faces the reader. */
-export function portMatrices({ x, z, angle }: PortPlace): { dock: THREE.Matrix4; sign: THREE.Matrix4 } {
+export function portMatrices({ x, z, angle }: PortPlace): {
+  dock: THREE.Matrix4;
+  sign: THREE.Matrix4;
+} {
   const dock = new THREE.Matrix4().makeRotationY(-angle).setPosition(x, 0, z);
   const sign = new THREE.Matrix4()
     .makeScale(SIGN_RADIUS, SIGN_RADIUS, SIGN_RADIUS)
@@ -143,4 +230,3 @@ export function signFace(place: PortPlace): THREE.Mesh {
   mesh.position.y += SIGN_RADIUS * FACE_HEIGHT + 0.001;
   return mesh;
 }
-

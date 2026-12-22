@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { enableShadows, loadModel } from './assets';
+import { enableShadows, loadModel, type ModelUrl } from './assets';
 import type { Harbour, HexCoord, Piece } from './layout';
 import { cornerToWorld, hexToWorld } from './layout';
 import { createRobberFace, robberSpot, type TokenStyle } from './NumberToken';
@@ -10,7 +10,8 @@ import { TILE_HEIGHT } from './TerrainRenderer';
 /** Camps and towns are modelled at a natural size and drawn a little larger so they read on a phone. */
 const PIECE_SCALE = 1.4;
 
-const mat = (c: number) => new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: 0.7 });
+const mat = (c: number) =>
+  new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: 0.7 });
 
 type ModelName = 'camp' | 'town' | 'road' | 'port' | 'sign';
 const FILES: Record<ModelName, string> = {
@@ -28,7 +29,7 @@ function hash(...v: number[]): number {
 }
 
 /**
- * Builds pieces and harbours from `assets/pieces` and `assets/harbour` models, falling back to greybox
+ * Builds pieces and harbours from the `pieces` and `harbour` models, falling back to greybox
  * shapes for any that are missing. Everything of one kind and seat is one InstancedMesh per model mesh, so a
  * board with dozens of pieces still costs only a handful of draw calls.
  *
@@ -40,11 +41,11 @@ export class PieceFactory {
   private readonly seatMaterials = new Map<number, THREE.MeshStandardMaterial>();
   private readonly scratch = new THREE.Matrix4();
 
-  async load(baseUrl: string): Promise<ModelName[]> {
+  async load(url: ModelUrl): Promise<ModelName[]> {
     const names = Object.keys(FILES) as ModelName[];
     await Promise.all(
       names.map(async (name) => {
-        const scene = await loadModel(`${baseUrl}assets/${FILES[name]}`);
+        const scene = await loadModel(url(FILES[name]));
         if (scene) {
           enableShadows(scene);
           scene.updateMatrixWorld(true);
@@ -70,12 +71,17 @@ export class PieceFactory {
   }
 
   /** One InstancedMesh per mesh of the model, one instance per matrix. Returns false if the model is missing. */
-  private addInstanced(parent: THREE.Group, name: ModelName, matrices: THREE.Matrix4[], seat: number): boolean {
+  private addInstanced(
+    parent: THREE.Group,
+    name: ModelName,
+    matrices: THREE.Matrix4[],
+    seat: number,
+  ): boolean {
     const model = this.models.get(name);
     if (!model || matrices.length === 0) return model !== undefined;
     model.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
       const source = o as THREE.Mesh;
-      if (!source.isMesh) return;
       if (source.name.startsWith('Finial_') && source.name !== `Finial_${String(seat)}`) return;
       const material =
         !Array.isArray(source.material) && source.material.name === 'Seat_Colour'
@@ -83,7 +89,9 @@ export class PieceFactory {
           : source.material;
       const instanced = new THREE.InstancedMesh(source.geometry, material, matrices.length);
       instanced.name = `${name}-${String(seat)}/${source.name}`;
-      matrices.forEach((m, i) => instanced.setMatrixAt(i, this.scratch.copy(m).multiply(source.matrixWorld)));
+      matrices.forEach((m, i) =>
+        instanced.setMatrixAt(i, this.scratch.copy(m).multiply(source.matrixWorld)),
+      );
       instanced.instanceMatrix.needsUpdate = true;
       instanced.castShadow = instanced.receiveShadow = true;
       parent.add(instanced);
@@ -95,8 +103,13 @@ export class PieceFactory {
    * The robber. On a numbered tile it stands on the token, towards the far side; the number is redrawn in front of
    * it. On a tile without a token it stands in the middle. Resolves to null when there is no model.
    */
-  async buildRobber(baseUrl: string, hex: HexCoord, size: number, token: { value: number; style: TokenStyle } | null): Promise<THREE.Group | null> {
-    const model = await loadModel(`${baseUrl}assets/pieces/robber.glb`);
+  async buildRobber(
+    url: ModelUrl,
+    hex: HexCoord,
+    size: number,
+    token: { value: number; style: TokenStyle } | null,
+  ): Promise<THREE.Group | null> {
+    const model = await loadModel(url('pieces/robber.glb'));
     if (!model) return null;
     const figure = model.clone(true);
     enableShadows(figure);
@@ -119,7 +132,10 @@ export class PieceFactory {
     const up = new THREE.Vector3(0, 1, 0);
 
     // Group camps, towns and roads by kind and seat.
-    const groups = new Map<string, { kind: Piece['kind']; seat: number; matrices: THREE.Matrix4[] }>();
+    const groups = new Map<
+      string,
+      { kind: Piece['kind']; seat: number; matrices: THREE.Matrix4[] }
+    >();
     for (const piece of pieces) {
       const key = `${piece.kind}:${String(piece.seat)}`;
       let entry = groups.get(key);
@@ -153,7 +169,8 @@ export class PieceFactory {
     for (const { kind, seat, matrices } of groups.values()) {
       if (!this.addInstanced(group, kind, matrices, seat)) {
         // No model for this kind: draw the greybox shapes instead.
-        for (const piece of pieces.filter((p) => p.kind === kind && p.seat === seat)) group.add(this.greybox(piece, size));
+        for (const piece of pieces.filter((p) => p.kind === kind && p.seat === seat))
+          group.add(this.greybox(piece, size));
       }
     }
     if (this.models.has('port') && this.models.has('sign')) {
@@ -167,8 +184,18 @@ export class PieceFactory {
     const group = new THREE.Group();
     group.name = 'ports';
     const at = places.map(portMatrices);
-    this.addInstanced(group, 'port', at.map((m) => m.dock), 0);
-    this.addInstanced(group, 'sign', at.map((m) => m.sign), 0);
+    this.addInstanced(
+      group,
+      'port',
+      at.map((m) => m.dock),
+      0,
+    );
+    this.addInstanced(
+      group,
+      'sign',
+      at.map((m) => m.sign),
+      0,
+    );
     for (const place of places) group.add(signFace(place));
     return group;
   }
@@ -224,7 +251,11 @@ export class PieceFactory {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.5, 6), mat(0x5b4633));
       const lamp = new THREE.Mesh(
         new THREE.SphereGeometry(0.075, 8, 6),
-        new THREE.MeshStandardMaterial({ color: 0xffd98a, emissive: 0xffb84a, emissiveIntensity: 0.6 }),
+        new THREE.MeshStandardMaterial({
+          color: 0xffd98a,
+          emissive: 0xffb84a,
+          emissiveIntensity: 0.6,
+        }),
       );
       const along = (i - (harbour.ratio - 1) / 2) * 0.28;
       const px = c.x + dx * (reach + size * 0.4) - dz * along;

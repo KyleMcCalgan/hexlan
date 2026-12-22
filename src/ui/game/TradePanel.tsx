@@ -2,7 +2,6 @@ import { useState } from 'react';
 import type { Action, GameHints, GameView, Resource, SeatId } from '@/engine';
 import { t } from '@/i18n';
 import { Button } from '../components/Button';
-import { Panel } from '../components/Panel';
 import { Stepper } from '../components/Stepper';
 import { ResourceButtons } from './ResourceButtons';
 import { RESOURCE_LIST, bundleText, resourceName, seatName } from './format';
@@ -50,7 +49,7 @@ export function TradePanel({ view, hints, run }: TradePanelProps) {
       : undefined;
 
   return (
-    <Panel title={t('trade.title')}>
+    <>
       <div className="flex flex-col gap-2" data-testid="bank-trade">
         <h3 className="font-bold">{t('trade.bank')}</h3>
         <ResourceButtons
@@ -78,12 +77,13 @@ export function TradePanel({ view, hints, run }: TradePanelProps) {
           <h3 className="font-bold">{t('trade.players')}</h3>
           {trade === null && inMain ? (
             <>
-              <fieldset className="flex flex-col gap-1">
+              <fieldset className="grid grid-cols-[auto_auto] justify-between gap-y-2">
                 <legend className="font-bold">{t('trade.offerGive')}</legend>
                 {RESOURCE_LIST.map((r) => (
                   <Stepper
                     key={r}
                     label={`${t('trade.offerGive')}: ${resourceName(r)}`}
+                    art={r}
                     value={offerGive[r]}
                     min={0}
                     max={mine[r]}
@@ -93,12 +93,13 @@ export function TradePanel({ view, hints, run }: TradePanelProps) {
                   />
                 ))}
               </fieldset>
-              <fieldset className="flex flex-col gap-1">
+              <fieldset className="grid grid-cols-[auto_auto] justify-between gap-y-2">
                 <legend className="font-bold">{t('trade.offerWant')}</legend>
                 {RESOURCE_LIST.map((r) => (
                   <Stepper
                     key={r}
                     label={`${t('trade.offerWant')}: ${resourceName(r)}`}
+                    art={r}
                     value={offerWant[r]}
                     min={0}
                     max={19}
@@ -228,6 +229,6 @@ export function TradePanel({ view, hints, run }: TradePanelProps) {
           ) : null}
         </div>
       )}
-    </Panel>
+    </>
   );
 }

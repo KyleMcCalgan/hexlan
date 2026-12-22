@@ -1,29 +1,37 @@
 import { useState, type ButtonHTMLAttributes } from 'react';
 
-type Variant = 'primary' | 'secondary' | 'quiet' | 'danger';
+type Variant = 'primary' | 'secondary' | 'confirm' | 'quiet' | 'danger';
 
 const VARIANT: Record<Variant, string> = {
-  primary: 'border-accent-600 bg-accent-600 text-paper-50',
-  secondary: 'border-ink-900 bg-paper-50 text-ink-900',
-  quiet: 'border-transparent bg-transparent text-ink-900 underline underline-offset-4',
-  danger: 'border-bad bg-bad text-paper-50',
+  primary: 'btn-primary',
+  secondary: '',
+  confirm: 'btn-confirm',
+  quiet: 'btn-quiet',
+  danger: 'btn-danger',
 };
 
 interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'disabled'> {
   variant?: Variant;
-  /** 48 px high for primary actions, otherwise 44 px (REQ-UI-03). */
+  /** Bigger text and height, for the main action of a screen. */
   large?: boolean;
+  /** A small round button: icon above a short label. */
+  round?: boolean;
   /**
    * When set the button is unavailable. It stays focusable and, when tapped, explains why
    * (design-system.md: "disabled state explains why in a hint when tapped").
    */
   disabledReason?: string | undefined;
+  /** Shows the reason somewhere else instead of under the button. */
+  onUnavailable?: (reason: string) => void;
 }
 
+/** Glossy button, at least 48 x 48 px. Gold is the one main action; green confirms, red stops. */
 export function Button({
   variant = 'secondary',
   large = false,
+  round = false,
   disabledReason,
+  onUnavailable,
   className = '',
   onClick,
   children,
@@ -40,18 +48,17 @@ export function Button({
         aria-disabled={disabled || undefined}
         onClick={(event) => {
           if (disabled) {
-            setHint(true);
+            if (onUnavailable === undefined) setHint(true);
+            else onUnavailable(disabledReason);
             return;
           }
           setHint(false);
           onClick?.(event);
         }}
         className={[
-          'inline-flex min-w-11 items-center justify-center rounded-md border px-4 font-display',
-          'transition-transform duration-(--motion-fast) ease-(--ease-out-quick) active:translate-y-px',
-          large ? 'min-h-12' : 'min-h-11',
+          'btn',
           VARIANT[variant],
-          disabled ? 'opacity-50' : '',
+          round ? 'btn-round' : large ? 'min-h-14 text-lg' : '',
           className,
         ].join(' ')}
       >

@@ -8,7 +8,9 @@ Record the exploration of a stylised 3D board (a low-poly miniature island in an
 
 ## Status
 
-**INVESTIGATING** (D-047). The owner did not like the first 2D look and supplied a 3D mockup direction. A standalone prototype exists in `prototypes/board-3d/` with real Blender-made models for every part (D-050): terrain, tokens, pieces, harbour piers, a sculpted island and sea rocks. Greybox fallbacks remain. Not yet tested on a physical phone.
+**Adopted in the app on 2026-12-22** (D-063, [ADR-011](../02-architecture/architecture-decisions/adr-011-3d-board-in-the-app.md)): the renderer and its models now live in `src/board3d/` and the prototype uses them from there. This file keeps the history; the app's behaviour is described in [board-rendering](board-rendering.md). Still open from the list below: the real-device test (3) and a seat cue besides colour (4).
+
+Before that, INVESTIGATING (D-047). The owner did not like the first 2D look and supplied a 3D mockup direction. A standalone prototype exists in `prototypes/board-3d/` with real Blender-made models for every part (D-050): terrain, tokens, pieces, harbour piers, a sculpted island and sea rocks. Greybox fallbacks remain. Not yet tested on a physical phone.
 
 ## Independence and reuse
 
@@ -16,7 +18,7 @@ Record the exploration of a stylised 3D board (a low-poly miniature island in an
 |---|---|
 | App, root lint, tests, CI, Pages | Untouched: the prototype has its own `package.json`, is excluded from root ESLint, is not in any tsconfig reference, and is not built by the Pages workflow |
 | Bundle budgets | Not affected today. Three.js is about 165 KB gzip on its own in the prototype build, against a 250 KB JS budget for the whole app |
-| Reuse | `src/board/` takes plain data (`BoardTile`, `Piece`, `Harbour`) and knows nothing of the engine, session or UI. The game would import that folder and ship `public/assets/` GLBs, never `main.ts` |
+| Reuse | The renderer (now `src/board3d/`) takes plain data (`BoardTile`, `Piece`, `Harbour`) and knows nothing of the engine, session or UI. Its GLBs are in `src/board3d/models/`; `main.ts` stays in the prototype |
 | Fallback | The SVG board stays the default. The 3D renderer would be an optional, lazily loaded view |
 
 ## What the prototype demonstrates so far

@@ -36,6 +36,7 @@ Validate the handoff's proposed stack, add what is missing, and record what was 
 | Property-based testing | **fast-check** | Invariants over generated action sequences. |
 | QR generation | **uqr** or `qrcode` (tiny, no DOM dependency) | Render to SVG/canvas. |
 | QR decoding | **`barcode-detector` polyfill (zxing-wasm)** with native `BarcodeDetector` when available | Safari's detector is disabled by default (E-14). Self-host the `.wasm`; never use the default CDN path. |
+| 3D board | **three** (MIT) | Draws the board ([ADR-011](architecture-decisions/adr-011-3d-board-in-the-app.md)). About 178 KB gzip with our renderer, loaded on demand. |
 | Lint boundaries | ESLint flat config + `eslint-plugin-boundaries` or `import/no-restricted-paths` | [application-structure](application-structure.md). |
 | Formatting | Prettier | |
 | Android keep-awake | `@capacitor-community/keep-awake` (or equivalent) | Wake lock in the WebView; verify in Phase 1. |
@@ -51,7 +52,7 @@ Validate the handoff's proposed stack, add what is missing, and record what was 
 | Plain WebSocket server on the host | iOS web apps cannot listen; HTTPS pages cannot open `ws://` to a LAN host. |
 | Web Bluetooth, Wi-Fi Aware, Nearby Share | Not available in iOS Safari or cross-platform. |
 | Ionic UI components | Adds a design language fighting our own; Capacitor alone is enough. |
-| PixiJS, Phaser, Three.js | The board has about 19 tiles, 54 vertices, 72 edges. SVG with CSS transforms is enough and keeps hit-testing, accessibility and bundle size simple. Revisit only if profiling on target devices fails ([board-rendering](../05-interface-and-design/board-rendering.md)). |
+| PixiJS, Phaser | Not needed for a board of 19 tiles. Three.js was rejected here too, until the owner chose the 3D board ([ADR-011](architecture-decisions/adr-011-3d-board-in-the-app.md)). |
 | Redux, MobX | Zustand is sufficient; the engine already owns rule state. |
 | React Router with `BrowserRouter` | GitHub Pages has no SPA fallback. Use a small screen state machine (browser back handled explicitly). |
 | Native iOS wrapper | US$99 per year, App Store or TestFlight limits; contradicts G-7. Re-open only if Gate G2 fails ([roadmap](../01-project-overview/roadmap.md)). |
@@ -94,6 +95,7 @@ Checked against the npm registry on the scaffold date. "Installed" means it is i
 | `idb` | 8.0.4 | later | Install when first imported |
 | Playwright | 1.66.1 | installed (P1-M3) | Chromium and WebKit |
 | `@axe-core/playwright` | 4.14.1 | installed (P4-M1 early) | Accessibility scans in e2e. MPL-2.0, dev-only (a licence-report warning, not shipped) |
+| `three`, `@types/three` | 0.187 | installed (D-063) | Only through `import('@/board3d')`; the prototype uses the same copy |
 | `uqr` | 0.1.3 | installed (S1-M4) | QR generation (MIT). Draws an SVG path |
 | `barcode-detector` (with `zxing-wasm` 3.1.9) | 3.2.6 | installed (S1-M4) | QR scanning fallback (MIT). The `.wasm` (about 940 KB) is bundled and precached; the default CDN `locateFile` is overridden in `src/platform/qr-scanner.ts` |
 | Capacitor | **8.7.1** latest 8.x (9.2.0 also exists) | P1-M4, **owner decision pending** | Capacitor 9's CLI needs Node 24+ and may change the target SDK; D-020 says target 36. See the P1-M4 notes in the milestone tracker |

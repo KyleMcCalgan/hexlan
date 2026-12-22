@@ -8,14 +8,6 @@ export function colourIndex(colour: ColourId): 1 | 2 | 3 | 4 {
   return ({ c1: 1, c2: 2, c3: 3, c4: 4 } as const)[colour];
 }
 
-export const SEAT_BG: Record<1 | 2 | 3 | 4, string> = {
-  1: 'bg-seat-1',
-  2: 'bg-seat-2',
-  3: 'bg-seat-3',
-  4: 'bg-seat-4',
-};
-export const SEAT_GLYPH: Record<1 | 2 | 3 | 4, string> = { 1: '●', 2: '■', 3: '▲', 4: '◆' };
-
 export function seatName(view: GameView, id: SeatId): string {
   return view.seats[id]?.name ?? id;
 }

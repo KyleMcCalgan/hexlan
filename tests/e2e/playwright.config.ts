@@ -21,7 +21,14 @@ export default defineConfig({
     env: { E2E_PORT: PORT },
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        // The 3D board needs WebGL; CI machines have no graphics card, so let Chromium draw in software.
+        launchOptions: { args: ['--enable-unsafe-swiftshader'] },
+      },
+    },
     { name: 'webkit', use: { ...devices['Desktop Safari'] } },
   ],
 });

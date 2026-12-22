@@ -1,14 +1,17 @@
 // Viewer 1: a menu of every pilot model, shown one at a time. Built by scripts/viewer/build.mjs.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { enableShadows, loadModel } from '../src/board/assets';
-import { groundPattern } from '../src/board/GroundPattern';
-import type { Terrain } from '../src/board/layout';
-import { PieceFactory } from '../src/board/Pieces';
-import { SEAT_COLOUR } from '../src/board/palette';
-import { TokenRenderer } from '../src/board/NumberToken';
-import { TILE_HEIGHT } from '../src/board/TerrainRenderer';
+import { enableShadows, loadModel } from '../../../src/board3d/assets';
+import { groundPattern } from '../../../src/board3d/GroundPattern';
+import type { Terrain } from '../../../src/board3d/layout';
+import { PieceFactory } from '../../../src/board3d/Pieces';
+import { SEAT_COLOUR } from '../../../src/board3d/palette';
+import { TokenRenderer } from '../../../src/board3d/NumberToken';
+import { TILE_HEIGHT } from '../../../src/board3d/TerrainRenderer';
 import { button, element } from './ui';
+
+/** The page carries its models: see scripts/viewer/build.mjs. */
+const embedded = (path: string) => `assets/${path}`;
 
 const TILES: Terrain[] = ['timber', 'fleece', 'grain', 'clay', 'stone', 'barren'];
 const PIECES = ['numbers', 'road', 'house', 'city', 'robber', 'ports'] as const;
@@ -73,7 +76,7 @@ resize();
 resetView();
 
 const tokens = new TokenRenderer('card');
-await tokens.load('');
+await tokens.load(embedded);
 const token = tokens.build([{ q: 0, r: 0, terrain: 'timber', token: 8 }], 1, TILE_HEIGHT);
 token.visible = false;
 scene.add(token);
@@ -107,7 +110,7 @@ async function build(name: Name): Promise<THREE.Object3D | null> {
   }
   if (name === 'numbers') {
     const set = new TokenRenderer('card');
-    await set.load('');
+    await set.load(embedded);
     // four tokens side by side: 6 and 8 in red, and two ordinary ones
     const group = new THREE.Group();
     for (const [i, value] of [6, 8, 5, 11].entries()) {
@@ -120,7 +123,7 @@ async function build(name: Name): Promise<THREE.Object3D | null> {
   if (name === 'ports') {
     // all six kinds, laid out like the reference sheet
     const pieces = new PieceFactory();
-    await pieces.load('');
+    await pieces.load(embedded);
     const kinds = [undefined, 'timber', 'fleece', 'grain', 'clay', 'stone'] as const;
     const ports = pieces.buildPorts(kinds.map((resource, i) => ({ x: (i % 3 - 1) * 1.25, z: i < 3 ? -1.35 : 0.1, angle: Math.PI / 2, resource })));
     ports.scale.setScalar(0.68);

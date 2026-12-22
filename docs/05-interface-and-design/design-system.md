@@ -6,6 +6,10 @@
 
 The tokens, primitives and component rules that make every screen consistent. Values are starting points that the owner and Phase 4 M1 finalise. P4-M1 started early (D-043): the colour, type, radius and motion tokens below are implemented in `src/ui/theme/tokens.css` and validated by `npm run check:contrast` (WCAG AA pairs, and player colours separable under three kinds of colour-blindness). Tailwind's default colours, radii and sizes are removed, so only these tokens exist.
 
+## Style (DECIDED, D-064)
+
+A **glossy game kit**, following the owner's mockups ([ui-mockup-review](ui-mockup-review.md)): sea background, dark green pills and ribbons with a gold edge, cream dialogs, glossy buttons. One gold primary button per screen, green confirms, red cancels or leaves, grey means unavailable and says why when tapped. Colours are in `src/ui/theme/tokens.css`, shapes and shading in `src/ui/theme/kit.css`, and pictures behind the components in `src/ui/art/`, so rendered images can replace them later. Where the older rules below on radius, borders and elevation disagree, this section wins. Applied so far: the game screen; the menus, lobby and pairing still have the plain look.
+
 ## Tokens
 
 Defined once as CSS variables, exposed to Tailwind through the theme (`@theme` in Tailwind v4), never hard-coded in components.
@@ -34,6 +38,8 @@ Radius: 2, 4, 8 px only (small). Borders: 1 px hairline ink at 20% opacity; 2 px
 
 ### Player colours
 
+**Now (D-064):** blue circle, red triangle, pink hexagon, white square, always with an outline (ink on light surfaces, cream on dark ones). The 3D board shows the colour only.
+
 Choose four colours distinguishable under deuteranopia, protanopia and tritanopia (verified with a simulation), each with a **shape/letter pair** (for example circle A, square B, triangle C, diamond D) that appears on the player panel, pieces and log.
 
 ### Typography scale
@@ -52,14 +58,14 @@ Durations 80, 160, 280, 480 ms; easing curves: `out-quick` and `settle`. `prefer
 | Icon button | 44 px; accessible name required |
 | Panel / sheet | Bottom sheets for actions; full-screen sheets for pairing and settings |
 | Toast | Short, polite live region; one at a time |
-| Dialog | Only for confirmations; focus trap; Esc/back closes |
+| Dialog | One at a time: ribbon title, dimmed background, scrolls inside, clear of the resource tokens on the game screen; focus trap; Esc closes it unless the player has to answer |
 | Resource chip, resource hand | Shows icon + count; uses the resource pattern as well as colour |
 | Player panel | Name, colour/shape, VP, card counts, connection state |
 | Stepper | For quantities (trade, discard) with long-press repeat |
 | Tab bar | Maximum four items |
 | QR frame | Fixed white quiet zone, fixed size, brightness hint |
 
-A living component gallery shows every state: default, pressed, disabled, focus, error, long text, large text, reduced motion. **Today** this is the *Design preview* screen reachable from Home (the app has no URL routing, so no `/#/gallery`). It ships in web builds during Phases 1 to 5 so it can be opened on phones, and is removed from release builds in Phase 6 (D-043). Implemented so far: Button (primary, secondary, quiet, danger; a disabled button explains why when tapped), Panel, ResourceChip, PlayerBadge, Stepper (long-press repeat). Not yet: Sheet, Dialog, Toast, Tabs, icons.
+A living component gallery shows every state: default, pressed, disabled, focus, error, long text, large text, reduced motion. **Today** this is the *Design preview* screen reachable from Home (the app has no URL routing, so no `/#/gallery`). It ships in web builds during Phases 1 to 5 so it can be opened on phones, and is removed from release builds in Phase 6 (D-043). Implemented so far: Button (primary, secondary, quiet, danger; a disabled button explains why when tapped), Panel, ResourceChip, PlayerBadge, Stepper (long-press repeat), Dialog, and pictures for resources and actions. Not yet: Toast, Tabs.
 
 ## Iconography
 

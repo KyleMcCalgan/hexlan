@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { enableShadows, loadModel } from './assets';
+import { enableShadows, loadModel, type ModelUrl } from './assets';
 import { hexToWorld, pipCount, type BoardTile } from './layout';
 import { BRASS } from './palette';
 
@@ -8,17 +8,24 @@ import { BRASS } from './palette';
  * the probability dots in their own row below it, with the layout computed so that they can never overlap.
  * (Our own token shape: not a round cream disc.)
  *
- * The medallion itself is `assets/tokens/token.glb` (nodes `Token_Rim` and `Token_Face`, unit size). The
+ * The medallion itself is `tokens/token.glb` (nodes `Token_Rim` and `Token_Face`, unit size). The
  * numeral is painted on the face at runtime with a canvas: no font file is loaded, so it works offline.
  */
 const FACE = 256;
 
-/** 'brass' is the original hexagon; 'gold' and 'card' are the round pilots (assets/tokens/token_<style>.glb). */
+/** 'brass' is the original hexagon; 'gold' and 'card' are the round pilots (tokens/token_<style>.glb). */
 export type TokenStyle = 'brass' | 'gold' | 'card';
-const TOKEN_FILE: Record<TokenStyle, string> = { brass: 'token', gold: 'token_gold', card: 'token_card' };
+const TOKEN_FILE: Record<TokenStyle, string> = {
+  brass: 'token',
+  gold: 'token_gold',
+  card: 'token_card',
+};
 /** Token radius relative to the tile, and for the round tokens the printed face's radius and height at unit size. */
 const TOKEN_RADIUS: Record<TokenStyle, number> = { brass: 0.36, gold: 0.34, card: 0.34 };
-const ROUND_FACE = { gold: { radius: 0.83, height: 0.195, top: 0.24 }, card: { radius: 0.985, height: 0.132, top: 0.132 } } as const;
+const ROUND_FACE = {
+  gold: { radius: 0.83, height: 0.195, top: 0.24 },
+  card: { radius: 0.985, height: 0.132, top: 0.132 },
+} as const;
 /** Tokens float this far above the tile, clear of its sand pad. */
 const LIFT = 0.01;
 
@@ -27,7 +34,14 @@ const LIFT = 0.01;
  * The card style counts chances with short bars, the gold style with dots. `small` moves the number to the near
  * edge, to be read in front of the robber.
  */
-function paintRoundFace(ctx: CanvasRenderingContext2D, value: number, ox: number, oy: number, style: 'gold' | 'card', small = false): void {
+function paintRoundFace(
+  ctx: CanvasRenderingContext2D,
+  value: number,
+  ox: number,
+  oy: number,
+  style: 'gold' | 'card',
+  small = false,
+): void {
   const hot = value === 6 || value === 8;
   const card = style === 'card';
   const cx = ox + FACE / 2;
@@ -78,7 +92,10 @@ function paintRoundFace(ctx: CanvasRenderingContext2D, value: number, ox: number
 /** Where the robber stands on a token: how high, and how far behind the centre so that its base is on the token. */
 export function robberSpot(style: TokenStyle, size: number): { height: number; back: number } {
   const radius = TOKEN_RADIUS[style] * size;
-  return { height: LIFT + radius * (style === 'brass' ? 0.24 : ROUND_FACE[style].top), back: 0.165 * size };
+  return {
+    height: LIFT + radius * (style === 'brass' ? 0.24 : ROUND_FACE[style].top),
+    back: 0.165 * size,
+  };
 }
 
 /** A face laid over the token under the robber, with the number moved to where the robber does not hide it. */
@@ -91,7 +108,13 @@ export function createRobberFace(value: number, style: 'gold' | 'card', size: nu
   const radius = TOKEN_RADIUS[style] * size;
   const face = new THREE.Mesh(
     new THREE.CircleGeometry(radius * ROUND_FACE[style].radius, 48),
-    new THREE.MeshStandardMaterial({ map, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    new THREE.MeshStandardMaterial({
+      map,
+      roughness: 0.55,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    }),
   );
   face.name = 'robber-number';
   face.rotation.x = -Math.PI / 2;
@@ -114,7 +137,13 @@ function hexPath(ctx: CanvasRenderingContext2D, ox: number, oy: number, radius: 
 }
 
 /** Paints one token face into the FACE x FACE square whose top-left corner is (ox, oy). */
-function paintFace(ctx: CanvasRenderingContext2D, value: number, ox: number, oy: number, hexagonal: boolean): void {
+function paintFace(
+  ctx: CanvasRenderingContext2D,
+  value: number,
+  ox: number,
+  oy: number,
+  hexagonal: boolean,
+): void {
   const hot = value === 6 || value === 8;
   const ink = hot ? '#ff8f7a' : '#f4ecd6';
   ctx.fillStyle = '#17323f';
@@ -146,7 +175,10 @@ function paintFace(ctx: CanvasRenderingContext2D, value: number, ox: number, oy:
   }
 }
 
-function newContext(width: number, height: number): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
+function newContext(
+  width: number,
+  height: number,
+): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -171,7 +203,10 @@ function drawFace(value: number): THREE.CanvasTexture {
 // All faces share one atlas, 4 x 3 cells for the numbers 2 to 12, so every token face is one draw call.
 const ATLAS_COLS = 4;
 const ATLAS_ROWS = 3;
-const atlasCell = (value: number) => ({ col: (value - 2) % ATLAS_COLS, row: Math.floor((value - 2) / ATLAS_COLS) });
+const atlasCell = (value: number) => ({
+  col: (value - 2) % ATLAS_COLS,
+  row: Math.floor((value - 2) / ATLAS_COLS),
+});
 
 function createAtlas(style: TokenStyle): THREE.CanvasTexture {
   const { canvas, ctx } = newContext(FACE * ATLAS_COLS, FACE * ATLAS_ROWS);
@@ -189,14 +224,21 @@ function createAtlas(style: TokenStyle): THREE.CanvasTexture {
   return texture;
 }
 
-const rimMaterial = new THREE.MeshStandardMaterial({ color: BRASS, metalness: 0.55, roughness: 0.4 });
+const rimMaterial = new THREE.MeshStandardMaterial({
+  color: BRASS,
+  metalness: 0.55,
+  roughness: 0.4,
+});
 
 /** Greybox token (a code-made brass hexagon with a round face), used when token.glb is missing. */
 export function createNumberToken(value: number, radius: number): THREE.Group {
   const group = new THREE.Group();
   group.name = `token-${String(value)}`;
   const height = radius * 0.28;
-  const rim = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 1.05, height, 6), rimMaterial);
+  const rim = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius, radius * 1.05, height, 6),
+    rimMaterial,
+  );
   rim.rotation.y = Math.PI / 6; // flat edge towards the camera
   rim.position.y = height / 2;
   rim.castShadow = true;
@@ -217,14 +259,14 @@ export class TokenRenderer {
 
   constructor(private readonly style: TokenStyle = 'brass') {}
 
-  async load(baseUrl: string): Promise<boolean> {
-    const scene = await loadModel(`${baseUrl}assets/tokens/${TOKEN_FILE[this.style]}.glb`);
+  async load(url: ModelUrl): Promise<boolean> {
+    const scene = await loadModel(url(`tokens/${TOKEN_FILE[this.style]}.glb`));
     if (!scene) return false;
     enableShadows(scene, true, true);
     scene.updateMatrixWorld(true);
     scene.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
       const m = o as THREE.Mesh;
-      if (!m.isMesh) return;
       if (m.name === 'Token_Rim') this.rim = m;
       if (m.name === 'Token_Face') this.face = m;
     });
@@ -257,7 +299,10 @@ export class TokenRenderer {
     rims.castShadow = rims.receiveShadow = true;
     withToken.forEach((tile, i) => {
       const p = hexToWorld(tile, size);
-      rims.setMatrixAt(i, place.compose(at.set(p.x, y + LIFT, p.z), none, scale).multiply(rim.matrixWorld));
+      rims.setMatrixAt(
+        i,
+        place.compose(at.set(p.x, y + LIFT, p.z), none, scale).multiply(rim.matrixWorld),
+      );
     });
     group.add(rims);
 
@@ -268,7 +313,7 @@ export class TokenRenderer {
     const uv = source.getAttribute('uv');
     const normal = source.getAttribute('normal');
     const index = source.index;
-    if (!uv || !index) throw new Error('token.glb: Token_Face needs UVs and an index');
+    if (!index) throw new Error('token.glb: Token_Face needs an index');
     const count = position.count;
     const positions = new Float32Array(count * withToken.length * 3);
     const normals = new Float32Array(count * withToken.length * 3);
@@ -281,19 +326,27 @@ export class TokenRenderer {
       const { col, row } = atlasCell(tile.token ?? 2);
       for (let i = 0; i < count; i += 1) {
         const o = t * count + i;
-        v.fromBufferAttribute(position, i).applyMatrix4(m).toArray(positions, o * 3);
-        v.fromBufferAttribute(normal, i).transformDirection(m).toArray(normals, o * 3);
+        v.fromBufferAttribute(position, i)
+          .applyMatrix4(m)
+          .toArray(positions, o * 3);
+        v.fromBufferAttribute(normal, i)
+          .transformDirection(m)
+          .toArray(normals, o * 3);
         uvs[o * 2] = (col + uv.getX(i)) / ATLAS_COLS;
         uvs[o * 2 + 1] = (row + uv.getY(i)) / ATLAS_ROWS;
       }
-      for (let i = 0; i < index.count; i += 1) indices[t * index.count + i] = t * count + index.getX(i);
+      for (let i = 0; i < index.count; i += 1)
+        indices[t * index.count + i] = t * count + index.getX(i);
     });
     const merged = new THREE.BufferGeometry();
     merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
     merged.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
     merged.setIndex(new THREE.BufferAttribute(indices, 1));
-    const faces = new THREE.Mesh(merged, new THREE.MeshStandardMaterial({ map: createAtlas(this.style), roughness: 0.55 }));
+    const faces = new THREE.Mesh(
+      merged,
+      new THREE.MeshStandardMaterial({ map: createAtlas(this.style), roughness: 0.55 }),
+    );
     faces.name = 'token-faces';
     faces.receiveShadow = true;
     group.add(faces);
