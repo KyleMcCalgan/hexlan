@@ -21,13 +21,20 @@ interface Options {
   size?: { width: number; height: number };
   /** Makes the guest's browser refuse WebGL, as an old or broken graphics driver would. */
   guestWithoutWebGl?: boolean;
+  touch?: boolean;
 }
 
 async function startGame(browser: Browser, options: Options = {}) {
   // Two separate contexts only pair in Chromium here (see lobby.spec.ts and R-02).
   test.skip(test.info().project.name !== 'chromium', 'two-context WebRTC pairing is Chromium-only');
-  const hostCtx = await browser.newContext({ viewport: PORTRAIT });
-  const guestCtx = await browser.newContext({ viewport: PORTRAIT });
+  const hostCtx = await browser.newContext({
+    viewport: PORTRAIT,
+    hasTouch: options.touch === true,
+  });
+  const guestCtx = await browser.newContext({
+    viewport: PORTRAIT,
+    hasTouch: options.touch === true,
+  });
   const host = await hostCtx.newPage();
   const guest = await guestCtx.newPage();
   if (options.guestWithoutWebGl === true) {
@@ -148,6 +155,7 @@ test('two players play the opening on the 3D board, roll and end turns', async (
   await expect(roller.getByTestId('prompt')).toHaveText('Your turn');
   await expect(other.getByTestId('prompt')).toHaveText(/'s turn$/);
   await turnIsMine(roller).click();
+  for (const p of [host, guest]) await expect(p.getByTestId('roll-result')).toBeVisible();
   await expect(host.getByTestId('last-roll')).toBeAttached();
   await expect(guest.getByTestId('last-roll')).toHaveText(
     (await host.getByTestId('last-roll').textContent()) ?? 'missing',
@@ -191,33 +199,121 @@ test('two players play the opening on the 3D board, roll and end turns', async (
 
 const offersSpots = async (page: Page) => (await page.getByTestId('target-vertex').count()) > 0;
 
-test('dragging the board moves it without placing anything, and it can be put back', async ({
+interface Dot {
+  x: number;
+  y: number;
+}
+
+/** Moves fingers over the screen through the browser's own touch input. */
+async function fingers(page: Page, steps: Dot[][]): Promise<void> {
+  const cdp = await page.context().newCDPSession(page);
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', dots: Dot[]) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: dots.map((d, id) => ({ ...d, id })),
+    });
+  for (const [i, dots] of steps.entries()) {
+    await send(i === 0 ? 'touchStart' : 'touchMove', dots);
+    await page.evaluate(
+      () =>
+        new Promise((done) => {
+          requestAnimationFrame(done);
+        }),
+    );
+  }
+  await send('touchEnd', []);
+  await cdp.detach();
+}
+/** From 0 to 1 in ten steps. */
+const STEPS = Array.from({ length: 11 }, (_, i) => i / 10);
+
+test('one finger moves the board, two zoom and turn it, and none of it places a piece', async ({
   browser,
 }) => {
-  const { host, guest, close } = await startGame(browser);
+  test.slow(); // many waits for the board to come to rest
+  const { host, guest, close } = await startGame(browser, { touch: true });
   await expect.poll(async () => (await offersSpots(host)) || (await offersSpots(guest))).toBe(true);
   const page = (await offersSpots(host)) ? host : guest;
   await expect(page.getByTestId('board')).toHaveAttribute('data-ready', 'true', {
     timeout: 30_000,
   });
-  const spot = page.getByTestId('target-vertex').first();
-  const box = await spot.boundingBox();
-  if (box === null) throw new Error('no spot');
-  const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  await page.mouse.move(from.x, from.y);
-  await page.mouse.down();
-  await page.mouse.move(from.x + 40, from.y + 25, { steps: 6 });
-  await page.mouse.up();
+  const spots = page.getByTestId('target-vertex');
+  /** Middles of all spots, once the board has come to rest (it glides, and slowly when drawn in software). */
+  const places = async (): Promise<Dot[]> => {
+    let last = '';
+    await expect
+      .poll(
+        async () => {
+          const before = last;
+          last = JSON.stringify(
+            await spots.evaluateAll((nodes) =>
+              nodes.map((n) => {
+                const b = n.getBoundingClientRect();
+                return {
+                  x: Math.round(b.left + b.width / 2),
+                  y: Math.round(b.top + b.height / 2),
+                };
+              }),
+            ),
+          );
+          return last === before;
+        },
+        { timeout: 20_000, intervals: [400] },
+      )
+      .toBe(true);
+    return JSON.parse(last) as Dot[];
+  };
   const reset = page.getByRole('button', { name: 'Reset the view' });
+  const start = await places();
+  const middle = {
+    x: start.reduce((a, p) => a + p.x, 0) / start.length,
+    y: start.reduce((a, p) => a + p.y, 0) / start.length,
+  };
+  // The spot furthest to the right shows turning and zooming best.
+  const far = start.reduce((best, p, i) => (p.x > (start[best]?.x ?? 0) ? i : best), 0);
+  const spot = (all: Dot[]): Dot => all[far] ?? middle;
+
+  // One finger: the board follows it.
+  await fingers(
+    page,
+    STEPS.map((k) => [{ x: middle.x + 60 * k, y: middle.y + 30 * k }]),
+  );
   await expect(reset).toBeVisible();
-  expect(await pieceCount(page)).toBe(0);
-  await expect
-    .poll(async () => Math.abs(((await spot.boundingBox())?.x ?? box.x) - box.x))
-    .toBeGreaterThan(5);
+  const moved = await places();
+  expect(spot(moved).x - spot(start).x).toBeGreaterThan(40);
+  expect(spot(moved).y - spot(start).y).toBeGreaterThan(15);
   await reset.click();
-  await expect(reset).toBeHidden();
+
+  // Two fingers apart: larger, about the point between them.
+  await places();
+  const pair = (reach: number, angle: number): Dot[] =>
+    [1, -1].map((side) => ({
+      x: middle.x + side * reach * Math.cos(angle),
+      y: middle.y + side * reach * Math.sin(angle),
+    }));
+  await fingers(
+    page,
+    STEPS.map((k) => pair(50 + 50 * k, 0)),
+  );
+  const zoomed = await places();
+  expect((spot(zoomed).x - middle.x) / (spot(start).x - middle.x)).toBeGreaterThan(1.6);
+  await reset.click();
+
+  // Two fingers turning clockwise: the board turns with them, so its right side goes down.
+  await places();
+  await fingers(
+    page,
+    STEPS.map((k) => pair(80, k * 0.6)),
+  );
+  const turned = await places();
+  expect(spot(turned).y - spot(start).y).toBeGreaterThan(40);
+  await reset.click();
+
+  expect(await pieceCount(page)).toBe(0);
+  const back = await places();
+  expect(Math.abs(spot(back).x - spot(start).x)).toBeLessThan(2);
   // The keyboard reaches the same spots.
-  await spot.focus();
+  await spots.first().focus();
   await page.keyboard.press('Enter');
   await expect.poll(() => pieceCount(page), { timeout: 15_000 }).toBe(1);
   await close();

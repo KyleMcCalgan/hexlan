@@ -38,8 +38,8 @@ function Box({
 function Log({ x, y }: { x: number; y: number }) {
   return (
     <g>
-      <path d={`M${x} ${y}l26 -8`} stroke="#6b3d17" strokeWidth="13" strokeLinecap="round" />
-      <path d={`M${x} ${y - 2}l26 -8`} stroke="#9a5f2b" strokeWidth="7" strokeLinecap="round" />
+      <path d={`M${x} ${y}l21 -7`} stroke="#6b3d17" strokeWidth="13" strokeLinecap="round" />
+      <path d={`M${x} ${y - 2}l21 -7`} stroke="#9a5f2b" strokeWidth="7" strokeLinecap="round" />
       <circle cx={x} cy={y} r="6.5" fill="#f2cf91" stroke="#6b3d17" strokeWidth="1.5" />
       <circle cx={x} cy={y} r="3" fill="none" stroke="#c08a45" strokeWidth="1.3" />
     </g>
@@ -91,9 +91,9 @@ const PICTURES = {
   ),
   lumber: (
     <>
-      <Log x={12} y={26} />
-      <Log x={9} y={38} />
-      <Log x={20} y={40} />
+      <Log x={13} y={22} />
+      <Log x={8.5} y={34} />
+      <Log x={19} y={39} />
     </>
   ),
   wool: (
@@ -178,6 +178,28 @@ const PICTURES = {
       <rect x="17" y="6" width="25" height="35" rx="4" fill="#fff6dc" />
       <rect x="20.5" y="9.5" width="18" height="28" rx="2.5" fill="#1c6f94" stroke="none" />
       <path d="M29.5 16l7 4v7l-7 4-7-4v-7z" fill="#ffd968" stroke="none" />
+    </g>
+  ),
+  hand: (
+    <g strokeLinejoin="round" stroke="#7a4a22" strokeWidth="1.6">
+      <rect
+        x="8"
+        y="8"
+        width="24"
+        height="33"
+        rx="4"
+        fill="#e7b277"
+        transform="rotate(-10 20 25)"
+      />
+      <rect x="16" y="6" width="25" height="35" rx="4" fill="#f7dfa9" />
+      <path d="M28.500 14l8.500 5v9.500l-8.500 5-8.500-5V19z" fill="#c98a4a" />
+    </g>
+  ),
+  knight: (
+    <g strokeLinejoin="round" stroke="#3c4249" strokeWidth="1.8">
+      <path d="M24 4c5-2 11 0 13 5-5-1-9 0-11 3z" fill="#d2562b" />
+      <path d="M10 26c0-10 6-16 14-16s14 6 14 16v14l-9 4V30H19v14l-9-4z" fill="#b3bbc3" />
+      <path d="M10 25h28v5H10z" fill="#7d8690" />
     </g>
   ),
   trade: (

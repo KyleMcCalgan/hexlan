@@ -277,7 +277,7 @@ export class BoardScene {
       const at = new THREE.Vector3().setFromMatrixPosition(
         portMatrices(portPlace(harbour, hexToWorld(harbour.hex, SIZE), SIZE)).sign,
       );
-      const reach = SIGN_RADIUS * 1.3; // the dock and its posts stick out from under the sign
+      const reach = SIGN_RADIUS * 1.6; // the dock and its posts stick out from under the sign
       for (let k = 0; k < 6; k += 1) {
         const angle = (k * Math.PI) / 3;
         add(at.x + Math.cos(angle) * reach, DOCK_TOP, at.z + Math.sin(angle) * reach);

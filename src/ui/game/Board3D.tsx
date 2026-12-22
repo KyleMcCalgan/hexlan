@@ -209,7 +209,7 @@ export function Board3D({ view, targets, onPick, onFail }: Board3DProps) {
               data-id={target.id}
               data-testid={`target-${target.kind}`}
               aria-label={target.label}
-              className={`target ${target.kind === 'edge' ? 'rounded-lg' : 'rounded-full'} ${target.kind === 'hex' ? 'target-hex' : ''}`}
+              className={`target target-${target.kind}`}
             />
           ))}
         </div>
@@ -223,7 +223,7 @@ export function Board3D({ view, targets, onPick, onFail }: Board3DProps) {
         <button
           type="button"
           aria-label={t('board.resetView')}
-          className="btn absolute bottom-(--safe-b) left-[calc(var(--safe-l)+var(--rail)+8px)] rounded-full p-0"
+          className="btn ui-scale absolute bottom-(--safe-b) left-[calc(var(--safe-l)+var(--rail)+8px)] rounded-full p-0"
           onClick={() => {
             sceneRef.current?.resetCamera();
             setMoved(false);

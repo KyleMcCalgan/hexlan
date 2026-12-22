@@ -8,6 +8,8 @@ interface DialogProps {
   onClose?: (() => void) | undefined;
   /** On the game screen the dialog keeps clear of the resource tokens. */
   game?: boolean;
+  /** For lists that need more room across. */
+  wide?: boolean;
   testId?: string;
   children: ReactNode;
 }
@@ -16,7 +18,14 @@ interface DialogProps {
  * The one dialog of the app: a cream panel under a ribbon title, dimming everything behind it. The browser's own
  * modal dialog keeps the focus inside and the rest of the page out of reach.
  */
-export function Dialog({ title, onClose, game = false, testId, children }: DialogProps) {
+export function Dialog({
+  title,
+  onClose,
+  game = false,
+  wide = false,
+  testId,
+  children,
+}: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => {
@@ -35,7 +44,7 @@ export function Dialog({ title, onClose, game = false, testId, children }: Dialo
       tabIndex={-1}
       aria-labelledby={titleId}
       data-testid={testId}
-      className={`dialog ${game ? 'dialog-game' : ''}`}
+      className={`dialog ui-scale ${game ? 'dialog-game' : ''} ${wide ? 'dialog-wide' : ''}`}
       onCancel={(event) => {
         event.preventDefault();
         onClose?.();

@@ -216,7 +216,7 @@ export function Board({ view, targets, onPick }: BoardProps) {
               cx={p.x}
               cy={p.y}
               r="8"
-              className="cursor-pointer fill-paper-50 stroke-accent-600"
+              className="cursor-pointer fill-paper-50/40 stroke-accent-600 hover:fill-gold-300"
               strokeWidth="3"
             />
           );
@@ -242,7 +242,7 @@ export function Board({ view, targets, onPick }: BoardProps) {
         const [a, b] = edgeEnds(target.id);
         const ends = { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
         return (
-          <g key={target.id} {...common} className="cursor-pointer">
+          <g key={target.id} {...common} className="cursor-pointer opacity-70 hover:opacity-100">
             <line {...ends} className="stroke-paper-50" strokeWidth="11" strokeOpacity="0.85" />
             <line {...ends} className="stroke-accent-600" strokeWidth="5" strokeDasharray="4 3" />
           </g>

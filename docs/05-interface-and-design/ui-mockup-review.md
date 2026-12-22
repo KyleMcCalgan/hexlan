@@ -68,6 +68,16 @@ Seat shapes: circle, triangle, hexagon and square, one per seat, used in the lob
 
 The mockups use purple, red, cyan and green. The 3D board uses blue, red, pink and white (`palette.ts`), and the app's labels say red, blue, green and orange. **Working default:** use the board's four everywhere, with a shape per seat in the controls. On the 3D board seats still differ by colour only (D-061), which fails the accessibility rule and needs a further cue before release.
 
+## Owner feedback after stage 1 (2026-12-22)
+
+Done at once: see D-065 in the [decision-log](../12-project-management/decision-log.md). For later stages:
+
+| Stage | Request |
+|---|---|
+| 2 | Build **directly on the board**, like the opening: on your turn, when you can pay for it, the places where you may legally build a road or settlement or upgrade to a city can be tapped without opening Build first. Keep the preview with tick and cross, because one tap would spend cards. The Build dialog stays for costs and buying cards |
+| 3 | After a roll: a very short dice animation, then a highlight of the tiles (or numbers) that produced, then the resources moving to the player's tokens |
+| 4 | The trade dialog still has its old content; it follows the mockup in this stage |
+
 ## Build notes
 
 - The renderer and its models are in `src/board3d/` (moved from the prototype, D-063). It draws from plain data and knows no game rules.

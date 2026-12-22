@@ -20,8 +20,8 @@ npm run build        # typecheck and production build into dist/
 
 Add `?debug` to the URL for a readout of fps, draw calls, triangles and which parts use real models.
 
-Controls: one finger or left mouse rotates, two fingers or the wheel zoom, right mouse or two-finger
-drag pans. **Reset view** re-frames the board. **Mode** switches between
+Controls: one finger or left mouse moves the board, two fingers pinch to zoom and twist to turn, right mouse turns and
+tilts, the wheel zooms. **Reset view** re-frames the board. **Mode** switches between
 Detailed (shadows, full sharpness) and Fast (no shadows, fewer pixels). The board is only redrawn when something changes;
 call `BoardScene.invalidate()` after changing its scene. `?debug` redraws all the time, to measure.
 

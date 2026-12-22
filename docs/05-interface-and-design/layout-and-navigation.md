@@ -54,6 +54,8 @@ Back-button rules: from Home it exits (Android) or does nothing (iOS PWA); from 
 ```
 
 - The board fills the screen behind the controls and is framed in the space they leave free ([board-rendering](board-rendering.md)).
+- The dice and their total are beside the ribbon on phones and above it on taller screens. A new roll is also shown large over the board for a moment.
+- On large screens the controls and dialogs are drawn 1.2 or 1.4 times larger (`--ui` in `kit.css`).
 - The action button at the bottom right is Roll dice, then End turn. Trade, Build and the card stack open a dialog; the buttons are hidden while one is open.
 - One dialog at a time. What the player opened comes first, then paused, game over, discard, steal, and last build, trade or cards.
 - Menu: Resume, Players, Rules, Log, Board as text, Flat board / 3D board, Close or Leave the game.

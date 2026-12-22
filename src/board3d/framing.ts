@@ -77,7 +77,7 @@ export function fitPoints(
   width: number,
   height: number,
   obstacles: readonly ScreenRect[],
-  margin = 6,
+  margin = Math.max(6, height * 0.015),
 ): Fit {
   const blocked = obstacles.map((o) => grow(o, margin));
   let low = 0.05;

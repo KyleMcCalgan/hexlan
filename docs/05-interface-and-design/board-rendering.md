@@ -14,8 +14,8 @@ The game draws its board in 3D ([ADR-011](../02-architecture/architecture-decisi
 |---|---|
 | Renderer | `src/board3d/`, loaded on demand by `src/ui/game/Board3D.tsx`; `board-data.ts` turns the player's view into plain data for it |
 | Framing | The largest board that fits without going under an element marked `data-board-avoid`, ports included. Recalculated when the screen size changes, unless the player moved the camera |
-| Camera | One finger turns, two fingers zoom and move. A button puts the view back once it has moved |
-| Tapping | Legal spots are HTML buttons kept over the picture. A tap goes to the nearest one within 44 px; more than 10 px of movement or a second finger is not a tap |
+| Camera | Like a map (D-065): one finger moves the board, two pinch to zoom and twist to turn, and dragging both turns or tilts it. Mouse: left button moves, right button turns, wheel zooms. The board cannot be lost off screen, and a button puts the view back once it has moved |
+| Tapping | Legal spots are HTML buttons kept over the picture, small and see-through until pointed at. A tap goes to the nearest one within 44 px; more than 10 px of movement or a second finger is not a tap |
 | Small screens | At 640 x 360 neighbouring corners are closer together than 48 px, so touch areas overlap and the nearest spot wins; zooming in separates them |
 | Fallback | No WebGL, a failed load, or a lost graphics context that does not return within 4 s |
 

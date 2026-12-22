@@ -16,7 +16,7 @@ import { DevCardPanel } from '../game/DevCardPanel';
 import { DiscardPanel } from '../game/DiscardPanel';
 import { EventLog } from '../game/EventLog';
 import { BankPanel } from '../game/BankPanel';
-import { CardStack, OpponentPills, ResourceTokens, TurnRibbon } from '../game/Hud';
+import { CardStack, OpponentPills, ResourceTokens, RollResult, TurnRibbon } from '../game/Hud';
 import { PlayersPanel } from '../game/PlayersPanel';
 import { EndPanel, PausePanel } from '../game/StatusPanels';
 import { StealPanel } from '../game/StealPanel';
@@ -248,7 +248,8 @@ function GameBody({ session }: { session: ActiveSession }) {
           />
         )}
 
-        <div className="pointer-events-none absolute inset-0 *:pointer-events-auto">
+        <RollResult view={view} />
+        <div className="ui-scale pointer-events-none absolute inset-0 *:pointer-events-auto">
           <div className="absolute top-(--safe-t) bottom-(--safe-b) left-(--safe-l) flex flex-col justify-between">
             <button
               type="button"
@@ -408,7 +409,7 @@ function GameBody({ session }: { session: ActiveSession }) {
         </Dialog>
       ) : null}
       {dialog === 'players' ? (
-        <Dialog game title={t('players.title')} onClose={closePanel}>
+        <Dialog game wide title={t('players.title')} onClose={closePanel}>
           <p className="font-bold" data-testid="turn-line">
             {t('game.turn', {
               turn: view.turn.turnNumber,

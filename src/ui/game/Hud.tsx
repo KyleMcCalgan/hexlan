@@ -1,8 +1,9 @@
+import { useState } from 'react';
 import type { GameHints, GameView, SeatId } from '@/engine';
 import { t } from '@/i18n';
 import { Art, Die, type ArtName } from '../art';
 import { SeatBadge } from '../board/SeatMarker';
-import { RESOURCE_LIST, colourIndex } from './format';
+import { RESOURCE_LIST, colourIndex, seatName } from './format';
 import { ribbonText } from './turn-text';
 
 // The fixed parts of the landscape game screen. `data-board-avoid` marks what the 3D board must stay clear of.
@@ -13,18 +14,19 @@ export function TurnRibbon({ view, hints }: { view: GameView; hints: GameHints }
   const waiting = phase === 'PRE_ROLL';
   const roll = waiting ? null : lastRoll;
   return (
-    <div
-      className="flex h-[54px] flex-col items-center justify-end"
-      data-board-avoid=""
-      data-testid="turn-ribbon"
-    >
+    <div className="turn-ribbon" data-board-avoid="" data-testid="turn-ribbon">
       {phase === 'SETUP' ? null : (
-        <div className="-mb-1.5 flex gap-1">
-          <Die value={roll?.[0] ?? null} size={27} turn={-8} />
-          <Die value={roll?.[1] ?? null} size={27} turn={7} />
+        <div className="flex shrink-0 items-center gap-1">
+          <Die value={roll?.[0] ?? null} size={34} turn={-6} />
+          <Die value={roll?.[1] ?? null} size={34} turn={6} />
+          {roll === null ? null : (
+            <span className="count ml-0.5" aria-hidden="true">
+              {roll[0] + roll[1]}
+            </span>
+          )}
         </div>
       )}
-      <div className="flex max-w-full items-center gap-2">
+      <div className="flex max-w-full min-w-0 items-center gap-2">
         <p role="status" data-testid="prompt" className="ribbon relative text-base">
           {ribbonText(view, hints)}
         </p>
@@ -39,6 +41,32 @@ export function TurnRibbon({ view, hints }: { view: GameView; hints: GameHints }
           {t('game.lastRoll', { a: roll[0], b: roll[1], total: roll[0] + roll[1] })}
         </span>
       )}
+    </div>
+  );
+}
+
+/**
+ * A roll, large over the board for a moment, so nobody misses it. The dice above the ribbon keep showing it.
+ * CSS does the timing. A roll that was already there when the screen opened is not shown again.
+ */
+export function RollResult({ view }: { view: GameView }) {
+  const { lastRoll, turnNumber, activeSeat, phase } = view.turn;
+  const roll = phase === 'PRE_ROLL' ? null : lastRoll;
+  const id = roll === null ? null : `${turnNumber}:${roll.join('+')}`;
+  const [old] = useState(id);
+  if (roll === null || id === old) return null;
+  const n = roll[0] + roll[1];
+  return (
+    <div key={id} className="roll-result" aria-hidden="true" data-testid="roll-result">
+      <div className="flex gap-2">
+        <Die value={roll[0]} size={88} turn={-7} />
+        <Die value={roll[1]} size={88} turn={7} />
+      </div>
+      <p className="ribbon px-6 text-xl">
+        {view.forSeat === activeSeat
+          ? t('hud.youRolled', { n })
+          : t('hud.rolled', { name: seatName(view, activeSeat), n })}
+      </p>
     </div>
   );
 }
