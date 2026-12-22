@@ -39,6 +39,9 @@ export interface PeerConnectionLike {
   readonly localDescription: { type: string; sdp: string } | null;
   readonly iceGatheringState: string;
   readonly iceConnectionState: string;
+  /** Covers DTLS as well as ICE. */
+  readonly connectionState?: string;
+  onconnectionstatechange?: (() => void) | null;
   createDataChannel(
     label: string,
     init: { negotiated: boolean; id: number; ordered: boolean },
@@ -67,6 +70,8 @@ export interface PeerLinkDeps {
     bundlePolicy: 'max-bundle';
   }): PeerConnectionLike;
   timers: Timers;
+  /** Milliseconds, for the times in the connection report. */
+  now?: () => number;
 }
 
 export type LinkError =
@@ -98,6 +103,8 @@ export class PeerLink implements SignalingLink {
   private channel: DataChannelLike | null = null;
   private connectTimer: unknown = null;
   private disconnectTimer: unknown = null;
+  private readonly trace: string[] = [];
+  private startedAt: number | null = null;
   private readonly messages = new Emitter<string>();
   private readonly states = new Emitter<TransportState>();
 
@@ -112,6 +119,10 @@ export class PeerLink implements SignalingLink {
     return this.pairing?.id ?? null;
   }
 
+  report(): string[] {
+    return [...this.trace];
+  }
+
   /** Host side: builds the OFFER payload to show as a QR or text. */
   async createOffer(options: OfferOptions): Promise<Result<SignalPayload, LinkError>> {
     if (this.phase !== 'new') return err({ kind: 'wrong_state', state: this.phase });
@@ -123,6 +134,7 @@ export class PeerLink implements SignalingLink {
     if (!local.ok) return this.fail(local.error);
     const payload = this.payloadFrom('offer', local.value);
     if (!payload.ok) return this.fail(payload.error);
+    this.note(`this device offers ${addresses(payload.value)}`);
     this.phase = 'offered';
     return payload;
   }
@@ -133,6 +145,7 @@ export class PeerLink implements SignalingLink {
     if (offer.type !== 'offer') return err({ kind: 'wrong_type', expected: 'offer' });
     this.pairing = { id: offer.pairingId, seatHint: offer.seatHint, rejoin: offer.rejoin };
     const pc = this.open();
+    this.note(`other device offers ${addresses(offer)}`);
     try {
       await pc.setRemoteDescription({ type: 'offer', sdp: buildSdp(offer) });
       const answer = await pc.createAnswer();
@@ -144,6 +157,7 @@ export class PeerLink implements SignalingLink {
     if (!local.ok) return this.fail(local.error);
     const payload = this.payloadFrom('answer', local.value);
     if (!payload.ok) return this.fail(payload.error);
+    this.note(`this device offers ${addresses(payload.value)}`);
     this.phase = 'answered';
     // No connect timer here: a person still has to carry the ANSWER to the host, which takes longer
     // than any connect cap. The cap runs on the host, from the moment it accepts the ANSWER.
@@ -155,6 +169,7 @@ export class PeerLink implements SignalingLink {
     if (this.phase !== 'offered' || this.pc === null)
       return err({ kind: 'wrong_state', state: this.phase });
     if (answer.type !== 'answer') return err({ kind: 'wrong_type', expected: 'answer' });
+    this.note(`other device offers ${addresses(answer)}`);
     try {
       await this.pc.setRemoteDescription({ type: 'answer', sdp: buildSdp(answer) });
     } catch (e) {
@@ -178,7 +193,7 @@ export class PeerLink implements SignalingLink {
   }
 
   close(): void {
-    this.teardown();
+    this.teardown('closed by the app');
   }
 
   onMessage(listener: (text: string) => void): Unsubscribe {
@@ -203,20 +218,25 @@ export class PeerLink implements SignalingLink {
     this.channel = channel;
     channel.onopen = () => {
       this.clearTimer('connectTimer');
+      this.note('channel open');
       this.setState('open');
     };
     channel.onclose = () => {
-      this.teardown();
+      this.teardown('channel closed');
     };
     channel.onerror = () => {
-      this.teardown();
+      this.teardown('channel error');
     };
     channel.onmessage = (event) => {
       if (typeof event.data === 'string' && this.current !== 'closed')
         this.messages.emit(event.data);
     };
     pc.oniceconnectionstatechange = () => {
+      this.note(`ice ${pc.iceConnectionState}`);
       this.onIceState(pc.iceConnectionState);
+    };
+    pc.onconnectionstatechange = () => {
+      this.note(`connection ${pc.connectionState ?? 'unknown'}`);
     };
     return pc;
   }
@@ -224,12 +244,12 @@ export class PeerLink implements SignalingLink {
   private onIceState(ice: string): void {
     if (this.current === 'closed') return;
     if (ice === 'failed' || ice === 'closed') {
-      this.teardown();
+      this.teardown(`ice ${ice}`);
     } else if (ice === 'disconnected') {
       // Transient: ICE may recover by itself. The session's heartbeat decides real health.
       if (this.current === 'open') this.setState('unstable');
       this.disconnectTimer ??= this.deps.timers.setTimeout(() => {
-        this.teardown();
+        this.teardown('ice stayed disconnected');
       }, DISCONNECTED_TO_CLOSED_MS);
     } else if (ice === 'connected' || ice === 'completed') {
       this.clearTimer('disconnectTimer');
@@ -281,7 +301,7 @@ export class PeerLink implements SignalingLink {
   private armConnectTimer(): void {
     this.clearTimer('connectTimer');
     this.connectTimer = this.deps.timers.setTimeout(() => {
-      if (this.current === 'connecting') this.teardown();
+      if (this.current === 'connecting') this.teardown('not connected in time');
     }, CONNECT_TIMEOUT_MS);
   }
 
@@ -291,12 +311,19 @@ export class PeerLink implements SignalingLink {
     this[which] = null;
   }
 
+  private note(text: string): void {
+    const now = this.deps.now?.() ?? 0;
+    this.startedAt ??= now;
+    this.trace.push(`${((now - this.startedAt) / 1000).toFixed(1)}s ${text}`);
+  }
+
   private fail(error: LinkError): { ok: false; error: LinkError } {
-    this.teardown();
+    this.teardown(error.kind);
     return err(error);
   }
 
-  private teardown(): void {
+  private teardown(why: string): void {
+    if (this.phase !== 'done') this.note(`stopped: ${why}`);
     this.clearTimer('connectTimer');
     this.clearTimer('disconnectTimer');
     this.phase = 'done';
@@ -316,6 +343,7 @@ export class PeerLink implements SignalingLink {
     }
     if (pc !== null) {
       pc.oniceconnectionstatechange = null;
+      pc.onconnectionstatechange = null;
       try {
         pc.close();
       } catch {
@@ -330,6 +358,10 @@ export class PeerLink implements SignalingLink {
     this.current = state;
     this.states.emit(state);
   }
+}
+
+function addresses(p: SignalPayload): string {
+  return p.candidates.map((c) => (c.kind === 'mdns' ? 'a hidden .local name' : c.ip)).join(', ');
 }
 
 function describe(e: unknown): string {

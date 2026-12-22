@@ -5,6 +5,7 @@ import { useCapabilitiesStore, useScreenStore, useSessionStore } from '@/stores'
 import { closeMessage } from '../close-message';
 import { useObservable } from '../hooks/use-observable';
 import { Button } from '../components/Button';
+import { ConnectionReport } from '../components/ConnectionReport';
 import { PasteBox, pasteReason } from '../components/PasteBox';
 import { QrDisplay } from '../components/QrDisplay';
 import { QrScanPanel } from '../components/QrScanPanel';
@@ -122,9 +123,12 @@ function JoinProgress({ client, onLeave }: { client: ClientSession; onLeave: () 
       </p>
       <TextCode label={t('join.answerText')} text={client.answerText} />
       {status === 'closed' ? (
-        <p role="alert">
-          {closeReason === null ? t('closed.connection_failed') : closeMessage(closeReason)}
-        </p>
+        <>
+          <p role="alert">
+            {closeReason === null ? t('closed.connection_failed') : closeMessage(closeReason)}
+          </p>
+          <ConnectionReport lines={client.connectionReport()} />
+        </>
       ) : (
         <p role="status">{t('join.waiting')}</p>
       )}

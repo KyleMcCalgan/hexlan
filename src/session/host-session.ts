@@ -101,6 +101,8 @@ export interface PairingHandle {
   /** The two-digit code both screens show once the answer is in. */
   readonly confirmationCode: Observable<string | null>;
   readonly failure: Observable<string | null>;
+  /** What the connection did, for the screen that says it failed. */
+  report(): string[];
   /** The ANSWER from the joining phone (scanned or pasted). */
   submitAnswer(text: string): Promise<SessionResult>;
   cancel(): void;
@@ -328,6 +330,7 @@ export class HostSession implements GameSession, HostControls {
         offerText: text.value,
         confirmationCode: code,
         failure,
+        report: () => link.report?.() ?? [],
         submitAnswer: (answerText) => this.submitAnswer(conn, answerText),
         cancel: () => {
           this.cancelPairing(conn);

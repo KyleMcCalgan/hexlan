@@ -48,6 +48,7 @@ export function createSessionDeps(appVersion: string): SessionDeps {
         createPeerConnection: (config) =>
           new RTCPeerConnection(config) as unknown as PeerConnectionLike,
         timers: { setTimeout: timers.setTimeout, clearTimeout: timers.clearTimeout },
+        now: () => performance.now(),
       }),
     now: () => performance.now(),
     timers,
