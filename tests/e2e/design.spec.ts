@@ -9,6 +9,7 @@ test.beforeEach(async ({ request }) => {
 
 async function openDesign(page: Page): Promise<void> {
   await page.goto('./');
+  await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: 'Design preview' }).click();
   await expect(page.getByRole('heading', { name: 'Design preview', level: 1 })).toBeVisible();
 }
@@ -59,6 +60,7 @@ for (const [name, open] of [
     'version screen',
     async (page: Page) => {
       await page.goto('./');
+      await page.getByRole('button', { name: 'Menu' }).click();
       await page.getByRole('button', { name: 'About and versions' }).click();
     },
   ],

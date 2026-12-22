@@ -22,6 +22,7 @@ interface QrScanPanelProps {
  */
 export function QrScanPanel({ expect, startLabel, onAccept }: QrScanPanelProps) {
   const scanner = useCapabilitiesStore((s) => s.scanner);
+  const panelRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const stopRef = useRef<(() => void) | null>(null);
   const seenRef = useRef<ScanSeen | null>(null);
@@ -92,14 +93,20 @@ export function QrScanPanel({ expect, startLabel, onAccept }: QrScanPanelProps) 
     }
   };
 
+  // On a small phone the picture opens below the code: bring it into view.
+  const shown = active || found !== null;
+  useEffect(() => {
+    if (shown) panelRef.current?.scrollIntoView({ block: 'center' });
+  }, [shown]);
+
   return (
-    <div className="flex flex-col gap-2" data-testid="scan-panel">
+    <div ref={panelRef} className="flex flex-col gap-2" data-testid="scan-panel">
       <video
         ref={videoRef}
         data-testid="scan-video"
         playsInline
         muted
-        className={active ? 'w-full max-w-sm border border-ink-900/20' : 'hidden'}
+        className={active ? 'scan-video' : 'hidden'}
       />
       {active ? (
         <>
@@ -118,14 +125,11 @@ export function QrScanPanel({ expect, startLabel, onAccept }: QrScanPanelProps) 
         </>
       ) : null}
       {found === null ? null : (
-        <div
-          className="flex flex-col gap-2 rounded-md border border-ok p-3"
-          data-testid="scan-found"
-        >
+        <div className="card-row flex flex-col gap-2 p-3" data-testid="scan-found">
           <p className="font-bold text-ok">
             ✓ {t('scan.found')}: {checkMessage(found.check, expect)}
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-col gap-2">
             <Button
               variant="primary"
               large
@@ -147,9 +151,15 @@ export function QrScanPanel({ expect, startLabel, onAccept }: QrScanPanelProps) 
           </div>
         </div>
       )}
-      {error === null ? null : <p role="alert">{t(`scan.error.${error}`)}</p>}
+      {error === null ? null : (
+        <p role="alert" className="menu-notice">
+          {t(`scan.error.${error}`)}
+        </p>
+      )}
       {active || found !== null ? null : (
         <Button
+          variant="primary"
+          large
           onClick={() => {
             void start();
           }}

@@ -1,8 +1,12 @@
 import { useState } from 'react';
 import { t } from '@/i18n';
 import type { PairingHandle } from '@/session';
+import { useCapabilitiesStore } from '@/stores';
 import { Button } from '../components/Button';
+import { ConfirmationCode } from '../components/ConfirmationCode';
 import { ConnectionReport } from '../components/ConnectionReport';
+import { MenuPage, Waiting } from '../components/MenuPage';
+import { Fold } from '../components/Options';
 import { PasteBox, pasteReason } from '../components/PasteBox';
 import { QrDisplay } from '../components/QrDisplay';
 import { QrScanPanel } from '../components/QrScanPanel';
@@ -29,11 +33,12 @@ function submitError(result: { ok: false; error: { code: string; reason?: string
   }
 }
 
-/** Host side of pairing: show the offer, take the joining phone's answer. */
+/** Host side of pairing: show the offer, take the joining phone's answer. Also opens during a landscape game. */
 export function PairingSheet({ handle, onClose, onRetry }: PairingSheetProps) {
   const phase = useObservable(handle.phase);
   const code = useObservable(handle.confirmationCode);
   const failure = useObservable(handle.failure);
+  const camera = useCapabilitiesStore((s) => s.scanner?.available === true);
   const [answer, setAnswer] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -46,76 +51,87 @@ export function PairingSheet({ handle, onClose, onRetry }: PairingSheetProps) {
     setBusy(false);
     if (!result.ok) setError(submitError(result));
   };
+  const seat = (
+    <p className="text-center text-sm font-bold text-ink-700">{t(`seat.${handle.seat}`)}</p>
+  );
+  const cancel = (
+    <Button
+      variant="danger"
+      onClick={() => {
+        handle.cancel();
+      }}
+    >
+      {t('common.cancel')}
+    </Button>
+  );
 
   return (
-    <main
-      className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 p-6"
-      data-testid="pairing-sheet"
-    >
-      <h1 className="text-2xl font-semibold">{t('pair.title')}</h1>
-      <p>{t(`seat.${handle.seat}`)}</p>
+    <MenuPage title={t('pair.title')} wide={phase === 'offer_ready'} testId="pairing-sheet">
+      {phase === 'offer_ready' ? null : seat}
       {phase === 'offer_ready' ? (
-        <>
-          <p>{t('pair.step1')}</p>
-          <QrDisplay text={handle.offerText} label={t('pair.qrLabel')} />
-          <p className="text-sm">{t('pair.expires')}</p>
-          <TextCode label={t('pair.offerText')} text={handle.offerText} />
-          <p>{t('pair.step2')}</p>
-          <QrScanPanel
-            expect="answer"
-            startLabel={t('pair.scanAnswer')}
-            onAccept={(text) => {
-              setAnswer(text);
-              void submit(text);
-            }}
-          />
-          <PasteBox
-            label={t('pair.answerLabel')}
-            expect="answer"
-            value={answer}
-            onChange={setAnswer}
-            testId="answer-input"
-          />
-          <Button
-            variant="primary"
-            large
-            disabledReason={pasteReason(answer, 'answer', t('pair.step2'))}
-            onClick={() => {
-              void submit(answer);
-            }}
-          >
-            {t('pair.submitAnswer')}
-          </Button>
-          {error === null ? null : <p role="alert">{error}</p>}
-          <Button
-            onClick={() => {
-              handle.cancel();
-            }}
-          >
-            {t('common.cancel')}
-          </Button>
-        </>
+        <div className="pair">
+          <section className="pair-step">
+            <h2 className="text-center text-xl">{t('pair.step1')}</h2>
+            <QrDisplay text={handle.offerText} label={t('pair.qrLabel')} />
+            {seat}
+            <p className="text-center text-sm">
+              {t('pair.step1Help')} {t('pair.expires')}
+            </p>
+            <Fold title={t('text.send')}>
+              <TextCode label={t('pair.offerText')} text={handle.offerText} />
+            </Fold>
+          </section>
+          <section className="pair-step">
+            <h2 className="text-center text-xl">{t('pair.step2')}</h2>
+            <QrScanPanel
+              expect="answer"
+              startLabel={t('pair.scanAnswer')}
+              onAccept={(text) => {
+                setAnswer(text);
+                void submit(text);
+              }}
+            />
+            {error === null ? null : (
+              <p role="alert" className="menu-notice">
+                {error}
+              </p>
+            )}
+            <Fold title={t('text.instead')} open={!camera} testId="paste-fold">
+              <PasteBox
+                label={t('pair.answerLabel')}
+                expect="answer"
+                value={answer}
+                onChange={setAnswer}
+                testId="answer-input"
+              />
+              <Button
+                variant="confirm"
+                disabledReason={pasteReason(answer, 'answer', t('pair.needAnswer'))}
+                onClick={() => {
+                  void submit(answer);
+                }}
+              >
+                {t('pair.submitAnswer')}
+              </Button>
+            </Fold>
+            {cancel}
+          </section>
+        </div>
       ) : null}
       {code !== null && (phase === 'connecting' || phase === 'joined') ? (
-        <p className="text-xl font-bold" data-testid="confirmation-code">
-          {t('pair.codeIs', { code })}
-        </p>
+        <ConfirmationCode code={code} />
       ) : null}
       {phase === 'connecting' ? (
         <>
-          <p role="status">{t('pair.connecting')}</p>
-          <Button
-            onClick={() => {
-              handle.cancel();
-            }}
-          >
-            {t('common.cancel')}
-          </Button>
+          <Waiting>{t('pair.connecting')}</Waiting>
+          {cancel}
         </>
       ) : null}
       {phase === 'joined' ? (
         <>
-          <p role="status">{t('pair.joined')}</p>
+          <p role="status" className="text-center text-xl font-extrabold text-ok">
+            {t('pair.joined')}
+          </p>
           <Button variant="primary" large onClick={onClose}>
             {t('common.back')}
           </Button>
@@ -123,20 +139,26 @@ export function PairingSheet({ handle, onClose, onRetry }: PairingSheetProps) {
       ) : null}
       {phase === 'failed' ? (
         <>
-          <p role="alert">{t('pair.failed', { reason: failure ?? 'unknown' })}</p>
-          <ConnectionReport lines={handle.report()} />
+          <p role="alert" className="menu-notice">
+            {t('pair.failed', { reason: failure ?? 'unknown' })}
+          </p>
           <Button variant="primary" large onClick={onRetry}>
             {t('pair.tryAgain')}
           </Button>
           <Button onClick={onClose}>{t('common.back')}</Button>
+          <ConnectionReport lines={handle.report()} />
         </>
       ) : null}
       {phase === 'cancelled' ? (
         <>
-          <p role="status">{t('pair.cancelled')}</p>
-          <Button onClick={onClose}>{t('common.back')}</Button>
+          <p role="status" className="text-center font-bold">
+            {t('pair.cancelled')}
+          </p>
+          <Button variant="primary" onClick={onClose}>
+            {t('common.back')}
+          </Button>
         </>
       ) : null}
-    </main>
+    </MenuPage>
   );
 }

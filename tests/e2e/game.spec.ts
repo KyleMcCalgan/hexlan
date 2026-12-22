@@ -26,6 +26,13 @@ interface Options {
   touch?: boolean;
 }
 
+/** Pastes a code. The text box is folded away where there is a camera to scan with. */
+async function pasteCode(page: Page, testId: string, text: string): Promise<void> {
+  const box = page.getByTestId(testId);
+  if (!(await box.isVisible())) await page.getByText('Paste text instead').click();
+  await box.fill(text);
+}
+
 async function startGame(browser: Browser, options: Options = {}) {
   // Two separate contexts only pair in Chromium here (see lobby.spec.ts and R-02).
   test.skip(test.info().project.name !== 'chromium', 'two-context WebRTC pairing is Chromium-only');
@@ -56,23 +63,26 @@ async function startGame(browser: Browser, options: Options = {}) {
   await host.getByLabel('Your name').fill('Ana');
   await host.getByRole('button', { name: 'Host a game' }).click();
   await host.getByRole('button', { name: 'Rules and options' }).click();
-  await host.getByLabel('Players', { exact: true }).selectOption('2');
+  await host.getByRole('radio', { name: '2', exact: true }).check();
   if (options.fixedHand !== undefined) {
-    await host.getByLabel('Starting hand', { exact: true }).selectOption('fixedHand');
-    await host
-      .getByLabel('Discard limit on a 7', { exact: true })
-      .selectOption(String(options.fixedHand));
+    await host.getByText('More rules').click();
+    await host.getByRole('radio', { name: 'Fixed hand for everyone' }).check();
+    const limit = host.getByRole('group', { name: 'Discard limit on a 7' });
+    const name = options.fixedHand > 7 ? 'Increase' : 'Decrease';
+    for (let i = Math.abs(options.fixedHand - 7); i > 0; i -= 1)
+      await limit.getByRole('button', { name }).click();
+    await expect(limit.locator('output')).toHaveText(String(options.fixedHand));
   }
-  await host.getByRole('button', { name: 'Back' }).click();
+  await host.getByRole('button', { name: 'Done' }).click();
   await host.getByRole('button', { name: 'Add a player' }).click();
   const offer = await host.getByTestId('code-text').inputValue();
   await guest.goto('./');
   await guest.getByLabel('Your name').fill('Ben');
   await guest.getByRole('button', { name: 'Join a game' }).click();
-  await guest.getByTestId('offer-input').fill(offer);
+  await pasteCode(guest, 'offer-input', offer);
   await guest.getByRole('button', { name: 'Use this text' }).click();
   const answer = await guest.getByTestId('code-text').inputValue();
-  await host.getByTestId('answer-input').fill(answer);
+  await pasteCode(host, 'answer-input', answer);
   await host.getByRole('button', { name: 'Use this text' }).click();
   await expect(host.getByText('Joined.')).toBeVisible({ timeout: 30_000 });
   await host.getByRole('button', { name: 'Back' }).click();

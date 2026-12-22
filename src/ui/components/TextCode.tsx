@@ -19,7 +19,7 @@ export function TextCode({ label, text }: TextCodeProps) {
           data-testid="code-text"
           value={text}
           rows={4}
-          className="mt-1 block w-full break-all border border-ink-900/40 p-2 font-mono text-sm"
+          className="field field-code mt-1 block"
           onFocus={(event) => {
             event.currentTarget.select();
           }}

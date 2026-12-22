@@ -1,6 +1,7 @@
 import { t } from '@/i18n';
 import { useAppInfoStore, useScreenStore, useStatusStore } from '@/stores';
 import { Button } from '../components/Button';
+import { MenuPage } from '../components/MenuPage';
 import { OfflineBadge } from '../components/StatusBadge';
 
 function formatMegabytes(bytes: number): string {
@@ -38,32 +39,33 @@ export function VersionScreen() {
     : [];
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 p-6">
-      <h1 className="text-2xl font-semibold">{t('about.title')}</h1>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+    <MenuPage title={t('about.title')}>
+      <dl className="card-row grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 p-3">
         {rows.map(([label, value, id]) => (
           <div key={id} className="contents">
             <dt className="text-ink-700">{label}</dt>
-            <dd data-testid={id} className="font-mono">
+            <dd data-testid={id} className="text-right font-extrabold break-all">
               {value}
             </dd>
           </div>
         ))}
         <dt className="text-ink-700">{t('about.storage')}</dt>
-        <dd data-testid="storage">
+        <dd data-testid="storage" className="text-right font-extrabold">
           {storageLabel}
           {usage}
         </dd>
       </dl>
       <OfflineBadge />
-      <p className="text-sm text-ink-700">{t('about.codename')}</p>
+      <p className="text-center text-sm text-ink-700">{t('about.codename')}</p>
       <Button
+        variant="primary"
+        large
         onClick={() => {
           navigate('home');
         }}
       >
         {t('about.back')}
       </Button>
-    </main>
+    </MenuPage>
   );
 }

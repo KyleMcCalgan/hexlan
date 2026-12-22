@@ -35,6 +35,7 @@ test('makes no request outside its own origin and raises no console errors', asy
   });
   page.on('pageerror', (e) => problems.push(e.message));
   await waitUntilOfflineReady(page);
+  await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: 'About and versions' }).click();
   await expect(page.getByTestId('commit')).toBeVisible();
   expect(foreign).toEqual([]);
@@ -93,6 +94,7 @@ test('cold-starts offline after one online visit', async ({ page, context }) => 
 
 test('shows commit, protocol, rules and save-format versions', async ({ page }) => {
   await page.goto('./');
+  await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: 'About and versions' }).click();
   await expect(page.getByTestId('commit')).toHaveText('e2e-v1');
   await expect(page.getByTestId('protocol-version')).toHaveText('1');
@@ -105,6 +107,7 @@ test('shows commit, protocol, rules and save-format versions', async ({ page }) 
 test('the browser back button moves between screens without changing the URL', async ({ page }) => {
   await page.goto('./');
   const start = page.url();
+  await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: 'About and versions' }).click();
   await expect(page.getByTestId('commit')).toBeVisible();
   expect(page.url()).toBe(start);
@@ -131,6 +134,7 @@ test.describe('iPhone Safari that is not installed', () => {
   });
   test('shows the Add to Home Screen guide', async ({ page }) => {
     await page.goto('./');
+    await page.getByRole('button', { name: 'Install the app' }).click();
     await expect(page.getByTestId('install-guide')).toBeVisible();
   });
 });
@@ -174,6 +178,7 @@ test('offers an update from a second build, never reloads by itself, applies it 
       }
     })
     .toBe('reloaded');
+  await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: 'About and versions' }).click();
   await expect(page.getByTestId('commit')).toHaveText('e2e-v2');
 });
