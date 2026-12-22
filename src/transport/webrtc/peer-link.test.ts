@@ -176,13 +176,22 @@ describe('PeerLink state and timeouts', () => {
     return { ...ctx, host, client, h, c };
   }
 
-  it('closes a link that has not connected within 15 s', async () => {
+  it('closes a host link that has not connected within 15 s of accepting the answer', async () => {
     const { host, client, timers } = await openPair();
     timers.advance(CONNECT_TIMEOUT_MS - 1);
     expect(host.state).toBe('connecting');
     timers.advance(1);
     expect(host.state).toBe('closed');
-    expect(client.state).toBe('closed');
+    client.close();
+  });
+
+  it('keeps the joining link waiting while its answer is carried to the host', async () => {
+    const { link, timers } = setup();
+    const host = link();
+    const client = link();
+    must(await client.acceptOffer(must(await host.createOffer(OFFER))));
+    timers.advance(CONNECT_TIMEOUT_MS * 8);
+    expect(client.state).toBe('connecting');
   });
 
   it('does not close an opened link at the connect timeout', async () => {

@@ -27,6 +27,12 @@ export interface QrScannerService {
     video: HTMLVideoElement,
     onText: (text: string) => void,
   ): Promise<{ ok: true; stop: () => void } | { ok: false; error: ScanError }>;
+  /**
+   * Keeps a camera stream open until the returned function is called. Browsers put real local IP
+   * addresses in ICE candidates only while capture is allowed ("pairing mode",
+   * docs/04-networking/webrtc-architecture.md). Without a camera it does nothing.
+   */
+  hold(): Promise<() => void>;
 }
 
 /** Keeps the screen on while a game is running. */
