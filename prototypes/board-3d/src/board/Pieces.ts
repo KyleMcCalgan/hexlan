@@ -1,25 +1,24 @@
 import * as THREE from 'three';
 import { enableShadows, loadModel } from './assets';
-import type { Harbour, Piece } from './layout';
+import type { Harbour, HexCoord, Piece } from './layout';
 import { cornerToWorld, hexToWorld } from './layout';
+import { createRobberFace, robberSpot, type TokenStyle } from './NumberToken';
 import { SEAT_COLOUR } from './palette';
+import { portMatrices, portPlace, signFace, type PortPlace } from './Ports';
 import { TILE_HEIGHT } from './TerrainRenderer';
 
-/** Height of a pier deck above the tile underside; a little below the island's grass (see environment.py). */
-const DECK_HEIGHT = 0.34;
-const PIER_LENGTH = 1.5;
 /** Camps and towns are modelled at a natural size and drawn a little larger so they read on a phone. */
 const PIECE_SCALE = 1.4;
 
 const mat = (c: number) => new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: 0.7 });
 
-type ModelName = 'camp' | 'town' | 'road' | 'pier' | 'lantern';
+type ModelName = 'camp' | 'town' | 'road' | 'port' | 'sign';
 const FILES: Record<ModelName, string> = {
   camp: 'pieces/camp.glb',
   town: 'pieces/town.glb',
   road: 'pieces/road.glb',
-  pier: 'harbour/pier.glb',
-  lantern: 'harbour/lantern.glb',
+  port: 'harbour/port.glb',
+  sign: 'harbour/sign.glb',
 };
 
 /** Deterministic value in [0, 1) from a few numbers, so pieces keep their small variations between reloads. */
@@ -92,6 +91,28 @@ export class PieceFactory {
     return true;
   }
 
+  /**
+   * The robber. On a numbered tile it stands on the token, towards the far side; the number is redrawn in front of
+   * it. On a tile without a token it stands in the middle. Resolves to null when there is no model.
+   */
+  async buildRobber(baseUrl: string, hex: HexCoord, size: number, token: { value: number; style: TokenStyle } | null): Promise<THREE.Group | null> {
+    const model = await loadModel(`${baseUrl}assets/pieces/robber.glb`);
+    if (!model) return null;
+    const figure = model.clone(true);
+    enableShadows(figure);
+    const robber = new THREE.Group();
+    robber.name = 'robber';
+    robber.add(figure);
+    const p = hexToWorld(hex, size);
+    robber.position.set(p.x, TILE_HEIGHT, p.z);
+    if (token) {
+      const { height, back } = robberSpot(token.style, size);
+      figure.position.set(0, height, -back);
+      if (token.style !== 'brass') robber.add(createRobberFace(token.value, token.style, size));
+    }
+    return robber;
+  }
+
   build(pieces: Piece[], harbours: Harbour[], size: number): THREE.Group {
     const group = new THREE.Group();
     group.name = 'pieces';
@@ -135,42 +156,21 @@ export class PieceFactory {
         for (const piece of pieces.filter((p) => p.kind === kind && p.seat === seat)) group.add(this.greybox(piece, size));
       }
     }
-    this.buildHarbours(group, harbours, size);
+    if (this.models.has('port') && this.models.has('sign')) {
+      group.add(this.buildPorts(harbours.map((h) => portPlace(h, hexToWorld(h.hex, size), size))));
+    } else for (const harbour of harbours) group.add(this.greyHarbour(harbour, size));
     return group;
   }
 
-  /** Piers running out to sea from the edge, with one lantern per trade step (2 or 3 lanterns). */
-  private buildHarbours(group: THREE.Group, harbours: Harbour[], size: number): void {
-    if (!this.models.has('pier') || !this.models.has('lantern')) {
-      for (const harbour of harbours) group.add(this.greyHarbour(harbour, size));
-      return;
-    }
-    const up = new THREE.Vector3(0, 1, 0);
-    const piers: THREE.Matrix4[] = [];
-    const lanterns: THREE.Matrix4[] = [];
-    for (const harbour of harbours) {
-      const c = hexToWorld(harbour.hex, size);
-      // Edge e faces direction angle (-60 + 60 * e) degrees from +x (edge 0 = NE).
-      const angle = ((-60 + 60 * harbour.edge) * Math.PI) / 180;
-      const reach = size * Math.sqrt(3) * 0.5;
-      const pier = new THREE.Matrix4().compose(
-        new THREE.Vector3(c.x + Math.cos(angle) * (reach - 0.1), DECK_HEIGHT, c.z + Math.sin(angle) * (reach - 0.1)),
-        new THREE.Quaternion().setFromAxisAngle(up, -angle),
-        new THREE.Vector3(1, 1, 1),
-      );
-      piers.push(pier);
-      // Lanterns on the seaward end: two at the corners, and a third further back for a 3:1 harbour.
-      const spots: Array<[number, number]> = [
-        [PIER_LENGTH - 0.12, -0.11],
-        [PIER_LENGTH - 0.12, 0.11],
-      ];
-      if (harbour.ratio === 3) spots.push([PIER_LENGTH - 0.62, 0]);
-      for (const [along, across] of spots) {
-        lanterns.push(pier.clone().multiply(new THREE.Matrix4().makeTranslation(along, 0, across)));
-      }
-    }
-    this.addInstanced(group, 'pier', piers, 0);
-    this.addInstanced(group, 'lantern', lanterns, 0);
+  /** Docks with a sign, one per place. The dock and the sign's frame are instanced; the painted faces are not. */
+  buildPorts(places: PortPlace[]): THREE.Group {
+    const group = new THREE.Group();
+    group.name = 'ports';
+    const at = places.map(portMatrices);
+    this.addInstanced(group, 'port', at.map((m) => m.dock), 0);
+    this.addInstanced(group, 'sign', at.map((m) => m.sign), 0);
+    for (const place of places) group.add(signFace(place));
+    return group;
   }
 
   // -- greybox fallbacks ---------------------------------------------------------------------------------

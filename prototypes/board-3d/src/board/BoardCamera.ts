@@ -43,8 +43,9 @@ export class BoardCamera {
     this.camera.updateProjectionMatrix();
   }
 
-  update(): void {
-    this.controls.update();
+  /** Returns true while the view is still moving. */
+  update(): boolean {
+    return this.controls.update();
   }
 
   dispose(): void {

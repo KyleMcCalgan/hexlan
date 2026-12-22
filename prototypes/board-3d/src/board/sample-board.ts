@@ -36,11 +36,15 @@ export const SAMPLE_PIECES: Piece[] = [
   { kind: 'town', seat: 3, hex: { q: 2, r: 0 }, corner: 5 },
 ];
 
+// Nine harbours: four for any resource and one per resource, spaced 3-3-4 around the coast (board-generation.md).
 export const SAMPLE_HARBOURS: Harbour[] = [
-  { hex: { q: 0, r: -2 }, edge: 5, ratio: 3 },
-  { hex: { q: 2, r: -2 }, edge: 0, ratio: 2 },
+  { hex: { q: -1, r: -1 }, edge: 4, ratio: 3 },
+  { hex: { q: 0, r: -2 }, edge: 5, ratio: 2, resource: 'timber' },
+  { hex: { q: 1, r: -2 }, edge: 0, ratio: 3 },
+  { hex: { q: 2, r: -1 }, edge: 0, ratio: 2, resource: 'fleece' },
   { hex: { q: 2, r: 0 }, edge: 1, ratio: 3 },
-  { hex: { q: 0, r: 2 }, edge: 2, ratio: 2 },
+  { hex: { q: 1, r: 1 }, edge: 2, ratio: 2, resource: 'grain' },
+  { hex: { q: -1, r: 2 }, edge: 2, ratio: 2, resource: 'clay' },
   { hex: { q: -2, r: 2 }, edge: 3, ratio: 3 },
-  { hex: { q: -2, r: 0 }, edge: 4, ratio: 2 },
+  { hex: { q: -2, r: 1 }, edge: 4, ratio: 2, resource: 'stone' },
 ];

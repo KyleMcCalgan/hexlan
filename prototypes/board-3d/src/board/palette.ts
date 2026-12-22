@@ -15,6 +15,8 @@ export const TERRAIN_COLOUR: Record<Terrain, { top: number; accent: number }> = 
 /** Player colours. Pieces also differ by a small finial shape per seat, so colour is never the only cue. */
 export const SEAT_COLOUR = [0x2f62d8, 0xe2502b, 0xd0409a, 0xf1ede0] as const;
 
+/** Plain blue behind the board. */
+export const BACKDROP = 0x2f9be6;
 export const SEA = { shallow: 0x62cdd0, deep: 0x1a74a0, horizon: 0x2b86ae } as const;
 export const EARTH = 0x7a5c45;
 export const ROCK = 0x6f7480;

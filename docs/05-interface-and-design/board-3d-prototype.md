@@ -27,6 +27,7 @@ Record the exploration of a stylised 3D board (a low-poly miniature island in an
 - Six terrains, each recognisable by silhouette and not only colour: conifers, wool puffs with a crook, crop rows with stooks, terraced terracotta strata, violet crystals, crescent dunes with a standing stone.
 - Number tokens as hexagonal brass medallions, with the numeral and the probability dots on separate bands so they cannot overlap (the 2D version's defect). Painted at runtime, no font file.
 - Camps (tents) and towns (hall with tower) and roads in four seat colours, with a different finial shape per seat.
+- **Changed on 2026-12-22 (D-061, [D-062](../12-project-management/decision-log.md)):** new tiles and pieces from the owner's references, round white number cards, plain roofs, a robber, and dock-style trading ports, on plain blue without the island. The pictures, the list above and the table below still describe the first board.
 - A sculpted island built around the board outline (grass, beach, a stacked-strata rock skirt, foam) and a flat-shaded sea whose waves run on the GPU.
 - Orbit, zoom and pan by touch and mouse, with limits, framed for portrait and landscape phones.
 
