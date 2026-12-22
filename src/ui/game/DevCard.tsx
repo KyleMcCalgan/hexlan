@@ -2,7 +2,7 @@ import type { DevCardType } from '@/engine';
 import { t } from '@/i18n';
 import { Art, type ArtName } from '../art';
 
-const PICTURE: Record<DevCardType, ArtName> = {
+export const CARD_ART: Record<DevCardType, ArtName> = {
   knight: 'knight',
   road_building: 'path',
   year_of_plenty: 'sacks',
@@ -16,7 +16,7 @@ export function DevCard({ type, large = false }: { type: DevCardType; large?: bo
     <div className={`dev-card ${large ? 'dev-card-large' : ''}`} data-card={type}>
       <p className="dev-card-name">{t(`dev.${type}`)}</p>
       <div className={`dev-card-picture ${type === 'victory_point' ? 'dev-card-point' : ''}`}>
-        <Art name={PICTURE[type]} size={large ? 84 : 46} />
+        <Art name={CARD_ART[type]} size={large ? 84 : 46} />
       </div>
     </div>
   );

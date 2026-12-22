@@ -2,12 +2,15 @@ import {
   RULES_VERSION,
   applyAction,
   createGame,
+  finishStats,
   hashView,
   hintsFromView,
   presetConfig,
   projectEventFor,
   projectFor,
+  recordStats,
   splitView,
+  startStats,
   type Action,
   type GameConfig,
   type GameConfigPatch,
@@ -18,6 +21,7 @@ import {
   type PresetId,
   type SeatId,
   type SeatSetup,
+  type StatsLog,
 } from '../engine';
 import {
   HEARTBEAT_MS,
@@ -74,6 +78,7 @@ import type {
   CloseReason,
   ConnectionHealth,
   GameSession,
+  GameSummary,
   HostControls,
   ProfilePatch,
   SessionError,
@@ -146,10 +151,14 @@ export class HostSession implements GameSession, HostControls {
   readonly hints = new Store<GameHints | null>(null);
   readonly events = new Store<readonly GameEvent[]>([]);
   readonly pausedSeats = new Store<readonly SeatId[]>([]);
+  readonly summary = new Store<GameSummary | null>(null);
 
   private host: HostLobby;
   /** The authoritative game, once started. Never leaves this class: clients get projections. */
   private engine: GameState | null = null;
+  /** The running totals for the summary. They name hidden cards, so nobody is sent them before the end. */
+  private stats: StatsLog | null = null;
+  private startedAt = 0;
   private readonly absent = new Set<SeatId>();
   private readonly answered = new Map<SeatId, Map<string, ActionOutcome>>();
   private readonly conns = new Set<Conn>();
@@ -464,6 +473,10 @@ export class HostSession implements GameSession, HostControls {
     const decoded = decode(text, 'client');
     if (!decoded.ok) {
       if (decoded.error.kind === 'unknown_type') return; // forward compatibility: ignore
+      if (decoded.error.kind === 'unsupported_version' && conn.seat === null) {
+        this.refuseVersion(conn, decoded.error.version);
+        return;
+      }
       if (++conn.invalidStreak >= MAX_CONSECUTIVE_INVALID) this.dropConn(conn);
       return;
     }
@@ -494,6 +507,19 @@ export class HostSession implements GameSession, HostControls {
     this.route(result.out, conn);
     if (result.close === true) this.lingerClose(conn);
     this.updateHealth();
+  }
+
+  /**
+   * A phone with another version of the app cannot read this host's messages, so it is told in its own version
+   * (REJECT has been the same since version 1). Without this it would only see that nothing happened.
+   */
+  private refuseVersion(conn: Conn, version: number): void {
+    const text = encode({
+      ...envelope({ t: 'REJECT', d: { reason: 'VERSION_MISMATCH' } }, ++conn.n),
+      v: version,
+    });
+    if (text.ok) conn.link.send(text.value);
+    this.lingerClose(conn);
   }
 
   /** The connection is gone or must go: free the seat (lobby), tell the others, stop the pairing. */
@@ -618,6 +644,8 @@ export class HostSession implements GameSession, HostControls {
     });
     const engine = createGame(plan.config, plan.seed, players);
     this.engine = engine;
+    this.stats = startStats(engine);
+    this.startedAt = this.deps.now();
     this.publishView(projectFor(engine, this.host.lobby.hostSeat));
     for (const c of this.conns) if (c.seat !== null) this.sendSnapshot(c, c.seat);
   }
@@ -642,6 +670,7 @@ export class HostSession implements GameSession, HostControls {
   /** Tells every seat what it may see of the new state, then ends the game if someone won. */
   private afterAction(state: GameState, events: readonly GameEvent[]): void {
     const hostSeat = this.host.lobby.hostSeat;
+    if (this.stats !== null) this.stats = recordStats(this.stats, state, events);
     this.publishView(projectFor(state, hostSeat));
     this.appendEvents(events.flatMap((e) => projectEventFor(e, hostSeat) ?? []));
     for (const c of this.conns) {
@@ -658,7 +687,24 @@ export class HostSession implements GameSession, HostControls {
         },
       });
     }
-    if (state.winner !== null) this.status.set('ended');
+    if (state.winner !== null) this.endGame(state);
+  }
+
+  /** Somebody has won: everybody gets the same totals, once. */
+  private endGame(state: GameState): void {
+    if (this.summary.get() === null && this.stats !== null) {
+      this.summary.set({
+        stats: finishStats(this.stats, state),
+        durationMs: Math.max(0, Math.round(this.deps.now() - this.startedAt)),
+      });
+      for (const c of this.conns) if (c.seat !== null && !c.closed) this.sendSummary(c);
+    }
+    this.status.set('ended');
+  }
+
+  private sendSummary(conn: Conn): void {
+    const summary = this.summary.get();
+    if (summary !== null) this.send(conn, { t: 'GAME_SUMMARY', d: summary });
   }
 
   private publishView(view: GameView): void {
@@ -711,6 +757,7 @@ export class HostSession implements GameSession, HostControls {
         if (now - conn.lastResyncAt >= RESYNC_MIN_GAP_MS) {
           conn.lastResyncAt = now;
           this.sendSnapshot(conn, seat);
+          this.sendSummary(conn);
         }
         return true;
       }

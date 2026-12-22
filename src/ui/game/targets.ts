@@ -108,3 +108,20 @@ export function nearestSpot<T extends { ends: readonly Point[] }>(
   }
   return best;
 }
+
+/** Taps this close to the middle of a tile, in tile sizes, are meant for its number and not for a spot beside it. */
+const NUMBER = 0.36;
+
+/** The tile under a tap, or null for the sea. `unit` is the size of a tile in the same pixels. */
+export function tileAt(
+  tap: Point,
+  tiles: readonly { id: string; at: Point }[],
+  unit: number,
+): { id: string; onNumber: boolean } | null {
+  let best: { id: string; far: number } | null = null;
+  for (const { id, at } of tiles) {
+    const far = Math.hypot(tap.x - at.x, tap.y - at.y) / unit;
+    if (far <= 0.9 && far < (best?.far ?? Infinity)) best = { id, far };
+  }
+  return best === null ? null : { id: best.id, onNumber: best.far <= NUMBER };
+}

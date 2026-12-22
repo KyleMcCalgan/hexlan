@@ -97,7 +97,7 @@ test('shows commit, protocol, rules and save-format versions', async ({ page }) 
   await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: 'About and versions' }).click();
   await expect(page.getByTestId('commit')).toHaveText('e2e-v1');
-  await expect(page.getByTestId('protocol-version')).toHaveText('1');
+  await expect(page.getByTestId('protocol-version')).toHaveText('2');
   await expect(page.getByTestId('rules-version')).toHaveText('1');
   await expect(page.getByTestId('save-format-version')).toHaveText('1');
   await expect(page.getByTestId('build-target')).toHaveText('web');

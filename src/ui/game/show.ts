@@ -19,7 +19,7 @@ export interface Flight {
 export interface Show {
   /** The version of the game it belongs to. */
   id: number;
-  kind: 'roll' | 'start' | 'robber' | 'card' | 'bought';
+  kind: 'roll' | 'start' | 'robber' | 'card' | 'bought' | 'award';
   /** Who caused it. */
   seat: SeatId;
   dice: readonly [number, number] | null;
@@ -36,6 +36,13 @@ export interface Show {
     resource: Resource | null;
     /** Cards given up by each player. */
     taken: Partial<Record<SeatId, number>>;
+  } | null;
+  /** Longest Road or Largest Army has gone to somebody. */
+  award: {
+    award: 'longestRoad' | 'largestArmy';
+    from: SeatId | null;
+    to: SeatId;
+    size: number;
   } | null;
   flights: Flight[];
 }
@@ -88,6 +95,7 @@ export function showFrom(events: readonly GameEvent[], view: GameView): Show | n
       steal: null,
       bought: null,
       played: null,
+      award: null,
       flights: [],
     };
     switch (e.type) {
@@ -164,6 +172,16 @@ export function showFrom(events: readonly GameEvent[], view: GameView): Show | n
         };
         break;
       }
+      case 'AWARD_CHANGED':
+        // It comes last, so it takes the place of the played Knight that won it. At the end the winner is the news.
+        if (e.to === null || view.winner !== null) break;
+        show = {
+          ...blank,
+          kind: 'award',
+          seat: e.to,
+          award: { award: e.award, from: e.from, to: e.to, size: e.size },
+        };
+        break;
       default:
         break;
     }
@@ -191,6 +209,8 @@ export const FLIGHT_MS = 520;
 /** How long a stolen, bought or played card is shown in the middle. */
 const CARD_HOLD_MS = 1300;
 const AFTER_MS = 1100;
+/** How long an award is on the screen. */
+const AWARD_MS = 2600;
 
 /** A new house lands first (board3d/drop.ts, show.css); then its tiles light up. */
 const LANDING_MS = 560;
@@ -209,6 +229,11 @@ export function flightGap(count: number): number {
 export function timeline(show: Show, calm: boolean): { moments: Moment[]; end: number } {
   const all = show.flights.length;
   const reveal = revealAt(show);
+  if (show.kind === 'award')
+    return {
+      moments: [{ at: 0, revealed: true, flying: false, landed: 0 }],
+      end: AWARD_MS,
+    };
   const moments: Moment[] = [{ at: 0, revealed: reveal === 0, flying: false, landed: 0 }];
   if (calm) {
     moments.push({ at: reveal, revealed: true, flying: false, landed: all });
@@ -275,6 +300,7 @@ export function newsFrom(events: readonly GameEvent[], view: GameView): GameEven
     .filter((e) => {
       if (e.type === 'ROBBER_MOVED' && stolen) return false; // the stolen card says it
       if (!WORTH_TELLING.has(e.type)) return false;
+      if (e.type === 'AWARD_CHANGED') return e.to === null; // otherwise the banner says it
       if (e.type === 'TRADE_RESPONDED') return me === proposer && e.seat !== me;
       if (e.type === 'TRADE_CANCELLED')
         return e.reason === 'unaffordable' || (e.reason !== 'replaced' && me !== proposer);

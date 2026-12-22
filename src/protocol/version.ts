@@ -1,5 +1,6 @@
 /**
  * Wire-compatibility version. A host refuses clients with a different value.
+ * 2: GAME_SUMMARY after the end (D-073).
  * See docs/04-networking/message-protocol.md.
  */
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;

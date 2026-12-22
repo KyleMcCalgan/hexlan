@@ -1,0 +1,517 @@
+/*
+ * The information screens (D-073): scoreboard, one player, a tapped tile, an award, and the end of the game
+ * with its summary. The kit is in kit.css; every colour comes from tokens.css.
+ */
+@layer components {
+  /* The menu: Resume across the whole width, the rest in pairs. */
+  .menu-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .menu-grid > :first-child {
+    grid-column: 1 / -1;
+  }
+  .menu-grid .btn {
+    width: 100%;
+  }
+
+  /* Tables */
+  .score-table,
+  .sum-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+  .score-table thead th,
+  .sum-table thead th {
+    padding: 0 4px 3px;
+    border-bottom: 2px solid var(--color-cream-300);
+    font-size: var(--text-xs);
+    font-weight: 800;
+    line-height: 1.15;
+    vertical-align: bottom;
+  }
+  .score-table :is(td, tbody th),
+  .sum-table :is(td, tbody th) {
+    padding: 3px 4px;
+    border-bottom: 1px solid var(--color-cream-200);
+  }
+  .score-table th:first-child,
+  .sum-table th:first-child {
+    text-align: left;
+  }
+  .score-table {
+    font-size: var(--text-base);
+    font-weight: 800;
+  }
+  .score-table tbody th {
+    padding: 0;
+  }
+  .score-table [data-active='true'] > * {
+    background: var(--color-gold-300);
+  }
+  .score-name {
+    display: flex;
+    width: 100%;
+    max-width: 180px;
+    min-height: 48px;
+    align-items: center;
+    gap: 4px;
+    padding: 0 4px;
+    text-align: left;
+  }
+  .score-total {
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-weight: 400;
+  }
+
+  /* One player */
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 6px;
+  }
+  .fact {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+
+  /* A tapped tile */
+  .lit-info {
+    animation: pop-in 160ms ease-out;
+  }
+  .tile-close {
+    min-height: 48px;
+    width: 48px;
+    margin: -4px -4px -4px 0;
+    padding: 0;
+    border-radius: var(--radius-full);
+  }
+
+  /* An award: a medal, a ribbon with folded ends and a line under it. */
+  .award {
+    gap: 0;
+  }
+  .award-medal {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.45));
+  }
+  .award-medal::before {
+    position: absolute;
+    inset: -34px;
+    background: repeating-conic-gradient(var(--color-gold-300) 0 8deg, transparent 8deg 22deg);
+    content: '';
+    mask-image: radial-gradient(closest-side, black 40%, transparent);
+  }
+  .award-medal > svg {
+    position: relative;
+  }
+  .award-medal > .award-picture {
+    position: absolute;
+    top: 29px;
+  }
+  .award-ribbon,
+  .dialog-gold .ribbon {
+    position: relative;
+    border: 2px solid var(--color-gold-700);
+    border-radius: var(--radius-lg);
+    background: linear-gradient(var(--color-gold-300), var(--color-gold-500));
+    box-shadow:
+      inset 0 2px 1px var(--shine),
+      0 4px 8px var(--shade);
+    color: var(--color-ink-900);
+    font-family: var(--font-display);
+  }
+  .award-ribbon {
+    z-index: 1;
+    margin: -20px 0 8px;
+    padding: 4px 26px 6px;
+    font-size: var(--text-2xl);
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  .award-ribbon::before,
+  .award-ribbon::after {
+    position: absolute;
+    z-index: -1;
+    top: 9px;
+    width: 30px;
+    height: 100%;
+    background: var(--color-gold-700);
+    content: '';
+  }
+  .award-ribbon::before {
+    right: calc(100% - 8px);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 38% 50%);
+  }
+  .award-ribbon::after {
+    left: calc(100% - 8px);
+    clip-path: polygon(0 0, 100% 0, 62% 50%, 100% 100%, 0 100%);
+  }
+
+  /* The end of the game */
+  .dialog-gold .ribbon {
+    padding: 4px 24px 6px;
+    font-size: var(--text-xl);
+  }
+  .won-trophy {
+    display: flex;
+    justify-content: center;
+    background: radial-gradient(closest-side, var(--color-gold-300), transparent);
+  }
+  /* A phone held sideways has room for the numbers, not for the cup as well. */
+  @media (max-height: 480px) {
+    .won-trophy {
+      display: none;
+    }
+  }
+  .won-scores {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+    gap: 6px;
+  }
+  .won-scores > li {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 4px;
+  }
+  .won-scores > [data-first='true'] {
+    border: 2px solid var(--color-gold-700);
+    background: linear-gradient(var(--color-gold-300), var(--color-gold-500));
+  }
+  .won-notes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+    gap: 6px;
+  }
+  .won-notes > li {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 4px;
+    line-height: 1.25;
+  }
+
+  .dialog-full {
+    --dialog-width: 940px;
+  }
+  .sum-tabs {
+    position: sticky;
+    z-index: 2;
+    top: -6px;
+    display: grid;
+    padding: 6px 0;
+    margin: -6px 0 -4px;
+    background: var(--color-cream-100);
+    flex: none;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .sum-section {
+    display: flex;
+    min-width: 0;
+    flex: none;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px;
+  }
+  .sum-pair {
+    display: grid;
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  @media (min-width: 1000px) {
+    .sum-pair {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .sum-facts {
+    display: grid;
+    flex: none;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .sum-facts > li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 4px;
+    text-align: center;
+  }
+  .sum-scroll {
+    overflow-x: auto;
+  }
+  .sum-table td {
+    white-space: nowrap;
+  }
+  .sum-table th:first-child {
+    position: sticky;
+    left: 0;
+    max-width: 120px;
+    background: var(--color-cream-50);
+  }
+  /* Held upright, the pictures alone stand for the columns; their names are still read out. */
+  @media (max-width: 520px) {
+    .sum-table thead th:has(svg) > span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+  .sum-strong {
+    font-size: var(--text-base);
+    font-weight: 900;
+  }
+  .sum-zero {
+    color: var(--color-ink-500);
+    font-weight: 400;
+  }
+  .sum-bar {
+    position: relative;
+    display: inline-block;
+    min-width: 56px;
+    padding-bottom: 5px;
+  }
+  .sum-bar > i {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 4px;
+    border-radius: 0 2px 2px 0;
+    background: var(--color-pine-500);
+  }
+  .sum-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 4px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--color-cream-200);
+  }
+  .sum-line:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  /* Every development card that was bought */
+  .mini-cards {
+    display: flex;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .mini-cards > li {
+    width: 70px;
+    font-size: var(--text-xs);
+    line-height: 1.15;
+    text-align: center;
+  }
+  .mini-card {
+    position: relative;
+    display: flex;
+    height: 48px;
+    align-items: center;
+    justify-content: center;
+    margin: 0 8px 2px;
+    border: 2px solid var(--color-gold-500);
+    border-radius: var(--radius-lg);
+    background: linear-gradient(var(--color-cream-50), var(--color-gold-300));
+  }
+  .mini-badge {
+    position: absolute;
+    right: -10px;
+    bottom: -6px;
+    padding: 2px;
+    border: 2px solid var(--color-cream-50);
+    border-radius: var(--radius-full);
+    background: var(--color-pine-700);
+    color: var(--color-cream-50);
+  }
+  .mini-cards > [data-fate='never'] .mini-card {
+    border-style: dashed;
+    border-color: var(--color-slate-300);
+    background: var(--color-cream-200);
+  }
+  .mini-cards > [data-fate='never'] .mini-card > svg {
+    filter: grayscale(1);
+    opacity: 0.55;
+  }
+
+  /* The dice: one column per number, and a dashed line where the average is. */
+  .dice-chart {
+    display: grid;
+    height: 168px;
+    grid-template-columns: repeat(11, minmax(0, 1fr));
+  }
+  .dice-chart button {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 20px;
+    border-radius: var(--radius-lg);
+    font-size: var(--text-sm);
+    font-weight: 800;
+  }
+  .dice-chart button[aria-pressed='true'] {
+    background: var(--color-cream-200);
+  }
+  .dice-area {
+    position: relative;
+    display: flex;
+    width: 100%;
+    min-height: 0;
+    flex: 1;
+    align-items: flex-end;
+    justify-content: center;
+    border-bottom: 1px solid var(--color-cream-300);
+  }
+  .dice-bar {
+    position: relative;
+    width: min(24px, 70%);
+    border-radius: 4px 4px 0 0;
+    background: var(--color-leaf-500);
+  }
+  /* The number stands in front of the dashed line where the two meet. */
+  .dice-count {
+    position: absolute;
+    z-index: 1;
+    bottom: 100%;
+    left: 50%;
+    padding: 0 2px;
+    border-radius: var(--radius-md);
+    background: var(--color-cream-50);
+    line-height: 1.2;
+    transform: translateX(-50%);
+  }
+  [aria-pressed='true'] .dice-count {
+    background: var(--color-cream-200);
+  }
+  @media (max-height: 480px) {
+    .dice-chart {
+      height: 136px;
+    }
+  }
+  .dice-expected {
+    position: absolute;
+    right: 8%;
+    left: 8%;
+    height: 0;
+    border-top: 2px dashed var(--color-ink-900);
+  }
+  .dice-key {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px 3px 0 0;
+    background: var(--color-leaf-500);
+  }
+  .dice-key-expected {
+    width: 18px;
+    height: 0;
+    border-top: 2px dashed var(--color-ink-900);
+    border-radius: 0;
+    background: none;
+  }
+
+  /* The race for points */
+  .race {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .race-plot {
+    position: relative;
+    height: 170px;
+    margin: 0 8px 0 24px;
+  }
+  .race-plot:has(:focus-visible) {
+    outline: 3px solid var(--color-ink-900);
+    outline-offset: 4px;
+  }
+  .race-plot > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .race-plot path {
+    vector-effect: non-scaling-stroke;
+  }
+  .race-casing {
+    stroke: var(--color-ink-900);
+    stroke-width: 4px;
+  }
+  .race-line {
+    stroke-width: 2.25px;
+  }
+  .race-tick {
+    position: absolute;
+    right: 0;
+    left: 0;
+    border-top: 1px solid var(--color-cream-200);
+    font-size: var(--text-xs);
+  }
+  .race-tick > b {
+    position: absolute;
+    top: -8px;
+    right: calc(100% + 8px);
+    font-weight: 700;
+    line-height: 16px;
+  }
+  .race-target {
+    border-top: 1.5px dashed var(--color-ink-700);
+  }
+  .race-mark {
+    position: absolute;
+    line-height: 0;
+    transform: translate(-50%, -50%);
+  }
+  .race-cursor {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--color-ink-700);
+  }
+  .race-plot > input {
+    position: absolute;
+    /* The thumb stops half its width before the ends, so the slider is wider than the picture. */
+    inset: 0 -8px;
+    width: calc(100% + 16px);
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lit-info,
+    .award .pop {
+      animation: none;
+    }
+  }
+}

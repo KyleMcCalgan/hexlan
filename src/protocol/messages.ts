@@ -5,6 +5,7 @@ import {
   eventSchema,
   gameConfigSchema,
   gameDynSchema,
+  gameStatsSchema,
   gameViewSchema,
   rejectReasonSchema,
   secretIdSchema,
@@ -141,6 +142,12 @@ const data = {
     reason: z.string().min(1).max(64),
     seats: z.array(seatIdSchema).max(4).optional(),
   }),
+  /** Once, after somebody has won (and again on a resync after that): it names cards kept in hand. */
+  GAME_SUMMARY: z.strictObject({
+    stats: gameStatsSchema,
+    /** From the first placement to the win, on the host's clock. */
+    durationMs: z.number().int().min(0),
+  }),
   PRESENCE: z.strictObject({
     seats: z.partialRecord(seatIdSchema, z.enum(['online', 'unstable', 'offline'])),
   }),
@@ -175,6 +182,7 @@ const DIRECTION: Record<MessageType, 'C' | 'H' | 'CH'> = {
   RESYNC_REQUEST: 'C',
   PAUSE: 'H',
   RESUME: 'H',
+  GAME_SUMMARY: 'H',
   PRESENCE: 'H',
   PING: 'CH',
   PONG: 'CH',

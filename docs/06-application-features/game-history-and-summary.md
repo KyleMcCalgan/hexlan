@@ -6,6 +6,25 @@
 
 The in-game activity log, dice history and end-of-game summary (REQ-UI-07, REQ-ENG-11).
 
+## As built (D-073, stage 6 of the interface rebuild)
+
+When somebody wins, the host sends everybody the same numbers once (`GAME_SUMMARY`, [message-protocol](../04-networking/message-protocol.md)). Nothing hidden is sent before that. Two screens show them, and both stay available when the host leaves or the connection drops.
+
+**Winner screen** (`WonDialog`): trophy, "X wins!", everybody's points, a note when hidden victory points decided it, a few highlights (such as Luckiest, Most robbed, Best trader), "See summary", "Home" and a way to look at the board.
+
+**Summary** (`SummaryDialog`), four tabs:
+
+| Tab | Content |
+|---|---|
+| Standings | Points by source, the awards and who held them, points over the game as a line per player with a slider to read any turn, length of the game |
+| Dice | Histogram of 2 to 12 with a marker for the expected number, for everybody or one player; the most and least rolled numbers; sevens per player |
+| Resources | Received, by resource, against the number expected from the houses (luck), and the best roll; cards the robber blocked, by resource and by who put it there; who took from whom, with a 7 apart from a Knight; cards discarded on a 7; Monopoly and Year of Plenty |
+| Play | Development cards bought, one picture per card, used or never used; trades with players and the bank; what was built |
+
+Where a kind of card was hidden during the game (stolen or discarded by somebody else), only the count is shown. The numbers come from `src/engine/stats.ts` and the sums for the screens from `src/ui/game/summary.ts`.
+
+Not built: Play again, Save record, copying the seed, statistics for a game that ended early, and dice history during the game. The sections below are the original plan; where they differ, this one is right.
+
 ## Activity log
 
 - A scrolling list built from **events** received by this seat (already redacted per recipient), newest first, with the last entry mirrored in a one-line ticker on the game screen.

@@ -10,7 +10,7 @@ The application-level protocol that runs over the data channel after pairing. `s
 
 | Constant | Value |
 |---|---|
-| `PROTOCOL_VERSION` | 1 |
+| `PROTOCOL_VERSION` | 2 (1 until D-073) |
 | Max message size | 16 KiB (UTF-8 bytes of the JSON text) |
 | Heartbeat | host and client send `PING` every 3 s |
 | Presence | `online` (< 6 s since last message), `unstable` (6 to 15 s), `offline` (> 15 s) |
@@ -23,7 +23,7 @@ The application-level protocol that runs over the data channel after pairing. `s
 Every message is a JSON object:
 
 ```json
-{ "v": 1, "t": "ACTION", "n": 17, "d": { } }
+{ "v": 2, "t": "ACTION", "n": 17, "d": { } }
 ```
 
 | Field | Meaning |
@@ -65,6 +65,7 @@ Receivers drop (and count) any message that fails: JSON parse, size, envelope sc
 | `RESYNC_REQUEST` | C→H | `{ haveVersion }` |
 | `PAUSE` / `RESUME` | H→C | `{ reason, seats? }` |
 | `PRESENCE` | H→C | `{ seats: Record<SeatId, 'online'|'unstable'|'offline'> }` |
+| `GAME_SUMMARY` | H→C | `{ stats, durationMs }` the numbers of the whole game, sent once after somebody has won, and again after a `RESYNC_REQUEST` from then on (D-073) |
 
 ### Housekeeping
 
@@ -82,8 +83,8 @@ Receivers drop (and count) any message that fails: JSON parse, size, envelope sc
 4. **Authority:** the sender seat is the host's record for the connection, **never** a field in the message. An action cannot name another actor.
 5. **Rate limit:** more than 30 messages per second from a client, or 10 consecutive invalid messages, disconnects it (R-12).
 6. **Size:** larger messages are never sent; receivers drop larger ones.
-7. **No secrets:** `STATE`, `STATE_UPDATE` and `WELCOME.lobby` contain only the recipient's view ([game-state](../03-game-engine/game-state.md)).
-8. **Versioning:** adding an optional field is backward compatible; renaming, removing or changing semantics bumps `PROTOCOL_VERSION`. A host refuses clients with a different **major** protocol version (`VERSION_MISMATCH`); rules version must match exactly (`RULES_MISMATCH`) because it changes game outcomes.
+7. **No secrets:** `STATE`, `STATE_UPDATE` and `WELCOME.lobby` contain only the recipient's view ([game-state](../03-game-engine/game-state.md)). `GAME_SUMMARY` is the one message with other players' cards in it: the development cards left in each hand. The host sends it only when the game is over, and a client ignores it before that (D-073).
+8. **Versioning:** adding an optional field is backward compatible; renaming, removing or changing semantics bumps `PROTOCOL_VERSION`. A host refuses clients with a different **major** protocol version (`VERSION_MISMATCH`); rules version must match exactly (`RULES_MISMATCH`) because it changes game outcomes. The refusal is written in the version of the phone that is refused, because an app drops messages of any other version and would otherwise only see the connection close.
 9. **Time:** no message relies on synchronised clocks; `PING.t` is only echoed back.
 
 ## Implementation status (S1-M1)
@@ -99,6 +100,10 @@ IMPLEMENTED in unit and in-memory tests only (no device result; see [milestone-t
 ## Implementation status (S1-M5)
 
 The game payloads are the engine's Zod schemas now ([D-056](../12-project-management/decision-log.md)): `ACTION`, `ACTION_REJECT` (engine reasons plus `GAME_PAUSED` and `NOT_PLAYING`), `STATE`, `STATE_UPDATE` (with `dyn` = the view without config, seed, board and seat order, and a `viewHash` the client recomputes), `WELCOME.snapshot`. Measured over random games with real encoding (tests/protocol/message-size.test.ts): the largest `STATE` was about 4.1 KB and the largest `STATE_UPDATE` about 2.8 KB, against the 12 KiB budget. `PROTOCOL_VERSION` was **not** bumped (nothing deployed); the owner is asked to confirm.
+
+## Implementation status (D-073)
+
+`PROTOCOL_VERSION` is 2, because an app of version 1 does not know `GAME_SUMMARY` and would show no end statistics. **Migration:** none; all players need the same version, and a phone with the other one is told so when it joins (in the browser: reload with a connection, then try again). Saved games and the QR codec did not change. The largest `GAME_SUMMARY` stays under the 12 KiB budget in the random games of tests/protocol/message-size.test.ts. Tested in memory only.
 
 ## Handshake sequence
 

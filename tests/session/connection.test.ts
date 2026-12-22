@@ -173,6 +173,21 @@ describe('handshake and abuse limits', () => {
     expect(proto.received.find((m) => m.t === 'REJECT')?.d).toEqual({ reason: 'VERSION_MISMATCH' });
   });
 
+  it('answers a phone with an older version in that version, so it can say why it was refused', async () => {
+    const t = await newTable();
+    const raw = await rawClient(t, false);
+    const texts: string[] = [];
+    raw.link.onMessage((text) => texts.push(text));
+    raw.link.send(JSON.stringify({ v: PROTOCOL_VERSION - 1, t: 'HELLO', n: 1, d: {} }));
+    t.network.flush();
+    expect(texts.map((x) => JSON.parse(x) as unknown)).toEqual([
+      { v: PROTOCOL_VERSION - 1, t: 'REJECT', n: 1, d: { reason: 'VERSION_MISMATCH' } },
+    ]);
+    t.tick(300);
+    expect(raw.link.state).toBe('closed');
+    expect(t.host.lobby.get()?.seats[1]?.state).toBe('empty');
+  });
+
   it('a well-behaved raw client gets WELCOME and then LOBBY_UPDATEs, with a token only for itself', async () => {
     const t = await newTable({ players: ['Bo'], config: presetConfig('standard', 3) });
     const raw = await rawClient(t);

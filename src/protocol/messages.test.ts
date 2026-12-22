@@ -122,6 +122,22 @@ const EXAMPLES: { from: 'client' | 'host'; body: MessageBody }[] = [
   { from: 'client', body: { t: 'RESYNC_REQUEST', d: { haveVersion: 2 } } },
   { from: 'host', body: { t: 'PAUSE', d: { reason: 'seat_lost', seats: ['s1'] } } },
   { from: 'host', body: { t: 'RESUME', d: { reason: 'seat_back' } } },
+  {
+    from: 'host',
+    body: {
+      t: 'GAME_SUMMARY',
+      d: {
+        durationMs: 60_000,
+        stats: {
+          turns: 1,
+          seats: {},
+          timeline: [[1, 's0', 3]],
+          awards: { longestRoad: 0, largestArmy: 0 },
+          shortages: {},
+        },
+      },
+    },
+  },
   { from: 'host', body: { t: 'PRESENCE', d: { seats: { s0: 'online', s1: 'unstable' } } } },
   { from: 'client', body: { t: 'PING', d: { t: 1234 } } },
   { from: 'host', body: { t: 'PONG', d: { t: 1300, echo: 1234 } } },
@@ -155,7 +171,7 @@ describe('message catalogue', () => {
 describe('decode rejects bad input', () => {
   const hello = { appVersion: '1', rulesVersion: 1, protocolVersion: 1, name: 'A' };
   const raw = (o: Record<string, unknown>) =>
-    JSON.stringify({ v: 1, t: 'HELLO', n: 1, d: hello, ...o });
+    JSON.stringify({ v: PROTOCOL_VERSION, t: 'HELLO', n: 1, d: hello, ...o });
 
   it('rejects text that is not JSON', () => {
     expect(decode('{nope', 'client')).toEqual({ ok: false, error: { kind: 'invalid_json' } });
@@ -168,7 +184,13 @@ describe('decode rejects bad input', () => {
   });
 
   it('counts UTF-8 bytes, not characters', () => {
-    const text = JSON.stringify({ v: 1, t: 'PING', n: 1, d: { t: 1 }, pad: '€'.repeat(6000) });
+    const text = JSON.stringify({
+      v: PROTOCOL_VERSION,
+      t: 'PING',
+      n: 1,
+      d: { t: 1 },
+      pad: '€'.repeat(6000),
+    });
     expect(text.length).toBeLessThan(MAX_MESSAGE_BYTES);
     const r = decode(text, 'client');
     expect(!r.ok && r.error.kind).toBe('too_large');
@@ -178,8 +200,8 @@ describe('decode rejects bad input', () => {
     ['an array', '[]'],
     ['a string', '"hi"'],
     ['null', 'null'],
-    ['a missing t', JSON.stringify({ v: 1, n: 1, d: {} })],
-    ['a missing n', JSON.stringify({ v: 1, t: 'PING', d: { t: 1 } })],
+    ['a missing t', JSON.stringify({ v: PROTOCOL_VERSION, n: 1, d: {} })],
+    ['a missing n', JSON.stringify({ v: PROTOCOL_VERSION, t: 'PING', d: { t: 1 } })],
     ['n = 0', raw({ n: 0 })],
     ['a fractional n', raw({ n: 1.5 })],
     ['a non-object d', raw({ d: 5 })],
@@ -227,22 +249,28 @@ describe('decode rejects bad input', () => {
   });
 
   it('rejects SET_PROFILE with neither name nor colour, and an unknown colour', () => {
-    expect(decode(JSON.stringify({ v: 1, t: 'SET_PROFILE', n: 1, d: {} }), 'client').ok).toBe(
-      false,
-    );
     expect(
-      decode(JSON.stringify({ v: 1, t: 'SET_PROFILE', n: 1, d: { colour: 'red' } }), 'client').ok,
+      decode(JSON.stringify({ v: PROTOCOL_VERSION, t: 'SET_PROFILE', n: 1, d: {} }), 'client').ok,
+    ).toBe(false);
+    expect(
+      decode(
+        JSON.stringify({ v: PROTOCOL_VERSION, t: 'SET_PROFILE', n: 1, d: { colour: 'red' } }),
+        'client',
+      ).ok,
     ).toBe(false);
   });
 
   it('rejects SET_READY without a config version, and ACTION with a bad action id', () => {
     expect(
-      decode(JSON.stringify({ v: 1, t: 'SET_READY', n: 1, d: { ready: true } }), 'client').ok,
+      decode(
+        JSON.stringify({ v: PROTOCOL_VERSION, t: 'SET_READY', n: 1, d: { ready: true } }),
+        'client',
+      ).ok,
     ).toBe(false);
     expect(
       decode(
         JSON.stringify({
-          v: 1,
+          v: PROTOCOL_VERSION,
           t: 'ACTION',
           n: 1,
           d: { actionId: 'x', baseVersion: 0, action: {} },
@@ -254,15 +282,23 @@ describe('decode rejects bad input', () => {
 
   it('rejects WELCOME with both or neither of lobby and snapshot', () => {
     const base = { sessionId: ID, seat: 's1', seatToken: ID };
-    const none = JSON.stringify({ v: 1, t: 'WELCOME', n: 1, d: base });
-    const both = JSON.stringify({ v: 1, t: 'WELCOME', n: 1, d: { ...base, lobby, snapshot: {} } });
+    const none = JSON.stringify({ v: PROTOCOL_VERSION, t: 'WELCOME', n: 1, d: base });
+    const both = JSON.stringify({
+      v: PROTOCOL_VERSION,
+      t: 'WELCOME',
+      n: 1,
+      d: { ...base, lobby, snapshot: {} },
+    });
     expect(decode(none, 'host').ok).toBe(false);
     expect(decode(both, 'host').ok).toBe(false);
   });
 
   it('rejects a lobby whose seat count does not match the config', () => {
     const bad = { ...lobby, seats: [lobby.seats[0]] };
-    const r = decode(JSON.stringify({ v: 1, t: 'LOBBY_UPDATE', n: 1, d: { lobby: bad } }), 'host');
+    const r = decode(
+      JSON.stringify({ v: PROTOCOL_VERSION, t: 'LOBBY_UPDATE', n: 1, d: { lobby: bad } }),
+      'host',
+    );
     expect(r.ok).toBe(false);
   });
 
@@ -278,14 +314,16 @@ describe('decode rejects bad input', () => {
       { ...good, seed: 'x' },
       { ...good, seatOrder: ['s0'] },
     ]) {
-      expect(decode(JSON.stringify({ v: 1, t: 'START_GAME', n: 1, d }), 'host').ok).toBe(false);
+      expect(
+        decode(JSON.stringify({ v: PROTOCOL_VERSION, t: 'START_GAME', n: 1, d }), 'host').ok,
+      ).toBe(false);
     }
   });
 });
 
 describe('game payloads', () => {
   const wire = (t: string, d: unknown, from: 'client' | 'host') =>
-    decode(JSON.stringify({ v: 1, t, n: 1, d }), from);
+    decode(JSON.stringify({ v: PROTOCOL_VERSION, t, n: 1, d }), from);
 
   it('refuses an ACTION that is not a known action, and a STATE whose view is invalid', () => {
     expect(
@@ -325,7 +363,7 @@ describe('game payloads', () => {
 
 describe('encode', () => {
   it('refuses to send an invalid or oversize message', () => {
-    const bad = { v: 1, n: 1, t: 'PING', d: { t: 'x' } } as unknown as Message;
+    const bad = { v: PROTOCOL_VERSION, n: 1, t: 'PING', d: { t: 'x' } } as unknown as Message;
     expect(encode(bad).ok).toBe(false);
     const events = Array.from({ length: 1500 }, () => ({
       type: 'TURN_ENDED' as const,

@@ -253,6 +253,7 @@
   }
   .dialog-close {
     position: absolute;
+    z-index: 3;
     top: -20px;
     right: -12px;
     min-height: 48px;

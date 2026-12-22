@@ -40,8 +40,8 @@ interface BoardProps {
   chosen: Target | null;
   /** Tiles to outline. The ones that can be tapped have a look of their own here. */
   lit: readonly LitTile[];
-  /** Null when the tap was not on any spot. */
-  onPick: (target: Target | null) => void;
+  /** The spot that was tapped, or else the tile. Both are null for a tap on the sea. */
+  onPick: (target: Target | null, tile: string | null) => void;
 }
 
 const PUFFS = 11;
@@ -80,7 +80,9 @@ export function Board({ view, targets, chosen, lit, onPick }: BoardProps) {
       data-renderer="flat"
       className="h-full w-full overflow-visible"
       onClick={(e) => {
-        if ((e.target as Element).closest('[data-spot]') === null) onPick(null);
+        const at = e.target as Element;
+        if (at.closest('[data-spot]') !== null) return;
+        onPick(null, at.closest('[data-hex]')?.getAttribute('data-hex') ?? null);
       }}
     >
       {hexIds.map((h) => {
@@ -88,7 +90,7 @@ export function Board({ view, targets, chosen, lit, onPick }: BoardProps) {
         if (cell === undefined) return null;
         const c = hexPoint(h);
         return (
-          <g key={h}>
+          <g key={h} data-hex={h}>
             <polygon
               points={toPoints(hexPolygonCorners(h))}
               className={`${TERRAIN_FILL[cell.terrain]} stroke-ink-900/60`}
@@ -235,7 +237,7 @@ export function Board({ view, targets, chosen, lit, onPick }: BoardProps) {
 
       {targets.map((target) => {
         const pick = () => {
-          onPick(target);
+          onPick(target, null);
         };
         const common = {
           role: 'button',

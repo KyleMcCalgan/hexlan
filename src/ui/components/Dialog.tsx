@@ -10,6 +10,10 @@ interface DialogProps {
   game?: boolean;
   /** For lists that need more room across. */
   wide?: boolean;
+  /** Nearly the whole screen, for pages of tables and charts. */
+  full?: boolean;
+  /** A golden ribbon, for the winner. */
+  gold?: boolean;
   testId?: string;
   children: ReactNode;
 }
@@ -23,6 +27,8 @@ export function Dialog({
   onClose,
   game = false,
   wide = false,
+  full = false,
+  gold = false,
   testId,
   children,
 }: DialogProps) {
@@ -44,7 +50,7 @@ export function Dialog({
       tabIndex={-1}
       aria-labelledby={titleId}
       data-testid={testId}
-      className={`dialog ui-scale ${game ? 'dialog-game' : ''} ${wide ? 'dialog-wide' : ''}`}
+      className={`dialog ui-scale ${game ? 'dialog-game' : ''} ${wide ? 'dialog-wide' : ''} ${full ? 'dialog-full' : ''} ${gold ? 'dialog-gold' : ''}`}
       onCancel={(event) => {
         event.preventDefault();
         onClose?.();

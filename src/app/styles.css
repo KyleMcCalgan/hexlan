@@ -2,6 +2,7 @@
 @import '../ui/theme/tokens.css';
 @import '../ui/theme/kit.css';
 @import '../ui/theme/show.css';
+@import '../ui/theme/info.css';
 @import '../ui/theme/menus.css';
 
 html {

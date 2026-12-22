@@ -5,6 +5,8 @@ import type { CloseReason } from '@/session';
 export function closeMessage(reason: CloseReason): string {
   switch (reason.kind) {
     case 'rejected':
+      if (reason.code === 'VERSION_MISMATCH' || reason.code === 'RULES_MISMATCH')
+        return t('closed.version');
       return t('closed.rejected', { reason: reason.code });
     case 'bad_pairing':
       return t('closed.bad_pairing', { reason: reason.detail });

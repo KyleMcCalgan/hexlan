@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   applyAction,
   createGame,
+  finishStats,
   hashView,
   presetConfig,
   projectEventFor,
   projectFor,
+  recordStats,
   splitView,
+  startStats,
   type GameEvent,
   type GameState,
 } from '../../src/engine';
@@ -38,6 +41,7 @@ describe('encoded game messages stay inside the size budget', () => {
     let largestUpdate = 0;
     let lastTurn = -1;
     let counter = 0;
+    let stats = startStats(state);
     for (let i = 0; i < 900 && state.turn.phase !== 'GAME_OVER'; i += 1) {
       if (state.turn.phase === 'PRE_ROLL' && state.turn.turnNumber !== lastTurn) {
         lastTurn = state.turn.turnNumber;
@@ -47,6 +51,7 @@ describe('encoded game messages stay inside the size budget', () => {
       const r = applyAction(state, move.action, move.seat);
       if (!r.ok) continue;
       state = r.state;
+      stats = recordStats(stats, state, r.events);
       for (const seat of state.seatOrder) {
         const view = projectFor(state, seat);
         const events: GameEvent[] = r.events.flatMap((e) => projectEventFor(e, seat) ?? []);
@@ -75,6 +80,13 @@ describe('encoded game messages stay inside the size budget', () => {
         }
       }
     }
+    const summary = encode(
+      envelope(
+        { t: 'GAME_SUMMARY', d: { stats: finishStats(stats, state), durationMs: 5_400_000 } },
+        counter + 1,
+      ),
+    );
+    expect(summary.ok && summary.value.length).toBeLessThan(BUDGET);
     expect(largestState).toBeGreaterThan(0);
     expect(largestState).toBeLessThan(BUDGET);
     expect(largestUpdate).toBeLessThan(BUDGET);

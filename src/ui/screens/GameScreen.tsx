@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { Action, Resource } from '@/engine';
+import type { Action, Resource, SeatId } from '@/engine';
 import { t } from '@/i18n';
 import { COSTS, type PairingHandle } from '@/session';
 import { useScreenStore, useSessionStore, type ActiveSession } from '@/stores';
@@ -20,10 +20,14 @@ import { EventLog } from '../game/EventLog';
 import { FlatSurface } from '../game/FlatSurface';
 import { Flights } from '../game/Flights';
 import type { LitTile } from '../game/LitHex';
-import { BankPanel } from '../game/BankPanel';
 import { CardStack, OpponentPills, ResourceTokens, TurnRibbon } from '../game/Hud';
-import { PlayersPanel } from '../game/PlayersPanel';
-import { EndPanel, PausePanel } from '../game/StatusPanels';
+import { PlayerDetails } from '../game/PlayerDetails';
+import { Scoreboard } from '../game/Scoreboard';
+import { ClosedPanel, PausePanel } from '../game/StatusPanels';
+import { SummaryDialog } from '../game/SummaryDialog';
+import { TileCard } from '../game/TileCard';
+import { WonDialog } from '../game/WonDialog';
+import { AwardBanner } from '../game/AwardBanner';
 import { PlaceCallout } from '../game/PlaceCallout';
 import { BoughtCard, PlayedCard } from '../game/ShownCard';
 import { StealPanel, StolenCard } from '../game/StealPanel';
@@ -48,7 +52,18 @@ export function GameScreen() {
   return <GameBody session={session} />;
 }
 
-type PanelId = 'menu' | 'costs' | 'trade' | 'cards' | 'players' | 'log' | 'list';
+type PanelId =
+  'menu' | 'costs' | 'trade' | 'cards' | 'players' | 'player' | 'log' | 'list' | 'leave';
+/** What a player only reads: it can be opened at any time, also while the game waits for somebody. */
+const INFO: ReadonlySet<PanelId | null> = new Set<PanelId | null>([
+  'menu',
+  'players',
+  'player',
+  'costs',
+  'log',
+  'list',
+  'leave',
+]);
 
 /** A passing message above the buttons: a refusal, or why a button is unavailable. */
 interface Note {
@@ -67,6 +82,7 @@ function GameBody({ session }: { session: ActiveSession }) {
   const status = useObservable(session.status);
   const paused = useObservable(session.pausedSeats);
   const closeReason = useObservable(session.closeReason);
+  const summary = useObservable(session.summary);
   const [note, setNote] = useState<Note | null>(null);
   /** The spot that was tapped, and whether its piece is on its way to the host. */
   const [preview, setPreview] = useState<{ target: Target; sent: boolean } | null>(null);
@@ -78,6 +94,13 @@ function GameBody({ session }: { session: ActiveSession }) {
   const [panel, setPanel] = useState<PanelId | null>(null);
   /** The resource whose token opened the trade dialog. */
   const [tradeFrom, setTradeFrom] = useState<Resource | null>(null);
+  /** The player whose page is open, or was when a trade with them was begun. */
+  const [about, setAbout] = useState<SeatId | null>(null);
+  const [tradeWith, setTradeWith] = useState<SeatId | null>(null);
+  /** The tile whose card is open. */
+  const [tapped, setTapped] = useState<string | null>(null);
+  /** After the end: the winner, the summary, or the board to look at once more. */
+  const [ending, setEnding] = useState<'won' | 'summary' | 'board'>('won');
   useEffect(() => {
     if (note === null) return;
     const timer = window.setTimeout(() => {
@@ -112,6 +135,7 @@ function GameBody({ session }: { session: ActiveSession }) {
   );
 
   const lit = useMemo((): LitTile[] => {
+    if (tapped !== null) return [{ id: tapped, look: 'info' }];
     if (mode === 'robber')
       return targets.map(({ id }) => ({
         id,
@@ -119,33 +143,34 @@ function GameBody({ session }: { session: ActiveSession }) {
       }));
     if (!revealed || show === null) return [];
     return show.lit.map((id) => ({ id, look: show.kind === 'robber' ? 'robber' : 'gain' }));
-  }, [mode, targets, preview, revealed, show]);
+  }, [mode, targets, preview, revealed, show, tapped]);
 
   const goHome = () => {
     discard();
     navigate('home');
   };
 
-  if (status === 'closed') {
+  // After the end the results stay, whatever happens to the connection.
+  const lost = status === 'closed' && view?.turn.phase !== 'GAME_OVER';
+  const closed = (
+    <ClosedPanel
+      message={closeReason === null ? t('game.connectionLost') : closeMessage(closeReason)}
+      onRejoin={
+        rejoin !== null && session.role === 'client'
+          ? () => {
+              discard();
+              navigate('join');
+            }
+          : null
+      }
+      onHome={goHome}
+    />
+  );
+  if (lost && (view === null || hints === null)) {
     return (
       <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 p-6">
         <h1 className="text-2xl font-semibold">{t('game.title')}</h1>
-        <p role="alert">
-          {closeReason === null ? t('game.connectionLost') : closeMessage(closeReason)}
-        </p>
-        {rejoin !== null && session.role === 'client' ? (
-          <Button
-            variant="primary"
-            large
-            onClick={() => {
-              discard();
-              navigate('join');
-            }}
-          >
-            {t('rejoin.button')}
-          </Button>
-        ) : null}
-        <Button onClick={goHome}>{t('closed.home')}</Button>
+        {closed}
       </main>
     );
   }
@@ -204,9 +229,11 @@ function GameBody({ session }: { session: ActiveSession }) {
   // A preview lasts only as long as its spot is legal: another turn or a lost card takes it away.
   const previewed =
     targets.find((x) => x.id === preview?.target.id && x.piece === preview.target.piece) ?? null;
-  const pick = (target: Target | null) => {
+  const pick = (target: Target | null, tile: string | null) => {
     if (preview?.sent === true) return;
     setPreview(target === null ? null : { target, sent: false });
+    // A tap beside a preview only takes it away; a second tap on a tile closes its card.
+    setTapped(target !== null || preview !== null || tile === tapped ? null : tile);
   };
   const place = ({ piece, id }: Target) => {
     const setup = phase === 'SETUP';
@@ -231,13 +258,19 @@ function GameBody({ session }: { session: ActiveSession }) {
   const open = (id: PanelId) => () => {
     setNote(null);
     setPreview(null);
+    setTapped(null);
     setPanel(id);
   };
   const closePanel = () => {
     setPanel(null);
   };
-  const openTrade = (resource: Resource | null) => {
+  const openPlayer = (seat: SeatId) => {
+    setAbout(seat);
+    open('player')();
+  };
+  const openTrade = (resource: Resource | null, seat: SeatId | null = null) => {
     setTradeFrom(resource);
+    setTradeWith(seat);
     open('trade')();
   };
   const buyCard = () => {
@@ -267,25 +300,21 @@ function GameBody({ session }: { session: ActiveSession }) {
   const hostCtl = session.role === 'host' ? session : null;
 
   // One dialog at a time. What the player opened comes first, so the menu can be reached while the game is paused.
-  const infoPanel =
-    panel === 'menu' ||
-    panel === 'players' ||
-    panel === 'costs' ||
-    panel === 'log' ||
-    panel === 'list'
-      ? panel
-      : null;
-  const dialog =
-    infoPanel ??
-    (paused.length > 0
-      ? 'pause'
-      : over
-        ? 'end'
-        : hints.discardOwed > 0 && !rolling
-          ? 'discard'
-          : hints.stealTargets.length > 0
-            ? 'steal'
-            : panel);
+  const infoPanel = INFO.has(panel) ? panel : null;
+  const dialog = lost
+    ? 'closed'
+    : (infoPanel ??
+      (over
+        ? ending === 'board'
+          ? null
+          : ending
+        : paused.length > 0
+          ? 'pause'
+          : hints.discardOwed > 0 && !rolling
+            ? 'discard'
+            : hints.stealTargets.length > 0
+              ? 'steal'
+              : panel));
   /** An offer to this player that is still open for them; it has a card beside the board. */
   const offerToMe =
     offer !== null &&
@@ -297,6 +326,10 @@ function GameBody({ session }: { session: ActiveSession }) {
       : null;
   const accepted =
     myOffer === null ? 0 : myOffer.to.filter((s) => myOffer.responses[s] === 'accept').length;
+  const tileCard =
+    tapped !== null && dialog === null && previewed === null && offerToMe === null && !discardWait
+      ? tapped
+      : null;
   const refusal = note?.kind === 'error' ? note.text : null;
 
   return (
@@ -377,7 +410,7 @@ function GameBody({ session }: { session: ActiveSession }) {
               offline={paused}
               gains={arrived(show, landed)}
               coming={underway(show, landed)}
-              onOpen={open('players')}
+              onOpen={openPlayer}
             />
           </div>
 
@@ -385,11 +418,8 @@ function GameBody({ session }: { session: ActiveSession }) {
           <div
             className="hud-side pointer-events-none!"
             data-card={offerToMe !== null}
-            data-asking={previewed !== null && preview?.sent === false}
+            data-asking={(previewed !== null && preview?.sent === false) || tileCard !== null}
           >
-            {status === 'ended' && closeReason !== null ? (
-              <p className="bubble">{closeMessage(closeReason)}</p>
-            ) : null}
             {rolling || discardWait || offerToMe !== null
               ? null
               : news.map((e, i) => (
@@ -422,6 +452,18 @@ function GameBody({ session }: { session: ActiveSession }) {
               <OfferCard view={view} offer={offerToMe} me={me} run={trade} error={refusal} />
             ) : discardWait && dialog === null ? (
               <DiscardWait view={view} events={events} />
+            ) : over && dialog === null ? (
+              <div data-board-avoid="" data-testid="actions">
+                <Button
+                  variant="primary"
+                  className="h-16 w-28 text-lg"
+                  onClick={() => {
+                    setEnding('won');
+                  }}
+                >
+                  {t('end.results')}
+                </Button>
+              </div>
             ) : (
               <div
                 className={`flex items-end gap-1.5 ${dialog !== null || phase === 'SETUP' || over ? 'invisible' : ''}`}
@@ -500,6 +542,9 @@ function GameBody({ session }: { session: ActiveSession }) {
         {show !== null && show.played !== null ? (
           <PlayedCard key={`played-${show.id}`} view={view} played={show.played} gone={flying} />
         ) : null}
+        {show !== null && show.award !== null ? (
+          <AwardBanner key={`award-${show.id}`} view={view} award={show.award} />
+        ) : null}
         {show !== null && flying ? (
           <Flights key={`cards-${show.id}`} flights={show.flights} me={view.forSeat} />
         ) : null}
@@ -523,10 +568,23 @@ function GameBody({ session }: { session: ActiveSession }) {
         </p>
       </div>
 
+      {tileCard === null ? null : (
+        <div className="game-play">
+          <TileCard
+            key={tileCard}
+            view={view}
+            hex={tileCard}
+            onClose={() => {
+              setTapped(null);
+            }}
+          />
+        </div>
+      )}
       {previewed !== null && preview?.sent === false && dialog === null ? (
         <div className="game-play">
           <PlaceCallout
             key={previewed.id}
+            robber={previewed.piece === 'robber'}
             label={t(
               paying && previewed.piece !== 'robber'
                 ? `build.do.${previewed.piece}`
@@ -546,21 +604,35 @@ function GameBody({ session }: { session: ActiveSession }) {
 
       {dialog === 'menu' ? (
         <Dialog game title={t('menu.title')} onClose={closePanel} testId="menu">
-          <div className="grid grid-cols-2 gap-2 *:w-full *:first:col-span-2">
+          <div className="menu-grid">
             <Button variant="primary" className="w-full" onClick={closePanel}>
+              <Art name="play" size={20} />
               {t('menu.resume')}
             </Button>
-            <Button onClick={open('players')}>{t('bar.players')}</Button>
+            <Button onClick={open('players')}>
+              <Art name="star" size={22} />
+              {t('bar.players')}
+            </Button>
             <Button
               onClick={() => {
                 navigate('rules');
               }}
             >
+              <Art name="book" size={22} />
               {t('menu.rules')}
             </Button>
-            <Button onClick={open('costs')}>{t('menu.costs')}</Button>
-            <Button onClick={open('log')}>{t('bar.log')}</Button>
-            <Button onClick={open('list')}>{t('menu.boardText')}</Button>
+            <Button onClick={open('costs')}>
+              <Art name="build" size={22} />
+              {t('menu.costs')}
+            </Button>
+            <Button onClick={open('log')}>
+              <Art name="scroll" size={22} />
+              {t('bar.log')}
+            </Button>
+            <Button onClick={open('list')}>
+              <Art name="list" size={20} />
+              {t('menu.boardText')}
+            </Button>
             <Button
               disabledReason={no3D ? t('menu.no3D') : undefined}
               onClick={() => {
@@ -568,12 +640,36 @@ function GameBody({ session }: { session: ActiveSession }) {
                 closePanel();
               }}
             >
+              <Art name="tiles" size={22} />
               {t(flat || no3D ? 'menu.board3D' : 'menu.boardFlat')}
             </Button>
           </div>
-          <Button variant="danger" onClick={goHome}>
+          <Button
+            variant="danger"
+            className="w-full"
+            onClick={over || status === 'closed' ? goHome : open('leave')}
+          >
+            <Art name="door" size={22} />
             {session.role === 'host' ? t('game.close') : t('game.leave')}
           </Button>
+        </Dialog>
+      ) : null}
+      {dialog === 'leave' ? (
+        <Dialog
+          game
+          title={t(session.role === 'host' ? 'leave.titleHost' : 'leave.title')}
+          onClose={closePanel}
+          testId="leave"
+        >
+          <p className="text-center font-bold">
+            {t(session.role === 'host' ? 'leave.helpHost' : 'leave.help')}
+          </p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button variant="danger" onClick={goHome}>
+              {session.role === 'host' ? t('game.close') : t('game.leave')}
+            </Button>
+            <Button onClick={closePanel}>{t('leave.stay')}</Button>
+          </div>
         </Dialog>
       ) : null}
       {dialog === 'players' ? (
@@ -584,8 +680,24 @@ function GameBody({ session }: { session: ActiveSession }) {
               name: seatName(view, view.turn.activeSeat),
             })}
           </p>
-          <PlayersPanel view={view} offline={paused} />
-          <BankPanel view={view} />
+          <Scoreboard view={view} offline={paused} onPlayer={openPlayer} />
+        </Dialog>
+      ) : null}
+      {dialog === 'player' && about !== null ? (
+        <Dialog game wide title={seatName(view, about)} onClose={closePanel}>
+          <PlayerDetails
+            view={view}
+            id={about}
+            offline={paused.includes(about)}
+            tradeReason={over || paused.length > 0 ? t('reason.WRONG_PHASE') : notNow}
+            onTrade={
+              about === view.forSeat || view.config.tradeMode === 'bankOnly'
+                ? null
+                : () => {
+                    openTrade(null, about);
+                  }
+            }
+          />
         </Dialog>
       ) : null}
       {dialog === 'log' ? (
@@ -617,10 +729,37 @@ function GameBody({ session }: { session: ActiveSession }) {
           />
         </Dialog>
       ) : null}
-      {dialog === 'end' ? (
-        <Dialog game title={t('end.title')}>
-          <EndPanel view={view} onHome={goHome} />
+      {dialog === 'closed' ? (
+        <Dialog
+          title={t(
+            rejoin !== null && session.role === 'client' ? 'closed.title' : 'closed.titleOver',
+          )}
+        >
+          {closed}
         </Dialog>
+      ) : null}
+      {dialog === 'won' ? (
+        <WonDialog
+          view={view}
+          summary={summary}
+          note={closeReason === null ? null : closeMessage(closeReason)}
+          onSummary={() => {
+            setEnding('summary');
+          }}
+          onHome={goHome}
+          onClose={() => {
+            setEnding('board');
+          }}
+        />
+      ) : null}
+      {dialog === 'summary' && summary !== null ? (
+        <SummaryDialog
+          view={view}
+          summary={summary}
+          onClose={() => {
+            setEnding('won');
+          }}
+        />
       ) : null}
       {dialog === 'discard' ? (
         <Dialog game title={t('discard.title')}>
@@ -639,7 +778,14 @@ function GameBody({ session }: { session: ActiveSession }) {
       ) : null}
       {dialog === 'trade' ? (
         <Dialog game wide title={t('trade.title')} onClose={closePanel}>
-          <TradePanel view={view} hints={hints} run={trade} start={tradeFrom} error={refusal} />
+          <TradePanel
+            view={view}
+            hints={hints}
+            run={trade}
+            start={tradeFrom}
+            only={tradeWith}
+            error={refusal}
+          />
         </Dialog>
       ) : null}
       {dialog === 'cards' ? (

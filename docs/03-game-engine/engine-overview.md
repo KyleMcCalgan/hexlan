@@ -88,8 +88,10 @@ src/engine/
 IMPLEMENTED in unit, property and in-memory tests (no device involved; the engine has no I/O). Public API: `createGame`, `applyAction`, `getLegalActions`, `projectFor`, `projectEventFor`, `replay`, `hashState`, `hashView`, `checkInvariants`, all from `src/engine/index.ts`. Differences from the specification above are listed in [D-055](../12-project-management/decision-log.md): no `state.log`, no `PublicSeat.connected`, no neutral seats, an extra `FRIENDLY_ROBBER` reason. Invariants I-1 to I-10 and I-12 are checked after every action of random games; I-11 is checked by serialising every seat's view and events.
 
 ```text
-src/engine/{rng,board,ids,hand,types,schemas,reject,scoring,placement,create,apply,legal,project,invariants,replay,hash}
+src/engine/{rng,board,ids,hand,types,schemas,reject,scoring,placement,create,apply,legal,project,invariants,replay,hash,stats}
 ```
+
+`stats.ts` (D-073) counts the statistics of the end screens: `startStats`, `recordStats` and `finishStats` fold the events of each accepted action into a log beside the state. The log is not part of `GameState`, so rules, hashes and `RULES_VERSION` did not change. Only the host keeps it, because only the host sees every event in full. A property test checks that the log accounts for every card in every hand at the end of random games.
 
 ## Dependencies
 

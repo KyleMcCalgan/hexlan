@@ -178,7 +178,7 @@ test('two players play the opening on the 3D board, roll and end turns', async (
     await expect(p.getByTestId('board')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
     await expect(p.getByTestId('opponents').locator('#opponents > li')).toHaveCount(1);
     await p.getByTestId('my-points').click();
-    await expect(p.getByTestId('players').locator('li')).toHaveCount(2);
+    await expect(p.getByTestId('players').locator('tbody tr')).toHaveCount(2);
     await p.getByRole('button', { name: 'Close', exact: true }).click();
   }
 
@@ -792,10 +792,60 @@ test('the host sees a paused game with a Reconnect button when a player leaves',
   const { host, guest, close } = await startGame(browser);
   await guest.getByRole('button', { name: 'Menu' }).click();
   await guest.getByRole('button', { name: 'Leave the game' }).click();
+  // It asks first, so a slip of the finger does not stop everybody's game.
+  await guest.getByRole('button', { name: 'Keep playing' }).click();
+  await expect(host.getByTestId('pause')).toHaveCount(0);
+  await guest.getByRole('button', { name: 'Menu' }).click();
+  await guest.getByRole('button', { name: 'Leave the game' }).click();
+  await guest.getByTestId('leave').getByRole('button', { name: 'Leave the game' }).click();
   await expect(host.getByTestId('pause')).toBeVisible({ timeout: 15_000 });
   await expect(host.getByTestId('pause')).toContainText('Ben');
   await host.getByRole('button', { name: 'Reconnect Ben' }).click();
   await expect(host.getByTestId('pairing-sheet')).toBeVisible();
+  await close();
+});
+
+test('tells about a player and a tile, and says so when the host closes the game', async ({
+  browser,
+}) => {
+  const { host, guest, close } = await startGame(browser, { size: SMALL });
+  // A tap on a player opens their page, with a way to trade that says why it has to wait.
+  await guest.getByTestId('opponents').getByRole('button', { name: /Ana/ }).click();
+  const page = guest.getByRole('dialog');
+  await expect(page.getByTestId('player')).toContainText('0 points');
+  await page.getByRole('button', { name: 'Trade with Ana' }).click({ force: true });
+  await expect(page.getByRole('status')).toHaveText('Not your turn.');
+  await expect(page).toBeInViewport({ ratio: 1 });
+  expect(await axeProblems(guest)).toEqual([]);
+  await guest.getByRole('button', { name: 'Close', exact: true }).click();
+
+  // A tap on a tile tells what it gives; the same tile again, or Escape, closes the card.
+  const board = await guest.getByTestId('board').boundingBox();
+  if (board === null) throw new Error('no board');
+  const card = guest.getByTestId('tile-info');
+  let at = { x: 0, y: 0 };
+  for (let x = 200; x < 420 && !(await card.isVisible()); x += 12) {
+    at = { x: board.x + x, y: board.y + board.height / 2 };
+    await guest.mouse.click(at.x, at.y);
+  }
+  await expect(card).toContainText(/rolls|Gives nothing/);
+  await expect(guest.getByTestId('board').locator('[data-look="info"]')).toHaveCount(1);
+  expect(await layoutProblems(guest)).toEqual([]);
+  expect(await axeProblems(guest)).toEqual([]);
+  await guest.mouse.click(at.x, at.y);
+  await expect(card).toHaveCount(0);
+
+  // The host ends it for everybody: the guest is told over the board, and can go home.
+  await host.getByRole('button', { name: 'Menu' }).click();
+  await host.getByRole('button', { name: 'Close the game' }).click();
+  await expect(host.getByTestId('leave')).toContainText('for everybody');
+  await host.getByTestId('leave').getByRole('button', { name: 'Close the game' }).click();
+  await expect(guest.getByTestId('closed')).toContainText('The host closed the game.', {
+    timeout: 15_000,
+  });
+  expect(await axeProblems(guest)).toEqual([]);
+  await guest.getByTestId('closed').getByRole('button', { name: 'Home' }).click();
+  await expect(guest.getByRole('button', { name: 'Host a game' })).toBeVisible();
   await close();
 });
 

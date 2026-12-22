@@ -2,12 +2,12 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { BoardScene } from '@/board3d';
 import type { GameView } from '@/engine';
 import { t } from '@/i18n';
-import { hexPolygonCorners, parseHex, vertexPoint } from './board-geometry';
+import { hexPoint, hexPolygonCorners, parseHex, vertexPoint } from './board-geometry';
 import { controls } from './board-controls';
 import { boardData, piecesOf, previewPiece, spotOf } from './board-data';
 import { LitHex, type LitTile } from './LitHex';
 import { ResetView } from './ResetView';
-import { nearestSpot, type Target } from './targets';
+import { nearestSpot, tileAt, type Target } from './targets';
 import { usePlaced } from './use-placed';
 
 interface Board3DProps {
@@ -17,8 +17,8 @@ interface Board3DProps {
   chosen: Target | null;
   /** Tiles to outline. */
   lit: readonly LitTile[];
-  /** Null when the tap was not near any spot. */
-  onPick: (target: Target | null) => void;
+  /** The spot that was tapped, or else the tile. Both are null for a tap on the sea. */
+  onPick: (target: Target | null, tile: string | null) => void;
   /** The picture cannot be drawn here: no WebGL, a failed download or a lost graphics context. */
   onFail: () => void;
 }
@@ -214,7 +214,7 @@ export function Board3D({ view, targets, chosen, lit, onPick, onFail }: Board3DP
             // Keyboard or screen reader: the button itself was chosen.
             const id = (e.target as Element).closest('[data-id]')?.getAttribute('data-id');
             const pressed = targets.find((target) => target.id === id);
-            if (pressed !== undefined) onPick(pressed);
+            if (pressed !== undefined) onPick(pressed, null);
             return;
           }
           if (press.current.dragged) return;
@@ -224,7 +224,16 @@ export function Board3D({ view, targets, chosen, lit, onPick, onFail }: Board3DP
             ends: target.ends.map((p) => scene.project(p.x, p.y)),
           }));
           const tap = { x: e.clientX - box.left, y: e.clientY - box.top };
-          onPick(nearestSpot(tap, spots, REACH)?.target ?? null);
+          const [o, one] = [scene.project(0, 0), scene.project(1, 0)];
+          const tiles = Object.keys(view.board.hexes).map((id) => {
+            const p = hexPoint(id, 1);
+            return { id, at: scene.project(p.x, p.y) };
+          });
+          const tile = tileAt(tap, tiles, Math.hypot(one.x - o.x, one.y - o.y));
+          // On the number itself a tap asks about the tile, unless the tiles are what can be chosen.
+          const aboutTile = tile?.onNumber === true && !targets.some((x) => x.kind === 'hex');
+          const spot = aboutTile ? null : nearestSpot(tap, spots, REACH);
+          onPick(spot?.target ?? null, spot === null ? (tile?.id ?? null) : null);
         }}
       >
         <svg className="lit-tiles" aria-hidden="true">

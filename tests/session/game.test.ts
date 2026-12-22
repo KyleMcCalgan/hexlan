@@ -316,13 +316,24 @@ describe('end of game', () => {
     for (const v of spread(3, taken)) s = placeBuilding(s, 's0', v, 'city');
     s = giveHand(s, 's0', { ore: 1, wool: 1, grain: 1 });
     setEngine(t, s);
+    // Nobody hears anything of the totals before the end: they name cards still in hand.
+    for (const side of [t.host, ...t.clients]) expect(side.summary.get()).toBeNull();
+    t.tick(5_000);
 
     expect(await act(t, t.host, { type: 'BUY_DEV_CARD' })).toMatchObject({ ok: true });
     for (const side of [t.host, ...t.clients]) {
       expect(side.status.get()).toBe('ended');
       expect(side.game.get()?.winner).toBe('s0');
       expect(side.game.get()?.revealed).toBeDefined();
+      // Everybody gets the same totals.
+      expect(side.summary.get()).toEqual(t.host.summary.get());
     }
+    const summary = t.host.summary.get();
+    expect(summary?.durationMs).toBeGreaterThanOrEqual(5_000);
+    expect(summary?.stats.seats.s0?.cards).toEqual([
+      { type: 'victory_point', turn: 1, played: false },
+    ]);
+    expect(summary?.stats.seats.s0?.points.total).toBe(9);
     expect(await act(t, t.clients[0] as GameSession, { type: 'ROLL_DICE' })).toEqual({
       ok: false,
       reason: 'GAME_OVER',

@@ -382,6 +382,62 @@ const PICTURES = {
       <path d="M24 29v7" stroke="#2b3136" strokeWidth="5" strokeLinecap="round" />
     </g>
   ),
+  laurel: (
+    <g strokeLinejoin="round" stroke="#a86b00" strokeWidth="1.4">
+      <path d="M22 44C9 41 4 30 7 15M26 44c13-3 18-14 15-29" fill="none" strokeWidth="2.4" />
+      <g fill="#ffcf3f">
+        <path d="M7 16c-5-3-5-8-2-12 4 3 5 8 2 12z" />
+        <path d="M5 25c-5-2-6-7-4-11 5 2 6 7 4 11z" />
+        <path d="M8 34c-5 0-8-4-7-9 5 1 8 4 7 9z" />
+        <path d="M15 41c-5 2-9 0-10-5 5-1 9 1 10 5z" />
+        <path d="M41 16c5-3 5-8 2-12-4 3-5 8-2 12z" />
+        <path d="M43 25c5-2 6-7 4-11-5 2-6 7-4 11z" />
+        <path d="M40 34c5 0 8-4 7-9-5 1-8 4-7 9z" />
+        <path d="M33 41c5 2 9 0 10-5-5-1-9 1-10 5z" />
+      </g>
+      <circle cx="24" cy="23" r="13" fill="#ffe583" strokeWidth="2" />
+    </g>
+  ),
+  robber: (
+    <g strokeLinejoin="round" stroke="#12181d" strokeWidth="1.6">
+      <path d="M15 40c0-12 3-19 9-19s9 7 9 19z" fill="#4a5560" />
+      <circle cx="24" cy="14" r="8" fill="#5c6873" />
+      <path d="M11 40h26v4H11z" fill="#3a444d" />
+    </g>
+  ),
+  play: <path d="M14 8l26 16-26 16z" fill="currentColor" />,
+  book: (
+    <g fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round">
+      <path d="M24 12c-5-4-11-5-18-4v29c7-1 13 0 18 4 5-4 11-5 18-4V8c-7-1-13 0-18 4zM24 12v28" />
+    </g>
+  ),
+  list: (
+    <path
+      d="M16 12h26M16 24h26M16 36h26M6 12h2M6 24h2M6 36h2"
+      stroke="currentColor"
+      strokeWidth="5"
+      strokeLinecap="round"
+    />
+  ),
+  tiles: (
+    <path
+      d="M24 4l9 5v10l-9 5-9-5V9zM14 23l9 5v10l-9 5-9-5V28zM34 23l9 5v10l-9 5-9-5V28z"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="3"
+      strokeLinejoin="round"
+    />
+  ),
+  door: (
+    <path
+      d="M20 8H8v32h12M18 24h22M32 15l9 9-9 9"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="4.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  ),
   turnPhone: (
     <g fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
       <rect

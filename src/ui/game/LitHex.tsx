@@ -1,5 +1,5 @@
-/** Why a tile is lit: it pays out, the robber came to it, or it can be or has been chosen. */
-export type HexLook = 'gain' | 'robber' | 'choice' | 'chosen';
+/** Why a tile is lit: it pays out, the robber came to it, it can be or has been chosen, or its card is open. */
+export type HexLook = 'gain' | 'robber' | 'choice' | 'chosen' | 'info';
 export interface LitTile {
   id: string;
   look: HexLook;

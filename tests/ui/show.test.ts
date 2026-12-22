@@ -60,7 +60,7 @@ const count = (show: Show, seat: string, resource: string) =>
 
 describe('what the screen plays', () => {
   it('sends exactly the cards the game gave out, from tiles that paid', async () => {
-    const seen = { roll: 0, start: 0, robber: 0, card: 0, bought: 0, cards: 0 };
+    const seen = { roll: 0, start: 0, robber: 0, card: 0, bought: 0, award: 0, cards: 0 };
     await fc.assert(
       fc.property(fc.string({ minLength: 1, maxLength: 8 }), (seed) => {
         for (const { events, view } of watch(seed, 's0', 250)) {
@@ -156,6 +156,30 @@ describe('what the screen plays', () => {
     expect(newsFrom([theirs], last.view)).toEqual([theirs]);
   });
 
+  it('shows an award to everybody, without a message as well, but not over the end of the game', () => {
+    const [last] = watch('award', 's0', 40).slice(-1);
+    if (last === undefined) throw new Error('no game');
+    const won: GameEvent = {
+      type: 'AWARD_CHANGED',
+      version: 5,
+      award: 'longestRoad',
+      from: 's1',
+      to: 's2',
+      size: 6,
+    };
+    const seen = showFrom([won], last.view);
+    expect(seen).toMatchObject({ kind: 'award', award: { from: 's1', to: 's2' }, flights: [] });
+    if (seen === null) return;
+    expect(timeline(seen, false).moments).toHaveLength(1);
+    expect(timeline(seen, false).end).toBeLessThan(4000);
+    expect(newsFrom([won], last.view)).toEqual([]);
+    // Nobody holds it any more: a message is enough.
+    const nobody: GameEvent = { ...won, to: null };
+    expect(showFrom([nobody], last.view)).toBeNull();
+    expect(newsFrom([nobody], last.view)).toEqual([nobody]);
+    expect(showFrom([won], { ...last.view, winner: 's2' })).toBeNull();
+  });
+
   it('plays nothing for events without a show', () => {
     const [last] = watch('quiet', 's0', 40).slice(-1);
     if (last === undefined) throw new Error('no game');
@@ -177,6 +201,7 @@ describe('when it plays', () => {
       kind === 'card'
         ? { seat: 's0', card: 'monopoly', take: null, resource: 'ore', taken: { s1: cards } }
         : null,
+    award: null,
     flights: Array.from({ length: cards }, () => ({ hex: 'h0,0', seat: 's0', resource: 'ore' })),
   });
 

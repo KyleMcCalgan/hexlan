@@ -70,7 +70,7 @@ The mockups use purple, red, cyan and green. The 3D board uses blue, red, pink a
 
 ## Owner feedback after stage 1 (2026-12-22)
 
-Done at once: see D-065 in the [decision-log](../12-project-management/decision-log.md). Stages 2 (D-066), 3 (D-067), 4 (D-069) and 5 (D-071) are built. For later stages:
+Done at once: see D-065 in the [decision-log](../12-project-management/decision-log.md). Stages 2 (D-066), 3 (D-067), 4 (D-069), 5 (D-071) and 6 (D-073) are built. The requests were:
 
 | Stage | Request |
 |---|---|
@@ -85,6 +85,10 @@ Done at once, see D-070. It overrides the mockups and the lists above: no Build 
 ## Owner feedback before stage 5 (2026-12-22)
 
 The owner said the game looks good and asked for a very small puff of smoke when a house or city lands, and for opening the trade dialog by tapping a resource (both D-071). The message broke off at "and within this trade menu", so what else is wanted there is still to be asked.
+
+## Owner request for stage 6 (2026-12-22)
+
+The end screens should be thorough, so change 9 above no longer holds for them: they have a dice histogram, robber and discard counts and a picture of the development cards that were used or never used (D-073). The scoreboard during the game still has no dice chart.
 
 ## Build notes
 

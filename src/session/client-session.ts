@@ -38,6 +38,7 @@ import type {
   CloseReason,
   ConnectionHealth,
   GameSession,
+  GameSummary,
   ProfilePatch,
   SessionError,
   SessionResult,
@@ -73,6 +74,7 @@ export class ClientSession implements GameSession {
   readonly hints = new Store<GameHints | null>(null);
   readonly events = new Store<readonly GameEvent[]>([]);
   readonly pausedSeats = new Store<readonly SeatId[]>([]);
+  readonly summary = new Store<GameSummary | null>(null);
   /** What the connection did, for the screen that says it failed. */
   connectionReport(): string[] {
     return this.link.report?.() ?? [];
@@ -255,7 +257,11 @@ export class ClientSession implements GameSession {
   private onText(text: string): void {
     if (this.status.get() === 'closed') return;
     const decoded = decode(text, 'host');
-    if (!decoded.ok) return;
+    if (!decoded.ok) {
+      if (decoded.error.kind === 'unsupported_version' && this.status.get() === 'joining')
+        this.finish({ kind: 'rejected', code: 'VERSION_MISMATCH' });
+      return;
+    }
     this.lastSeen = this.deps.now();
     if (this.connection.get() !== 'ok') this.connection.set('ok');
     const body = decoded.value as MessageBody;
@@ -300,6 +306,9 @@ export class ClientSession implements GameSession {
         return;
       case 'STATE_UPDATE':
         this.applyUpdate(body.d);
+        return;
+      case 'GAME_SUMMARY':
+        if (this.status.get() === 'ended') this.summary.set(body.d);
         return;
       case 'PAUSE':
         this.pausedSeats.set(body.d.seats ?? []);

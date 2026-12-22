@@ -4,6 +4,7 @@ import type {
   GameConfigPatch,
   GameEvent,
   GameHints,
+  GameStats,
   GameView,
   PresetId,
   RejectReason,
@@ -58,6 +59,12 @@ export type ActionOutcome =
   | { ok: true; version: number }
   | { ok: false; reason: RejectReason | GameRejectCode | 'TIMEOUT' | 'CLOSED' };
 
+/** What happened in the game, sent by the host once somebody has won (D-073). */
+export interface GameSummary {
+  stats: GameStats;
+  durationMs: number;
+}
+
 export interface ProfilePatch {
   name?: string;
   colour?: ColourId;
@@ -86,6 +93,8 @@ export interface GameSession {
   readonly events: Observable<readonly GameEvent[]>;
   /** Seats that are offline while the game is paused. */
   readonly pausedSeats: Observable<readonly SeatId[]>;
+  /** The totals of the whole game. Null until somebody has won. */
+  readonly summary: Observable<GameSummary | null>;
 
   setProfile(patch: ProfilePatch): Promise<SessionResult>;
   setReady(ready: boolean): Promise<SessionResult>;

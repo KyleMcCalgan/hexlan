@@ -120,7 +120,7 @@ export function OpponentPills({
   gains: Partial<Record<SeatId, number>>;
   /** Cards that are still in the air. */
   coming: Partial<Record<SeatId, number>>;
-  onOpen: () => void;
+  onOpen: (seat: SeatId) => void;
 }) {
   // A phone held sideways has little room to spare, so there the numbers start folded away. The width counts too,
   // because phones are still held upright when the game starts.
@@ -157,7 +157,9 @@ export function OpponentPills({
                   type="button"
                   data-seat-pill={id}
                   className={`pill relative z-1 h-10 w-36 gap-1 pr-2 pl-1 text-sm after:absolute after:-inset-1.5 ${active === id ? 'pill-active' : ''} ${away ? 'pill-empty' : ''}`}
-                  onClick={onOpen}
+                  onClick={() => {
+                    onOpen(id);
+                  }}
                 >
                   <SeatBadge seat={colourIndex(seat.colour)} size={28} onDark />
                   <span className="min-w-0 grow truncate text-left">{seat.name}</span>

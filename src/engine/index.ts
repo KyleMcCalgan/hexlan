@@ -62,6 +62,8 @@ export type {
   PublicSeat,
 } from './schemas';
 export { totalVp, publicVp } from './scoring';
+export { finishStats, gameStatsSchema, recordStats, startStats, waysToRoll } from './stats';
+export type { GameStats, SeatStats, StatsLog } from './stats';
 export { topology } from './board/topology';
 export type { Topology } from './board/topology';
 export { boardSchema, validateBoard } from './board/generate';

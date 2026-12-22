@@ -28,6 +28,8 @@ interface TradePanelProps {
   run: (action: Action) => void;
   /** The resource whose token was tapped to come here: it is already part of the trade. */
   start?: Resource | null;
+  /** The player whose page was open: the offer goes to them alone, until others are added. */
+  only?: SeatId | null;
   /** Why the host refused the last try. */
   error: string | null;
 }
@@ -36,14 +38,23 @@ type Tab = 'players' | 'bank';
 const TABS: Tab[] = ['players', 'bank'];
 
 /** For the player whose turn it is: offers to the others, and trades with the bank. */
-export function TradePanel({ view, hints, run, start = null, error }: TradePanelProps) {
+export function TradePanel({
+  view,
+  hints,
+  run,
+  start = null,
+  only = null,
+  error,
+}: TradePanelProps) {
   const bankOnly = view.config.tradeMode === 'bankOnly';
   const [tab, setTab] = useState<Tab>(bankOnly ? 'bank' : 'players');
   const side = start === null || view.me === undefined ? null : startSide(view.me.hand, start);
   const [draft, setDraft] = useState<Draft>(
     start === null || side === null ? NO_DRAFT : addOne(NO_DRAFT, side, start),
   );
-  const [left, setLeft] = useState<readonly SeatId[]>([]);
+  const [left, setLeft] = useState<readonly SeatId[]>(
+    only === null ? [] : view.seatOrder.filter((s) => s !== only),
+  );
   const [give, setGive] = useState<Resource | null>(side === 'give' ? start : null);
   const [take, setTake] = useState<Resource | null>(side === 'get' ? start : null);
   /** Why the last tap did nothing. */
