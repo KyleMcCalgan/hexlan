@@ -8,6 +8,14 @@
 
 The user-facing behaviour of game creation, the lobby and joining. Protocol and sync rules are in [lobby-synchronisation](../04-networking/lobby-synchronisation.md).
 
+## As built (D-068)
+
+- **Lobby:** one row per seat with shape, name, ready state and host mark. A row the person may change is a button that opens name, colour and, for the host, Remove. The first free seat is **Add a player**. Then Ready / Not ready, the rules button with a one-line summary, Start (host only, with every reason it cannot start) and Close lobby or Leave.
+- **Rules:** players, points to win, Friendly Robber, player trading and the five presets; the rest is under **More rules**. Guests get a read-only list.
+- **Add a player and Join:** the code, then the camera, with the text form folded away below each; the confirmation code in large digits. Pairing also fits 640 x 360.
+
+Where the plan below differs, this section describes what exists.
+
 ## Creating a game (host)
 
 1. **Mode:** network game or hot-seat.

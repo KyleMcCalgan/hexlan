@@ -8,7 +8,7 @@ The tokens, primitives and component rules that make every screen consistent. Va
 
 ## Style (DECIDED, D-064)
 
-A **glossy game kit**, following the owner's mockups ([ui-mockup-review](ui-mockup-review.md)): sea background, dark green pills and ribbons with a gold edge, cream dialogs, glossy buttons. One gold primary button per screen, green confirms, red cancels or leaves, grey means unavailable and says why when tapped. Colours are in `src/ui/theme/tokens.css`, shapes and shading in `src/ui/theme/kit.css`, and pictures behind the components in `src/ui/art/`, so rendered images can replace them later. Where the older rules below on radius, borders and elevation disagree, this section wins. Applied so far: the game screen; the menus, lobby and pairing still have the plain look.
+A **glossy game kit**, following the owner's mockups ([ui-mockup-review](ui-mockup-review.md)): sea background, dark green pills and ribbons with a gold edge, cream dialogs, glossy buttons. One gold primary button per screen, green confirms, red cancels or leaves, grey means unavailable and says why when tapped. Colours are in `src/ui/theme/tokens.css`, shapes and shading in `src/ui/theme/kit.css`, and pictures behind the components in `src/ui/art/`, so rendered images can replace them later. Where the older rules below on radius, borders and elevation disagree, this section wins. The portrait screens add a drawn backdrop, a page panel and form controls in `src/ui/theme/menus.css` (D-068). The design preview still has the plain look.
 
 ## Tokens
 
