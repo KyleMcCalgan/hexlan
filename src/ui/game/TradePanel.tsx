@@ -16,6 +16,7 @@ import {
   givenIn,
   offerProblem,
   putBack,
+  startSide,
   wantedIn,
   type Draft,
   type Side,
@@ -25,6 +26,8 @@ interface TradePanelProps {
   view: GameView;
   hints: GameHints;
   run: (action: Action) => void;
+  /** The resource whose token was tapped to come here: it is already part of the trade. */
+  start?: Resource | null;
   /** Why the host refused the last try. */
   error: string | null;
 }
@@ -33,13 +36,16 @@ type Tab = 'players' | 'bank';
 const TABS: Tab[] = ['players', 'bank'];
 
 /** For the player whose turn it is: offers to the others, and trades with the bank. */
-export function TradePanel({ view, hints, run, error }: TradePanelProps) {
+export function TradePanel({ view, hints, run, start = null, error }: TradePanelProps) {
   const bankOnly = view.config.tradeMode === 'bankOnly';
   const [tab, setTab] = useState<Tab>(bankOnly ? 'bank' : 'players');
-  const [draft, setDraft] = useState<Draft>(NO_DRAFT);
+  const side = start === null || view.me === undefined ? null : startSide(view.me.hand, start);
+  const [draft, setDraft] = useState<Draft>(
+    start === null || side === null ? NO_DRAFT : addOne(NO_DRAFT, side, start),
+  );
   const [left, setLeft] = useState<readonly SeatId[]>([]);
-  const [give, setGive] = useState<Resource | null>(null);
-  const [take, setTake] = useState<Resource | null>(null);
+  const [give, setGive] = useState<Resource | null>(side === 'give' ? start : null);
+  const [take, setTake] = useState<Resource | null>(side === 'get' ? start : null);
   /** Why the last tap did nothing. */
   const [refused, setRefused] = useState<string | null>(null);
   const name = useId();

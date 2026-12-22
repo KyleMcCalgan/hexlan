@@ -44,6 +44,21 @@ interface BoardProps {
   onPick: (target: Target | null) => void;
 }
 
+const PUFFS = 11;
+
+/** A little ring of dust when a house lands; the 3D board does the same in Dust.ts. */
+function Dust({ x, y }: { x: number; y: number }) {
+  return (
+    <g transform={`translate(${x} ${y})`} aria-hidden="true">
+      {Array.from({ length: PUFFS }, (_, i) => (
+        <g key={i} transform={`rotate(${(i * 360) / PUFFS})`}>
+          <circle className="puff" r={3.8 + (i % 3) * 0.8} />
+        </g>
+      ))}
+    </g>
+  );
+}
+
 /** The flat board: used when the 3D one cannot be drawn, or when the player prefers it. */
 export function Board({ view, targets, chosen, lit, onPick }: BoardProps) {
   const placed = usePlaced(view.pieces.buildings);
@@ -174,20 +189,20 @@ export function Board({ view, targets, chosen, lit, onPick }: BoardProps) {
       {Object.entries(view.pieces.buildings).map(([vertex, b]) => {
         const p = vertexPoint(vertex);
         const r = b.kind === 'city' ? 8.5 : 5.5;
+        const isNew = placed.has(vertex);
         return (
-          <g
-            key={`${vertex}-${b.kind}`}
-            data-testid={b.kind}
-            className={placed.has(vertex) ? 'plop' : undefined}
-          >
-            <circle
-              cx={p.x}
-              cy={p.y}
-              r={r + 3}
-              className="fill-paper-50 stroke-ink-900"
-              strokeWidth="1"
-            />
-            <SeatMarker seat={seatOf(b.seat)} x={p.x} y={p.y} r={r} />
+          <g key={`${vertex}-${b.kind}`}>
+            {isNew ? <Dust x={p.x} y={p.y} /> : null}
+            <g data-testid={b.kind} className={isNew ? 'plop' : undefined}>
+              <circle
+                cx={p.x}
+                cy={p.y}
+                r={r + 3}
+                className="fill-paper-50 stroke-ink-900"
+                strokeWidth="1"
+              />
+              <SeatMarker seat={seatOf(b.seat)} x={p.x} y={p.y} r={r} />
+            </g>
           </g>
         );
       })}

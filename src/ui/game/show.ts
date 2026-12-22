@@ -1,12 +1,16 @@
-import type { GameEvent, GameView, Resource, SeatId } from '@/engine';
+import type { DevCardType, GameEvent, GameView, Resource, SeatId } from '@/engine';
 import { vertexHexIds } from './board-geometry';
 
 // What the screen plays when something happens: a roll, the starting resources, or the robber's move. Worked out from
 // the events a seat may see, without React or the page, so it can be tested. The game itself never waits for it.
 
-/** One card on its way to a player. `hex` is the tile it comes from, or null for a stolen card. */
+/**
+ * One card on its way to a player. `hex` is the tile it comes from and `from` the player who gives it; without either
+ * it is the card shown in the middle.
+ */
 export interface Flight {
   hex: string | null;
+  from?: SeatId;
   seat: SeatId;
   /** Null when this player may not know which card it is. */
   resource: Resource | null;
@@ -15,13 +19,22 @@ export interface Flight {
 export interface Show {
   /** The version of the game it belongs to. */
   id: number;
-  kind: 'roll' | 'start' | 'robber';
+  kind: 'roll' | 'start' | 'robber' | 'card';
   /** Who caused it. */
   seat: SeatId;
   dice: readonly [number, number] | null;
   /** Tiles to light up. */
   lit: string[];
   steal: { from: SeatId; to: SeatId; card: Resource | null } | null;
+  /** A development card that has been played, and what it brought. */
+  played: {
+    seat: SeatId;
+    card: DevCardType;
+    take: readonly Resource[] | null;
+    resource: Resource | null;
+    /** Cards given up by each player. */
+    taken: Partial<Record<SeatId, number>>;
+  } | null;
   flights: Flight[];
 }
 
@@ -66,7 +79,7 @@ export function showFrom(events: readonly GameEvent[], view: GameView): Show | n
   let show = null as Show | null;
   let placedAt: string | null = null;
   for (const e of events) {
-    const blank = { id: e.version, dice: null, lit: [], steal: null, flights: [] };
+    const blank = { id: e.version, dice: null, lit: [], steal: null, played: null, flights: [] };
     switch (e.type) {
       case 'DICE_ROLLED':
         show = {
@@ -95,6 +108,25 @@ export function showFrom(events: readonly GameEvent[], view: GameView): Show | n
         });
         const flights = flightsFrom(view, lit, { [e.seat]: e.gained });
         show = { ...blank, kind: 'start', seat: e.seat, lit, flights };
+        break;
+      }
+      case 'DEV_CARD_PLAYED': {
+        const { seat, card, take = null, resource = null, taken = {} } = e;
+        // Whoever plays a Knight or Road Building goes straight on to the board; a picture would be in the way.
+        if (take === null && resource === null && seat === view.forSeat) break;
+        const flights: Flight[] = [
+          ...(take ?? []).map((r) => ({ hex: null, seat, resource: r })),
+          ...view.seatOrder.flatMap((from) =>
+            Array.from({ length: taken[from] ?? 0 }, () => ({ hex: null, from, seat, resource })),
+          ),
+        ];
+        show = {
+          ...blank,
+          kind: 'card',
+          seat,
+          played: { seat, card, take, resource, taken },
+          flights,
+        };
         break;
       }
       case 'ROBBER_MOVED':
@@ -136,7 +168,8 @@ export const REVEAL_MS = 1200;
 /** The dice go up to the ribbon while the tiles light up. */
 const LEAVE_MS = 260;
 export const FLIGHT_MS = 520;
-const STEAL_HOLD_MS = 1300;
+/** How long a stolen or played card is shown in the middle. */
+const CARD_HOLD_MS = 1300;
 const AFTER_MS = 1100;
 
 /** A new house lands first (board3d/drop.ts, show.css); then its tiles light up. */
@@ -162,7 +195,7 @@ export function timeline(show: Show, calm: boolean): { moments: Moment[]; end: n
     return { moments, end: reveal + 2 * AFTER_MS };
   }
   if (reveal > 0) moments.push({ at: reveal, revealed: true, flying: false, landed: 0 });
-  const takeOff = reveal + (show.steal === null ? LEAVE_MS : STEAL_HOLD_MS);
+  const takeOff = reveal + (show.steal === null && show.played === null ? LEAVE_MS : CARD_HOLD_MS);
   moments.push({ at: takeOff, revealed: true, flying: true, landed: 0 });
   for (let i = 0; i < all; i += 1) {
     const at = takeOff + i * flightGap(all) + FLIGHT_MS;
@@ -202,7 +235,6 @@ export const underway = (show: Show | null, landed: number): PerSeat =>
 const WORTH_TELLING: ReadonlySet<GameEvent['type']> = new Set<GameEvent['type']>([
   'BUILT',
   'DEV_CARD_BOUGHT',
-  'DEV_CARD_PLAYED',
   'BANK_TRADED',
   'TRADE_RESPONDED',
   'TRADE_COMPLETED',
@@ -225,8 +257,7 @@ export function newsFrom(events: readonly GameEvent[], view: GameView): GameEven
       if (e.type === 'TRADE_RESPONDED') return me === proposer && e.seat !== me;
       if (e.type === 'TRADE_CANCELLED')
         return e.reason === 'unaffordable' || (e.reason !== 'replaced' && me !== proposer);
-      // The buyer reads which card it is; the others only that one was bought.
-      if (e.type === 'BANK_TRADED' || e.type === 'DEV_CARD_BOUGHT') return true;
+      if (e.type === 'BANK_TRADED') return true;
       return !('seat' in e) || e.seat !== me;
     })
     .slice(-2);

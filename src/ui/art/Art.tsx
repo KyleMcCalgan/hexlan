@@ -310,6 +310,78 @@ const PICTURES = {
       <path d="M12 33h6v10h-6zM30 22h5v6h-5z" fill="#7a4a22" />
     </g>
   ),
+  path: (
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <path
+        d="M2 45c4-9 11-12 20-15s12-6 6-10-2-9 6-12"
+        fill="none"
+        stroke="#7a4a22"
+        strokeWidth="13"
+      />
+      <path
+        d="M2 45c4-9 11-12 20-15s12-6 6-10-2-9 6-12"
+        fill="none"
+        stroke="#f0cf95"
+        strokeWidth="9"
+      />
+      <path
+        d="M5 41c4-6 9-8 16-10s14-7 8-12-1-7 3-9"
+        fill="none"
+        stroke="#c99a58"
+        strokeWidth="1.8"
+        strokeDasharray="4 4"
+      />
+      <path d="M36 44V30" stroke="#6b3d17" strokeWidth="3" />
+      <path d="M30 29h13l4 4-4 4H30z" fill="#d99a55" stroke="#6b3d17" strokeWidth="1.6" />
+    </g>
+  ),
+  sacks: (
+    <g strokeLinejoin="round" stroke="#6b3d17" strokeWidth="1.6">
+      <path d="M31 14c-3 5-10 10-10 20 0 8 5 10 13 10s12-3 12-10c0-10-7-15-10-20z" fill="#c98a4a" />
+      <path d="M29 8c3 2 6 2 10 0l-3 7h-5z" fill="#e7b277" />
+      <path d="M15 20C11 25 3 30 3 38c0 5 4 7 12 7s13-2 13-7c0-8-8-13-11-18z" fill="#e7b277" />
+      <path d="M12 14c2 2 6 2 9 0l-3 7h-4z" fill="#f7dfa9" />
+      <path d="M9 45c-3-9 0-15 6-19" fill="none" stroke="#b97a3c" />
+      <circle cx="33" cy="33" r="4.500" fill="#ffcf3f" stroke="#a96f0a" />
+    </g>
+  ),
+  scroll: (
+    <g strokeLinejoin="round" stroke="#8a5a2a" strokeWidth="1.6">
+      <path d="M12 8h25v30H12z" fill="#fbe6b8" />
+      <path d="M12 4h25a4 4 0 0 1 0 8H12a4 4 0 0 1 0-8z" fill="#f0cf95" />
+      <path d="M10 36h25a4 4 0 0 1 0 8H10a4 4 0 0 1 0-8z" fill="#f0cf95" />
+      <path d="M17 18h15M17 23h15M17 28h9" stroke="#b98d55" strokeWidth="2" strokeLinecap="round" />
+      <path d="M29 34l-2 11 5-3 5 3-2-11z" fill="#a3271a" stroke="#6f140b" />
+      <circle cx="32" cy="32" r="5.500" fill="#d2402b" stroke="#6f140b" />
+    </g>
+  ),
+  trophy: (
+    <g strokeLinejoin="round" stroke="#8a5a00" strokeWidth="1.8">
+      <path
+        d="M13 11H5c0 9 4 14 11 14M35 11h8c0 9-4 14-11 14"
+        fill="none"
+        stroke="#c98a10"
+        strokeWidth="3.6"
+      />
+      <path d="M12 6h24c0 14-3 23-12 23S12 20 12 6z" fill="#ffcb2e" />
+      <path
+        d="M17 9c0 8 1 13 4 16"
+        fill="none"
+        stroke="#fff0b0"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+      />
+      <path d="M21 28h6v7h-6z" fill="#e0a516" />
+      <path d="M14 35h20v8H14z" fill="#b5522c" />
+    </g>
+  ),
+  lock: (
+    <g strokeLinejoin="round" stroke="#2b3136" strokeWidth="1.8">
+      <path d="M15 23v-7a9 9 0 0 1 18 0v7" fill="none" stroke="#4a5156" strokeWidth="5" />
+      <rect x="9" y="21" width="30" height="22" rx="5" fill="#8d96a0" />
+      <path d="M24 29v7" stroke="#2b3136" strokeWidth="5" strokeLinecap="round" />
+    </g>
+  ),
   turnPhone: (
     <g fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
       <rect

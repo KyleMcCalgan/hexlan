@@ -52,6 +52,9 @@ export const putBack = (draft: Draft, r: Resource): Draft => ({
   [r]: draft[r] - Math.sign(draft[r]),
 });
 
+/** The side a resource starts on when a trade is begun by tapping it: cards you hold are given, others wanted. */
+export const startSide = (hand: Draft, r: Resource): Side => (hand[r] > 0 ? 'give' : 'get');
+
 /** Why this offer cannot be sent yet, or null. */
 export function offerProblem(draft: Draft, hand: Draft, to: readonly SeatId[]): string | null {
   if (Object.keys(givenIn(draft)).length === 0) return t('trade.need.give');

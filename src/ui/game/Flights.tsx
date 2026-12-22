@@ -9,17 +9,24 @@ const centre = (selector: string) => {
     : { x: box.left + box.width / 2, y: box.top + box.height / 2 };
 };
 
-function FlyingCard({ flight, mine, wait }: { flight: Flight; mine: boolean; wait: number }) {
+function FlyingCard({ flight, wait, me }: { flight: Flight; me: string; wait: number }) {
   const ref = useRef<HTMLDivElement>(null);
-  const { hex, seat, resource } = flight;
+  const { hex, from: giver, seat, resource } = flight;
   useEffect(() => {
     const el = ref.current;
     if (el === null) return;
     // Both boards and the controls mark these places, so the way is measured on the page as it is now.
-    const from = centre(hex === null ? '[data-steal-card]' : `[data-lit="${hex}"]`);
-    const to = centre(
-      mine && resource !== null ? `[data-hand="${resource}"]` : `[data-seat-pill="${seat}"]`,
-    );
+    const player = (id: string) =>
+      centre(
+        id === me && resource !== null ? `[data-hand="${resource}"]` : `[data-seat-pill="${id}"]`,
+      );
+    const from =
+      hex !== null
+        ? centre(`[data-lit="${hex}"]`)
+        : giver !== undefined
+          ? player(giver)
+          : centre('[data-shown-card]');
+    const to = player(seat);
     if (from === null || to === null) return;
     const at = (p: { x: number; y: number }, scale: number) =>
       `translate(${p.x}px, ${p.y}px) translate(-50%, -50%) scale(${scale})`;
@@ -36,7 +43,7 @@ function FlyingCard({ flight, mine, wait }: { flight: Flight; mine: boolean; wai
     return () => {
       flightAnimation.cancel();
     };
-  }, [hex, seat, resource, mine, wait]);
+  }, [hex, giver, seat, resource, me, wait]);
   return (
     <div ref={ref} className="fly-card">
       <Art name={resource ?? 'cardBack'} size={36} />
@@ -50,7 +57,7 @@ export function Flights({ flights, me }: { flights: readonly Flight[]; me: strin
   return (
     <div className="pointer-events-none fixed inset-0 z-3" aria-hidden="true" data-testid="flights">
       {flights.map((f, i) => (
-        <FlyingCard key={i} flight={f} mine={f.seat === me} wait={i * gap} />
+        <FlyingCard key={i} flight={f} me={me} wait={i * gap} />
       ))}
     </div>
   );

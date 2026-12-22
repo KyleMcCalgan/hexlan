@@ -3,6 +3,7 @@ import type { ModelUrl } from './assets';
 import { BoardCamera } from './BoardCamera';
 import type { ScreenPoint, ScreenRect } from './framing';
 import { DROP_MS, dropAt } from './drop';
+import { Dust } from './Dust';
 import { cornerToWorld, hexToWorld, type BoardData, type HexCoord, type Piece } from './layout';
 import { TokenRenderer, type TokenStyle } from './NumberToken';
 import { BACKDROP } from './palette';
@@ -71,6 +72,7 @@ export class BoardScene {
   private frameId = 0;
   /** New pieces on their way down, and all pieces to stand there afterwards. */
   private falling: { pieces: Piece[]; parts: THREE.Group[]; since: number } | null = null;
+  private dust: Dust | null = null;
   private dirty = true;
   private robberTurn = 0;
   private disposed = false;
@@ -180,9 +182,26 @@ export class BoardScene {
       return part;
     });
     this.scene.add(group);
-    this.falling = parts.length === 0 ? null : { pieces, parts, since: performance.now() };
+    const since = performance.now();
+    this.falling = parts.length === 0 ? null : { pieces, parts, since };
+    if (parts.length > 0) {
+      this.dust?.dispose();
+      const places = parts.map((part) => part.userData as { x: number; z: number });
+      this.dust = new Dust(places, TILE_HEIGHT, since);
+      this.scene.add(this.dust.group);
+    }
     this.fall();
     this.invalidate();
+  }
+
+  /** One frame of the dust around pieces that have landed. */
+  private settle(): void {
+    if (this.dust === null) return;
+    if (!this.dust.update(performance.now())) {
+      this.dust.dispose();
+      this.dust = null;
+    }
+    this.dirty = true; // the dust casts no shadow, so the shadows can stay as they are
   }
 
   /** One frame of the falling pieces. */
@@ -276,6 +295,7 @@ export class BoardScene {
       this.frameId = requestAnimationFrame(loop);
       const moving = this.cameraRig.update();
       this.fall();
+      this.settle();
       if (!moving && !this.dirty && !this.continuous) return;
       this.dirty = false;
       this.renderer.render(this.scene, this.cameraRig.camera);

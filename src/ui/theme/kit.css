@@ -439,6 +439,21 @@
     background: var(--color-gold-300);
     box-shadow: 0 0 0 1px var(--color-gold-700);
   }
+  /* Five of them share the height between the menu and the cards; on a very low screen they get a little lower. */
+  .hand-token {
+    display: flex;
+    width: var(--rail);
+    height: clamp(
+      36px,
+      calc((100dvh / var(--ui) - var(--safe-t) - var(--safe-b) - 100px) / 5),
+      48px
+    );
+    align-items: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .hand-token:active > .pill {
+    transform: translateY(1px);
+  }
   .buy-card {
     position: absolute;
     bottom: 0;

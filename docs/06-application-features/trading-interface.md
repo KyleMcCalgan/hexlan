@@ -12,6 +12,7 @@ Where the plan below differs, this section is what the app does.
 
 | Part | What the app does |
 |---|---|
+| Opening it | The Trade button, or a tap on one of your resource tokens. Then that resource is already in the trade: given if you hold it, asked for if you have none. Out of turn both say why not (D-071) |
 | Players tab | Two rows of five large tiles, "You give" and "You get"; a tap adds a card, and one minus button between the rows takes it back (a resource can only be on one side). Everybody is chosen as a recipient at first. The line beside the tabs always says what is still missing |
 | Offer sent | One row per recipient with Waiting, Accepted or Declined, and "Trade with ..." in the row of whoever accepted. Cancel offer, or Change offer when everybody declined, brings the same cards back to be changed. Closing the dialog keeps the offer: the Trade button shows how many accepted |
 | Bank / Harbour tab | The same two rows; one tile per row is chosen. Each tile shows its rate, with a harbour picture when a harbour improves it. The green button names the trade |

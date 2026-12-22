@@ -1,0 +1,282 @@
+import { useId, useState } from 'react';
+import type { Action, GameHints, GameView, Resource } from '@/engine';
+import { t } from '@/i18n';
+import { COSTS } from '@/session';
+import { Art } from '../art';
+import { Button } from '../components/Button';
+import { Dialog } from '../components/Dialog';
+import { CardPicker } from './CardPicker';
+import { whyNot } from './CostsPanel';
+import { DevCard } from './DevCard';
+import { cardGroups, plentyCount, plentyTake, ruleText, type PlayedType } from './dev-cards';
+import { RESOURCE_LIST, bundleText, resourceName } from './format';
+
+interface CardsDialogProps {
+  view: GameView;
+  hints: GameHints;
+  /** The dice are still moving: nothing may be played, and nothing may give the result away. */
+  rolling: boolean;
+  /** Why nothing can be bought at this moment, whatever the player holds. */
+  notNow: string | undefined;
+  onBuy: () => void;
+  onPlay: (action: Action) => void;
+  onClose: () => void;
+}
+
+/** The development cards in hand, and the question that belongs to each before it is played. */
+export function CardsDialog(props: CardsDialogProps) {
+  const { view, hints, rolling, onPlay, onClose } = props;
+  const [asking, setAsking] = useState<PlayedType | null>(null);
+  // Another turn or a lost connection takes the question away again.
+  const card = asking !== null && !rolling && hints.playableCards.includes(asking) ? asking : null;
+  const back = () => {
+    setAsking(null);
+  };
+  // The key opens a new dialog for each step, so a screen reader hears its title and the focus starts there.
+  if (card === null)
+    return (
+      <Dialog key="list" game wide title={t('dev.title')} onClose={onClose}>
+        <CardList {...props} onAsk={setAsking} />
+      </Dialog>
+    );
+  if (card === 'year_of_plenty')
+    return (
+      <Dialog key={card} game wide title={t('dev.year_of_plenty')} onClose={onClose}>
+        <PlentyPicker view={view} onPlay={onPlay} onBack={back} />
+      </Dialog>
+    );
+  if (card === 'monopoly')
+    return (
+      <Dialog key={card} game wide title={t('dev.monopoly')} onClose={onClose}>
+        <MonopolyPicker view={view} onPlay={onPlay} onBack={back} />
+      </Dialog>
+    );
+  return (
+    <Dialog
+      key={card}
+      game
+      title={t('dev.ask', { card: t(`dev.${card}`) })}
+      onClose={onClose}
+      testId="play-card"
+    >
+      <div className="flex items-center justify-center gap-4">
+        <DevCard type={card} large />
+        <p className="max-w-44 text-center text-lg leading-snug font-extrabold">
+          {ruleText(card, view)}
+        </p>
+      </div>
+      <Answer
+        confirm={t('dev.play')}
+        onConfirm={() => {
+          onPlay({ type: card === 'knight' ? 'PLAY_KNIGHT' : 'PLAY_ROAD_BUILDING' });
+        }}
+        onBack={back}
+      />
+    </Dialog>
+  );
+}
+
+function CardList({
+  view,
+  hints,
+  rolling,
+  notNow,
+  onBuy,
+  onAsk,
+}: CardsDialogProps & { onAsk: (card: PlayedType) => void }) {
+  const groups = cardGroups(view, hints, rolling);
+  const reason = notNow ?? whyNot(view, hints, 'devCard');
+  return (
+    <>
+      <div className="flex gap-2.5">
+        {groups.length === 0 ? (
+          <p className="flex grow items-center justify-center px-2 text-center font-bold">
+            {t('dev.none')}
+          </p>
+        ) : (
+          <ul
+            className="dev-cards"
+            style={{
+              gridTemplateColumns: `repeat(${Math.min(5, groups.length)}, minmax(0, 104px))`,
+            }}
+            data-testid="dev-cards"
+          >
+            {groups.map(({ type, state, count, note }) => (
+              <li key={`${state}-${type}`} data-state={state}>
+                <DevCard type={type} />
+                {count === 1 ? null : (
+                  <span className="count dev-card-count">
+                    <span aria-hidden="true">{`×${count}`}</span>
+                    <span className="sr-only">{t('dev.count', { n: count })}</span>
+                  </span>
+                )}
+                {state === 'new' ? <Art name="lock" size={24} className="dev-card-lock" /> : null}
+                <p className="dev-card-note">{note}</p>
+                {state === 'playable' && type !== 'victory_point' ? (
+                  <Button
+                    variant="confirm"
+                    className="w-full px-1"
+                    aria-label={`${t('dev.play')} ${t(`dev.${type}`)}`}
+                    onClick={() => {
+                      onAsk(type);
+                    }}
+                  >
+                    {t('dev.play')}
+                  </Button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="flex w-26 shrink-0 flex-col items-center gap-1.5 text-center text-xs font-extrabold">
+          <Button
+            className="w-26 px-1"
+            disabledReason={reason}
+            onUnavailable={() => undefined}
+            onClick={onBuy}
+          >
+            {t('dev.buy')}
+          </Button>
+          <p className="chip gap-1.5 px-2">
+            <span className="sr-only">{bundleText(COSTS.devCard)}</span>
+            {RESOURCE_LIST.filter((r) => r in COSTS.devCard).map((r) => (
+              <Art key={r} name={r} size={22} />
+            ))}
+          </p>
+          <p className="chip px-2.5 text-xs">{t('build.inDeck', { n: view.devDeckCount })}</p>
+          {reason === undefined ? null : (
+            <p className="text-bad" data-testid="buy-reason">
+              {reason}
+            </p>
+          )}
+        </div>
+      </div>
+      {groups.length === 0 ? null : (
+        <p className="text-center text-sm font-bold text-ink-700">{t('dev.onePerTurn')}</p>
+      )}
+    </>
+  );
+}
+
+const NONE: Record<Resource, number> = { brick: 0, lumber: 0, wool: 0, grain: 0, ore: 0 };
+
+function PlentyPicker({
+  view,
+  onPlay,
+  onBack,
+}: {
+  view: GameView;
+  onPlay: (action: Action) => void;
+  onBack: () => void;
+}) {
+  const [chosen, setChosen] = useState(NONE);
+  const count = plentyCount(view.bankCounts);
+  const total = RESOURCE_LIST.reduce((n, r) => n + chosen[r], 0);
+  const take = total === count ? plentyTake(chosen) : null;
+  return (
+    <div className="flex flex-col gap-2" data-testid="plenty">
+      <div className="flex items-center justify-between gap-2">
+        <p className="font-bold">{ruleText('year_of_plenty', view)}</p>
+        <p role="status" className="bubble shrink-0 py-1">
+          {t('discard.progress', { n: total, count })}
+        </p>
+      </div>
+      <CardPicker
+        gain
+        have={view.bankCounts}
+        chosen={chosen}
+        full={total >= count ? t('discard.enough') : undefined}
+        empty={t('dev.bankEmpty')}
+        onChange={(r, n) => {
+          setChosen((c) => ({ ...c, [r]: n }));
+        }}
+      />
+      <Answer
+        confirm={t('dev.confirm')}
+        reason={
+          count === 0
+            ? t('dev.bankAllGone')
+            : take === null
+              ? t('dev.need.cards', { n: count - total })
+              : undefined
+        }
+        onConfirm={() => {
+          if (take !== null) onPlay({ type: 'PLAY_YEAR_OF_PLENTY', take });
+        }}
+        onBack={onBack}
+      />
+    </div>
+  );
+}
+
+function MonopolyPicker({
+  view,
+  onPlay,
+  onBack,
+}: {
+  view: GameView;
+  onPlay: (action: Action) => void;
+  onBack: () => void;
+}) {
+  const [chosen, setChosen] = useState<Resource | null>(null);
+  const name = useId();
+  return (
+    <div className="flex flex-col gap-2.5" data-testid="monopoly">
+      <p className="text-center font-bold">{ruleText('monopoly', view)}</p>
+      <fieldset className="grid grid-cols-5 gap-1.5">
+        <legend className="sr-only">{t('dev.monopoly')}</legend>
+        {RESOURCE_LIST.map((r) => (
+          <label key={r} className="tile min-h-20 flex-col gap-0.5 px-1 text-sm">
+            <input
+              type="radio"
+              name={name}
+              checked={chosen === r}
+              onChange={() => {
+                setChosen(r);
+              }}
+            />
+            {t(`resource.${r}`)}
+            <Art name={r} size={42} />
+            <span className="tile-tick" aria-hidden="true">
+              <Art name="check" size={12} />
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <Answer
+        confirm={
+          chosen === null ? t('dev.confirm') : t('dev.takeAll', { resource: resourceName(chosen) })
+        }
+        reason={chosen === null ? t('dev.need.resource') : undefined}
+        onConfirm={() => {
+          if (chosen !== null) onPlay({ type: 'PLAY_MONOPOLY', resource: chosen });
+        }}
+        onBack={onBack}
+      />
+    </div>
+  );
+}
+
+/** Green plays the card, red goes back to the cards. What is still missing is said between the two. */
+function Answer({
+  confirm,
+  reason,
+  onConfirm,
+  onBack,
+}: {
+  confirm: string;
+  reason?: string | undefined;
+  onConfirm: () => void;
+  onBack: () => void;
+}) {
+  return (
+    <div className="flex items-start justify-center gap-3">
+      <Button variant="confirm" className="min-w-36" disabledReason={reason} onClick={onConfirm}>
+        {confirm}
+      </Button>
+      <Button variant="danger" className="min-w-32" onClick={onBack}>
+        {t('act.cancel')}
+      </Button>
+    </div>
+  );
+}

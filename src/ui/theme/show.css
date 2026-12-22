@@ -96,6 +96,22 @@
       transform: scale(1.03, 0.96);
     }
   }
+  /* The dust starts when the house touches the ground, 46% into .plop. */
+  .puff {
+    fill: var(--color-cream-50);
+    opacity: 0;
+    animation: puff 480ms 258ms ease-out;
+  }
+  @keyframes puff {
+    from {
+      opacity: 0.9;
+      transform: translateX(7px) scale(0.6);
+    }
+    to {
+      opacity: 0;
+      transform: translateX(17px) scale(1.4);
+    }
+  }
   .pop {
     animation: pop 220ms var(--ease-out-quick) both;
   }
@@ -184,7 +200,7 @@
     opacity: 0;
     will-change: transform;
   }
-  .stolen {
+  .shown {
     position: absolute;
     top: 50%;
     left: 50%;
@@ -197,15 +213,20 @@
     transform: translate(-50%, -50%);
     zoom: var(--ui);
   }
+  /* The board is left of the middle on a phone, and the dice stand at the right. */
+  @media (max-height: 480px) {
+    .shown {
+      left: 42%;
+    }
+  }
   .stolen-card {
     width: 92px;
     height: 116px;
     border-width: 3px;
     border-radius: 14px;
-    animation: pop 260ms var(--ease-out-quick) both;
   }
-  .stolen-card.opacity-0 {
-    animation: none;
+  .shown-card {
+    animation: pop 260ms var(--ease-out-quick) both;
   }
 
   /* Cards won and lost */
@@ -260,6 +281,156 @@
     right: -4px;
   }
 
+  /* Development cards: a name over a small landscape. */
+  .dev-card {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    gap: 3px;
+    padding: 4px;
+    border: 2px solid var(--color-gold-500);
+    border-radius: var(--radius-xl);
+    background: linear-gradient(var(--color-cream-50), var(--color-cream-200));
+    box-shadow: 0 2px 4px var(--shade);
+    color: var(--color-ink-900);
+  }
+  .dev-card-name {
+    display: flex;
+    min-height: 28px;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-display);
+    font-size: var(--text-xs);
+    line-height: 1.1;
+    text-align: center;
+  }
+  .dev-card-picture {
+    display: flex;
+    height: 58px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--color-gold-700);
+    border-radius: var(--radius-lg);
+    /* Sky over two hills. */
+    background:
+      radial-gradient(ellipse at 18% 118%, var(--color-leaf-500) 48%, transparent 49%),
+      radial-gradient(ellipse at 88% 112%, var(--color-leaf-300) 48%, transparent 49%),
+      linear-gradient(var(--color-ocean-400), var(--color-cream-50) 85%);
+  }
+  .dev-card-point {
+    background: radial-gradient(var(--color-cream-50), var(--color-gold-300));
+  }
+  .dev-card-large {
+    width: 124px;
+    padding: 6px;
+    border-width: 3px;
+  }
+  .dev-card-large .dev-card-name {
+    min-height: 24px;
+    font-size: var(--text-base);
+  }
+  .dev-card-large .dev-card-picture {
+    height: 104px;
+  }
+
+  .dev-cards {
+    display: grid;
+    min-width: 0;
+    flex: 1;
+    align-content: start;
+    justify-content: center;
+    gap: 6px;
+  }
+  .dev-cards > li {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .dev-card-note {
+    display: flex;
+    min-height: 30px;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--text-xs);
+    font-weight: 800;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .dev-card-count {
+    position: absolute;
+    top: 74px;
+    right: 2px;
+    font-size: var(--text-sm);
+  }
+  .dev-card-lock {
+    position: absolute;
+    top: 70px;
+    left: 4px;
+  }
+  /* What cannot be played is duller; the words under it say why. */
+  .dev-cards > :is([data-state='waiting'], [data-state='new'], [data-state='played']) .dev-card {
+    border-color: var(--color-slate-300);
+    background: var(--color-cream-200);
+  }
+  .dev-cards > :is([data-state='waiting'], [data-state='new']) .dev-card-picture {
+    filter: saturate(0.55);
+  }
+  .dev-cards > [data-state='played'] .dev-card-picture {
+    filter: grayscale(1);
+  }
+
+  /* A card that has just been bought turns over in front of a few rays. */
+  .card-reveal {
+    position: relative;
+    display: flex;
+    flex: none;
+    justify-content: center;
+    padding: 8px 14px;
+  }
+  .card-reveal::before {
+    position: absolute;
+    inset: -18px;
+    background: repeating-conic-gradient(var(--color-gold-300) 0 9deg, transparent 9deg 20deg);
+    content: '';
+    mask-image: radial-gradient(closest-side, black 45%, transparent);
+    animation: pop-in 400ms 300ms ease-out both;
+  }
+  .card-reveal > .dev-card {
+    position: relative;
+    animation: card-front 460ms both;
+  }
+  .card-reveal-back {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    animation: card-back 460ms;
+  }
+  /* Two halves of a turn, without 3D: browsers differ there (D-067). */
+  @keyframes card-front {
+    0%,
+    50% {
+      transform: scaleX(0);
+    }
+    80% {
+      transform: scaleX(1.06);
+    }
+  }
+  @keyframes card-back {
+    0% {
+      opacity: 1;
+    }
+    50%,
+    100% {
+      opacity: 1;
+      transform: scaleX(0);
+    }
+  }
+
   /* Trading: a label, then one cell per resource. Two rows of tiles and the buttons have to fit a 360 px high phone. */
   .trade-row {
     display: grid;
@@ -292,11 +463,14 @@
 
   @media (prefers-reduced-motion: reduce) {
     .plop,
+    .puff,
     .roll-result,
     .roll-result *,
     .lit,
     .delta,
-    .stolen-card {
+    .shown-card,
+    .card-reveal > *,
+    .card-reveal::before {
       transition: none;
       animation: none;
     }

@@ -11,9 +11,10 @@ import { closeMessage } from '../close-message';
 import { Board } from '../game/Board';
 import { Board3D } from '../game/Board3D';
 import { BoardList } from '../game/BoardList';
+import { BoughtDialog } from '../game/BoughtDialog';
 import { BuyCard } from '../game/BuyCard';
+import { CardsDialog } from '../game/CardsDialog';
 import { CostsPanel } from '../game/CostsPanel';
-import { DevCardPanel } from '../game/DevCardPanel';
 import { DiceRoll } from '../game/DiceRoll';
 import { DiscardPanel, DiscardWait } from '../game/DiscardPanel';
 import { EventLog } from '../game/EventLog';
@@ -25,9 +26,11 @@ import { CardStack, OpponentPills, ResourceTokens, TurnRibbon } from '../game/Hu
 import { PlayersPanel } from '../game/PlayersPanel';
 import { EndPanel, PausePanel } from '../game/StatusPanels';
 import { PlaceCallout } from '../game/PlaceCallout';
+import { PlayedCard } from '../game/ShownCard';
 import { StealPanel, StolenCard } from '../game/StealPanel';
 import { OfferCard } from '../game/OfferCard';
 import { TradePanel } from '../game/TradePanel';
+import { unseenPurchase } from '../game/dev-cards';
 import { bundleText, reasonText, seatName } from '../game/format';
 import { arrived, inTheAir, underway } from '../game/show';
 import { targetsFor, type PlaceMode, type Target } from '../game/targets';
@@ -75,6 +78,10 @@ function GameBody({ session }: { session: ActiveSession }) {
   const [no3D, setNo3D] = useState(false);
   const [pairing, setPairing] = useState<PairingHandle | null>(null);
   const [panel, setPanel] = useState<PanelId | null>(null);
+  /** The resource whose token opened the trade dialog. */
+  const [tradeFrom, setTradeFrom] = useState<Resource | null>(null);
+  /** Cards bought up to this event have been looked at. */
+  const [seenCard, setSeenCard] = useState(() => events.at(-1)?.version ?? 0);
   useEffect(() => {
     if (note === null) return;
     const timer = window.setTimeout(() => {
@@ -233,9 +240,13 @@ function GameBody({ session }: { session: ActiveSession }) {
   const closePanel = () => {
     setPanel(null);
   };
-  const thenClose = (action: Action) => {
+  const openTrade = (resource: Resource | null) => {
+    setTradeFrom(resource);
+    open('trade')();
+  };
+  const buyCard = () => {
     closePanel();
-    run(action);
+    void once({ type: 'BUY_DEV_CARD' });
   };
 
   const over = phase === 'GAME_OVER';
@@ -247,13 +258,13 @@ function GameBody({ session }: { session: ActiveSession }) {
       : hints.canRoll
         ? t('hud.rollFirst')
         : hints.myTurn
-          ? t('reason.WRONG_PHASE')
+          ? t(hints.placingFreeRoad ? 'reason.FREE_ROADS_PENDING' : 'reason.WRONG_PHASE')
           : t('act.need.turn');
   const paying = phase === 'MAIN' && !hints.placingFreeRoad;
   const discardWait = phase === 'DISCARD' && hints.discardOwed === 0 && !rolling;
   // The cards themselves are pictures; this says the same for a screen reader.
   const received: Partial<Record<Resource, number>> = {};
-  if (show?.steal === null && !rolling)
+  if ((show?.kind === 'roll' || show?.kind === 'start') && !rolling)
     for (const f of show.flights)
       if (f.seat === view.forSeat && f.resource !== null)
         received[f.resource] = (received[f.resource] ?? 0) + 1;
@@ -268,6 +279,7 @@ function GameBody({ session }: { session: ActiveSession }) {
     panel === 'list'
       ? panel
       : null;
+  const bought = unseenPurchase(events, view, seenCard);
   const dialog =
     infoPanel ??
     (paused.length > 0
@@ -278,7 +290,9 @@ function GameBody({ session }: { session: ActiveSession }) {
           ? 'discard'
           : hints.stealTargets.length > 0
             ? 'steal'
-            : panel);
+            : bought !== null
+              ? 'bought'
+              : panel);
   /** An offer to this player that is still open for them; it has a card beside the board. */
   const offerToMe =
     offer !== null &&
@@ -332,18 +346,21 @@ function GameBody({ session }: { session: ActiveSession }) {
             >
               <Art name="menu" size={28} />
             </button>
-            <ResourceTokens view={view} coming={inTheAir(show, landed, view.forSeat)} />
+            <ResourceTokens
+              view={view}
+              coming={inTheAir(show, landed, view.forSeat)}
+              tradeReason={notNow}
+              onTrade={openTrade}
+              onUnavailable={hint}
+            />
             <div className="relative flex">
-              <CardStack view={view} hints={hints} onOpen={open('cards')} />
+              <CardStack
+                view={view}
+                glow={!rolling && hints.playableCards.length > 0}
+                onOpen={open('cards')}
+              />
               {canAct && dialog === null && preview === null ? (
-                <BuyCard
-                  view={view}
-                  hints={hints}
-                  onBuy={() => {
-                    void once({ type: 'BUY_DEV_CARD' });
-                  }}
-                  onUnavailable={hint}
-                />
+                <BuyCard view={view} hints={hints} onBuy={buyCard} onUnavailable={hint} />
               ) : null}
             </div>
           </div>
@@ -422,7 +439,9 @@ function GameBody({ session }: { session: ActiveSession }) {
                   className="relative"
                   disabledReason={notNow}
                   onUnavailable={hint}
-                  onClick={open('trade')}
+                  onClick={() => {
+                    openTrade(null);
+                  }}
                 >
                   <Art name="trade" size={28} />
                   {t('bar.trade')}
@@ -480,6 +499,9 @@ function GameBody({ session }: { session: ActiveSession }) {
         ) : null}
         {show !== null && show.steal !== null ? (
           <StolenCard key={`stolen-${show.id}`} view={view} steal={show.steal} gone={flying} />
+        ) : null}
+        {show !== null && show.played !== null ? (
+          <PlayedCard key={`played-${show.id}`} view={view} played={show.played} gone={flying} />
         ) : null}
         {show !== null && flying ? (
           <Flights key={`cards-${show.id}`} flights={show.flights} me={view.forSeat} />
@@ -620,13 +642,32 @@ function GameBody({ session }: { session: ActiveSession }) {
       ) : null}
       {dialog === 'trade' ? (
         <Dialog game wide title={t('trade.title')} onClose={closePanel}>
-          <TradePanel view={view} hints={hints} run={trade} error={refusal} />
+          <TradePanel view={view} hints={hints} run={trade} start={tradeFrom} error={refusal} />
         </Dialog>
       ) : null}
       {dialog === 'cards' ? (
-        <Dialog game title={t('dev.title')} onClose={closePanel}>
-          <DevCardPanel view={view} hints={hints} run={thenClose} />
-        </Dialog>
+        <CardsDialog
+          view={view}
+          hints={hints}
+          rolling={rolling}
+          notNow={notNow}
+          onBuy={buyCard}
+          onPlay={(action) => {
+            closePanel();
+            void once(action);
+          }}
+          onClose={closePanel}
+        />
+      ) : null}
+      {dialog === 'bought' && bought !== null ? (
+        <BoughtDialog
+          view={view}
+          card={bought.card}
+          deck={bought.deck}
+          onClose={() => {
+            setSeenCard(bought.version);
+          }}
+        />
       ) : null}
     </main>
   );

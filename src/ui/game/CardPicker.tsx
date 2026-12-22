@@ -10,11 +10,15 @@ interface CardPickerProps {
   chosen: Readonly<Record<Resource, number>>;
   /** Set when no more may be chosen; says why. */
   full?: string | undefined;
+  /** The chosen cards are won, not lost. */
+  gain?: boolean;
+  /** Said under a resource of which there is none to choose. */
+  empty?: string;
   onChange: (resource: Resource, n: number) => void;
 }
 
 /** Five large tiles, one per resource: tap a tile to choose one more card, and the button under it to put one back. */
-export function CardPicker({ have, chosen, full, onChange }: CardPickerProps) {
+export function CardPicker({ have, chosen, full, gain = false, empty, onChange }: CardPickerProps) {
   return (
     <div className="grid grid-cols-5 gap-1.5">
       {RESOURCE_LIST.map((r) => {
@@ -30,7 +34,7 @@ export function CardPicker({ have, chosen, full, onChange }: CardPickerProps) {
           >
             <button
               type="button"
-              className={`pick-tile ${n > 0 ? 'pick-tile-chosen' : ''}`}
+              className={`pick-tile ${n === 0 ? '' : gain ? 'pick-tile-gain' : 'pick-tile-chosen'}`}
               aria-disabled={none !== undefined || undefined}
               onClick={() => {
                 if (none === undefined) onChange(r, n + 1);
@@ -43,22 +47,28 @@ export function CardPicker({ have, chosen, full, onChange }: CardPickerProps) {
                 {have[r] - n}
               </span>
               {n === 0 ? null : (
-                <span className="delta delta-loss pick-badge" aria-hidden="true">
-                  {`−${n}`}
+                <span className={`delta pick-badge ${gain ? '' : 'delta-loss'}`} aria-hidden="true">
+                  {gain ? `+${n}` : `−${n}`}
                 </span>
               )}
             </button>
-            <Button
-              className="w-full p-0 text-xl"
-              aria-label={t('pick.remove', { resource: resourceName(r) })}
-              disabledReason={n === 0 ? t('pick.nothing') : undefined}
-              onUnavailable={() => undefined}
-              onClick={() => {
-                onChange(r, n - 1);
-              }}
-            >
-              <span aria-hidden="true">−</span>
-            </Button>
+            {empty !== undefined && have[r] === 0 ? (
+              <p className="flex h-12 items-center justify-center text-center text-xs font-extrabold">
+                {empty}
+              </p>
+            ) : (
+              <Button
+                className="w-full p-0 text-xl"
+                aria-label={t('pick.remove', { resource: resourceName(r) })}
+                disabledReason={n === 0 ? t('pick.nothing') : undefined}
+                onUnavailable={() => undefined}
+                onClick={() => {
+                  onChange(r, n - 1);
+                }}
+              >
+                <span aria-hidden="true">−</span>
+              </Button>
+            )}
           </div>
         );
       })}

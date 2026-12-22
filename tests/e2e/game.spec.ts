@@ -622,10 +622,19 @@ test('two players trade: refused, changed, accepted and closed, then one trades 
   const held = async (p: Page, r: string) =>
     Number(await p.getByTestId(`hand-${r}`).locator('.count').textContent());
 
-  // An offer nobody can pay. The dialog says all along what is still missing.
-  await me.getByRole('button', { name: 'Trade', exact: true }).click();
+  // Tapping a resource starts a trade with it; out of turn it says why not.
   const dialog = me.getByRole('dialog');
   const message = me.getByTestId('trade-message');
+  await other.getByRole('button', { name: /^Lumber: \d+\. Trade$/ }).click({ force: true });
+  await expect(other.getByTestId('message')).toBeVisible();
+  await expect(other.getByRole('dialog')).toHaveCount(0);
+  await me.getByRole('button', { name: /^Lumber: \d+\. Trade$/ }).click();
+  await expect(me.getByTestId('give-lumber')).toContainText('−1');
+  await expect(message).toHaveText('Choose what you get.');
+  await me.getByRole('button', { name: 'Close', exact: true }).click();
+
+  // An offer nobody can pay. The dialog says all along what is still missing.
+  await me.getByRole('button', { name: 'Trade', exact: true }).click();
   await expect(message).toHaveText('Choose what you give.');
   await me.getByTestId('give-lumber').click();
   await expect(message).toHaveText('Choose what you get.');
@@ -706,7 +715,14 @@ test('two players trade: refused, changed, accepted and closed, then one trades 
   await plus.click();
   await question.getByRole('button', { name: 'Buy a development card' }).click();
   await expect(question).toHaveCount(0);
-  await expect(me.getByTestId('news').filter({ hasText: 'You bought' })).toBeVisible();
+  // The buyer is shown the card until they have read it.
+  const bought = me.getByTestId('bought');
+  await expect(bought).toContainText('You bought');
+  await expect(bought).toBeInViewport({ ratio: 1 });
+  expect(await axeProblems(me)).toEqual([]);
+  const type = (await bought.locator('[data-card]').getAttribute('data-card')) ?? '';
+  await bought.getByRole('button', { name: 'OK' }).click();
+  await expect(bought).toHaveCount(0);
   await expect.poll(() => held(me, 'ore')).toBe(ore);
   // The other player sees the number of cards in the stats under the pill, not which card it is.
   await other.getByRole('button', { name: 'Stats' }).click();
@@ -715,6 +731,59 @@ test('two players trade: refused, changed, accepted and closed, then one trades 
   expect(await axeProblems(other)).toEqual([]);
   await other.getByRole('button', { name: 'Stats' }).click();
   await expect(other.getByTestId(/^stats-/)).toHaveCount(0);
+
+  // It cannot be played in the turn it was bought.
+  const stack = me.getByRole('button', { name: 'Your development cards: 1' });
+  const cards = me.getByTestId('dev-cards');
+  await stack.click();
+  await expect(cards).toContainText(type === 'victory_point' ? 'Hidden point' : 'Bought this turn');
+  await expect(cards.getByRole('button')).toHaveCount(0);
+  expect(await axeProblems(me)).toEqual([]);
+  await me.getByRole('button', { name: 'Close', exact: true }).click();
+
+  // The next turn it can. Which card it is differs from run to run, so each kind has its own ending.
+  await me.getByRole('button', { name: 'End turn' }).click();
+  await turnIsMine(other).click();
+  await handleSeven(other);
+  await other.getByRole('button', { name: 'End turn' }).click();
+  await turnIsMine(me).click();
+  await handleSeven(me);
+  await rested(other);
+  await stack.click();
+  if (type === 'victory_point') {
+    await expect(cards).toContainText('Hidden point');
+    await close();
+    return;
+  }
+  const play = cards.getByRole('button', { name: /^Play / });
+  await play.click();
+  // Cancel goes back to the cards and plays nothing.
+  await me.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+  await play.click();
+  await expect(me.getByRole('dialog')).toBeInViewport({ ratio: 1 });
+  expect(await axeProblems(me)).toEqual([]);
+  const seen = expect(other.getByTestId('played')).toBeVisible();
+  if (type === 'knight' || type === 'road_building') {
+    await Promise.all([
+      seen,
+      me.getByTestId('play-card').getByRole('button', { name: 'Play', exact: true }).click(),
+    ]);
+    await expect(me.getByTestId('prompt')).toHaveText(
+      type === 'knight' ? 'Move the Robber' : 'Place free roads: 2 left',
+    );
+  } else if (type === 'year_of_plenty') {
+    const wool = await held(me, 'wool');
+    await me.getByTestId('pick-wool').getByRole('button').first().click();
+    await me.getByTestId('pick-wool').getByRole('button').first().click();
+    await Promise.all([seen, me.getByRole('button', { name: 'Confirm' }).click()]);
+    await expect.poll(() => held(me, 'wool')).toBe(wool + 2);
+  } else {
+    const [mine, theirs] = [await held(me, 'wool'), await held(other, 'wool')];
+    await me.getByRole('radio', { name: 'Wool' }).check({ force: true });
+    await Promise.all([seen, me.getByRole('button', { name: 'Take all wool' }).click()]);
+    await expect.poll(() => held(me, 'wool')).toBe(mine + theirs);
+    expect(await held(other, 'wool')).toBe(0);
+  }
   await close();
 });
 

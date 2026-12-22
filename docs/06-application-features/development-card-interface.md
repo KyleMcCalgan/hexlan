@@ -6,9 +6,24 @@
 
 How players buy, view and play development cards, and how others see it.
 
-## Cards sheet
+## As built (D-071, stage 5 of the interface rebuild)
 
-> **As built (D-070).** The card stack opens the cards in hand; a plus beside it buys one after a question with the price. The rest of this page is stage 5 of the interface rebuild.
+Where the plan below differs, this section is what the app does.
+
+| Part | What the app does |
+|---|---|
+| Your cards | The card stack opens a row of tiles; equal cards in the same state share one with a number. Playable ones come first and have a Play button. The others say why not: Bought this turn (with a lock), On your turn, After the roll, Next turn (one card per turn), Hidden point, Played. More than five kinds scroll |
+| Buying | In that dialog with price, deck count and what is missing, or with the plus beside the stack, which asks first |
+| The card bought | Turns over in a dialog that says what it does and that it cannot be played this turn. It stays until OK. The others only read that a card was bought |
+| Knight, Road Building | A question with the rule, Play or Cancel, then straight on to the board: the robber (D-067), or free roads with "2 left" in the ribbon. Road Building says so when only one road, or none, is left |
+| Year of Plenty | Five tiles with what the bank holds; "Bank empty" where it has none. With one card left in the whole bank it asks for that one |
+| Monopoly | One of five tiles; the green button names the resource |
+| Everybody sees | The played card for 1.3 s with "Took 5 grain from 2 players" (or who took what), then the cards fly to the player. A Knight or Road Building is shown to the others only |
+| Two Knights, one new | Two tiles; the older one is played |
+
+Not built: finishing Road Building early (needs an engine change), a card back flying to the player who buys, and a special ending when a bought point wins (the game over screen comes at once).
+
+## Cards sheet
 
 Action bar **Cards** opens a sheet with:
 - the **Buy** button (cost chips, deck count, disabled with reason if unaffordable or deck empty);

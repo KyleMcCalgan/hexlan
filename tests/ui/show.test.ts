@@ -60,7 +60,7 @@ const count = (show: Show, seat: string, resource: string) =>
 
 describe('what the screen plays', () => {
   it('sends exactly the cards the game gave out, from tiles that paid', async () => {
-    const seen = { roll: 0, start: 0, robber: 0, cards: 0 };
+    const seen = { roll: 0, start: 0, robber: 0, card: 0, cards: 0 };
     await fc.assert(
       fc.property(fc.string({ minLength: 1, maxLength: 8 }), (seed) => {
         for (const { events, view } of watch(seed, 's0', 250)) {
@@ -82,6 +82,13 @@ describe('what the screen plays', () => {
                 : e.type === 'STARTING_RESOURCES'
                   ? { [e.seat]: e.gained }
                   : null;
+            if (e.type === 'DEV_CARD_PLAYED') {
+              // Every card taken flies to whoever played the card, from the player who lost it.
+              for (const f of show.flights) expect(f).toMatchObject({ hex: null, seat: e.seat });
+              if (e.take !== undefined) expect(show.flights.map((f) => f.resource)).toEqual(e.take);
+              for (const [from, n] of Object.entries(e.taken ?? {}))
+                expect(show.flights.filter((f) => f.from === from)).toHaveLength(n);
+            }
             if (gains === null) continue;
             for (const seat of view.seatOrder)
               for (const r of RESOURCES)
@@ -118,6 +125,21 @@ describe('what the screen plays', () => {
     expect(showFrom([stolen('ore')], last.view)?.flights[0]?.resource).toBe('ore');
   });
 
+  it('shows a played card, except to the player who goes on to the board with it', () => {
+    const [last] = watch('played', 's0', 40).slice(-1);
+    if (last === undefined) throw new Error('no game');
+    const knight = (seat: SeatId): GameEvent => ({
+      type: 'DEV_CARD_PLAYED',
+      version: 7,
+      seat,
+      card: 'knight',
+    });
+    expect(showFrom([knight('s0')], last.view)).toBeNull();
+    expect(showFrom([knight('s1')], last.view)).toMatchObject({ kind: 'card', flights: [] });
+    // The picture says it, so there is no message as well.
+    expect(newsFrom([knight('s1')], last.view)).toEqual([]);
+  });
+
   it('plays nothing for events without a show', () => {
     const [last] = watch('quiet', 's0', 40).slice(-1);
     if (last === undefined) throw new Error('no game');
@@ -134,13 +156,17 @@ describe('when it plays', () => {
     dice: kind === 'roll' ? [3, 4] : null,
     lit: [],
     steal: steal ? { from: 's1', to: 's0', card: 'ore' } : null,
+    played:
+      kind === 'card'
+        ? { seat: 's0', card: 'monopoly', take: null, resource: 'ore', taken: { s1: cards } }
+        : null,
     flights: Array.from({ length: cards }, () => ({ hex: 'h0,0', seat: 's0', resource: 'ore' })),
   });
 
   it('keeps the result back until the dice lie still or the house stands, then lands every card, in a few seconds', async () => {
     await fc.assert(
       fc.property(
-        fc.constantFrom('roll' as const, 'start' as const, 'robber' as const),
+        fc.constantFrom('roll' as const, 'start' as const, 'robber' as const, 'card' as const),
         fc.integer({ min: 0, max: 30 }),
         fc.boolean(),
         fc.boolean(),
@@ -152,7 +178,7 @@ describe('when it plays', () => {
           expect(end).toBeLessThan(5000);
           expect(moments.at(-1)).toMatchObject({ revealed: true, landed: cards });
           // A roll waits for the dice, the starting cards for the house to land, the robber for nothing.
-          const from = { roll: REVEAL_MS, start: DROP_MS, robber: 0 }[kind];
+          const from = { roll: REVEAL_MS, start: DROP_MS, robber: 0, card: 0 }[kind];
           for (const m of moments) expect(m.revealed).toBe(m.at >= from);
           if (calm) expect(moments.some((m) => m.flying)).toBe(false);
         },

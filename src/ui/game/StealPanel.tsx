@@ -3,6 +3,7 @@ import { t } from '@/i18n';
 import { Art } from '../art';
 import { SeatBadge } from '../board/SeatMarker';
 import { Button } from '../components/Button';
+import { ShownCard } from './ShownCard';
 import { colourIndex, resourceName, seatName } from './format';
 import type { Show } from './show';
 
@@ -71,13 +72,10 @@ export function StolenCard({
         ? t('stolen.byMe', { card: resourceName(card), name: victim })
         : t('stolen.fromMe', { card: resourceName(card), name: thief });
   return (
-    <div className="stolen" data-testid="stolen">
-      <div className={`stolen-card ${gone ? 'opacity-0' : ''}`} data-steal-card="">
+    <ShownCard text={text} gone={gone} testId="stolen">
+      <div className="stolen-card">
         <Art name={card ?? 'cardBack'} size={72} />
       </div>
-      <p role="status" className="bubble text-base">
-        {text}
-      </p>
-    </div>
+    </ShownCard>
   );
 }

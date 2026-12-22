@@ -25,6 +25,7 @@ import {
   newsText,
   offerProblem,
   putBack,
+  startSide,
   wantedIn,
   type Side,
 } from '../../src/ui/game/trade';
@@ -144,5 +145,16 @@ describe('what is told about trades', () => {
     const ended: GameEvent = { version: 9, type: 'TURN_ENDED', seat: 's2' };
     expect(seen('s2', [cancelled('turn_ended'), ended])).toEqual([]);
     expect(seen('s0', [cancelled('turn_ended'), ended])).toHaveLength(1);
+  });
+});
+
+describe('a trade begun by tapping a resource', () => {
+  it('gives what the player holds and asks for what they lack', () => {
+    const mine = hand([2, 0, 1]);
+    for (const r of RESOURCES) {
+      const side = startSide(mine, r);
+      expect(side).toBe(mine[r] > 0 ? 'give' : 'get');
+      expect(cannotAdd(NO_DRAFT, side, r, mine, 19)).toBeNull();
+    }
   });
 });

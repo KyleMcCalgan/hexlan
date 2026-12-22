@@ -18,7 +18,7 @@ Specify input handling, feedback and animation so that the game feels responsive
 | 1.5 s on | Cards fly from the tiles to the tokens (own) or the pill (others), 0.5 s each and at most 0.7 s between the first and the last; each count goes up when its card lands |
 | 1.1 s after the last | The tiles go out |
 
-The starting resources use the same flights, once the new house has landed (0.56 s). A stolen card is shown in the middle for 1.3 s, then flies to the thief; only the thief and the victim see which card it is. The colours of a lit tile: gold pays out or can be chosen, red has the robber. The dice total of 1.2 s is longer than the 800 ms planned below, because the owner found the result hard to read. New houses and cities drop into place (D-070). Not built: haptics, sound, and roads or the robber gliding into place.
+The starting resources use the same flights, once the new house has landed (0.56 s). A stolen card is shown in the middle for 1.3 s, then flies to the thief; only the thief and the victim see which card it is. The colours of a lit tile: gold pays out or can be chosen, red has the robber. The dice total of 1.2 s is longer than the 800 ms planned below, because the owner found the result hard to read. New houses and cities drop into place (D-070) with a puff of dust (D-071). A played development card is shown like a stolen one, and what it brings flies from it, or from the players who lose it. Not built: haptics, sound, and roads or the robber gliding into place.
 
 ## Input rules
 

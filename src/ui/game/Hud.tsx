@@ -208,21 +208,40 @@ function useDelta(value: number): { delta: number; change: number } {
   return { delta: value - state.base, change: state.change };
 }
 
-function ResourceToken({ resource, n }: { resource: Resource; n: number }) {
+function ResourceToken({
+  resource,
+  n,
+  reason,
+  onTrade,
+}: {
+  resource: Resource;
+  n: number;
+  reason: string | undefined;
+  onTrade: () => void;
+}) {
   const { delta, change } = useDelta(n);
   return (
-    <li
-      data-testid={`hand-${resource}`}
-      data-hand={resource}
-      className={`pill relative h-[clamp(32px,9.8dvh,42px)] w-(--rail) justify-between pr-1 pl-1.5 ${n === 0 && delta === 0 ? 'pill-empty' : ''} ${delta > 0 ? 'pill-active' : ''}`}
-    >
-      <Art name={resource satisfies ArtName} size={30} />
-      <span className="sr-only">{t(`resource.${resource}`)}</span>
-      <span className="count">{n}</span>
+    <li className="relative" data-testid={`hand-${resource}`}>
+      {/* The button is as high as fits, up to 48 px; the pill inside it is a little smaller. */}
+      <button
+        type="button"
+        className="hand-token"
+        aria-label={t('hud.tradeToken', { resource: t(`resource.${resource}`), n })}
+        aria-disabled={reason !== undefined || undefined}
+        onClick={onTrade}
+      >
+        <span
+          data-hand={resource}
+          className={`pill h-[clamp(32px,9.8dvh,42px)] w-full justify-between pr-1 pl-1.5 ${n === 0 && delta === 0 ? 'pill-empty' : ''} ${delta > 0 ? 'pill-active' : ''}`}
+        >
+          <Art name={resource satisfies ArtName} size={30} />
+          <span className="count">{n}</span>
+        </span>
+      </button>
       {delta === 0 ? null : (
         <span
           key={change}
-          className={`delta absolute left-full -ml-1 ${delta < 0 ? 'delta-loss' : ''}`}
+          className={`delta pointer-events-none absolute top-1/2 left-full -mt-3 -ml-1 ${delta < 0 ? 'delta-loss' : ''}`}
           aria-hidden="true"
         >
           {delta > 0 ? `+${delta}` : `−${-delta}`}
@@ -232,20 +251,39 @@ function ResourceToken({ resource, n }: { resource: Resource; n: number }) {
   );
 }
 
-/** What the player holds of each resource. Cards that are still on their way are not counted yet. */
+/**
+ * What the player holds of each resource; a tap starts a trade with it. Cards that are still on their way are not
+ * counted yet.
+ */
 export function ResourceTokens({
   view,
   coming,
+  tradeReason,
+  onTrade,
+  onUnavailable,
 }: {
   view: GameView;
   coming: Partial<Record<Resource, number>>;
+  /** Why no trade can be started now. */
+  tradeReason: string | undefined;
+  onTrade: (resource: Resource) => void;
+  onUnavailable: (reason: string) => void;
 }) {
   const hand = view.me?.hand;
   if (hand === undefined) return null;
   return (
-    <ul className="flex flex-col gap-1" data-testid="hand" data-board-avoid="">
+    <ul className="flex flex-col" data-testid="hand" data-board-avoid="">
       {RESOURCE_LIST.map((r) => (
-        <ResourceToken key={r} resource={r} n={Math.max(0, hand[r] - (coming[r] ?? 0))} />
+        <ResourceToken
+          key={r}
+          resource={r}
+          n={Math.max(0, hand[r] - (coming[r] ?? 0))}
+          reason={tradeReason}
+          onTrade={() => {
+            if (tradeReason === undefined) onTrade(r);
+            else onUnavailable(tradeReason);
+          }}
+        />
       ))}
     </ul>
   );
@@ -254,11 +292,11 @@ export function ResourceTokens({
 /** The stack of development cards in hand. It glows when one can be played. */
 export function CardStack({
   view,
-  hints,
+  glow,
   onOpen,
 }: {
   view: GameView;
-  hints: GameHints;
+  glow: boolean;
   onOpen: () => void;
 }) {
   const count = view.me?.devCards.filter((c) => !c.played).length ?? 0;
@@ -270,7 +308,7 @@ export function CardStack({
       data-board-avoid=""
       onClick={onOpen}
     >
-      <span className={`rounded-xl ${hints.playableCards.length > 0 ? 'pill-active' : ''}`}>
+      <span className={`rounded-xl ${glow ? 'pill-active' : ''}`}>
         <Art name="cards" size={48} />
       </span>
       <span className="count -ml-1" aria-hidden="true">
