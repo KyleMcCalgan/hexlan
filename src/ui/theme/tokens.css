@@ -6,23 +6,16 @@
  */
 
 @font-face {
-  font-family: 'Fraunces';
-  src: url('./fonts/fraunces-latin-opsz-normal.woff2') format('woff2');
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Atkinson Hyperlegible';
-  src: url('./fonts/atkinson-hyperlegible-latin-400-normal.woff2') format('woff2');
+  font-family: 'Bagel Fat One';
+  src: url('./fonts/bagel-fat-one-latin-400-normal.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: 'Atkinson Hyperlegible';
-  src: url('./fonts/atkinson-hyperlegible-latin-700-normal.woff2') format('woff2');
-  font-weight: 700;
+  font-family: 'Nunito';
+  src: url('./fonts/nunito-latin-wght-normal.woff2') format('woff2');
+  font-weight: 200 1000;
   font-style: normal;
   font-display: swap;
 }
@@ -34,8 +27,8 @@
   --text-*: initial;
   --font-*: initial;
 
-  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
-  --font-body: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --font-display: 'Bagel Fat One', 'Nunito', system-ui, sans-serif;
+  --font-body: 'Nunito', system-ui, sans-serif;
 
   /* Surfaces and text */
   --color-paper-50: #fbf7ee;

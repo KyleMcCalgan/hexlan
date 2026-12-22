@@ -28,8 +28,8 @@ An archipelago drawn as a **printed survey chart**. Flat, confident shapes; a li
 
 | Use | Face | Why |
 |---|---|---|
-| Display and headings | A characterful serif with optical sizes, such as **Fraunces** | Gives the "printed" feel; not the default system look |
-| Interface and body | **Atkinson Hyperlegible** (or similar) | Designed for legibility, helps accessibility |
+| Display, headings and buttons | **Bagel Fat One** (D-060) | Chunky and rounded, matching the glossy mockup direction |
+| Interface and body | **Nunito** (D-060) | Designed for legibility, helps accessibility |
 | Numerals | Tabular figures from the body font; tokens use a bolder cut | Aligned numbers in tallies |
 
 Fonts are subset to Latin and bundled; no CDN ([asset-inventory-and-guidelines](../13-assets-and-branding/asset-inventory-and-guidelines.md)). Verify licences before adoption.

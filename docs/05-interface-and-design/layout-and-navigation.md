@@ -36,6 +36,8 @@ flowchart LR
 
 Back-button rules: from Home it exits (Android) or does nothing (iOS PWA); from a sheet it closes the sheet; from Game it opens the Pause sheet (never leaves the game directly); from Lobby it asks to leave.
 
+**Orientation (D-059, DECIDED):** menus, lobby and pairing are portrait; the game is landscape on phones first. The portrait game layout below is kept for later.
+
 ## Game screen layout (portrait, 360 x 640 minimum)
 
 ```text

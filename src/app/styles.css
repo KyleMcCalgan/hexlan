@@ -15,7 +15,8 @@ h1,
 h2,
 h3 {
   font-family: var(--font-display);
-  font-variation-settings: 'opsz' 48;
+  /* One weight only: never let the browser fake a bolder one. */
+  font-weight: 400;
   line-height: 1.2;
 }
 :focus-visible {

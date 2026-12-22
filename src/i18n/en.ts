@@ -42,7 +42,7 @@ export const en = {
   'design.colours.note': 'Terrain also has a pattern, and players also have a shape and a letter.',
   'design.type': 'Type',
   'design.type.display': 'Charted waters',
-  'design.type.body': 'Atkinson Hyperlegible is designed so that similar letters stay distinct.',
+  'design.type.body': 'Nunito is a rounded face for small text and longer lines.',
   'design.type.numbers': 'Tabular figures line up: 1,234 / 5,678',
   'design.buttons': 'Buttons',
   'design.button.primary': 'Primary',

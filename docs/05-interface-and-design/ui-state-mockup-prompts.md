@@ -1,18 +1,18 @@
-# UI State Mockup Prompts (grouped, 8 images)
+# UI State Mockup Prompts (grouped, 9 images)
 
-> **Maturity:** Working note v0.2 · **Area:** Interface · **Phases:** 4 · **Last reviewed:** 2026-12-21
+> **Maturity:** Working note v0.3 · **Area:** Interface · **Phases:** 4 · **Last reviewed:** 2026-12-22
 
 ## Purpose
 
-Prompts for an external image generator (for example ChatGPT) to produce mockups of **every game state in 8 images**. Each image is a grid of 4 to 6 landscape phone panels showing related states, all in the same glossy style and layout, based on two approved reference images. Everything here is exploration, not DECIDED. If the glossy direction is adopted it needs a decision-log entry, because it differs from [visual-direction](visual-direction.md).
+Prompts for an external image generator (for example ChatGPT) to produce mockups of **every game state, and the way into a game, in 9 images**. Each image is a grid of 4 to 6 landscape phone panels showing related states, all in the same glossy style and layout, based on two approved reference images. Everything here is exploration, not DECIDED. If the glossy direction is adopted it needs a decision-log entry, because it differs from [visual-direction](visual-direction.md).
 
 Names use the standard game terms (Brick, Lumber, Wool, Grain, Ore; Settlement, City, Robber; Knight, Victory Point, Road Building, Year of Plenty, Monopoly; Longest Road), per D-052. This follows the exploration round in [ui-mockup-prompts](ui-mockup-prompts.md) (Steps 8 and 9). State content follows [game-board-and-player-info](../06-application-features/game-board-and-player-info.md), [building-and-robber-interface](../06-application-features/building-and-robber-interface.md), [trading-interface](../06-application-features/trading-interface.md), [development-card-interface](../06-application-features/development-card-interface.md) and [layout-and-navigation](layout-and-navigation.md).
 
 ## How to use
 
-1. Start a **new** chat. Attach the **two reference images**: the one captioned "Trade modes" / "Incoming offers" and the one captioned "Build on board" / "Trade".
+1. Start a **new** chat. Attach **three images**: (A) the mockup captioned "Trade modes" / "Incoming offers", (B) the one captioned "Build on board" / "Trade", and (C) a render of the real 3D board ([board-phone-landscape](board-3d/board-phone-landscape.jpg) or a newer one). Game states are landscape and menus portrait (D-059).
 2. Paste the **master brief** below. Wait for the reply "Ready".
-3. Paste **one image prompt at a time** (images 1 to 8). Attach nothing more.
+3. Paste **one image prompt at a time** (images 1 to 9). Attach nothing more.
 4. If the text in a grid is too small to read, use the "too small" fix-up at the end to redo part of the grid larger.
 
 ## What is covered
@@ -26,7 +26,8 @@ Names use the standard game terms (Brick, Lumber, Wool, Grain, Ore; Settlement, 
 | 5. Rolling a 7 | 5 | Discard, waiting for discards, move the Robber, choose who to steal from, steal result |
 | 6. Development cards | 6 | Cards sheet, buying a card, play Knight, play Year of Plenty, play Monopoly, Monopoly result |
 | 7. Info and menus | 5 | Opponent details, scoreboard, hex info, pause menu, Longest Road award |
-| 8. Special screens | 4 | Waiting for a player to reconnect, pass the device (hot-seat), game won, game summary |
+| 8. Special screens | 4 | Waiting for a player to reconnect, connection to the host lost, game won, game summary |
+| 9. Getting into a game | 7 | Home, lobby, rules and options, adding a player, joining, pairing failed, turn your phone (portrait) |
 
 Not drawn separately because they are only a message or status change on an existing panel: "Nobody accepted" (a status line in the offer-sent panel), "I accepted, waiting for the proposer" (the receiving-an-offer card changes text), "Waiting during setup" is included in image 2. The counter-offer idea is not in v1.0 (Q-13) and is dropped.
 
@@ -41,36 +42,67 @@ Not drawn separately because they are only a message or status change on an exis
 
 ---
 
-## Master brief (paste once, with the two reference images attached)
+## Master brief (paste once, with the three images attached)
 
 ```
-I'm designing the mobile UI for an original digital hex-island trading and building board game for 2-4 players on phones in the same room. The two attached images are my approved BASELINE. I will ask you for a series of images, ONE AT A TIME. Each image is a GRID of several landscape phone panels, one panel per game state. First read this brief and reply only with "Ready".
+You are the UI designer for an original digital hex-island trading and building board game for 2 to 4 players, each on their own phone, sitting in the same room. It works offline with no accounts. I will ask you for a series of images ONE AT A TIME, each showing several game states. These mockups will be built into a real app, so design screens that could actually be used, not concept art.
 
-REFERENCE IMAGES: one is captioned "Trade modes" (top) and "Incoming offers" (bottom); the other is "Build on board" (top) and "Trade" (bottom). Keep their visual style EXACTLY: glossy, dimensional gel buttons with a bright top highlight and a darker bottom lip; ribbon-header dialogs in a teal frame with a cream inset panel; round glossy icon tiles; pill counters with a round medallion at one end; chunky rounded display type for buttons, numbers and titles; the same blue sea, the same placeholder board, the same gem-edged resource tokens. Do not restyle anything. Do not copy any real-world game's art; keep everything original.
+ATTACHED IMAGES
+ A and B: my two approved UI mockups. One is captioned "Trade modes" / "Incoming offers", the other "Build on board" / "Trade". They define the VISUAL STYLE: glossy, dimensional gel buttons with a bright top highlight and a darker bottom lip; ribbon-header dialogs in a teal frame with a cream inset panel; round glossy icon tiles; pill counters with a round medallion at one end; chunky rounded display type for buttons, numbers and titles; calm blue sea; gem-edged resource tokens. Keep that style exactly.
+ C: a render of my REAL 3D board. It REPLACES the placeholder board in A and B. Use it in every panel that shows a board: the same low-poly island, the same 19 hexes and their positions and numbers, the same hexagonal brass number tokens, the same lantern piers as harbours (add a small ratio sign, 3:1 or 2:1, to each), and the same piece shapes (tent = settlement, hall with tower = city, plank = road). Do not redraw it as a flat or different board. Player pieces use the four player colours below, whatever colours appear in the render.
+WHERE A OR B CONFLICT WITH THIS BRIEF, FOLLOW THIS BRIEF.
 
-WHERE THE REFERENCES DISAGREE OR DIFFER FROM THIS BRIEF, FOLLOW THIS BRIEF: the bottom-right buttons are always Trade, Build and End turn (the "Bank" button in the "Trade modes" image is replaced by Build; banking lives inside the Trade dialog as the tab "Bank / Harbour", next to the tab "Players"). Offers have only Accept and Decline buttons (no "Counteroffer" and no "Adjust"). Players are shown as colour+shape medallions, never as face portraits. Use these resource names: Brick, Lumber, Wool, Grain, Ore.
+ORIENTATION AND DEVICE
+ - Everything during a game is LANDSCAPE (about 844x390). Menus and joining screens are PORTRAIT (about 390x844); I will say so when we get to them.
+ - The camera cut-out can be on the left or the right. Keep every control and label at least 44 px in from both short edges and clear of the home indicator.
+ - The smallest supported screen is 640x360: nothing may rely on more room than that.
 
-OUTPUT FORMAT FOR EVERY IMAGE: ONE high-resolution image containing a GRID of landscape iPhone-style phone panels (each panel about 844x390, rounded corners, camera cut-out on the left edge as in the references), in 2 columns and as many rows as needed, on a plain light neutral background with an even gap. Every panel is a complete, separate mockup of one state, all panels the same size, no hands, front-on. Under each panel, a short bold caption with its number and state name, for example "1. Before the roll". Choose a canvas shape that fits the grid (wide for 2x2, tall for 2x3). Every panel must stay crisp and readable: if text would be unreadable, simplify the text instead of shrinking it.
-
-PERSISTENT LAYOUT (the canon; every panel keeps these in the same places unless the panel says otherwise):
- - Board: the same placeholder island in every panel, centred, same layout and number tokens as the references.
+PERSISTENT GAME LAYOUT (identical position and size in every game panel unless a panel says otherwise)
+ - Centre: the board, the hero, filling at least 60% of the screen.
  - Top-left: round glossy teal menu tile.
- - Top-centre: two glossy 3D dice with a ribbon "Your move" beneath them. Last roll: 5 and 3.
- - Top-right: three separate opponent counter-pills, each with a colour+shape medallion, name, a star and public victory points: Sam (red triangle) 7, Idris (blue hexagon) 5, Wren (green diamond) 6, each with a small chevron. I am Mara, a purple circle. My own pieces are purple.
- - Left edge: five separate gem-edged resource tokens with illustrated icons and count badges, top to bottom: Brick 2, Lumber 3, Wool 1, Grain 2, Ore 0 (the 0 token is dimmed).
- - Bottom-left: a card-back stack tile with a count badge "2" (my development cards).
- - Bottom-right: three glossy buttons: a round "Trade" tile (arrows icon), a round "Build" tile (hammer icon), and a large gold "End turn" button.
- - No permanent log or ticker. Transient messages appear as a small toast.
- - Mid-game panels show each player's pieces on the board: 2 to 3 settlements and 2 to 4 roads per player in their colour, each player with a distinct silhouette. Use the SAME piece placement in every mid-game panel. The Robber stands on the desert tile unless a panel moves it.
- - Setup panels start with an empty board, all resource counts 0 and all victory points 0.
+ - Top-centre: two glossy 3D dice with a status ribbon under them.
+ - Top-right: three opponent counter-pills: medallion (colour + shape), name, star and public victory points, small chevron.
+ - Left edge: five resource tokens, top to bottom Brick, Lumber, Wool, Grain, Ore, each with an illustrated icon and a count badge. Their colours match the board tiles: Brick terracotta, Lumber dark green, Wool light green, Grain gold, Ore slate violet.
+ - Bottom-left: a card-back stack tile with a count badge (my development cards).
+ - Bottom-right: round "Trade" tile (arrows), round "Build" tile (hammer), large gold "End turn" button.
+ - No permanent log or ticker. Short messages appear as a small toast.
 
-DIALOG RULES: dialogs are ribbon-header cream panels in a teal frame with a round glossy red close button. They must NOT cover the resource tokens on the left, the dice at top-centre, or the bottom-right buttons. The board behind a dialog is dimmed. Buttons that cannot be used are grey and flat, with the reason in small text.
+PLAYERS (never change these)
+ - Mara, purple circle: me.
+ - Sam, red triangle, 7 points.
+ - Idris, blue hexagon, 5 points.
+ - Wren, green diamond, 6 points.
+ Always show colour AND shape together. No face portraits.
 
-CONSISTENCY: in every panel change ONLY what that state needs. Do not move, rename or restyle anything else. All panels in one image must look like the same app.
+DEFAULT MID-GAME STATE (unless a panel says otherwise)
+ - Ribbon "Your move", dice 5 and 3.
+ - My cards: Brick 2, Lumber 3, Wool 1, Grain 2, Ore 0 (the 0 token is dimmed). 2 development cards.
+ - Each player has 2 or 3 settlements and 2 to 4 roads, with a different silhouette or finial per player. The piece placement is THE SAME in every mid-game panel. The Robber (a dark pawn) stands on the desert.
+ SETUP panels instead start with an empty board, all counts 0 and all points 0.
 
-TEXT RULES: all text must be real, short, correctly spelled and readable, using only the labels given in the prompt. No gibberish text. No real-world game names or logos anywhere. Card names such as "Monopoly" are text labels only: do not draw any board-game branding, mascot, top hat, banknotes or board. No emoji as icons.
+INTERACTION RULES
+ - Thumbs hold the two bottom corners: frequent actions go there, and nothing important sits bottom-centre over the board.
+ - Every tap target is at least 48x48 px with at least 8 px between targets.
+ - Exactly one gold primary button per screen: the next thing the player should do.
+ - Placing anything on the board is two steps: tap a highlighted spot to see a preview, then a green tick to confirm or a red cross to cancel.
+ - Highlighted legal spots must be obvious against the busy board (bright ring plus dark outline), not colour alone.
+ - Dialogs are ribbon-header cream panels in a teal frame with a round red close button (no close button when the player must act). They must not cover the resource tokens, the dice or the bottom-right buttons. The board behind is dimmed.
+ - A button that cannot be used is grey and flat, with a short reason in small text.
+ - No state may be shown by colour alone: add an icon, shape or word.
+ - Cards belonging to other players are only ever shown face down, as counts.
 
-Reply only with "Ready".
+OUTPUT FORMAT
+ - ONE high-resolution image containing a grid of separate phone mockups, all the same size, front-on, no hands, rounded corners, on a plain light neutral background with an even gap.
+ - Under each panel a short bold caption with its number and state name, for example "1. Before the roll".
+ - Choose a canvas shape that fits the grid. Every panel must stay crisp and readable. If text would be unreadable, use fewer words, not smaller type.
+
+TEXT AND ORIGINALITY
+ - All text must be real, short, correctly spelled English. Use the labels I give in each prompt; do not invent others.
+ - No real-world game names, logos, characters or recognisable card or box art. "Monopoly", "Knight" and similar are plain card names only. No emoji as icons.
+
+BEFORE YOU SHOW ME AN IMAGE, check: the board matches image C; the persistent elements have not moved; player colours and shapes are right; resource counts match the panel; no dialog covers the tokens, dice or bottom-right buttons; all text is spelled correctly.
+
+Reply only with "Ready", followed by any conflict or question you have about this brief in at most three short lines.
 ```
 
 ---
@@ -84,7 +116,7 @@ PANEL 1 - "Your move": the idle baseline, persistent layout exactly as in the br
 
 PANEL 2 - "Before the roll": start of my turn. The dice show blank question-mark faces, ribbon "Your turn". The End turn button is REPLACED by a very large glossy gold "Roll dice" button with a small dice icon. Trade and Build are dimmed grey with a tiny label "Roll first". The card-stack tile has a soft gold pulse (a Knight can be played before rolling).
 
-PANEL 3 - "Dice result": I rolled 5 and 3 = 8. Dice show 5 and 3, ribbon "Rolled 8". The hexes numbered 8 glow gold. Small resource cards fly from the glowing hexes to the Brick and Grain tokens, each with a round "+1" badge; counts now read Brick 3 and Grain 3. The button is the gold "End turn" again.
+PANEL 3 - "Dice result": I rolled 5 and 3 = 8. Dice show 5 and 3, ribbon "Rolled 8". The hexes numbered 8 glow gold. Small resource cards fly from the glowing hexes to the Lumber and Wool tokens, each with a round "+1" badge; counts now read Lumber 4 and Wool 2. The button is the gold "End turn" again.
 
 PANEL 4 - "Waiting for Sam": it is Sam's turn. Ribbon "Sam's turn", dice show 4 and 2. Sam's pill has a bright gold ring. Trade, Build and End turn are dimmed with one small label "Waiting for Sam". A small toast near the top-centre: "Sam built a road".
 ```
@@ -115,9 +147,9 @@ PANEL 1 - "Build and buy": I tapped Build. The board dims. A centred-right ribbo
    Development card: 1 Wool, 1 Grain, 1 Ore. "14 in deck". Grey disabled "Buy"; missing cost in red "Ore 0/1".
  The resource tokens at left and the End turn button stay visible.
 
-PANEL 2 - "Place a road": I chose Road; the dialog is closed. All legal road edges next to my pieces glow as soft pulsing outlines. A small floating glossy red "Cancel" chip at bottom-centre. One edge is tapped: a translucent purple road preview with a popover "Build road" showing cost chips (1 Brick, 1 Lumber) and a green tick and red cross. Trade and Build are hidden; End turn is dimmed.
+PANEL 2 - "Place a road": I chose Road; the dialog is closed. All legal road edges next to my pieces glow as soft pulsing outlines. A glossy red "Cancel" button at bottom-right in place of Trade and Build. One edge is tapped: a translucent purple road preview with a popover "Build road" showing cost chips (1 Brick, 1 Lumber) and a green tick and red cross. Trade and Build are hidden; End turn is dimmed.
 
-PANEL 3 - "Upgrade to a city": for this panel my resources are Brick 0, Lumber 0, Wool 0, Grain 2, Ore 3. I chose City. My three purple settlements pulse gold as upgrade targets. One is selected: a translucent larger purple city with a tower over it, and a popover "Build city" with cost chips (2 Grain, 3 Ore), a green tick and a red cross. Red "Cancel" chip at bottom-centre.
+PANEL 3 - "Upgrade to a city": for this panel my resources are Brick 0, Lumber 0, Wool 0, Grain 2, Ore 3. I chose City. My three purple settlements pulse gold as upgrade targets. One is selected: a translucent larger purple city with a tower over it, and a popover "Build city" with cost chips (2 Grain, 3 Ore), a green tick and a red cross. Red "Cancel" button at bottom-right in place of Trade and Build.
 
 PANEL 4 - "Road Building": ribbon "Place 2 free roads" with a round counter "2 free roads left". Legal road edges glow gold; one is selected with a translucent purple road preview and a tick and cross popover. A glossy "Finish early" button at bottom-right replaces End turn. Trade and Build are hidden.
 ```
@@ -149,7 +181,7 @@ PANEL 1 - "Discard": I hold 8 cards so I must discard 4. A blocking ribbon dialo
 
 PANEL 2 - "Waiting for discards": a small centred ribbon card "Waiting for discards" listing Sam "Done" (green tick), Wren "Discarding..." (spinner) and Idris "Nothing to discard" (grey dash). My buttons are dimmed.
 
-PANEL 3 - "Move the Robber": ribbon "Move the Robber". Every valid hex (all except the current one) has a soft gold pulsing outline. One Grain hex with token 8 is selected: a translucent ghost Robber pawn stands on it and a popover "Blocks Grain 8" with a green tick and red cross. The real Robber still stands on the desert tile. Trade, Build and End turn are hidden; there is no Cancel.
+PANEL 3 - "Move the Robber": ribbon "Move the Robber". Every valid hex (all except the current one) has a soft gold pulsing outline. The Wool hex with token 8 is selected: a translucent ghost Robber pawn stands on it and a popover "Blocks Wool 8" with a green tick and red cross. The real Robber still stands on the desert tile. Trade, Build and End turn are hidden; there is no Cancel.
 
 PANEL 4 - "Choose who to steal from": the Robber has moved; the board is dimmed. A ribbon dialog "Steal a card" lists the players with a settlement or city next to that hex: Sam with a medallion and "3 cards" as a small fan of 3 card backs, and Idris with "5 cards" as 5 card backs. Never show card contents. Each row has a glossy gold "Steal" button.
 
@@ -183,7 +215,7 @@ PANEL 1 - "Opponent details": I tapped Sam's pill. A compact ribbon card expands
 
 PANEL 2 - "Scoreboard": a large ribbon dialog "Scoreboard". Left: a victory-point table, one row per player (me, Sam, Idris, Wren) with medallions and a breakdown of settlements, cities, awards and public cards, ending in a total; my row has a small padlock line "includes 1 hidden point". Right: a small dice histogram bar chart for rolls 2 to 12 with the 6, 7 and 8 bars tallest. Below: bank counts per resource as five tiny icon counters, "14 in deck", and my pieces left (Roads 11, Settlements 3, Cities 4). Close button.
 
-PANEL 3 - "Hex info": I long-pressed a Grain hex with token 8. A small popover with a pointer anchored to that hex shows a Grain icon and "Grain", a large "8" token, "5 in 36 rolls (14%)", and a short list of adjacent pieces: "Sam's settlement", "My road". The rest of the board is slightly dimmed.
+PANEL 3 - "Hex info": I long-pressed the Wool hex with token 8. A small popover with a pointer anchored to that hex shows a Wool icon and "Wool", a large "8" token, "5 in 36 rolls (14%)", and a short list of adjacent pieces: "Sam's settlement", "My road". The rest of the board is slightly dimmed.
 
 PANEL 4 - "Menu": I tapped the menu tile. A ribbon dialog "Menu" at left-centre with five large glossy full-width buttons: "Resume" (gold), "Rules", "Settings", "Save and quit", "Diagnostics" (smaller, grey). Close button. Board dimmed.
 
@@ -193,15 +225,39 @@ PANEL 5 - "Longest Road": I just completed a road of 5. A celebratory ribbon ban
 ## Image 8: Special screens (4 panels, 2x2)
 
 ```
-IMAGE 8 - "Special screens". A 2x2 grid of 4 landscape panels, captions "1. Waiting for a player", "2. Pass the device", "3. Game won", "4. Game summary".
+IMAGE 8 - "Special screens". A 2x2 grid of 4 landscape panels, captions "1. Waiting for a player", "2. Connection lost", "3. Game won", "4. Game summary".
 
 PANEL 1 - "Waiting for a player": the connection to Wren dropped. The board is dimmed. A centred ribbon card "Game paused" with "Waiting for Wren" and a small spinner; Wren's pill shows a grey connection dot. Two buttons: glossy gold "Wait" and a smaller grey "Menu".
 
-PANEL 2 - "Pass the device": hot-seat mode, one shared phone. A full-screen cover hides everything: the sea background, a large ribbon "Pass the device to Sam", Sam's red triangle medallion, and a glossy gold "I'm Sam" button. No board, no resource tokens, no hands.
+PANEL 2 - "Connection lost": my phone lost the host. The board is dimmed. A centred ribbon card "Connection lost" with the line "The game is paused until you rejoin" and two buttons: a large glossy gold "Rejoin" and a smaller grey "Home". My buttons at bottom-right are dimmed.
 
 PANEL 3 - "Game won": the board is dimmed. A large celebratory ribbon dialog "Mara wins!" with a glossy gold trophy, my purple circle medallion, and final victory points in a row of medallion pills: Mara 10, Sam 8, Wren 6, Idris 5. A small line "Hidden point revealed". Two buttons: gold "See summary" and grey "Home". Subtle gold sparkles, no neon.
 
 PANEL 4 - "Game summary": a full-screen summary with ribbon title "Game summary". Left: a final standings list with medallions and victory-point breakdown. Centre: a dice histogram (rolls 2 to 12). Right: a vertical timeline of 4 short items ("Sam took Longest Road", "Mara rolled 8", and similar). Bottom: glossy gold "Play again" and grey "Home" buttons.
+```
+
+---
+
+## Image 9: Getting into a game (6 panels, 2 columns x 3 rows)
+
+Devices pair face to face: the host shows a code, the joining phone scans it and shows a code back, the host scans that ([qr-connection-flow](../04-networking/qr-connection-flow.md)). No internet, accounts or room names.
+
+```
+IMAGE 9 - "Getting into a game". These are menu screens and they are PORTRAIT (about 390x844). A grid of 7 portrait panels, 4 columns x 2 rows with the last row centred, captions "1. Home", "2. Lobby", "3. Rules and options", "4. Add a player", "5. Join a game", "6. Pairing failed", "7. Turn your phone". The persistent game layout does NOT appear. Keep the same visual style, with the sea and the island softly visible behind. Stack content vertically, with the main button near the bottom within thumb reach.
+
+PANEL 1 - "Home": the title "Hexlan", a "Your name" field with "Mara", a large gold "Host a game" button and a large teal "Join a game" button. A small round settings tile and a small "Ready offline" badge.
+
+PANEL 2 - "Lobby" (host view): four stacked seat cards: Mara (purple circle, "Host", "Ready"), Sam (red triangle, "Ready"), Idris (blue hexagon, "Not ready"), and an empty seat with an "Add a player" button. A small "Rules and options" button, and at the bottom a large "Start game" button, grey, with the reason "Waiting for Idris".
+
+PANEL 3 - "Rules and options": title "Rules", a Players selector 2, 3, 4 (4 selected), "Points to win" with minus and plus at 10, a "Friendly Robber" toggle, a "Player trading" toggle, three preset tiles "Standard", "Quick", "Long", and a gold "Done" button.
+
+PANEL 4 - "Add a player" (host): top: "1. They scan this" with a large square QR code on a plain white card. Below it: "2. Scan their code" with a large gold "Scan" button. A small "Cancel" button.
+
+PANEL 5 - "Join a game" (joining phone): top: "1. Host code scanned" with a green tick. Below it: "2. Show this to the host" with a large square QR code on a plain white card and the text "Code 4821". Status "Waiting for the host" and a small "Cancel" button.
+
+PANEL 6 - "Pairing failed": a ribbon card "Could not connect" with the line "Check both phones are on the same Wi-Fi or hotspot", a gold "Try again" button, a grey "Back" button and a small link "Connection report".
+
+PANEL 7 - "Turn your phone": shown when the game starts while the phone is still upright. A large glossy icon of a phone rotating to landscape, the title "Turn your phone" and the line "The game is played sideways".
 ```
 
 ---

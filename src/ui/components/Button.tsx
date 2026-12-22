@@ -47,7 +47,7 @@ export function Button({
           onClick?.(event);
         }}
         className={[
-          'inline-flex min-w-11 items-center justify-center rounded-md border px-4 font-bold',
+          'inline-flex min-w-11 items-center justify-center rounded-md border px-4 font-display',
           'transition-transform duration-(--motion-fast) ease-(--ease-out-quick) active:translate-y-px',
           large ? 'min-h-12' : 'min-h-11',
           VARIANT[variant],

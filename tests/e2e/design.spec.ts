@@ -45,8 +45,8 @@ test('loads the bundled fonts without any network request outside the origin', a
   const loaded = await page.evaluate(async () => {
     await document.fonts.ready;
     return {
-      display: document.fonts.check('16px Fraunces'),
-      body: document.fonts.check('16px "Atkinson Hyperlegible"'),
+      display: document.fonts.check('16px "Bagel Fat One"'),
+      body: document.fonts.check('16px Nunito'),
     };
   });
   expect(loaded).toEqual({ display: true, body: true });

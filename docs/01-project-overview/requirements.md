@@ -72,7 +72,7 @@ Functional and non-functional requirements for v1.0. Rules detail lives in [03-g
 | REQ-UI-01 | Main menu: create, join, resume, settings, rules, about. | MUST | DECIDED | H6.1 | 4 |
 | REQ-UI-02 | Lobby: host, players, names, colours, ready, connection status, host controls, settings, start. | MUST | DECIDED | H6.2 | 4, 5 |
 | REQ-UI-03 | Pan and pinch-zoom board; touch targets at least 44 CSS px; legal-placement previews; invalid-action feedback. | MUST | DECIDED | H8.2, 8.3 | 4 |
-| REQ-UI-04 | Every game screen is fully usable at 360 x 640 CSS px. Portrait is the primary orientation; landscape is supported. | MUST | RECOMMENDED | H8.2 | 4 |
+| REQ-UI-04 | Every game screen is fully usable at 360 x 640 CSS px. Menus and pairing are portrait; the game is landscape on phones first, portrait later (D-059). | MUST | RECOMMENDED | H8.2 | 4 |
 | REQ-UI-05 | Public and private information are visibly distinct; opponents' hands show counts only. | MUST | DECIDED | H6.11 | 4 |
 | REQ-UI-06 | Dice, resource gain, building, robber and victory have clear visual feedback. | MUST | DECIDED | H6.5 | 4, 6 |
 | REQ-UI-07 | Recent-actions log, dice history and a game-end summary. | SHOULD | PROPOSED | H6.12 | 4 |
