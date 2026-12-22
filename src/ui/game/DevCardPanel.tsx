@@ -3,41 +3,12 @@ import type { Action, DevCardType, GameHints, GameView, Resource } from '@/engin
 import { t } from '@/i18n';
 import { Button } from '../components/Button';
 import { Panel } from '../components/Panel';
-import { RESOURCE_LIST, resourceName } from './format';
+import { ResourceButtons } from './ResourceButtons';
 
 interface DevCardPanelProps {
   view: GameView;
   hints: GameHints;
   run: (action: Action) => void;
-}
-
-const SELECT = 'min-h-11 border border-ink-900/40 px-2';
-
-function ResourceSelect({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: Resource;
-  onChange: (r: Resource) => void;
-}) {
-  return (
-    <select
-      aria-label={label}
-      value={value}
-      className={SELECT}
-      onChange={(e) => {
-        onChange(e.target.value as Resource);
-      }}
-    >
-      {RESOURCE_LIST.map((r) => (
-        <option key={r} value={r}>
-          {resourceName(r)}
-        </option>
-      ))}
-    </select>
-  );
 }
 
 export function DevCardPanel({ view, hints, run }: DevCardPanelProps) {
@@ -86,10 +57,8 @@ export function DevCardPanel({ view, hints, run }: DevCardPanelProps) {
       {open === 'year_of_plenty' ? (
         <div className="flex flex-col gap-2" data-testid="yop">
           <p className="font-bold">{t('dev.yop.title')}</p>
-          <div className="flex gap-2">
-            <ResourceSelect label={`${t('dev.yop.title')} 1`} value={first} onChange={setFirst} />
-            <ResourceSelect label={`${t('dev.yop.title')} 2`} value={second} onChange={setSecond} />
-          </div>
+          <ResourceButtons label={`${t('dev.yop.title')} 1`} value={first} onChange={setFirst} />
+          <ResourceButtons label={`${t('dev.yop.title')} 2`} value={second} onChange={setSecond} />
           <div className="flex gap-2">
             <Button
               variant="primary"
@@ -113,7 +82,7 @@ export function DevCardPanel({ view, hints, run }: DevCardPanelProps) {
       {open === 'monopoly' ? (
         <div className="flex flex-col gap-2" data-testid="monopoly">
           <p className="font-bold">{t('dev.monopoly.title')}</p>
-          <ResourceSelect label={t('dev.monopoly.title')} value={mono} onChange={setMono} />
+          <ResourceButtons label={t('dev.monopoly.title')} value={mono} onChange={setMono} />
           <div className="flex gap-2">
             <Button
               variant="primary"

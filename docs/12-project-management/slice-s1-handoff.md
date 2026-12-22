@@ -23,7 +23,7 @@ Two people on two phones can create a lobby, join it, set the rules and options,
 
 | S1-M6 | The placeholder game UI: `src/ui/game/*`, `GameScreen`, `GameHints` on the sessions, a Rejoin entry on Home and Join, and a Reconnect button for the host. D-057. | unit tests for the geometry and the rejoin record, a property test that the hints equal the engine's legal actions, three Chromium e2e tests (two players play the opening on the board, roll and end turns; the pause panel; 390 px fit and an axe scan) |
 
-**No networking item is IMPLEMENTED:** nothing has run on a phone, hotspot or Wi-Fi (AGENTS.md rule 2).
+**No networking item is IMPLEMENTED.** On 2026-12-22 the owner reported that a laptop and a phone on the same network paired and played (after PRs #22 to #24). Devices and browsers are not recorded and no hotspot test has been run, so no status changes (AGENTS.md rule 2).
 
 ## Still to do
 

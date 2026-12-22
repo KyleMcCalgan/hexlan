@@ -4,6 +4,7 @@ import { t } from '@/i18n';
 import { Button } from '../components/Button';
 import { Panel } from '../components/Panel';
 import { Stepper } from '../components/Stepper';
+import { ResourceButtons } from './ResourceButtons';
 import { RESOURCE_LIST, bundleText, resourceName, seatName } from './format';
 
 interface TradePanelProps {
@@ -16,8 +17,6 @@ type Counts = Record<Resource, number>;
 const zero = (): Counts => ({ brick: 0, lumber: 0, wool: 0, grain: 0, ore: 0 });
 const nonZero = (c: Counts): Partial<Counts> =>
   Object.fromEntries(RESOURCE_LIST.filter((r) => c[r] > 0).map((r) => [r, c[r]]));
-
-const SELECT = 'min-h-11 border border-ink-900/40 px-2';
 
 export function TradePanel({ view, hints, run }: TradePanelProps) {
   const me = hints.seat;
@@ -54,50 +53,22 @@ export function TradePanel({ view, hints, run }: TradePanelProps) {
     <Panel title={t('trade.title')}>
       <div className="flex flex-col gap-2" data-testid="bank-trade">
         <h3 className="font-bold">{t('trade.bank')}</h3>
-        <div className="flex flex-wrap items-end gap-2">
-          <label className="flex flex-col text-sm font-bold">
-            {t('trade.give')}
-            <select
-              aria-label={t('trade.give')}
-              value={give}
-              className={SELECT}
-              onChange={(e) => {
-                setGive(e.target.value as Resource);
-              }}
-            >
-              {RESOURCE_LIST.map((r) => (
-                <option key={r} value={r}>
-                  {`${resourceName(r)} (${t('trade.rate', { rate: hints.bankRates[r] })})`}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col text-sm font-bold">
-            {t('trade.take')}
-            <select
-              aria-label={t('trade.take')}
-              value={take}
-              className={SELECT}
-              onChange={(e) => {
-                setTake(e.target.value as Resource);
-              }}
-            >
-              {RESOURCE_LIST.map((r) => (
-                <option key={r} value={r}>
-                  {resourceName(r)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <Button
-            disabledReason={bankReason}
-            onClick={() => {
-              run({ type: 'BANK_TRADE', give, giveCount: rate, take });
-            }}
-          >
-            {t('trade.bankButton')}
-          </Button>
-        </div>
+        <ResourceButtons
+          label={t('trade.give')}
+          value={give}
+          onChange={setGive}
+          note={(r) => t('trade.rate', { rate: hints.bankRates[r] })}
+        />
+        <ResourceButtons label={t('trade.take')} value={take} onChange={setTake} />
+        <Button
+          variant="primary"
+          disabledReason={bankReason}
+          onClick={() => {
+            run({ type: 'BANK_TRADE', give, giveCount: rate, take });
+          }}
+        >
+          {t('trade.bankButton')}
+        </Button>
       </div>
 
       {view.config.tradeMode === 'bankOnly' ? (

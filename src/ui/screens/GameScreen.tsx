@@ -12,7 +12,7 @@ import { BoardList } from '../game/BoardList';
 import { DevCardPanel } from '../game/DevCardPanel';
 import { DiscardPanel } from '../game/DiscardPanel';
 import { EventLog } from '../game/EventLog';
-import { HandPanel } from '../game/HandPanel';
+import { BankPanel, HandPanel } from '../game/HandPanel';
 import { PlayersPanel } from '../game/PlayersPanel';
 import { EndPanel, PausePanel } from '../game/StatusPanels';
 import { StealPanel } from '../game/StealPanel';
@@ -30,6 +30,9 @@ export function GameScreen() {
   if (session === null) return null;
   return <GameBody session={session} />;
 }
+
+type SheetId = 'trade' | 'cards' | 'players' | 'log';
+const SHEETS: readonly SheetId[] = ['trade', 'cards', 'players', 'log'];
 
 function prompt(view: GameView, hints: GameHints): string {
   const t0 = view.turn;
@@ -73,6 +76,8 @@ function GameBody({ session }: { session: ActiveSession }) {
   const [chosen, setChosen] = useState<PlaceMode>(null);
   const [showList, setShowList] = useState(false);
   const [pairing, setPairing] = useState<PairingHandle | null>(null);
+  const [panel, setPanel] = useState<SheetId | null>(null);
+  const [seenOffer, setSeenOffer] = useState<string | null>(null);
 
   const goHome = () => {
     discard();
@@ -199,13 +204,28 @@ function GameBody({ session }: { session: ActiveSession }) {
     </Button>
   );
 
+  // An offer made to this player opens the trade panel by itself, until they close it.
+  const offer = view.pendingTrade;
+  const offerForMe =
+    offer !== null && hints.seat !== null && offer.to.includes(hints.seat) ? offer.id : null;
+  const sheet: SheetId | null =
+    panel ?? (offerForMe !== null && offerForMe !== seenOffer ? 'trade' : null);
+  const closeSheet = () => {
+    setPanel(null);
+    setSeenOffer(offerForMe);
+  };
+  const playCard = (action: Action) => {
+    closeSheet();
+    run(action);
+  };
+
   const last = view.turn.lastRoll;
   const hostCtl = session.role === 'host' ? session : null;
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-4 p-4" data-testid="game">
+    <main className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-3 px-3 pt-3" data-testid="game">
       <TerrainDefs />
-      <h1 className="text-2xl font-semibold">{t('game.title')}</h1>
+      <h1 className="sr-only">{t('game.title')}</h1>
       <Panel>
         <p className="font-bold" data-testid="turn-line">
           {t('game.turn', {
@@ -250,27 +270,44 @@ function GameBody({ session }: { session: ActiveSession }) {
       <DiscardPanel view={view} hints={hints} run={run} />
       <StealPanel view={view} hints={hints} run={run} />
 
-      <Panel title={t('game.board')}>
-        <Board
-          view={view}
-          hints={hints}
-          mode={mode}
-          onVertex={onVertex}
-          onEdge={onEdge}
-          onHex={onHex}
-        />
-        <Button
-          onClick={() => {
-            setShowList((v) => !v);
-          }}
-        >
-          {t('board.listToggle')}
-        </Button>
-        {showList ? <BoardList view={view} /> : null}
-      </Panel>
+      <Board
+        view={view}
+        hints={hints}
+        mode={mode}
+        onVertex={onVertex}
+        onEdge={onEdge}
+        onHex={onHex}
+      />
+      <HandPanel view={view} />
+      <Button
+        variant="quiet"
+        onClick={() => {
+          setShowList((v) => !v);
+        }}
+      >
+        {t('board.listToggle')}
+      </Button>
+      {showList ? <BoardList view={view} /> : null}
 
-      <Panel>
-        <div className="flex flex-wrap gap-2" data-testid="actions">
+      <div className="sticky bottom-0 z-10 -mx-3 mt-auto flex flex-col gap-2 border-t border-ink-900/30 bg-paper-50 p-2">
+        {sheet === null ? null : (
+          <div className="flex max-h-[55dvh] flex-col gap-2 overflow-y-auto" data-testid="sheet">
+            <Button onClick={closeSheet}>{t('bar.close')}</Button>
+            {sheet === 'trade' ? <TradePanel view={view} hints={hints} run={run} /> : null}
+            {sheet === 'cards' ? <DevCardPanel view={view} hints={hints} run={playCard} /> : null}
+            {sheet === 'players' ? (
+              <>
+                <PlayersPanel view={view} offline={paused} />
+                <BankPanel view={view} />
+                <Button variant="danger" onClick={goHome}>
+                  {session.role === 'host' ? t('lobby.closeLobby') : t('game.leave')}
+                </Button>
+              </>
+            ) : null}
+            {sheet === 'log' ? <EventLog view={view} events={events} /> : null}
+          </div>
+        )}
+        <div className="grid grid-cols-3 gap-2" data-testid="actions">
           <Button
             variant="primary"
             large
@@ -301,26 +338,23 @@ function GameBody({ session }: { session: ActiveSession }) {
           >
             {t('act.endTurn')}
           </Button>
-          {chosen !== null ? (
+        </div>
+        <div className="grid grid-cols-4 gap-2">
+          {SHEETS.map((id) => (
             <Button
+              key={id}
+              variant={sheet === id ? 'primary' : 'secondary'}
+              aria-pressed={sheet === id}
               onClick={() => {
-                setChosen(null);
+                if (sheet === id) closeSheet();
+                else setPanel(id);
               }}
             >
-              {t('act.cancel')}
+              {t(`bar.${id}`)}
             </Button>
-          ) : null}
+          ))}
         </div>
-      </Panel>
-
-      <HandPanel view={view} />
-      <DevCardPanel view={view} hints={hints} run={run} />
-      <TradePanel view={view} hints={hints} run={run} />
-      <PlayersPanel view={view} offline={paused} />
-      <EventLog view={view} events={events} />
-      <Button variant="danger" onClick={goHome}>
-        {session.role === 'host' ? t('lobby.closeLobby') : t('game.leave')}
-      </Button>
+      </div>
     </main>
   );
 }

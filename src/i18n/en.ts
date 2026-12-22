@@ -267,6 +267,11 @@ export const en = {
   'prompt.placing.city': 'Tap one of your settlements to upgrade it, or cancel.',
   'prompt.nothingLegal': 'There is no legal spot for that right now.',
 
+  'bar.trade': 'Trade',
+  'bar.cards': 'Cards',
+  'bar.players': 'Players',
+  'bar.log': 'Log',
+  'bar.close': 'Close',
   'act.roll': 'Roll the dice',
   'act.endTurn': 'End turn',
   'act.buildRoad': 'Build a road',

@@ -84,7 +84,9 @@ test('two players play the opening on the board, roll and end turns', async ({ b
     await expect(p.getByTestId('board')).toBeVisible();
     await expect(p.getByTestId('robber')).toHaveCount(1);
     await expect(p.getByTestId('harbour')).toHaveCount(9);
+    await p.getByRole('button', { name: 'Players' }).click();
     await expect(p.getByTestId('players').locator('li')).toHaveCount(2);
+    await p.getByRole('button', { name: 'Close', exact: true }).click();
   }
 
   // The opening: 4 settlements and 4 roads, clicked on the highlighted spots.
@@ -131,7 +133,10 @@ test('two players play the opening on the board, roll and end turns', async ({ b
   await expect(roller.getByText('Not your turn.')).toBeVisible();
 
   // The log carries the story on both devices.
-  for (const p of [host, guest]) await expect(p.getByTestId('log')).toContainText('rolled');
+  for (const p of [host, guest]) {
+    await p.getByRole('button', { name: 'Log' }).click();
+    await expect(p.getByTestId('log')).toContainText('rolled');
+  }
   expect(problems).toEqual([]);
   await close();
 });
@@ -140,6 +145,7 @@ test('the host sees a paused game with a Reconnect button when a player leaves',
   browser,
 }) => {
   const { host, guest, close } = await startGame(browser);
+  await guest.getByRole('button', { name: 'Players' }).click();
   await guest.getByRole('button', { name: 'Leave the game' }).click();
   await expect(host.getByTestId('pause')).toBeVisible({ timeout: 15_000 });
   await expect(host.getByTestId('pause')).toContainText('Ben');

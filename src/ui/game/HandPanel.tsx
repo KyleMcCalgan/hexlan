@@ -19,6 +19,13 @@ export function HandPanel({ view }: { view: GameView }) {
           <p>{t('hand.points', { n: view.me.totalVp })}</p>
         </Panel>
       )}
+    </>
+  );
+}
+
+export function BankPanel({ view }: { view: GameView }) {
+  return (
+    <>
       <Panel title={t('bank.title')}>
         <ul className="flex flex-wrap gap-3" data-testid="bank">
           {RESOURCE_LIST.map((r) => (
