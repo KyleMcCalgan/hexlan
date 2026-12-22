@@ -1,0 +1,247 @@
+/*
+ * What moves on the game screen: the dice, the tiles that pay out, cards on their way to a player, and the badges for
+ * cards won and lost. The order and the times are in src/ui/game/show.ts.
+ */
+@layer components {
+  .roll-result {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    transition:
+      transform 240ms ease-in,
+      opacity 240ms ease-in;
+    zoom: var(--ui);
+  }
+  /* Up to the ribbon, where the small dice show the same numbers. */
+  .roll-leaving {
+    opacity: 0;
+    transform: translate(-50%, calc(-50vh / var(--ui) + 10px)) scale(0.35);
+  }
+  .roll-label {
+    animation: pop 220ms 560ms var(--ease-out-quick) both;
+  }
+
+  /* The turning itself is worked out in dice.ts; here the cubes fly in and bounce. */
+  .die-throw {
+    width: 142px;
+    height: 142px;
+    overflow: visible;
+    filter: drop-shadow(0 7px 7px rgb(0 0 0 / 0.4));
+    animation: die-throw 620ms both;
+  }
+  .die-throw-left {
+    --from-x: -170px;
+  }
+  .die-throw-right {
+    --from-x: 190px;
+  }
+  @keyframes die-throw {
+    0% {
+      opacity: 0;
+      transform: translate(var(--from-x), -150px) scale(1.25);
+      animation-timing-function: ease-in;
+    }
+    20% {
+      opacity: 1;
+    }
+    48% {
+      transform: translate(calc(var(--from-x) * 0.3), 12px) scale(1);
+      animation-timing-function: ease-out;
+    }
+    70% {
+      transform: translate(calc(var(--from-x) * 0.1), -26px) scale(1.04);
+      animation-timing-function: ease-in;
+    }
+    90%,
+    100% {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+    60% {
+      opacity: 1;
+      transform: scale(1.1);
+    }
+  }
+  .pop {
+    animation: pop 220ms var(--ease-out-quick) both;
+  }
+
+  /* Tiles */
+  .lit-tiles {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .lit {
+    --lit: var(--color-gold-500);
+    --lit-soft: var(--color-gold-300);
+    pointer-events: none;
+  }
+  .lit polygon {
+    fill: none;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .lit .lit-halo {
+    stroke: var(--lit-soft);
+    stroke-opacity: 0.6;
+    stroke-width: 15px;
+  }
+  .lit .lit-edge {
+    fill: var(--lit-soft);
+    fill-opacity: 0.12;
+    stroke: var(--lit);
+    stroke-width: 5.5px;
+  }
+  .lit-robber {
+    --lit: var(--color-berry-500);
+    --lit-soft: var(--color-berry-300);
+  }
+  .lit-gain {
+    animation: lit-pulse 620ms ease-in-out infinite alternate;
+  }
+  .lit-robber,
+  .lit-chosen {
+    animation: pop-in 160ms ease-out;
+  }
+  .lit-choice .lit-halo {
+    stroke: none;
+  }
+  .lit-choice .lit-edge {
+    fill-opacity: 0.06;
+    stroke: var(--color-gold-300);
+    stroke-width: 2.5px;
+  }
+  @keyframes lit-pulse {
+    from {
+      opacity: 0.6;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* Cards */
+  .fly-card,
+  .stolen-card {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--color-gold-500);
+    border-radius: 9px;
+    background: linear-gradient(var(--color-cream-50), var(--color-cream-200));
+    box-shadow: 0 4px 10px rgb(0 0 0 / 0.4);
+  }
+  .fly-card {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: calc(42px * var(--ui));
+    height: calc(52px * var(--ui));
+    opacity: 0;
+    will-change: transform;
+  }
+  .stolen {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    zoom: var(--ui);
+  }
+  .stolen-card {
+    width: 92px;
+    height: 116px;
+    border-width: 3px;
+    border-radius: 14px;
+    animation: pop 260ms var(--ease-out-quick) both;
+  }
+  .stolen-card.opacity-0 {
+    animation: none;
+  }
+
+  /* Cards won and lost */
+  .delta {
+    display: inline-flex;
+    min-width: 30px;
+    height: 24px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 6px;
+    border: 1.5px solid var(--color-cream-50);
+    border-radius: var(--radius-full);
+    background: var(--color-leaf-500);
+    box-shadow: 0 2px 4px var(--shade);
+    color: white;
+    font-size: var(--text-sm);
+    font-weight: 900;
+    animation: pop 220ms var(--ease-out-quick) both;
+  }
+  .delta-loss {
+    background: var(--color-berry-500);
+  }
+  .pick-tile {
+    position: relative;
+    display: flex;
+    min-height: 74px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    border: 2px solid var(--color-cream-300);
+    border-radius: var(--radius-xl);
+    background: linear-gradient(var(--color-cream-50), var(--color-cream-200));
+    box-shadow: 0 2px 0 var(--color-cream-300);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .pick-tile:active:not([aria-disabled]) {
+    transform: translateY(2px);
+  }
+  .pick-tile[aria-disabled] svg {
+    opacity: 0.45;
+  }
+  .pick-tile-chosen {
+    border-color: var(--color-berry-500);
+  }
+  .pick-badge {
+    position: absolute;
+    top: -6px;
+    right: -4px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .roll-result,
+    .roll-result *,
+    .lit,
+    .delta,
+    .stolen-card {
+      transition: none;
+      animation: none;
+    }
+  }
+}

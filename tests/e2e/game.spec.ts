@@ -18,8 +18,8 @@ const LANDSCAPE = { width: 844, height: 390 };
 const SMALL = { width: 640, height: 360 };
 
 interface Options {
-  /** Everybody starts with this hand instead of the cards of the second settlement. */
-  fixedHand?: boolean;
+  /** Everybody starts with 8 cards; the number is the discard limit. */
+  fixedHand?: number;
   size?: { width: number; height: number };
   /** Makes the guest's browser refuse WebGL, as an old or broken graphics driver would. */
   guestWithoutWebGl?: boolean;
@@ -57,10 +57,11 @@ async function startGame(browser: Browser, options: Options = {}) {
   await host.getByRole('button', { name: 'Host a game' }).click();
   await host.getByRole('button', { name: 'Rules and options' }).click();
   await host.getByLabel('Players', { exact: true }).selectOption('2');
-  if (options.fixedHand === true) {
+  if (options.fixedHand !== undefined) {
     await host.getByLabel('Starting hand', { exact: true }).selectOption('fixedHand');
-    // The hand is 8 cards: with this limit a 7 never takes any of them away.
-    await host.getByLabel('Discard limit on a 7', { exact: true }).selectOption('12');
+    await host
+      .getByLabel('Discard limit on a 7', { exact: true })
+      .selectOption(String(options.fixedHand));
   }
   await host.getByRole('button', { name: 'Back' }).click();
   await host.getByRole('button', { name: 'Add a player' }).click();
@@ -112,7 +113,7 @@ async function pieceCount(page: Page): Promise<number> {
   });
 }
 
-const TICK = /^(Place|Build) (a|the) /;
+const TICK = /^(Place|Build|Move) (a|the) /;
 
 /** Chooses a spot and confirms it with the tick, on whichever page has spots; false when none is offered. */
 async function placeOne(pages: Page[], k: number): Promise<boolean> {
@@ -132,18 +133,26 @@ async function placeOne(pages: Page[], k: number): Promise<boolean> {
   return false;
 }
 
+/** Waits until the dice and the cards have stopped moving. */
+async function rested(page: Page): Promise<void> {
+  await expect(page.getByTestId('last-roll')).toBeAttached();
+  await expect(page.getByTestId('game')).toHaveAttribute('data-show', 'none', { timeout: 10_000 });
+}
+
 /** After a roll: moves the robber and steals when a 7 asks for it. */
 async function handleSeven(page: Page): Promise<void> {
-  await expect(page.getByTestId('last-roll')).toBeAttached();
+  await rested(page);
   for (let i = 0; i < 3; i += 1) {
     if (await page.getByTestId('target-hex').count()) {
       await page.getByTestId('target-hex').first().click({ force: true });
+      await page.getByTestId('callout').getByRole('button', { name: TICK }).click();
       await expect(page.getByTestId('target-hex')).toHaveCount(0);
     }
     if (await page.getByTestId('steal').count()) {
       await page.getByTestId('steal').getByRole('button').first().click();
       await expect(page.getByTestId('steal')).toHaveCount(0);
     }
+    await rested(page);
   }
 }
 
@@ -181,8 +190,11 @@ test('two players play the opening on the 3D board, roll and end turns', async (
   const other = roller === host ? guest : host;
   await expect(roller.getByTestId('prompt')).toHaveText('Your turn');
   await expect(other.getByTestId('prompt')).toHaveText(/'s turn$/);
-  await turnIsMine(roller).click();
-  for (const p of [host, guest]) await expect(p.getByTestId('roll-result')).toBeVisible();
+  // The dice are only there for a moment, so both screens are watched from before the tap.
+  await Promise.all([
+    ...[host, guest].map((p) => expect(p.getByTestId('roll-result')).toBeVisible()),
+    turnIsMine(roller).click(),
+  ]);
   await expect(host.getByTestId('last-roll')).toBeAttached();
   await expect(guest.getByTestId('last-roll')).toHaveText(
     (await host.getByTestId('last-roll').textContent()) ?? 'missing',
@@ -375,7 +387,7 @@ test('one finger moves the board, two zoom and turn it, and none of it places a 
 });
 
 test('a tap shows the piece first, and nothing is spent until the tick', async ({ browser }) => {
-  const { host, guest, close } = await startGame(browser, { size: SMALL, fixedHand: true });
+  const { host, guest, close } = await startGame(browser, { size: SMALL, fixedHand: 12 });
   const pages = [host, guest];
   await expect.poll(async () => (await offersSpots(host)) || (await offersSpots(guest))).toBe(true);
   const first = (await offersSpots(host)) ? host : guest;
@@ -422,8 +434,10 @@ test('a tap shows the piece first, and nothing is spent until the tick', async (
     .toBe(1);
   const me = (await turnIsMine(host).count()) > 0 ? host : guest;
   await expect(me.getByTestId('target-edge')).toHaveCount(0);
-  await turnIsMine(me).click();
+  // The second tap of a double tap lands where End turn appears, and must not end the turn.
+  await turnIsMine(me).dblclick();
   await handleSeven(me);
+  await expect(me.getByTestId('prompt')).toHaveText('Your move');
   const bricks = me.getByTestId('hand-brick').locator('.count');
   // Everybody starts with two of each except ore, and may have been given more by the roll.
   const before = Number(await bricks.textContent());
@@ -447,6 +461,88 @@ test('a tap shows the piece first, and nothing is spent until the tick', async (
   await pay.getByRole('button', { name: 'Build a road' }).click();
   for (const p of pages) await expect.poll(() => pieceCount(p)).toBe(10);
   await expect(bricks).toHaveText(String(before - 2));
+  await close();
+});
+
+/** All cards in the player's hand, as the tokens show them. */
+async function cardsHeld(page: Page): Promise<number> {
+  const counts = await page.getByTestId('hand').locator('.count').allTextContents();
+  return counts.reduce((sum, n) => sum + Number(n), 0);
+}
+
+test('a seven: both discard, the robber moves after a preview, and a card is stolen', async ({
+  browser,
+}) => {
+  test.slow(); // plays turns until somebody rolls a seven
+  const { host, guest, close } = await startGame(browser, { size: SMALL, fixedHand: 7 });
+  const pages = [host, guest];
+  for (let i = 0; i < 8; i += 1) {
+    await expect.poll(() => placeOne(pages, i), { timeout: 15_000 }).toBe(true);
+    for (const p of pages) await expect.poll(() => pieceCount(p), { timeout: 15_000 }).toBe(i + 1);
+  }
+  let me = host;
+  for (let turn = 0; turn < 60; turn += 1) {
+    await expect
+      .poll(async () => (await turnIsMine(host).count()) + (await turnIsMine(guest).count()))
+      .toBe(1);
+    me = (await turnIsMine(host).count()) > 0 ? host : guest;
+    await turnIsMine(me).click();
+    const roll = me.getByTestId('last-roll');
+    await expect(roll).toBeAttached();
+    if ((await roll.textContent())?.endsWith('= 7') === true) break;
+    await me.getByRole('button', { name: 'End turn' }).click();
+  }
+  const other = me === host ? guest : host;
+
+  // Nobody has spent anything, so both hold at least the 8 cards they started with and must discard half.
+  const kept = new Map<Page, number>();
+  for (const [k, p] of [me, other].entries()) {
+    const panel = p.getByTestId('discard');
+    await expect(panel).toBeVisible({ timeout: 10_000 });
+    expect(await axeProblems(p)).toEqual([]);
+    const before = await cardsHeld(p);
+    const owed = Math.floor(before / 2);
+    await expect(panel).toContainText(`Discard ${owed}`);
+    const confirm = panel.getByRole('button', { name: 'Confirm' });
+    for (let n = 0; n < owed; n += 1) {
+      await expect(confirm).toHaveAttribute('aria-disabled', 'true');
+      await panel.locator('.pick-tile:not([aria-disabled])').first().click();
+    }
+    await expect(panel).toContainText(`${owed} of ${owed}`);
+    await expect(panel.locator('.pick-tile:not([aria-disabled])')).toHaveCount(0);
+    await confirm.click();
+    await expect(panel).toHaveCount(0);
+    await expect.poll(() => cardsHeld(p)).toBe(before - owed);
+    kept.set(p, before - owed);
+    if (k === 0) {
+      await expect(p.getByTestId('discard-wait')).toContainText('Done');
+      await expect(p.getByTestId('discard-wait')).toContainText('Discarding...');
+    }
+  }
+
+  // Tap tiles until one has somebody to steal from. The robber only moves with the tick.
+  const from = await me.getByTestId('board').getAttribute('data-robber');
+  const tiles = me.getByTestId('target-hex');
+  await expect(tiles).toHaveCount(18);
+  const card = me.getByTestId('callout');
+  for (let i = 0; i < 18; i += 1) {
+    await tiles.nth(i).click({ force: true });
+    await expect(tiles.nth(i)).toHaveAttribute('data-chosen', 'true');
+    if ((await card.textContent())?.includes('You can steal from') === true) break;
+  }
+  await expect(card).toContainText('You can steal from');
+  expect(await layoutProblems(me)).toEqual([]);
+  await expect(me.getByTestId('board')).toHaveAttribute('data-robber', from ?? '');
+  await Promise.all([
+    ...pages.map((p) => expect(p.getByTestId('stolen')).toContainText('1 ')),
+    card.getByRole('button', { name: TICK }).click(),
+  ]);
+  for (const p of pages) {
+    await rested(p);
+    await expect(p.getByTestId('board')).not.toHaveAttribute('data-robber', from ?? '');
+  }
+  expect(await cardsHeld(me)).toBe((kept.get(me) ?? 0) + 1);
+  expect(await cardsHeld(other)).toBe((kept.get(other) ?? 0) - 1);
   await close();
 });
 

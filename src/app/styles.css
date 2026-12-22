@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import '../ui/theme/tokens.css';
 @import '../ui/theme/kit.css';
+@import '../ui/theme/show.css';
 
 html {
   background-color: var(--color-paper-100);

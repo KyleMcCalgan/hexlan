@@ -329,9 +329,10 @@
   .target-edge::before {
     inset: 22% 6%;
   }
-  .target-hex::before {
-    inset: 4%;
-    background: rgb(255 250 240 / 0.12);
+  /* Tiles have an outline of their own (LitHex); the mark only shows what a pointer or the keyboard is on. */
+  .target.target-hex:not(:hover, :active, :focus-visible)::before,
+  .target.target-hex[data-chosen='true']::before {
+    display: none;
   }
   /* A settlement that can be upgraded gets a gold ring around it. */
   .target[data-piece='city']::before {
@@ -423,55 +424,6 @@
     stroke: var(--color-cream-300);
     stroke-width: 1.5px;
     stroke-linejoin: round;
-  }
-
-  .roll-result {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    pointer-events: none;
-    filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.45));
-    animation: roll-result 2400ms both;
-    zoom: var(--ui);
-  }
-  @keyframes roll-result {
-    0% {
-      opacity: 0;
-      transform: translate(-50%, -50%) scale(0.6);
-    }
-    8% {
-      opacity: 1;
-      transform: translate(-50%, -50%) scale(1.08);
-    }
-    13%,
-    85% {
-      opacity: 1;
-      transform: translate(-50%, -50%) scale(1);
-    }
-    100% {
-      visibility: hidden;
-      opacity: 0;
-      transform: translate(-50%, -50%) scale(1);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .roll-result {
-      transform: translate(-50%, -50%);
-      animation: roll-result-still 2400ms step-end both;
-    }
-    @keyframes roll-result-still {
-      0% {
-        visibility: visible;
-      }
-      100% {
-        visibility: hidden;
-      }
-    }
   }
 
   .chip {

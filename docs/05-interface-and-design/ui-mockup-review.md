@@ -70,7 +70,7 @@ The mockups use purple, red, cyan and green. The 3D board uses blue, red, pink a
 
 ## Owner feedback after stage 1 (2026-12-22)
 
-Done at once: see D-065 in the [decision-log](../12-project-management/decision-log.md). Stage 2 is built (D-066). For later stages:
+Done at once: see D-065 in the [decision-log](../12-project-management/decision-log.md). Stages 2 (D-066) and 3 (D-067) are built. For later stages:
 
 | Stage | Request |
 |---|---|

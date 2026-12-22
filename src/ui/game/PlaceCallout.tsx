@@ -11,6 +11,8 @@ import { RESOURCE_LIST, bundleText } from './format';
 interface PlaceCalloutProps {
   /** What the tick does, for example "Build a road". */
   label: string;
+  /** What it means, when that is more than the price. */
+  about?: { title: string; detail: string } | undefined;
   /** Shown above the buttons when the piece has to be paid for. */
   cost: Partial<Record<Resource, number>> | null;
   onConfirm: () => void;
@@ -33,7 +35,7 @@ const chosenSpot = () => document.querySelector<HTMLElement | SVGElement>('[data
  * buttons (kit.css), where it hides nothing. On larger screens it sits beside the spot and follows it while the board
  * moves. It finds the spot in the page, so it works the same over the 3D and the flat board.
  */
-export function PlaceCallout({ label, cost, onConfirm, onCancel }: PlaceCalloutProps) {
+export function PlaceCallout({ label, about, cost, onConfirm, onCancel }: PlaceCalloutProps) {
   const layer = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const tail = useRef<SVGPolygonElement>(null);
@@ -60,13 +62,18 @@ export function PlaceCallout({ label, cost, onConfirm, onCancel }: PlaceCalloutP
       last = now;
       const screen = { width: origin.width, height: origin.height };
       const obstacles = controls(root);
+      // The robber needs its whole tile in sight, and stands up above it.
+      const gap = chosenSpot()?.dataset.piece === 'robber' ? spot.height * 0.5 + 40 : undefined;
       const place = (to: ScreenPoint) => {
         box.style.visibility = 'visible';
         const end = { x: to.x + size.width / 2, y: to.y + size.height / 2 };
         const length = Math.hypot(end.x - at.x, end.y - at.y) || 1;
         const side = { x: (-(end.y - at.y) / length) * 11, y: ((end.x - at.x) / length) * 11 };
         // A pointer right across the board would hide more than it explains.
-        const shown = length <= TAIL_REACH ? [at, plus(end, side, 1), plus(end, side, -1)] : [];
+        const shown =
+          length <= TAIL_REACH && gap === undefined
+            ? [at, plus(end, side, 1), plus(end, side, -1)]
+            : [];
         line.setAttribute('points', shown.map((p) => `${p.x},${p.y}`).join(' '));
       };
       if (window.matchMedia(DOCKED).matches) {
@@ -78,8 +85,8 @@ export function PlaceCallout({ label, cost, onConfirm, onCancel }: PlaceCalloutP
       }
       // Keep the side it is on while the board moves, unless something is in the way there.
       let to = shift === null ? null : { x: at.x + shift.x, y: at.y + shift.y };
-      if (to === null || !isClear(to, size, at, screen, obstacles)) {
-        to = placeCallout(at, size, screen, obstacles);
+      if (to === null || !isClear(to, size, at, screen, obstacles, gap)) {
+        to = placeCallout(at, size, screen, obstacles, gap);
         shift = { x: to.x - at.x, y: to.y - at.y };
       }
       box.style.transform = `translate(${to.x}px, ${to.y}px)`;
@@ -117,6 +124,12 @@ export function PlaceCallout({ label, cost, onConfirm, onCancel }: PlaceCalloutP
       </svg>
       <div ref={card} className="callout-box">
         <div role="group" aria-label={label} className="callout ui-scale" data-testid="callout">
+          {about === undefined ? null : (
+            <div className="max-w-48 text-center">
+              <p className="text-base font-extrabold">{about.title}</p>
+              <p className="text-sm">{about.detail}</p>
+            </div>
+          )}
           {cost === null ? null : (
             <>
               <p className="text-center text-base font-extrabold">{label}</p>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { Action } from '@/engine';
+import type { Action, Resource } from '@/engine';
 import { t } from '@/i18n';
 import { COSTS, type PairingHandle } from '@/session';
 import { useScreenStore, useSessionStore, type ActiveSession } from '@/stores';
@@ -13,18 +13,23 @@ import { Board3D } from '../game/Board3D';
 import { BoardList } from '../game/BoardList';
 import { BuildPanel } from '../game/BuildPanel';
 import { DevCardPanel } from '../game/DevCardPanel';
-import { DiscardPanel } from '../game/DiscardPanel';
+import { DiceRoll } from '../game/DiceRoll';
+import { DiscardPanel, DiscardWait } from '../game/DiscardPanel';
 import { EventLog } from '../game/EventLog';
+import { Flights } from '../game/Flights';
+import type { LitTile } from '../game/LitHex';
 import { BankPanel } from '../game/BankPanel';
-import { CardStack, OpponentPills, ResourceTokens, RollResult, TurnRibbon } from '../game/Hud';
+import { CardStack, OpponentPills, ResourceTokens, TurnRibbon } from '../game/Hud';
 import { PlayersPanel } from '../game/PlayersPanel';
 import { EndPanel, PausePanel } from '../game/StatusPanels';
 import { PlaceCallout } from '../game/PlaceCallout';
-import { StealPanel } from '../game/StealPanel';
+import { StealPanel, StolenCard } from '../game/StealPanel';
 import { TradePanel } from '../game/TradePanel';
-import { reasonText, seatName } from '../game/format';
+import { bundleText, eventText, reasonText, seatName } from '../game/format';
+import { arrived, inTheAir } from '../game/show';
 import { targetsFor, type Placeable, type PlaceMode, type Target } from '../game/targets';
-import { waitingText } from '../game/turn-text';
+import { robberText, rolledText, waitingText } from '../game/turn-text';
+import { useShow } from '../game/use-show';
 import { useObservable } from '../hooks/use-observable';
 import { PairingSheet } from './PairingSheet';
 
@@ -61,6 +66,8 @@ function GameBody({ session }: { session: ActiveSession }) {
   const [chosen, setChosen] = useState<Placeable | null>(null);
   /** The spot that was tapped, and whether its piece is on its way to the host. */
   const [preview, setPreview] = useState<{ target: Target; sent: boolean } | null>(null);
+  /** The roll is on its way to the host: a second tap must not send another. */
+  const [asked, setAsked] = useState(false);
   const [flat, setFlat] = useState(false);
   const [no3D, setNo3D] = useState(false);
   const [pairing, setPairing] = useState<PairingHandle | null>(null);
@@ -75,6 +82,7 @@ function GameBody({ session }: { session: ActiveSession }) {
       window.clearTimeout(timer);
     };
   }, [note]);
+  const { show, rolling, flying, landed, news, skip } = useShow(events, view);
   // Hooks come before the early returns below, so the placing mode is worked out here.
   const phase = view?.turn.phase;
   const auto: PlaceMode =
@@ -89,12 +97,24 @@ function GameBody({ session }: { session: ActiveSession }) {
           : hints.placingFreeRoad
             ? 'road'
             : null;
-  const mode: PlaceMode =
-    auto ?? (phase === 'MAIN' && hints?.myTurn === true ? (chosen ?? 'any') : null);
+  // Nothing on the board may give the roll away while the dice are still moving.
+  const mode: PlaceMode = rolling
+    ? null
+    : (auto ?? (phase === 'MAIN' && hints?.myTurn === true ? (chosen ?? 'any') : null));
   const targets = useMemo(
     () => (view === null || hints === null ? [] : targetsFor(view, hints, mode)),
     [view, hints, mode],
   );
+
+  const lit = useMemo((): LitTile[] => {
+    if (mode === 'robber')
+      return targets.map(({ id }) => ({
+        id,
+        look: id === preview?.target.id ? 'chosen' : 'choice',
+      }));
+    if (rolling || show === null) return [];
+    return show.lit.map((id) => ({ id, look: show.kind === 'robber' ? 'robber' : 'gain' }));
+  }, [mode, targets, preview, rolling, show]);
 
   const goHome = () => {
     discard();
@@ -167,20 +187,18 @@ function GameBody({ session }: { session: ActiveSession }) {
     targets.find((x) => x.id === preview?.target.id && x.piece === preview.target.piece) ?? null;
   const pick = (target: Target | null) => {
     if (preview?.sent === true) return;
-    if (target?.piece === 'robber') run({ type: 'MOVE_ROBBER', hex: target.id });
-    else setPreview(target === null ? null : { target, sent: false });
+    setPreview(target === null ? null : { target, sent: false });
   };
   const place = ({ piece, id }: Target) => {
     const setup = phase === 'SETUP';
-    const action: Action | null =
+    const action: Action =
       piece === 'settlement'
         ? { type: setup ? 'SETUP_PLACE_SETTLEMENT' : 'BUILD_SETTLEMENT', vertex: id }
         : piece === 'city'
           ? { type: 'BUILD_CITY', vertex: id }
           : piece === 'road'
             ? { type: setup ? 'SETUP_PLACE_ROAD' : 'BUILD_ROAD', edge: id }
-            : null;
-    if (action === null) return;
+            : { type: 'MOVE_ROBBER', hex: id };
     // The preview stays until the host has answered, so the piece does not blink.
     setPreview((p) => (p === null ? null : { ...p, sent: true }));
     void act(action).then(() => {
@@ -207,17 +225,26 @@ function GameBody({ session }: { session: ActiveSession }) {
   };
 
   const over = phase === 'GAME_OVER';
-  const canAct = phase === 'MAIN' && hints.myTurn && !hints.placingFreeRoad;
+  const canAct = phase === 'MAIN' && hints.myTurn && !hints.placingFreeRoad && !rolling;
   const notNow = canAct
     ? undefined
-    : hints.canRoll
-      ? t('hud.rollFirst')
-      : hints.myTurn
-        ? t('reason.WRONG_PHASE')
-        : t('act.need.turn');
+    : rolling && hints.myTurn
+      ? t('hud.diceFirst')
+      : hints.canRoll
+        ? t('hud.rollFirst')
+        : hints.myTurn
+          ? t('reason.WRONG_PHASE')
+          : t('act.need.turn');
   const placing = canAct && chosen !== null;
   const paying = phase === 'MAIN' && !hints.placingFreeRoad;
-  const waiting = waitingText(view, hints);
+  const discardWait = phase === 'DISCARD' && hints.discardOwed === 0 && !rolling;
+  const waiting = discardWait ? null : waitingText(view, hints);
+  // The cards themselves are pictures; this says the same for a screen reader.
+  const received: Partial<Record<Resource, number>> = {};
+  if (show?.steal === null && !rolling)
+    for (const f of show.flights)
+      if (f.seat === view.forSeat && f.resource !== null)
+        received[f.resource] = (received[f.resource] ?? 0) + 1;
   const hostCtl = session.role === 'host' ? session : null;
 
   // One dialog at a time. What the player opened comes first, so the menu can be reached while the game is paused.
@@ -229,14 +256,14 @@ function GameBody({ session }: { session: ActiveSession }) {
       ? 'pause'
       : over
         ? 'end'
-        : hints.discardOwed > 0
+        : hints.discardOwed > 0 && !rolling
           ? 'discard'
           : hints.stealTargets.length > 0
             ? 'steal'
             : (panel ?? (offerForMe !== null && offerForMe !== seenOffer ? 'trade' : null)));
 
   return (
-    <main className="game sea" data-testid="game">
+    <main className="game sea" data-testid="game" data-show={show?.kind ?? 'none'}>
       <TerrainDefs />
       <h1 className="sr-only">{t('game.title')}</h1>
       <div className="turn-phone h-full flex-col items-center justify-center gap-4 p-8 text-center text-cream-50">
@@ -248,7 +275,7 @@ function GameBody({ session }: { session: ActiveSession }) {
       <div className="game-play absolute inset-0">
         {flat || no3D ? (
           <div className="flat-board">
-            <Board view={view} targets={targets} chosen={previewed} onPick={pick} />
+            <Board view={view} targets={targets} chosen={previewed} lit={lit} onPick={pick} />
           </div>
         ) : (
           <Board3D
@@ -256,6 +283,7 @@ function GameBody({ session }: { session: ActiveSession }) {
             view={view}
             targets={targets}
             chosen={previewed}
+            lit={lit}
             onPick={pick}
             onFail={() => {
               setNo3D(true);
@@ -263,7 +291,6 @@ function GameBody({ session }: { session: ActiveSession }) {
           />
         )}
 
-        <RollResult view={view} />
         <div className="ui-scale pointer-events-none absolute inset-0 *:pointer-events-auto">
           <div className="absolute top-(--safe-t) bottom-(--safe-b) left-(--safe-l) flex flex-col justify-between">
             <button
@@ -275,7 +302,7 @@ function GameBody({ session }: { session: ActiveSession }) {
             >
               <Art name="menu" size={28} />
             </button>
-            <ResourceTokens view={view} />
+            <ResourceTokens view={view} coming={inTheAir(show, landed, view.forSeat)} />
             <CardStack view={view} hints={hints} onOpen={open('cards')} />
           </div>
 
@@ -292,15 +319,25 @@ function GameBody({ session }: { session: ActiveSession }) {
           </button>
 
           <div className="pointer-events-none! absolute top-[calc(var(--safe-t)-6px)] right-[calc(var(--safe-r)+152px)] left-[calc(var(--safe-l)+118px)]">
-            <TurnRibbon view={view} hints={hints} />
+            <TurnRibbon
+              view={view}
+              hints={hints}
+              rolling={rolling}
+              justRolled={show?.kind === 'roll' && !rolling && phase === 'MAIN'}
+            />
           </div>
 
           <div className="absolute top-(--safe-t) right-(--safe-r)">
-            <OpponentPills view={view} offline={paused} onOpen={open('players')} />
+            <OpponentPills
+              view={view}
+              offline={paused}
+              gains={arrived(show, landed)}
+              onOpen={open('players')}
+            />
           </div>
 
           <div
-            className={`absolute right-(--safe-r) bottom-(--safe-b) flex items-end gap-1.5 ${dialog !== null || phase === 'SETUP' || over ? 'invisible' : ''}`}
+            className={`absolute right-(--safe-r) bottom-(--safe-b) flex items-end gap-1.5 ${dialog !== null || phase === 'SETUP' || over || discardWait ? 'invisible' : ''}`}
             data-board-avoid=""
             data-testid="actions"
           >
@@ -337,7 +374,11 @@ function GameBody({ session }: { session: ActiveSession }) {
                 variant="primary"
                 className="h-16 w-24 flex-col gap-0 text-base"
                 onClick={() => {
-                  run({ type: 'ROLL_DICE' });
+                  if (asked) return;
+                  setAsked(true);
+                  void act({ type: 'ROLL_DICE' }).then(() => {
+                    setAsked(false);
+                  });
                 }}
               >
                 <span className="flex">
@@ -351,7 +392,7 @@ function GameBody({ session }: { session: ActiveSession }) {
                 variant="primary"
                 className="h-16 w-24 text-lg"
                 disabledReason={
-                  !hints.canEndTurn
+                  !hints.canEndTurn || rolling
                     ? (notNow ?? t('act.need.turn'))
                     : placing
                       ? t('hud.placeFirst')
@@ -375,6 +416,18 @@ function GameBody({ session }: { session: ActiveSession }) {
             {placing && previewed === null ? (
               <p className="bubble">{t(`prompt.placing.${chosen}`)}</p>
             ) : null}
+            {rolling || discardWait
+              ? null
+              : news.map((e, i) => (
+                  <p
+                    key={`${e.version}-${i}`}
+                    className="bubble pop"
+                    role="status"
+                    data-testid="news"
+                  >
+                    {eventText(e, view)}
+                  </p>
+                ))}
             {note === null ? (
               waiting === null ? null : (
                 <p className="bubble">{waiting}</p>
@@ -392,19 +445,48 @@ function GameBody({ session }: { session: ActiveSession }) {
         </div>
       </div>
 
-      {previewed !== null &&
-      previewed.piece !== 'robber' &&
-      preview?.sent === false &&
-      dialog === null ? (
+      <div className="game-play">
+        {discardWait && dialog === null ? (
+          <div className="ui-scale pointer-events-none absolute right-(--safe-r) bottom-(--safe-b)">
+            <DiscardWait view={view} events={events} />
+          </div>
+        ) : null}
+        {show !== null && show.dice !== null && !flying ? (
+          <DiceRoll
+            key={`dice-${show.id}`}
+            dice={show.dice}
+            label={rolledText(view)}
+            leaving={!rolling}
+          />
+        ) : null}
+        {show !== null && show.steal !== null ? (
+          <StolenCard key={`stolen-${show.id}`} view={view} steal={show.steal} gone={flying} />
+        ) : null}
+        {show !== null && flying ? (
+          <Flights key={`cards-${show.id}`} flights={show.flights} me={view.forSeat} />
+        ) : null}
+        {/* Catches a second tap on Roll dice, which would land on End turn; any later tap shows the result. */}
+        {rolling && hints.myTurn ? (
+          <div className="absolute inset-0 z-3" data-testid="skip" onClick={skip} />
+        ) : null}
+        <p role="status" className="sr-only">
+          {Object.keys(received).length === 0
+            ? ''
+            : t('hud.gained', { cards: bundleText(received) })}
+        </p>
+      </div>
+
+      {previewed !== null && preview?.sent === false && dialog === null ? (
         <div className="game-play">
           <PlaceCallout
             key={previewed.id}
             label={t(
-              paying
+              paying && previewed.piece !== 'robber'
                 ? `build.do.${previewed.piece}`
-                : `place.${previewed.piece === 'road' ? 'road' : 'settlement'}`,
+                : `place.${previewed.piece === 'city' ? 'settlement' : previewed.piece}`,
             )}
-            cost={paying ? COSTS[previewed.piece] : null}
+            about={previewed.piece === 'robber' ? robberText(view, previewed.id) : undefined}
+            cost={paying && previewed.piece !== 'robber' ? COSTS[previewed.piece] : null}
             onConfirm={() => {
               place(previewed);
             }}

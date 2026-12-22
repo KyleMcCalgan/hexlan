@@ -195,6 +195,22 @@ const PICTURES = {
       <path d="M28.500 14l8.500 5v9.500l-8.500 5-8.500-5V19z" fill="#c98a4a" />
     </g>
   ),
+  cardBack: (
+    <g strokeLinejoin="round">
+      <rect
+        x="9"
+        y="4"
+        width="30"
+        height="40"
+        rx="4.500"
+        fill="#fff6dc"
+        stroke="#a86b00"
+        strokeWidth="1.6"
+      />
+      <rect x="12.500" y="7.500" width="23" height="33" rx="2.500" fill="#1c6f94" />
+      <path d="M24 15l8 4.500v9L24 33l-8-4.500v-9z" fill="#ffd968" />
+    </g>
+  ),
   knight: (
     <g strokeLinejoin="round" stroke="#3c4249" strokeWidth="1.8">
       <path d="M24 4c5-2 11 0 13 5-5-1-9 0-11 3z" fill="#d2562b" />

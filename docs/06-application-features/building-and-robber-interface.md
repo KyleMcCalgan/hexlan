@@ -6,7 +6,7 @@
 
 The user flows for setup placement, building, discarding, moving the robber and stealing.
 
-> **As built (D-066, stage 2 of the interface rebuild).** Placing and building work directly on the board: tap a legal place, see the piece there, then tick or cross. On your turn every place you can pay for is offered without opening Build; the Build dialog stays for the costs, for cards and for choosing one kind of piece. The robber still moves on the first tap until stage 3. Where the plan below differs, this note is what the app does.
+> **As built (D-066 and D-067, stages 2 and 3 of the interface rebuild).** Placing and building work directly on the board: tap a legal place, see the piece there, then tick or cross. On your turn every place you can pay for is offered without opening Build; the Build dialog stays for the costs, for cards and for choosing one kind of piece. The robber works the same way: its card says what it would block and who can be stolen from. Discarding uses five large tiles, and everybody else sees who the game is waiting for. Where the plan below differs, this note is what the app does.
 
 ## Setup placement
 

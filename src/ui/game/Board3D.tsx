@@ -3,9 +3,10 @@ import type { BoardScene } from '@/board3d';
 import type { GameView } from '@/engine';
 import { t } from '@/i18n';
 import { Art } from '../art';
-import { parseHex } from './board-geometry';
+import { hexPolygonCorners, parseHex } from './board-geometry';
 import { controls } from './board-controls';
 import { boardData, piecesOf, previewPiece } from './board-data';
+import { LitHex, type LitTile } from './LitHex';
 import { nearestSpot, type Target } from './targets';
 
 interface Board3DProps {
@@ -13,6 +14,8 @@ interface Board3DProps {
   targets: readonly Target[];
   /** The spot whose piece is shown as a preview. */
   chosen: Target | null;
+  /** Tiles to outline. */
+  lit: readonly LitTile[];
   /** Null when the tap was not near any spot. */
   onPick: (target: Target | null) => void;
   /** The picture cannot be drawn here: no WebGL, a failed download or a lost graphics context. */
@@ -31,9 +34,10 @@ const RESTORE_MS = 4000;
  * it, so they work with a keyboard and a screen reader. A tap anywhere goes to the nearest spot, and a drag or a
  * pinch moves the camera instead.
  */
-export function Board3D({ view, targets, chosen, onPick, onFail }: Board3DProps) {
+export function Board3D({ view, targets, chosen, lit, onPick, onFail }: Board3DProps) {
   const surface = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
+  const tiles = useRef<SVGSVGElement>(null);
   const sceneRef = useRef<BoardScene | null>(null);
   const [ready, setReady] = useState(false);
   const [moved, setMoved] = useState(false);
@@ -42,7 +46,7 @@ export function Board3D({ view, targets, chosen, onPick, onFail }: Board3DProps)
     latest.current = { view, targets, onFail };
   });
 
-  /** Moves the buttons to where their spots are on the screen now. */
+  /** Moves the buttons and the outlines to where their spots are on the screen now. */
   const place = useRef(() => {
     const scene = sceneRef.current;
     if (scene === null || layer.current === null) return;
@@ -67,6 +71,13 @@ export function Board3D({ view, targets, chosen, onPick, onFail }: Board3DProps)
       el.style.height = `${h}px`;
       el.style.transform = `translate(${at.x - w / 2}px, ${at.y - h / 2}px) rotate(${turn}rad)`;
     });
+    for (const tile of tiles.current?.children ?? []) {
+      const points = hexPolygonCorners(tile.getAttribute('data-lit') ?? '', 1)
+        .map((p) => scene.project(p.x, p.y))
+        .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+        .join(' ');
+      for (const shape of tile.children) shape.setAttribute('points', points);
+    }
   });
 
   useEffect(() => {
@@ -142,12 +153,14 @@ export function Board3D({ view, targets, chosen, onPick, onFail }: Board3DProps)
   useEffect(() => {
     if (ready) sceneRef.current?.setPreview(JSON.parse(preview) as ReturnType<typeof previewPiece>);
   }, [ready, preview]);
+  // A tile that has been tapped for the robber shows it there at once; a cross puts it back.
+  const robberHex = chosen?.piece === 'robber' ? chosen.id : view.robberHex;
   useEffect(() => {
-    if (ready) void sceneRef.current?.setRobber(parseHex(view.robberHex));
-  }, [ready, view.robberHex]);
+    if (ready) void sceneRef.current?.setRobber(parseHex(robberHex));
+  }, [ready, robberHex]);
   useLayoutEffect(() => {
     place.current();
-  }, [ready, targets]);
+  }, [ready, targets, lit]);
 
   const press = useRef({ x: 0, y: 0, fingers: 0, dragged: false });
   const kinds = Object.values(view.pieces.buildings).map((b) => b.kind);
@@ -195,6 +208,9 @@ export function Board3D({ view, targets, chosen, onPick, onFail }: Board3DProps)
           onPick(nearestSpot(tap, spots, REACH)?.target ?? null);
         }}
       >
+        <svg ref={tiles} className="lit-tiles" aria-hidden="true">
+          {ready ? lit.map((tile) => <LitHex key={tile.id} tile={tile} />) : null}
+        </svg>
         <div ref={layer} hidden={!ready}>
           {targets.map((target) => (
             <button

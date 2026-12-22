@@ -69,3 +69,10 @@ export function Die({
     </svg>
   );
 }
+
+/** The dots of one side of a cube, on a square of 48 around 0,0. */
+export function DieDots({ value }: { value: number }) {
+  return (PIPS[value] ?? []).map(([x, y]) => (
+    <circle key={`${x},${y}`} cx={x * 12} cy={y * 12} r="4.8" fill="#1f2a33" />
+  ));
+}

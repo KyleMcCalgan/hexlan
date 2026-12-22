@@ -7,7 +7,7 @@ interface Size {
   height: number;
 }
 
-/** Room between the spot and the card, so a finger does not hide the piece it is placing. */
+/** Room between the middle of the spot and the card, so a finger does not hide the piece. A tile needs more. */
 const GAP = 34;
 const MARGIN = 8;
 const SLIDES = [0, -40, 40, -80, 80, -120, 120, -160, 160];
@@ -35,6 +35,7 @@ export function isClear(
   spot: ScreenPoint,
   screen: Size,
   obstacles: readonly ScreenRect[],
+  gap = GAP,
 ): boolean {
   const card = rectAt(at, size);
   return (
@@ -42,7 +43,7 @@ export function isClear(
     card.top >= MARGIN &&
     card.right <= screen.width - MARGIN &&
     card.bottom <= screen.height - MARGIN &&
-    [...obstacles, around(spot, GAP * 0.6)].every((o) => overlap(card, o) === 0)
+    [...obstacles, around(spot, gap * 0.6)].every((o) => overlap(card, o) === 0)
   );
 }
 
@@ -52,13 +53,14 @@ export function placeCallout(
   size: Size,
   screen: Size,
   obstacles: readonly ScreenRect[],
+  gap = GAP,
 ): ScreenPoint {
   const middle = { x: spot.x - size.width / 2, y: spot.y - size.height / 2 };
   const wanted = SLIDES.flatMap((slide) => [
-    { x: spot.x + GAP, y: middle.y + slide },
-    { x: spot.x - GAP - size.width, y: middle.y + slide },
-    { x: middle.x + slide, y: spot.y - GAP - size.height },
-    { x: middle.x + slide, y: spot.y + GAP },
+    { x: spot.x + gap, y: middle.y + slide },
+    { x: spot.x - gap - size.width, y: middle.y + slide },
+    { x: middle.x + slide, y: spot.y - gap - size.height },
+    { x: middle.x + slide, y: spot.y + gap },
   ]);
   const clamp = (v: number, room: number) => Math.max(MARGIN, Math.min(v, room - MARGIN));
   let best = middle;
@@ -71,7 +73,7 @@ export function placeCallout(
     const card = rectAt(at, size);
     // Hiding the spot is worst, then covering a control, then being far away.
     const cost =
-      overlap(card, around(spot, GAP * 0.6)) * 1000 +
+      overlap(card, around(spot, gap * 0.6)) * 1000 +
       obstacles.reduce((sum, o) => sum + overlap(card, o), 0) * 10 +
       Math.hypot(at.x - middle.x, at.y - middle.y);
     if (cost < least) {

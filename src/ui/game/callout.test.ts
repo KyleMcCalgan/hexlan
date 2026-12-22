@@ -13,6 +13,13 @@ describe('the card beside a previewed piece', () => {
     expect(Math.hypot(at.x + 130 - spot.x, at.y + 85 - spot.y)).toBeLessThan(200);
   });
 
+  it('keeps a whole tile free for the robber', () => {
+    const spot = { x: 900, y: 400 };
+    const at = placeCallout(spot, CARD, SCREEN, [], 120);
+    const apart = Math.max(at.x - spot.x, spot.x - at.x - 260, at.y - spot.y, spot.y - at.y - 170);
+    expect(apart).toBeGreaterThanOrEqual(120);
+  });
+
   it('is always on the screen and never hides the spot or a corner control', async () => {
     const obstacles = [
       { left: 0, top: 0, right: 120, bottom: 870 },

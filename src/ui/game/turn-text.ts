@@ -1,6 +1,8 @@
 import type { GameHints, GameView, SeatId } from '@/engine';
 import { t } from '@/i18n';
+import { vertexHexIds } from './board-geometry';
 import { seatName } from './format';
+import { CARD_OF } from './show';
 
 /** The short line in the ribbon at the top of the game screen: what is happening right now. */
 export function ribbonText(view: GameView, hints: GameHints): string {
@@ -36,4 +38,45 @@ export function waitingText(view: GameView, hints: GameHints): string | null {
   if (others.length === 0 || hints.waitingFor.length !== others.length) return null;
   const names = others.map((s: SeatId) => seatName(view, s)).join(', ');
   return t('prompt.waiting', { names });
+}
+
+/** While the dice are still moving. */
+export function rollingText(view: GameView): string {
+  const { activeSeat } = view.turn;
+  return view.forSeat === activeSeat
+    ? t('hud.rolling')
+    : t('hud.rollingOther', { name: seatName(view, activeSeat) });
+}
+
+/** The result, for a moment after the roll. */
+export function rolledText(view: GameView): string {
+  const { activeSeat, lastRoll } = view.turn;
+  const n = (lastRoll?.[0] ?? 0) + (lastRoll?.[1] ?? 0);
+  return view.forSeat === activeSeat
+    ? t('hud.youRolled', { n })
+    : t('hud.rolled', { name: seatName(view, activeSeat), n });
+}
+
+/** What standing on this tile would do: the card with the tick and the cross says it before the robber moves. */
+export function robberText(view: GameView, hex: string): { title: string; detail: string } {
+  const cell = view.board.hexes[hex];
+  const card = cell === undefined ? null : CARD_OF[cell.terrain];
+  const victims = view.seatOrder.filter(
+    (id) =>
+      id !== view.forSeat &&
+      (view.seats[id]?.handCount ?? 0) > 0 &&
+      Object.entries(view.pieces.buildings).some(
+        ([vertex, b]) => b.seat === id && vertexHexIds(vertex).includes(hex),
+      ),
+  );
+  return {
+    title:
+      card === null
+        ? t('robber.nothing')
+        : t('robber.blocks', { tile: `${t(`resource.${card}`)} ${cell?.token ?? ''}` }),
+    detail:
+      victims.length === 0
+        ? t('robber.noVictims')
+        : t('robber.victims', { names: victims.map((id) => seatName(view, id)).join(', ') }),
+  };
 }

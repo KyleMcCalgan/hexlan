@@ -1,0 +1,207 @@
+import type { GameEvent, GameView, Resource, SeatId } from '@/engine';
+import { vertexHexIds } from './board-geometry';
+
+// What the screen plays when something happens: a roll, the starting resources, or the robber's move. Worked out from
+// the events a seat may see, without React or the page, so it can be tested. The game itself never waits for it.
+
+/** One card on its way to a player. `hex` is the tile it comes from, or null for a stolen card. */
+export interface Flight {
+  hex: string | null;
+  seat: SeatId;
+  /** Null when this player may not know which card it is. */
+  resource: Resource | null;
+}
+
+export interface Show {
+  /** The version of the game it belongs to. */
+  id: number;
+  kind: 'roll' | 'start' | 'robber';
+  /** Who caused it. */
+  seat: SeatId;
+  dice: readonly [number, number] | null;
+  /** Tiles to light up. */
+  lit: string[];
+  steal: { from: SeatId; to: SeatId; card: Resource | null } | null;
+  flights: Flight[];
+}
+
+type Terrain = GameView['board']['hexes'][string]['terrain'];
+/** The card a terrain gives, for the pictures only: how many cards there are comes from the event. */
+export const CARD_OF: Record<Terrain, Resource | null> = {
+  forest: 'lumber',
+  pasture: 'wool',
+  fields: 'grain',
+  hills: 'brick',
+  mountains: 'ore',
+  desert: null,
+};
+
+type Gains = Partial<Record<SeatId, Partial<Record<Resource, number>>>>;
+
+/** Which tile each received card came from. Never more cards than were really given out. */
+function flightsFrom(view: GameView, hexes: readonly string[], gains: Gains): Flight[] {
+  const left = structuredClone(gains);
+  const flights: Flight[] = [];
+  const buildings = Object.entries(view.pieces.buildings);
+  for (const hex of hexes) {
+    const cell = view.board.hexes[hex];
+    const resource = cell === undefined ? null : CARD_OF[cell.terrain];
+    if (resource === null) continue;
+    for (const [vertex, { seat, kind }] of buildings) {
+      if (!vertexHexIds(vertex).includes(hex)) continue;
+      for (let k = 0; k < (kind === 'city' ? 2 : 1); k += 1) {
+        const mine = left[seat];
+        const n = mine?.[resource] ?? 0;
+        if (mine === undefined || n === 0) break;
+        mine[resource] = n - 1;
+        flights.push({ hex, seat, resource });
+      }
+    }
+  }
+  return flights;
+}
+
+/** What to play for these new events, or null. `view` is the game after them. */
+export function showFrom(events: readonly GameEvent[], view: GameView): Show | null {
+  let show = null as Show | null;
+  let placedAt: string | null = null;
+  for (const e of events) {
+    const blank = { id: e.version, dice: null, lit: [], steal: null, flights: [] };
+    switch (e.type) {
+      case 'DICE_ROLLED':
+        show = {
+          ...blank,
+          kind: 'roll',
+          seat: e.seat,
+          dice: e.dice,
+          lit: Object.entries(view.board.hexes)
+            .filter(([hex, cell]) => cell.token === e.total && hex !== view.robberHex)
+            .map(([hex]) => hex)
+            .sort(),
+        };
+        break;
+      case 'RESOURCES_PRODUCED':
+        if (show?.kind === 'roll')
+          show = { ...show, flights: flightsFrom(view, show.lit, e.gains) };
+        break;
+      case 'SETUP_PLACED':
+        placedAt = e.piece === 'settlement' ? e.at : null;
+        break;
+      case 'STARTING_RESOURCES': {
+        const near = placedAt === null ? [] : vertexHexIds(placedAt);
+        const lit = near.filter((h) => {
+          const cell = view.board.hexes[h];
+          return cell !== undefined && CARD_OF[cell.terrain] !== null;
+        });
+        const flights = flightsFrom(view, lit, { [e.seat]: e.gained });
+        show = { ...blank, kind: 'start', seat: e.seat, lit, flights };
+        break;
+      }
+      case 'ROBBER_MOVED':
+        show = { ...blank, kind: 'robber', seat: e.seat, lit: [e.hex] };
+        break;
+      case 'STOLEN': {
+        const card = e.card ?? null;
+        show = {
+          ...blank,
+          kind: 'robber',
+          seat: e.to,
+          lit: [view.robberHex],
+          steal: { from: e.from, to: e.to, card },
+          flights: [{ hex: null, seat: e.to, resource: card }],
+        };
+        break;
+      }
+      default:
+        break;
+    }
+  }
+  return show;
+}
+
+/** Where the show is at a moment. */
+export interface Moment {
+  at: number;
+  /** The dice have settled: the result may be shown and acted on. */
+  revealed: boolean;
+  /** Cards are in the air. */
+  flying: boolean;
+  /** How many of the cards have arrived. */
+  landed: number;
+}
+
+/** How long the dice tumble, and when their result counts, in ms. show.css uses the same tumble time. */
+export const TUMBLE_MS = 620;
+export const REVEAL_MS = 1200;
+/** The dice go up to the ribbon while the tiles light up. */
+const LEAVE_MS = 260;
+export const FLIGHT_MS = 520;
+const STEAL_HOLD_MS = 1300;
+const AFTER_MS = 1100;
+
+/** Time between two cards taking off: many cards go faster, so a big roll does not take longer. */
+export function flightGap(count: number): number {
+  return count < 2 ? 0 : Math.min(110, 700 / (count - 1));
+}
+
+/** The moments of a show in order, and when it is over. `calm` is for people who asked for less motion. */
+export function timeline(show: Show, calm: boolean): { moments: Moment[]; end: number } {
+  const all = show.flights.length;
+  const reveal = show.kind === 'roll' ? REVEAL_MS : 0;
+  const moments: Moment[] = [{ at: 0, revealed: reveal === 0, flying: false, landed: 0 }];
+  if (calm) {
+    moments.push({ at: reveal, revealed: true, flying: false, landed: all });
+    return { moments, end: reveal + 2 * AFTER_MS };
+  }
+  if (reveal > 0) moments.push({ at: reveal, revealed: true, flying: false, landed: 0 });
+  const takeOff = reveal + (show.steal === null ? LEAVE_MS : STEAL_HOLD_MS);
+  moments.push({ at: takeOff, revealed: true, flying: true, landed: 0 });
+  for (let i = 0; i < all; i += 1) {
+    const at = takeOff + i * flightGap(all) + FLIGHT_MS;
+    moments.push({ at, revealed: true, flying: true, landed: i + 1 });
+  }
+  return { moments, end: (moments.at(-1)?.at ?? takeOff) + AFTER_MS };
+}
+
+/** Cards of this seat that are still in the air: already in the hand, but not yet shown there. */
+export function inTheAir(
+  show: Show | null,
+  landed: number,
+  seat: GameView['forSeat'],
+): Partial<Record<Resource, number>> {
+  const out: Partial<Record<Resource, number>> = {};
+  for (const f of show?.flights.slice(landed) ?? [])
+    if (f.seat === seat && f.resource !== null) out[f.resource] = (out[f.resource] ?? 0) + 1;
+  return out;
+}
+
+/** How many cards have arrived at each seat so far. */
+export function arrived(show: Show | null, landed: number): Partial<Record<SeatId, number>> {
+  const out: Partial<Record<SeatId, number>> = {};
+  for (const f of show?.flights.slice(0, landed) ?? []) out[f.seat] = (out[f.seat] ?? 0) + 1;
+  return out;
+}
+
+/** What other players did that has no show of its own; the last two of these are worth a short message. */
+const WORTH_TELLING: ReadonlySet<GameEvent['type']> = new Set<GameEvent['type']>([
+  'BUILT',
+  'DEV_CARD_BOUGHT',
+  'DEV_CARD_PLAYED',
+  'BANK_TRADED',
+  'TRADE_COMPLETED',
+  'AWARD_CHANGED',
+  'PRODUCTION_SHORTAGE',
+  'ROBBER_MOVED',
+]);
+
+export function newsFrom(events: readonly GameEvent[], view: GameView): GameEvent[] {
+  const stolen = events.some((e) => e.type === 'STOLEN');
+  return events
+    .filter((e) => {
+      if (e.type === 'ROBBER_MOVED' && stolen) return false; // the stolen card says it
+      if (!WORTH_TELLING.has(e.type)) return false;
+      if ('seat' in e) return e.seat !== view.forSeat;
+      return e.type !== 'TRADE_COMPLETED' || (e.from !== view.forSeat && e.with !== view.forSeat);
+    })
+    .slice(-2);
+}

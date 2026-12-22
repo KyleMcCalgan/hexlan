@@ -14,6 +14,7 @@ import {
   vertexPoint,
 } from './board-geometry';
 import { colourIndex, resourceName } from './format';
+import { LitHex, type LitTile } from './LitHex';
 import type { Target } from './targets';
 
 const TERRAIN_FILL = {
@@ -36,12 +37,14 @@ interface BoardProps {
   targets: readonly Target[];
   /** The spot whose piece is shown as a preview. */
   chosen: Target | null;
+  /** Tiles to outline. The ones that can be tapped have a look of their own here. */
+  lit: readonly LitTile[];
   /** Null when the tap was not on any spot. */
   onPick: (target: Target | null) => void;
 }
 
 /** The flat board: used when the 3D one cannot be drawn, or when the player prefers it. */
-export function Board({ view, targets, chosen, onPick }: BoardProps) {
+export function Board({ view, targets, chosen, lit, onPick }: BoardProps) {
   const hexIds = Object.keys(view.board.hexes).sort();
   const all = hexIds.flatMap((h) => hexPolygonCorners(h));
   const box = bounds(all, HEX_SIZE * 0.6);
@@ -177,7 +180,7 @@ export function Board({ view, targets, chosen, onPick }: BoardProps) {
       })}
 
       {(() => {
-        const c = hexPoint(view.robberHex);
+        const c = hexPoint(chosen?.piece === 'robber' ? chosen.id : view.robberHex);
         return (
           <g data-testid="robber">
             <title>{t('board.robber')}</title>
@@ -201,6 +204,12 @@ export function Board({ view, targets, chosen, onPick }: BoardProps) {
           </g>
         );
       })()}
+
+      {lit
+        .filter((tile) => tile.look !== 'choice')
+        .map((tile) => (
+          <LitHex key={tile.id} tile={tile} points={toPoints(hexPolygonCorners(tile.id))} />
+        ))}
 
       {targets.map((target) => {
         const pick = () => {

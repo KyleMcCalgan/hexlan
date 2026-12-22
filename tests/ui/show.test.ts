@@ -1,0 +1,189 @@
+import * as fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import {
+  RESOURCES,
+  applyAction,
+  createGame,
+  presetConfig,
+  projectEventFor,
+  projectFor,
+  type GameEvent,
+  type GameView,
+  type SeatId,
+} from '../../src/engine';
+import { Rng, seedToState } from '../../src/engine/rng';
+import { boost, randomMove } from '../../src/engine/testing/bot';
+import { players } from '../../src/engine/testing/kit';
+import {
+  REVEAL_MS,
+  arrived,
+  inTheAir,
+  newsFrom,
+  showFrom,
+  timeline,
+  type Show,
+} from '../../src/ui/game/show';
+
+interface Step {
+  events: GameEvent[];
+  view: GameView;
+}
+
+/** A random game as one seat sees it: the events of every accepted action with the view after them. */
+function watch(seed: string, seat: SeatId, steps: number): Step[] {
+  const config = { ...presetConfig('standard', 3), victoryTarget: 8 };
+  let state = createGame(config, seed, players(3));
+  const rng = new Rng(seedToState(`bot-${seed}`));
+  const out: Step[] = [];
+  let turn = -1;
+  for (let i = 0; i < steps && state.turn.phase !== 'GAME_OVER'; i += 1) {
+    if (state.turn.turnNumber !== turn && state.turn.phase === 'PRE_ROLL') {
+      turn = state.turn.turnNumber;
+      state = boost(state, rng);
+    }
+    const move = randomMove(state, rng);
+    const r = applyAction(state, move.action, move.seat);
+    if (!r.ok) continue;
+    state = r.state;
+    out.push({
+      events: r.events.flatMap((e) => projectEventFor(e, seat) ?? []),
+      view: projectFor(state, seat),
+    });
+  }
+  return out;
+}
+
+const count = (show: Show, seat: string, resource: string) =>
+  show.flights.filter((f) => f.seat === seat && f.resource === resource).length;
+
+describe('what the screen plays', () => {
+  it('sends exactly the cards the game gave out, from tiles that paid', async () => {
+    const seen = { roll: 0, start: 0, robber: 0, cards: 0 };
+    await fc.assert(
+      fc.property(fc.string({ minLength: 1, maxLength: 8 }), (seed) => {
+        for (const { events, view } of watch(seed, 's0', 250)) {
+          const show = showFrom(events, view);
+          if (show === null) continue;
+          seen[show.kind] += 1;
+          seen.cards += show.flights.length;
+          for (const e of events) {
+            if (e.type === 'DICE_ROLLED') {
+              expect(show.dice).toEqual(e.dice);
+              for (const hex of show.lit) {
+                expect(view.board.hexes[hex]?.token).toBe(e.total);
+                expect(hex).not.toBe(view.robberHex);
+              }
+            }
+            const gains =
+              e.type === 'RESOURCES_PRODUCED'
+                ? e.gains
+                : e.type === 'STARTING_RESOURCES'
+                  ? { [e.seat]: e.gained }
+                  : null;
+            if (gains === null) continue;
+            for (const seat of view.seatOrder)
+              for (const r of RESOURCES)
+                expect(count(show, seat, r)).toBe(
+                  (gains as Record<string, Partial<Record<string, number>>>)[seat]?.[r] ?? 0,
+                );
+            for (const f of show.flights) expect(show.lit).toContain(f.hex);
+          }
+          // A card in the air is one the player already holds, so no count can go below zero.
+          for (const [r, n] of Object.entries(inTheAir(show, 0, 's0')))
+            expect(view.me?.hand[r as (typeof RESOURCES)[number]]).toBeGreaterThanOrEqual(n);
+        }
+      }),
+      { numRuns: 25 },
+    );
+    expect(Math.min(...Object.values(seen))).toBeGreaterThan(0);
+  });
+
+  it('shows a stolen card only to the thief and the victim', () => {
+    const [last] = watch('steal', 's0', 40).slice(-1);
+    if (last === undefined) throw new Error('no game');
+    const stolen = (card?: 'ore'): GameEvent => ({
+      type: 'STOLEN',
+      version: 9,
+      from: 's1',
+      to: 's2',
+      ...(card === undefined ? {} : { card }),
+    });
+    expect(showFrom([stolen()], last.view)).toMatchObject({
+      kind: 'robber',
+      steal: { from: 's1', to: 's2', card: null },
+      flights: [{ hex: null, seat: 's2', resource: null }],
+    });
+    expect(showFrom([stolen('ore')], last.view)?.flights[0]?.resource).toBe('ore');
+  });
+
+  it('plays nothing for events without a show', () => {
+    const [last] = watch('quiet', 's0', 40).slice(-1);
+    if (last === undefined) throw new Error('no game');
+    expect(showFrom([], last.view)).toBeNull();
+    expect(showFrom([{ type: 'TURN_ENDED', version: 4, seat: 's1' }], last.view)).toBeNull();
+  });
+});
+
+describe('when it plays', () => {
+  const show = (kind: Show['kind'], cards: number, steal = false): Show => ({
+    id: 1,
+    kind,
+    seat: 's0',
+    dice: kind === 'roll' ? [3, 4] : null,
+    lit: [],
+    steal: steal ? { from: 's1', to: 's0', card: 'ore' } : null,
+    flights: Array.from({ length: cards }, () => ({ hex: 'h0,0', seat: 's0', resource: 'ore' })),
+  });
+
+  it('keeps the result back until the dice lie still, then lands every card, in a few seconds', async () => {
+    await fc.assert(
+      fc.property(
+        fc.constantFrom('roll' as const, 'start' as const, 'robber' as const),
+        fc.integer({ min: 0, max: 30 }),
+        fc.boolean(),
+        fc.boolean(),
+        (kind, cards, steal, calm) => {
+          const { moments, end } = timeline(show(kind, cards, steal), calm);
+          const times = moments.map((m) => m.at);
+          expect(times).toEqual([...times].sort((a, b) => a - b));
+          expect(end).toBeGreaterThan(times.at(-1) ?? 0);
+          expect(end).toBeLessThan(5000);
+          expect(moments.at(-1)).toMatchObject({ revealed: true, landed: cards });
+          for (const m of moments) expect(m.revealed).toBe(kind !== 'roll' || m.at >= REVEAL_MS);
+          if (calm) expect(moments.some((m) => m.flying)).toBe(false);
+        },
+      ),
+    );
+  });
+
+  it('counts a card for its player only once it has landed', () => {
+    const three = show('roll', 3);
+    expect(inTheAir(three, 0, 's0')).toEqual({ ore: 3 });
+    expect(inTheAir(three, 2, 's0')).toEqual({ ore: 1 });
+    expect(inTheAir(three, 0, 's1')).toEqual({});
+    expect(inTheAir(null, 0, 's0')).toEqual({});
+    expect(arrived(three, 0)).toEqual({});
+    expect(arrived(three, 2)).toEqual({ s0: 2 });
+  });
+});
+
+describe('news about the others', () => {
+  it('leaves out what this player did and what the stolen card already says', () => {
+    const [last] = watch('news', 's0', 40).slice(-1);
+    if (last === undefined) throw new Error('no game');
+    const built = (seat: SeatId): GameEvent => ({
+      type: 'BUILT',
+      version: 5,
+      seat,
+      piece: 'road',
+      at: 'e0,0E',
+      vp: 2,
+    });
+    const moved: GameEvent = { type: 'ROBBER_MOVED', version: 6, seat: 's1', hex: 'h0,0' };
+    const stolen: GameEvent = { type: 'STOLEN', version: 6, from: 's2', to: 's1' };
+    expect(newsFrom([built('s0')], last.view)).toEqual([]);
+    expect(newsFrom([built('s1')], last.view)).toHaveLength(1);
+    expect(newsFrom([moved], last.view)).toEqual([moved]);
+    expect(newsFrom([moved, stolen], last.view)).toEqual([]);
+  });
+});

@@ -29,7 +29,8 @@ Two people on two phones can create a lobby, join it, set the rules and options,
 |---|---|---|
 | 1 | 3D board with the live game inside the landscape game screen; shared buttons, dialog and pictures | Built, tried by the owner on a laptop and a phone; first feedback done (D-065) |
 | 2 | Placement with preview, tick and cross, directly on the board without opening Build first (D-066) | Built, waiting for the owner's phone test. "Finish early" for free roads needs an engine change (`FREE_ROADS_PENDING`) and is left out |
-| 3 to 7 | Dice and turn states; trading; development cards; info panels, paused, game over; home, lobby, rules, pairing | Not started. These still show their old content, inside the new dialog where they are part of the game |
+| 3 | Dice, lit tiles, cards flying to the players, gain and loss badges, messages, rolling a seven (D-067) | Built, waiting for the owner's phone test |
+| 4 to 7 | Trading; development cards; info panels, paused, game over; home, lobby, rules, pairing | Not started. These still show their old content, inside the new dialog where they are part of the game |
 
 **No networking item is IMPLEMENTED.** On 2026-12-22 the owner reported that a laptop and a phone on the same network paired and played (after PRs #22 to #24). Devices and browsers are not recorded and no hotspot test has been run, so no status changes (AGENTS.md rule 2).
 
@@ -57,4 +58,5 @@ Two people on two phones can create a lobby, join it, set the rules and options,
 - Vitest sometimes fails every suite with "reading 'config'" even with `--no-cache`; `npx vitest run --pool=forks` once cleared it (S1-M4). It is a local flake, CI was never affected.
 - Run `npm run lint && npm run typecheck && npm run test && npm run build && npm run check:banned && npm run check:docs && npm run format:check && npm run check:contrast` before a PR.
 - Decisions: the next free decision id follows the last row of the decision log (it was 54 after D-053); ADRs live in `docs/02-architecture/architecture-decisions/` and the next one follows ADR-010. No new runtime dependency outside the stack doc without asking.
+- Playwright's WebKit on Windows draws no 3D CSS (`preserve-3d` is flattened), so it cannot show whether Safari would. The dice are drawn with flat shapes for that reason (D-067).
 - Lint boundaries: `ui` imports `stores`, `session` and engine/protocol types only, never transport or persistence; `session` takes everything impure through `SessionDeps`.
