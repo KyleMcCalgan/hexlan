@@ -8,19 +8,16 @@ Specify required icon and splash outputs for the PWA and the Android app, and ho
 
 ## Master artwork
 
-One square SVG master (1024 x 1024) with the logo mark centred inside a **safe zone** of 66% (so adaptive and maskable crops never clip it), plus a flat background layer. Provide:
-- `icon-foreground.svg` (mark only, transparent),
-- `icon-background.svg` (flat colour or simple pattern),
-- `icon-monochrome.svg` (single colour, for Android themed icons).
+**Now (D-076):** `assets-src/icon/icon-master.png`, 1024 x 1024 with a transparent background: a painted island with a snowy mountain and sea in an ochre-gold hexagon. The owner made it with ChatGPT and chose it; the source and terms are in the [asset register](asset-register.csv). Its outline was cleaned of stray pixels before it was stored. It is a picture, not an SVG, so there is no `favicon.svg`.
 
-A **placeholder** icon (a simple geometric mark clearly not the final brand, colours from tokens) is created in P1-M3 so the walking skeleton is installable; the real icon replaces it in P6-M1.
+**Still to make for Android (S1-M7, P6-M1):** separate foreground and background layers, and a single-colour version for themed icons.
 
 ## Outputs
 
 | Target | Files | Notes |
 |---|---|---|
 | PWA manifest | 192x192 and 512x512 PNG (`purpose: any`), 512x512 PNG (`purpose: maskable`) | Maskable has full-bleed background |
-| Favicon | `favicon.svg` and 32x32 PNG | |
+| Favicon | 16x16, 32x32 and 48x48 PNG | Transparent; the mark fills the height |
 | Apple touch icon | 180x180 PNG, opaque, no transparency | iOS adds its own mask; no rounded corners in the source |
 | iOS splash (optional) | A set of launch images or a colour via `background_color` | Pure colour is acceptable; fancy splash is COULD |
 | Android launcher | Adaptive icon: foreground + background layers (108dp canvas, safe zone 66dp), legacy PNGs for `mdpi` to `xxxhdpi`, round variant, monochrome layer (Android 13+) | Place in `android/app/src/main/res/mipmap-*` |
@@ -29,9 +26,7 @@ A **placeholder** icon (a simple geometric mark clearly not the final brand, col
 
 ## Generation
 
-**P1-M3 choice:** the placeholder icons are drawn by `tools/make-icons.mjs` with no dependencies (a hexagon ring and a diamond, 4x4 supersampled, minimal PNG encoder), written to `public/`; run `npm run icons`. It was chosen to avoid adding `sharp` (bundled LGPL libvips) or `resvg` (MPL-2.0) for a throwaway asset. P6-M1 revisits the tool when the real SVG master exists. The CI icon check described below is not in place yet.
-
-`tools/make-icons` (Node, `sharp` or `resvg`) reads the master SVGs and writes all sizes deterministically; run in CI to verify outputs are up to date (`git diff --exit-code`). Capacitor's `@capacitor/assets` may be used for Android and iOS resource generation if it fits; record the choice in P1-M3.
+`npm run icons` runs `tools/make-icons.py` (Python 3 with Pillow, needed only when the icon changes, never for a build or in CI). It reads the master and writes every PNG in `public/icons/`. The favicons are transparent. The other icons are opaque, on `ocean-600`, with the mark at 88% of the height, or 66% for the maskable one, and use a 256-colour palette to stay small in the offline cache. There is no CI check yet that the outputs are up to date.
 
 ## Design rules
 
@@ -46,7 +41,7 @@ A **placeholder** icon (a simple geometric mark clearly not the final brand, col
 - Manifest passes Lighthouse installability.
 - Maskable icon verified with a maskable preview tool.
 - Visual check on a physical iPhone Home Screen and an Android launcher with a round mask and a themed icon.
-- File sizes small (each PNG under 30 KB where possible).
+- File sizes small (each PNG under 30 KB where possible; the painted 512 px icons are about 100 KB and 58 KB).
 
 ## Related Documents
 

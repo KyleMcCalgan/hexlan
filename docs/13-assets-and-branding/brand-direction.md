@@ -30,7 +30,7 @@ Capture what the product is called and how it presents itself, with a process th
 | File extensions (saves) | `.<name>save.json` (placeholder `.hexsave.json`) |
 | Colours | See [design-system](../05-interface-and-design/design-system.md) |
 | Typefaces | See [visual-direction](../05-interface-and-design/visual-direction.md) |
-| Logo | A simple, original mark: hexagon-and-compass idea; **not** a hexagon-with-number-disc composition similar to the reference game's marketing |
+| Logo | The app icon is chosen (D-076): a painted island in a gold hexagon. For a logo: a simple, original mark: hexagon-and-compass idea; **not** a hexagon-with-number-disc composition similar to the reference game's marketing |
 | Voice | Plain, warm, brief |
 
 ## Where brand strings live in code

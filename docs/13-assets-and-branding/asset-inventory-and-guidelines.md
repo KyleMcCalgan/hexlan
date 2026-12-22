@@ -10,7 +10,7 @@ List every asset the app needs, how each is made and tracked, and the technical 
 
 | Group | Items | Format | Source | Phase |
 |---|---|---|---|---|
-| App icons | Master mark, PWA icons (192/512/maskable), Apple touch (180), Android adaptive icon, favicon | SVG master → PNG | Original, designed in-house | 4/6 |
+| App icons | Master mark, PWA icons (192/512/maskable), Apple touch (180), Android adaptive icon, favicon | PNG master → PNG | AI-generated for the owner, see the register (D-076) | 4/6 |
 | Splash | Android splash, iOS splash (optional) | PNG generated | Original | 6 |
 | Terrain patterns | 6 SVG patterns | SVG | Original | 4 |
 | Board elements | Number token style, harbour pier and ratio badges, robber glyph | SVG | Original | 4 |
@@ -31,7 +31,7 @@ List every asset the app needs, how each is made and tracked, and the technical 
 ## Rules
 
 1. **Original or clearly licensed.** Permitted licences: CC0, MIT, Apache-2.0, OFL (fonts), CC-BY (with attribution shown in-app). **Not permitted:** CC-NC, CC-ND, GPL assets, "free for personal use", ripped or AI-reproduced versions of the reference game's art, assets whose origin is unknown.
-2. **Generative tools** (allowed with review, D-046; none used so far, and the owner approves each use): if an AI tool is used to help create art, record the tool and terms, avoid prompts naming the reference game or its artists, and review the result for resemblance; this carries legal uncertainty (Q-20).
+2. **Generative tools** (allowed with review, D-046; the app icon is the first such image that ships, D-076; the owner approves each use): if an AI tool is used to help create art, record the tool and terms, avoid prompts naming the reference game or its artists, and review the result for resemblance; this carries legal uncertainty (Q-20).
 3. **No raster where SVG will do.** SVG for all game graphics; PNG only for icons/splash that platforms require.
 4. **Size.** Each SVG optimised (SVGO) with `viewBox`, no embedded rasters; sprite/symbol reuse; total graphics under 400 KB gzipped ([performance-budgets](../09-testing-and-quality/performance-budgets.md)).
 5. **Accessibility.** Meaningful graphics have text equivalents; decorative ones `aria-hidden`; patterns plus colour for distinctions.
@@ -51,7 +51,7 @@ flowchart LR
     B --> P["Precache list (service worker)"]
 ```
 
-Icon generation (`tools/make-icons`) turns the master SVG into all sizes; fonts subset with `pyftsubset` or `glyphhanger`; output deterministic and checked into `public/` or generated at build.
+Icon generation (`tools/make-icons`) turns the master picture into all sizes; fonts subset with `pyftsubset` or `glyphhanger`; output deterministic and checked into `public/` or generated at build.
 
 ## Related Documents
 

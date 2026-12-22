@@ -23,7 +23,7 @@
     "check:docs": "node tools/check-docs.mjs",
     "licences": "node tools/licence-report.mjs",
     "test:e2e": "playwright test --config tests/e2e/playwright.config.ts",
-    "icons": "node tools/make-icons.mjs",
+    "icons": "python tools/make-icons.py",
     "check:contrast": "node tools/check-contrast.mjs"
   },
   "dependencies": {

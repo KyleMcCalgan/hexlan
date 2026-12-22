@@ -20,7 +20,7 @@ REQ-DIST-01, -02, -05, -06, -07, -08.
 | `display` | `standalone` | Full screen without browser chrome |
 | `orientation` | `any` (portrait preferred in UI) | iOS ignores orientation locking |
 | `background_color`, `theme_color` | paper tone / ink | Avoid white flash on launch |
-| `icons` | 192, 512 PNG plus maskable 512 | Generated from one source SVG ([application-icons](../13-assets-and-branding/application-icons.md)) |
+| `icons` | 192, 512 PNG plus maskable 512 | Generated from one master picture ([application-icons](../13-assets-and-branding/application-icons.md)) |
 | `id` | stable string | Keeps identity across `start_url` changes |
 
 iOS-specific tags in `index.html`: `apple-touch-icon` (180 x 180), `apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style`, `apple-mobile-web-app-title`, `viewport-fit=cover`. Splash images for iOS are optional (nice to have), generated at build.
@@ -62,7 +62,7 @@ GitHub Pages cannot set arbitrary HTTP headers; use a `<meta http-equiv="Content
 
 ## Implemented in P1-M3
 
-- Manifest generated from `src/brand` (name, colours, stable `id`), `start_url` and `scope` `./`, standalone display, 192 and 512 icons plus a maskable 512. Placeholder icons come from `tools/make-icons.mjs` (a dependency-free generator; the real icon pipeline is a P6-M1 task, see [application-icons](../13-assets-and-branding/application-icons.md)).
+- Manifest generated from `src/brand` (name, colours, stable `id`), `start_url` and `scope` `./`, standalone display, 192 and 512 icons plus a maskable 512. The icons come from one master picture (D-076, see [application-icons](../13-assets-and-branding/application-icons.md)).
 - CSP meta tag with exactly the policy above, **production builds only** (the dev server needs inline scripts). The e2e test fails on any console error, so a violation is caught.
 - `navigator.storage.persist()` is requested at startup and the answer shown on the version screen.
 - iOS install guide shown on iPhone and iPad Safari when not standalone. iPadOS reports itself as a Mac, so it is detected by touch support.
