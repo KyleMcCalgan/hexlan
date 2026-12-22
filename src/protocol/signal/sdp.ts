@@ -13,9 +13,10 @@ const unsupported = (reason: string): { ok: false; error: SignalError } =>
   err({ kind: 'unsupported_sdp', reason });
 
 /**
- * Reads the lines we carry. Anything we cannot represent (another media section, a fingerprint that
- * is not sha-256, relay or reflexive candidates, TCP) is reported as `unsupported_sdp` so the caller
- * can use the deflated-SDP fallback.
+ * Reads the lines we carry. TCP candidates are left out (we keep UDP host candidates only;
+ * Chrome lists TCP ones beside them once it may show real addresses). Anything else we cannot
+ * represent (another media section, a fingerprint that is not sha-256, relay or reflexive
+ * candidates) is reported as `unsupported_sdp` so the caller can use the deflated-SDP fallback.
  */
 export function parseSdp(sdp: string): Result<SdpFields, SignalError> {
   const lines = sdp.split(/\r?\n/).filter((l) => l !== '');
@@ -38,7 +39,7 @@ export function parseSdp(sdp: string): Result<SdpFields, SignalError> {
       const parts = line.slice('a=candidate:'.length).trim().split(/\s+/);
       // foundation component protocol priority address port "typ" type ...
       const [, component, protocol, , address, portText, , type] = parts;
-      if (protocol?.toLowerCase() !== 'udp') return unsupported('non-UDP candidate');
+      if (protocol?.toLowerCase() !== 'udp') continue;
       if (type !== 'host') return unsupported(`candidate type ${type ?? '?'}`);
       if (component !== '1') continue; // RTCP component of a data channel does not exist; ignore
       const port = Number(portText);

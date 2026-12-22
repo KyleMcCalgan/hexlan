@@ -311,6 +311,14 @@ describe('SDP', () => {
     expect(r.ok && r.value.candidates).toEqual([{ kind: 'ipv4', ip: '192.168.1.20', port: 54321 }]);
   });
 
+  it('leaves out the TCP candidates Chrome lists beside the UDP ones', () => {
+    const base = chromeOffer.replace(/a=candidate:4[^\r]*\r\n/, '');
+    const tcp =
+      'a=candidate:9 1 tcp 1518280447 192.168.1.20 9 typ host tcptype active generation 0\r\n';
+    const r = parseSdp(`${base}${tcp}`);
+    expect(r.ok && r.value.candidates).toEqual([{ kind: 'ipv4', ip: '192.168.1.20', port: 54321 }]);
+  });
+
   it('asks for the fallback when it meets something it cannot carry', () => {
     const reason = (sdp: string) => {
       const r = parseSdp(sdp);
@@ -320,9 +328,6 @@ describe('SDP', () => {
     const base = chromeOffer.replace(/a=candidate:4[^\r]*\r\n/, '');
     expect(reason(base.replace('sha-256', 'sha-1'))).toBe(true);
     expect(reason(`${base}m=audio 9 RTP/AVP 0\r\n`)).toBe(true);
-    expect(reason(base.replace('udp 2113937151 192.168.1.20', 'tcp 2113937151 192.168.1.20'))).toBe(
-      true,
-    );
     expect(reason(base.replace(/a=ice-pwd:[^\r]*\r\n/, ''))).toBe(true);
     expect(reason('')).toBe(true);
   });
