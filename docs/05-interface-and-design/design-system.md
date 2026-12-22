@@ -58,7 +58,7 @@ Durations 80, 160, 280, 480 ms; easing curves: `out-quick` and `settle`. `prefer
 | Icon button | 44 px; accessible name required |
 | Panel / sheet | Bottom sheets for actions; full-screen sheets for pairing and settings |
 | Toast | Short, polite live region; one at a time |
-| Dialog | One at a time: ribbon title, dimmed background, scrolls inside, clear of the resource tokens on the game screen; focus trap; Esc closes it unless the player has to answer |
+| Dialog | One at a time: ribbon title, dimmed background, scrolls inside, clear of the resource tokens on the game screen; the game summary is the one dialog that fills the screen, on the sea, with its pages at the left (D-075); focus trap; Esc closes it unless the player has to answer |
 | Resource chip, resource hand | Shows icon + count; uses the resource pattern as well as colour |
 | Player panel | Name, colour/shape, VP, card counts, connection state |
 | Stepper | For quantities (trade, discard) with long-press repeat |

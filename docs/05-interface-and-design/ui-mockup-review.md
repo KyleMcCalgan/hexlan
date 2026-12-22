@@ -88,7 +88,7 @@ The owner said the game looks good and asked for a very small puff of smoke when
 
 ## Owner request for stage 6 (2026-12-22)
 
-The end screens should be thorough, so change 9 above no longer holds for them: they have a dice histogram, robber and discard counts and a picture of the development cards that were used or never used (D-073). The scoreboard during the game still has no dice chart.
+The end screens should be thorough, so change 9 above no longer holds for them: they have a dice histogram, robber and discard counts and a picture of the development cards that were used or never used (D-073). Since D-075 each subject has a page of its own, chosen at the left; the winner screen follows mockup 8.3 without Play again, which does not exist. The scoreboard during the game still has no dice chart.
 
 ## Build notes
 

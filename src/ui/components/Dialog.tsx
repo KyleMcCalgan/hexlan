@@ -1,19 +1,22 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { t } from '@/i18n';
 import { Art } from '../art';
+import { Sprig } from '../art/Scenery';
 
 interface DialogProps {
-  title: string;
+  title: ReactNode;
   /** Leave it out when the player has to answer: there is no close button and Esc does nothing. */
   onClose?: (() => void) | undefined;
   /** On the game screen the dialog keeps clear of the resource tokens. */
   game?: boolean;
   /** For lists that need more room across. */
   wide?: boolean;
-  /** Nearly the whole screen, for pages of tables and charts. */
+  /** A screen of its own: the sea instead of the game behind it. */
   full?: boolean;
-  /** A golden ribbon, for the winner. */
-  gold?: boolean;
+  /** Buttons at the left of the panel, for a dialog of several pages. */
+  rail?: ReactNode;
+  /** A picture on top of a golden ribbon, for the winner. */
+  crown?: ReactNode;
   testId?: string;
   children: ReactNode;
 }
@@ -28,7 +31,8 @@ export function Dialog({
   game = false,
   wide = false,
   full = false,
-  gold = false,
+  rail,
+  crown,
   testId,
   children,
 }: DialogProps) {
@@ -50,7 +54,7 @@ export function Dialog({
       tabIndex={-1}
       aria-labelledby={titleId}
       data-testid={testId}
-      className={`dialog ui-scale ${game ? 'dialog-game' : ''} ${wide ? 'dialog-wide' : ''} ${full ? 'dialog-full' : ''} ${gold ? 'dialog-gold' : ''}`}
+      className={`dialog ui-scale ${game ? 'dialog-game' : ''} ${wide ? 'dialog-wide' : ''} ${full ? 'dialog-full sea' : ''} ${crown === undefined ? '' : 'dialog-gold'}`}
       onCancel={(event) => {
         event.preventDefault();
         onClose?.();
@@ -59,11 +63,15 @@ export function Dialog({
         if (event.target === ref.current) onClose?.();
       }}
     >
+      {rail}
       <div className="dialog-frame">
         <div className="dialog-title">
-          <h2 id={titleId} className="ribbon px-6 text-lg">
+          {crown}
+          {full ? <Sprig /> : null}
+          <h2 id={titleId} className={crown === undefined ? 'ribbon px-6 text-lg' : 'award-ribbon'}>
             {title}
           </h2>
+          {full ? <Sprig flip /> : null}
         </div>
         {onClose === undefined ? null : (
           <button

@@ -14,13 +14,14 @@ import { boost, randomMove } from '../../src/engine/testing/bot';
 import { edit, newGame } from '../../src/engine/testing/kit';
 import {
   blockedOf,
+  boughtBy,
   cardCount,
   diceRows,
   durationText,
-  extremes,
   fateOf,
   highlights,
   luckOf,
+  pointSources,
   pointSteps,
   pointsAt,
   robbedOf,
@@ -77,11 +78,6 @@ describe('the end screens', () => {
         expect(row.count).toBe(sum(each.map((rows) => rows[i]?.count ?? 0)));
       });
       expect(sum(all.map((r) => r.expected))).toBeCloseTo(sum(all.map((r) => r.count)));
-      const { most, least } = extremes(all);
-      expect(most.length).toBeGreaterThan(0);
-      expect(all.find((r) => r.total === most[0])?.count).toBeGreaterThanOrEqual(
-        all.find((r) => r.total === least[0])?.count ?? 0,
-      );
     }
   });
 
@@ -119,6 +115,28 @@ describe('the end screens', () => {
         expect(pointsAt(steps, 0)).toBe(2);
         expect(pointsAt(steps, stats.turns)).toBe(stats.seats[seat]?.points.total);
       }
+  });
+
+  it('explains every point, and shows every card that was bought once', () => {
+    for (const { stats } of games)
+      for (const s of Object.values(stats.seats)) {
+        expect(sum(pointSources(s).map((x) => x.points))).toBe(s.points.total);
+        const groups = boughtBy(s);
+        expect(sum(groups.map((g) => g.n))).toBe(s.cards.length);
+        expect(new Set(groups.map((g) => g.type + g.fate)).size).toBe(groups.length);
+      }
+    expect(boughtBy(undefined)).toEqual([]);
+    const cards = [
+      { type: 'knight', turn: 3, played: false },
+      { type: 'knight', turn: 1, played: true },
+      { type: 'victory_point', turn: 2, played: false },
+      { type: 'knight', turn: 4, played: true },
+    ];
+    expect(boughtBy({ ...games[0]?.stats.seats.s0, cards } as never)).toEqual([
+      { type: 'knight', fate: 'used', n: 2 },
+      { type: 'victory_point', fate: 'point', n: 1 },
+      { type: 'knight', fate: 'never', n: 1 },
+    ]);
   });
 
   it('says what became of a card, and how long it all took', () => {

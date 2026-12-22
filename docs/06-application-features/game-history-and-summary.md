@@ -6,20 +6,25 @@
 
 The in-game activity log, dice history and end-of-game summary (REQ-UI-07, REQ-ENG-11).
 
-## As built (D-073, stage 6 of the interface rebuild)
+## As built (D-073, stage 6 of the interface rebuild; pages redrawn by D-075)
 
 When somebody wins, the host sends everybody the same numbers once (`GAME_SUMMARY`, [message-protocol](../04-networking/message-protocol.md)). Nothing hidden is sent before that. Two screens show them, and both stay available when the host leaves or the connection drops.
 
-**Winner screen** (`WonDialog`): trophy, "X wins!", everybody's points, a note when hidden victory points decided it, a few highlights (such as Luckiest, Most robbed, Best trader), "See summary", "Home" and a way to look at the board.
+**Winner screen** (`WonDialog`): the cup between its laurels on a golden ribbon with "X wins!", everybody's points as tiles, a note when hidden victory points decided it, up to three highlights (such as Luckiest, Most robbed, Best trader), "See summary", "Home", and a cross that goes back to the board.
 
-**Summary** (`SummaryDialog`), four tabs:
+**Summary** (`SummaryDialog`): seven pages, one subject each (D-075). They hang at the left like the resource tokens of the game; a swipe turns them too. Each page fits a 640 x 360 phone held sideways without scrolling. Held upright, the pages are a row of pictures on top.
 
-| Tab | Content |
+| Page | Content |
 |---|---|
-| Standings | Points by source, the awards and who held them, points over the game as a line per player with a slider to read any turn, length of the game |
-| Dice | Histogram of 2 to 12 with a marker for the expected number, for everybody or one player; the most and least rolled numbers; sevens per player |
-| Resources | Received, by resource, against the number expected from the houses (luck), and the best roll; cards the robber blocked, by resource and by who put it there; who took from whom, with a 7 apart from a Knight; cards discarded on a 7; Monopoly and Year of Plenty |
-| Play | Development cards bought, one picture per card, used or never used; trades with players and the bank; what was built |
+| Points | One row per player with what each point came from; number of turns and length of the game |
+| Race | Points turn by turn, a line per player; the names and final points beside it |
+| Dice | Histogram of 2 to 12, the 7 in red, a dashed line at the average; for everybody or one player, with their number of sevens |
+| Cards | Received from the dice, by resource, and how many more or fewer than the places bring on average (luck) |
+| Robber | For one player: cards missed on blocked tiles, by resource and by who put the robber there; cards stolen, by whom, a 7 apart from a Knight; cards discarded, and on how many sevens |
+| Dev cards | Every card bought, equal ones together: used, worth a point, or never used |
+| Builds | Roads, settlements, cities, trades with players and trades with the bank |
+
+Counted but no longer shown, to keep the pages easy to read: who traded with whom, offers made and refused, the best roll, what Monopoly and Year of Plenty brought, and how often an award changed hands.
 
 Where a kind of card was hidden during the game (stolen or discarded by somebody else), only the count is shown. The numbers come from `src/engine/stats.ts` and the sums for the screens from `src/ui/game/summary.ts`.
 

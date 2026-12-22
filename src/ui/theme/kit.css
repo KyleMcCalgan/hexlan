@@ -30,7 +30,8 @@
     zoom: var(--ui);
   }
 
-  .sea {
+  .sea,
+  .dialog.sea {
     background-color: var(--color-ocean-600);
     background-image:
       url('./waves.svg'),
@@ -204,7 +205,7 @@
   .dialog {
     position: fixed;
     inset: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
-    width: min(var(--dialog-width, 440px), 100%);
+    width: min(var(--dialog-width, 440px), 100% - var(--safe-l) - var(--safe-r));
     max-width: none;
     height: fit-content;
     max-height: none;

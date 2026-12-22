@@ -2,20 +2,36 @@ import type { GameView } from '@/engine';
 import { t } from '@/i18n';
 import type { GameSummary } from '@/session';
 import { Art, type ArtName } from '../art';
+import { SeatBadge } from '../board/SeatMarker';
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
-import { seatName } from './format';
+import { colourIndex, seatName } from './format';
 import { SeatLabel } from './SeatLabel';
-import { highlights, standings, type HighlightId } from './summary';
+import { highlights, signed, standings, type HighlightId } from './summary';
 
 const PICTURE: Record<HighlightId, ArtName> = {
   lucky: 'star',
-  robbed: 'robber',
+  robbed: 'hand',
   trader: 'trade',
-  blocked: 'lock',
-  sevens: 'hand',
+  blocked: 'robber',
+  sevens: 'dice',
   builder: 'settlement',
 };
+
+/** The cup between its laurels, in front of rays and a few sparks. It stands on the ribbon with the name. */
+function Cup() {
+  return (
+    <div className="won-cup" aria-hidden="true">
+      <Art name="laurel" size={90} />
+      <Art name="trophy" size={50} className="won-trophy" />
+      {[0, 1, 2, 3].map((i) => (
+        <svg key={i} className="spark" viewBox="-10 -10 20 20" width="18" height="18">
+          <path d="M0-10Q1.500-1.500 10 0 1.500 1.500 0 10-1.500 1.500-10 0-1.500-1.500 0-10z" />
+        </svg>
+      ))}
+    </div>
+  );
+}
 
 /** Somebody has won: who, with how many points, and a few things worth telling about the game. */
 export function WonDialog({
@@ -42,28 +58,32 @@ export function WonDialog({
   return (
     <Dialog
       wide
-      gold
-      title={mine ? t('end.youWin') : t('end.wins', { name: seatName(view, view.winner) })}
+      crown={<Cup />}
+      title={
+        <>
+          <SeatBadge seat={colourIndex(view.seats[view.winner]?.colour ?? 'c1')} size={30} />
+          <span className="truncate">
+            {mine ? t('end.youWin') : t('end.wins', { name: seatName(view, view.winner) })}
+          </span>
+        </>
+      }
       onClose={onClose}
       testId="end"
     >
-      <div className="won-trophy" aria-hidden="true">
-        <Art name="trophy" size={74} />
-      </div>
       <ul className="won-scores">
         {list.map((s) => (
-          <li key={s.seat} className="card-row" data-first={s.rank === 1}>
-            <SeatLabel view={view} seat={s.seat} />
-            <span className="font-display text-2xl leading-none">
-              <span className="sr-only">{t('players.points', { n: s.total })}</span>
-              <span aria-hidden="true">{s.total}</span>
+          <li key={s.seat} className="card-row" data-first={s.seat === view.winner}>
+            <SeatLabel view={view} seat={s.seat} size={22} />
+            <span className="sr-only">{t('players.points', { n: s.total })}</span>
+            <span className="won-points" aria-hidden="true">
+              {s.total}
             </span>
           </li>
         ))}
       </ul>
       {hidden.length === 0 ? null : (
-        <p className="flex items-center justify-center gap-1 text-sm font-bold">
-          <Art name="cards" size={22} />
+        <p className="flex items-center justify-center gap-1.5 text-sm font-bold">
+          <Art name="cards" size={24} />
           {t('end.revealed', {
             list: hidden.map((s) => `${seatName(view, s.seat)} +${String(s.hidden)}`).join(', '),
           })}
@@ -73,13 +93,16 @@ export function WonDialog({
         <ul className="won-notes">
           {highlights(summary.stats, view.seatOrder).map((h) => (
             <li key={h.id}>
-              <Art name={PICTURE[h.id]} size={26} />
-              <span className="min-w-0">
+              <Art name={PICTURE[h.id]} size={28} />
+              <span className="min-w-0 grow">
                 <span className="block text-xs">{t(`end.best.${h.id}`)}</span>
                 <SeatLabel view={view} seat={h.seat} size={16} />
-                <span className="block text-xs">
-                  {t(`end.best.${h.id}.value`, { n: Math.round(h.value) })}
-                </span>
+              </span>
+              <span className="count" aria-hidden="true">
+                {h.id === 'lucky' ? signed(Math.round(h.value)) : h.value}
+              </span>
+              <span className="sr-only">
+                {t(`end.best.${h.id}.value`, { n: Math.round(h.value) })}
               </span>
             </li>
           ))}
@@ -90,13 +113,15 @@ export function WonDialog({
           {note}
         </p>
       )}
-      <div className="flex flex-wrap justify-center gap-2">
+      <div className="flex flex-wrap justify-center gap-3">
         {summary === null ? null : (
-          <Button variant="primary" onClick={onSummary}>
+          <Button variant="primary" className="min-w-40 text-lg" onClick={onSummary}>
             {t('end.summary')}
           </Button>
         )}
-        <Button onClick={onHome}>{t('end.home')}</Button>
+        <Button className="min-w-28 text-lg" onClick={onHome}>
+          {t('end.home')}
+        </Button>
       </div>
     </Dialog>
   );

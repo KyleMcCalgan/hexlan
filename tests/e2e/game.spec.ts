@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { topology } from '../../src/engine/board/topology';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -20,6 +21,8 @@ const SMALL = { width: 640, height: 360 };
 interface Options {
   /** Everybody starts with 8 cards; the number is the discard limit. */
   fixedHand?: number;
+  /** Points to win, when the usual number would take too long. */
+  target?: number;
   size?: { width: number; height: number };
   /** Makes the guest's browser refuse WebGL, as an old or broken graphics driver would. */
   guestWithoutWebGl?: boolean;
@@ -73,6 +76,13 @@ async function startGame(browser: Browser, options: Options = {}) {
       await limit.getByRole('button', { name }).click();
     await expect(limit.locator('output')).toHaveText(String(options.fixedHand));
   }
+  if (options.target !== undefined) {
+    const points = host.getByRole('group', { name: 'Points to win' });
+    const now = Number(await points.locator('output').textContent());
+    for (let i = now; i > options.target; i -= 1)
+      await points.getByRole('button', { name: 'Decrease' }).click();
+    await expect(points.locator('output')).toHaveText(String(options.target));
+  }
   await host.getByRole('button', { name: 'Done' }).click();
   await host.getByRole('button', { name: 'Add a player' }).click();
   const offer = await host.getByTestId('code-text').inputValue();
@@ -125,16 +135,25 @@ async function pieceCount(page: Page): Promise<number> {
 
 const TICK = /^(Place|Build|Move) (a|the) /;
 
+interface Placed {
+  page: Page;
+  kind: 'target-vertex' | 'target-edge';
+  id: string;
+}
+
 /** Chooses a spot and confirms it with the tick, on whichever page has spots; false when none is offered. */
-async function placeOne(pages: Page[], k: number): Promise<boolean> {
+async function placeOne(pages: Page[], k: number, placed: Placed[] = []): Promise<boolean> {
   for (const page of pages) {
     for (const kind of ['target-vertex', 'target-edge'] as const) {
       const spots = page.getByTestId(kind);
       const n = await spots.count();
       if (n > 0) {
-        await spots.nth((k * 7) % n).click({ force: true, timeout: 5_000 });
+        const spot = spots.nth((k * 7) % n);
+        const id = (await spot.getAttribute('data-id')) ?? '';
+        await spot.click({ force: true, timeout: 5_000 });
         const card = page.getByTestId('callout');
         await expect(card).toBeVisible();
+        placed.push({ page, kind, id });
         await card.getByRole('button', { name: TICK }).click();
         return true;
       }
@@ -944,5 +963,96 @@ test('fits a 640 x 360 phone, is accessible, and falls back to the flat board wi
   await expect(host.getByTestId('board')).toHaveAttribute('data-ready', 'true', {
     timeout: 30_000,
   });
+  await close();
+});
+
+test('a won game shows the winner to both, and the summary explains it page by page', async ({
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  // Two settlements are two points, and the starting cards pay for a road and a third one: a win in one turn.
+  const { host, guest, close } = await startGame(browser, {
+    size: SMALL,
+    fixedHand: 12,
+    target: 3,
+  });
+  const pages = [host, guest];
+  const placed: Placed[] = [];
+  for (let i = 0; i < 8; i += 1) {
+    await expect.poll(() => placeOne(pages, i, placed), { timeout: 15_000 }).toBe(true);
+    for (const p of pages) await expect.poll(() => pieceCount(p), { timeout: 15_000 }).toBe(i + 1);
+  }
+  await expect
+    .poll(async () => (await turnIsMine(host).count()) + (await turnIsMine(guest).count()))
+    .toBe(1);
+  const winner = (await turnIsMine(host).count()) > 0 ? host : guest;
+  await turnIsMine(winner).click();
+  await handleSeven(winner);
+
+  // The road to build goes on from one of the winner's own, to a corner with nobody on it or next to it.
+  const { edgeVertices, vertexNeighbours } = topology();
+  const ends = (id: string): string[] => edgeVertices[id] ?? [];
+  const taken = new Set(placed.filter((x) => x.kind === 'target-vertex').map((x) => x.id));
+  const roads = placed.filter((x) => x.kind === 'target-edge');
+  const reached = new Set<string>(
+    roads.filter((x) => x.page === winner).flatMap((x) => ends(x.id)),
+  );
+  const free = (v: string) => [v, ...(vertexNeighbours[v] ?? [])].every((x) => !taken.has(x));
+  const offered = await winner
+    .getByTestId('target-edge')
+    .evaluateAll((all) => all.map((el) => el.getAttribute('data-id') ?? ''));
+  const road = offered.find((id) =>
+    ends(id).some(
+      (from) =>
+        reached.has(from) && !taken.has(from) && ends(id).every((to) => to === from || free(to)),
+    ),
+  );
+  expect(road).toBeDefined();
+  const build = async (target: string) => {
+    await winner.locator(target).first().click({ force: true });
+    await winner.getByTestId('callout').getByRole('button', { name: TICK }).click();
+  };
+  await build(`[data-id="${road ?? ''}"]`);
+  await build('[data-testid="target-vertex"]');
+
+  const [name, other] = winner === host ? ['Ana', guest] : ['Ben', host];
+  await expect(winner.getByTestId('end').getByRole('heading')).toHaveText('You win!');
+  await expect(other.getByTestId('end').getByRole('heading')).toHaveText(`${name} wins!`);
+  for (const p of pages) {
+    const end = p.getByTestId('end');
+    const more = end.getByRole('button', { name: 'See summary' });
+    await expect(more).toBeInViewport({ ratio: 1 });
+    expect(await axeProblems(p)).toEqual([]);
+    await more.click();
+    const summary = p.getByTestId('summary');
+    for (const [tab, shown] of [
+      ['Points', 'final-points'],
+      ['Race', 'points-chart'],
+      ['Dice', 'dice-chart'],
+      ['Cards', 'received'],
+      ['Robber', 'losses'],
+      ['Dev cards', 'bought-cards'],
+      ['Builds', 'built'],
+    ] as const) {
+      await summary.getByRole('radio', { name: tab, exact: true }).check();
+      await expect(summary.getByTestId(shown)).toBeVisible();
+      // Everything fits on a small phone held sideways: nothing to scroll.
+      const hidden = await summary
+        .locator('.dialog-body')
+        .evaluate((el) => [el.scrollHeight - el.clientHeight, el.scrollWidth - el.clientWidth]);
+      expect(hidden, tab).toEqual([0, 0]);
+      // Colours are only right once the page has faded in.
+      await summary.evaluate((el) =>
+        Promise.all(el.getAnimations({ subtree: true }).map((x) => x.finished)).then(() => null),
+      );
+      expect(await axeProblems(p), tab).toEqual([]);
+    }
+    await summary.getByRole('radio', { name: 'Points', exact: true }).check();
+    const first = summary.getByTestId('final-points').locator('[data-first="true"]');
+    await expect(first).toContainText(name);
+    await expect(first).toContainText('3 points');
+    await summary.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(end).toBeVisible();
+  }
   await close();
 });

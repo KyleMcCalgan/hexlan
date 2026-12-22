@@ -97,16 +97,40 @@ export function diceRows(stats: GameStats, seat: SeatId | null): DiceRow[] {
   }));
 }
 
-/** The totals that came most and least often. */
-export function extremes(rows: readonly DiceRow[]): { most: number[]; least: number[] } {
-  const counts = rows.map((r) => r.count);
-  const of = (n: number) => rows.filter((r) => r.count === n).map((r) => r.total);
-  return { most: of(Math.max(...counts)), least: of(Math.min(...counts)) };
-}
-
 export type CardFate = 'used' | 'never' | 'point';
 export const fateOf = (card: { type: DevCardType; played: boolean }): CardFate =>
   card.type === 'victory_point' ? 'point' : card.played ? 'used' : 'never';
+
+/** Equal cards that ended the same way share one picture: used ones first, unused ones last. */
+export function boughtBy(
+  s: SeatStats | undefined,
+): { type: DevCardType; fate: CardFate; n: number }[] {
+  const groups = new Map<string, { type: DevCardType; fate: CardFate; n: number }>();
+  for (const card of s?.cards ?? []) {
+    const fate = fateOf(card);
+    const known = groups.get(`${card.type}-${fate}`);
+    if (known === undefined) groups.set(`${card.type}-${fate}`, { type: card.type, fate, n: 1 });
+    else known.n += 1;
+  }
+  const order: readonly CardFate[] = ['used', 'point', 'never'];
+  return [...groups.values()].sort((a, b) => order.indexOf(a.fate) - order.indexOf(b.fate));
+}
+
+export type PointSource = 'settlements' | 'cities' | 'road' | 'army' | 'cards';
+
+/** What a player's points are made of, in points. What gave none is left out. */
+export function pointSources(s: SeatStats | undefined): { from: PointSource; points: number }[] {
+  if (s === undefined) return [];
+  const { settlements, cities, longestRoad, largestArmy, hiddenCards } = s.points;
+  const all: { from: PointSource; points: number }[] = [
+    { from: 'settlements', points: settlements },
+    { from: 'cities', points: 2 * cities },
+    { from: 'road', points: longestRoad ? 2 : 0 },
+    { from: 'army', points: largestArmy ? 2 : 0 },
+    { from: 'cards', points: hiddenCards },
+  ];
+  return all.filter((x) => x.points > 0);
+}
 
 export type HighlightId = 'lucky' | 'robbed' | 'trader' | 'blocked' | 'sevens' | 'builder';
 export interface Highlight {

@@ -405,6 +405,43 @@ const PICTURES = {
       <path d="M11 40h26v4H11z" fill="#3a444d" />
     </g>
   ),
+  dice: (
+    <g strokeLinejoin="round" stroke="#7d6a43" strokeWidth="1.6">
+      <rect
+        x="3"
+        y="15"
+        width="25"
+        height="25"
+        rx="6"
+        fill="#fffdf7"
+        transform="rotate(-10 15 27)"
+      />
+      <rect
+        x="22"
+        y="7"
+        width="23"
+        height="23"
+        rx="6"
+        fill="#fffdf7"
+        transform="rotate(12 33 18)"
+      />
+      <g fill="#1f2a30" stroke="none">
+        <circle cx="10" cy="23" r="2.600" />
+        <circle cx="15.500" cy="27.500" r="2.600" />
+        <circle cx="21" cy="32" r="2.600" />
+        <circle cx="30" cy="13" r="2.500" />
+        <circle cx="37.500" cy="23.500" r="2.500" />
+      </g>
+    </g>
+  ),
+  race: (
+    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M5 42h38" stroke="#c9b48c" strokeWidth="3" />
+      <path d="M6 35h11V24h11V12h14" stroke="#12181d" strokeWidth="8" />
+      <path d="M6 35h11V24h11V12h14" stroke="#ffcb2e" strokeWidth="4.600" />
+      <circle cx="41" cy="12" r="5" fill="#d2402b" stroke="#12181d" strokeWidth="1.600" />
+    </g>
+  ),
   play: <path d="M14 8l26 16-26 16z" fill="currentColor" />,
   book: (
     <g fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round">

@@ -32,7 +32,7 @@ Two people on two phones can create a lobby, join it, set the rules and options,
 | 3 | Dice, lit tiles, cards flying to the players, gain and loss badges, messages, rolling a seven (D-067) | Built, waiting for the owner's phone test |
 | 4 | Trading: offers to players, answers, incoming offer beside the board, bank and harbours (D-069) | Built, waiting for the owner's phone test |
 | 5 | Development cards: the hand, buying, playing each kind, what everybody sees (D-071) | Built, waiting for the owner's phone test |
-| 6 | Scoreboard, player and tile cards, award banner, menu, paused, connection lost, winner screen and statistics (D-073). The protocol changed: every phone needs the same new app | Built; first feedback done (D-074), waiting for the owner's phone test |
+| 6 | Scoreboard, player and tile cards, award banner, menu, paused, connection lost, winner screen and statistics (D-073). The protocol changed: every phone needs the same new app | Built; feedback done twice (D-074, D-075), waiting for the owner's phone test |
 | 7 | Home, lobby, rules, add a player, join and versions (D-068) | Built, waiting for the owner's phone test. Camera scanning still has no recorded device result |
 
 **No networking item is IMPLEMENTED.** On 2026-12-22 the owner reported that a laptop and a phone on the same network paired and played (after PRs #22 to #24). Devices and browsers are not recorded and no hotspot test has been run, so no status changes (AGENTS.md rule 2).
