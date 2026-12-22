@@ -715,14 +715,13 @@ test('two players trade: refused, changed, accepted and closed, then one trades 
   await plus.click();
   await question.getByRole('button', { name: 'Buy a development card' }).click();
   await expect(question).toHaveCount(0);
-  // The buyer is shown the card until they have read it.
+  // The buyer sees the card for a moment; it goes to the stack by itself, without a tap.
   const bought = me.getByTestId('bought');
   await expect(bought).toContainText('You bought');
-  await expect(bought).toBeInViewport({ ratio: 1 });
-  expect(await axeProblems(me)).toEqual([]);
   const type = (await bought.locator('[data-card]').getAttribute('data-card')) ?? '';
-  await bought.getByRole('button', { name: 'OK' }).click();
-  await expect(bought).toHaveCount(0);
+  await expect(bought).toBeInViewport({ ratio: 1 });
+  await expect(me.getByRole('button', { name: 'Your development cards: 1' })).toBeVisible();
+  await expect(bought).toHaveCount(0, { timeout: 10_000 });
   await expect.poll(() => held(me, 'ore')).toBe(ore);
   // The other player sees the number of cards in the stats under the pill, not which card it is.
   await other.getByRole('button', { name: 'Stats' }).click();

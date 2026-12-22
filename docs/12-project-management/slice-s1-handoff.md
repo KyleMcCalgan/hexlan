@@ -28,7 +28,7 @@ Two people on two phones can create a lobby, join it, set the rules and options,
 | Stage | Content | Status |
 |---|---|---|
 | 1 | 3D board with the live game inside the landscape game screen; shared buttons, dialog and pictures | Built, tried by the owner on a laptop and a phone; first feedback done (D-065) |
-| 2 | Placement with preview, tick and cross, directly on the board without opening Build first (D-066) | Built, waiting for the owner's phone test. "Finish early" for free roads needs an engine change (`FREE_ROADS_PENDING`) and is left out |
+| 2 | Placement with preview, tick and cross, directly on the board without opening Build first (D-066) | Built, waiting for the owner's phone test. Free roads cannot be finished early: the owner wants both placed (D-072) |
 | 3 | Dice, lit tiles, cards flying to the players, gain and loss badges, messages, rolling a seven (D-067) | Built, waiting for the owner's phone test |
 | 4 | Trading: offers to players, answers, incoming offer beside the board, bank and harbours (D-069) | Built, waiting for the owner's phone test |
 | 5 | Development cards: the hand, buying, playing each kind, what everybody sees (D-071) | Built, waiting for the owner's phone test |

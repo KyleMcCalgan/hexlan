@@ -292,14 +292,17 @@ export function ResourceTokens({
 /** The stack of development cards in hand. It glows when one can be played. */
 export function CardStack({
   view,
+  coming,
   glow,
   onOpen,
 }: {
   view: GameView;
+  /** Cards still on their way to the stack. */
+  coming: number;
   glow: boolean;
   onOpen: () => void;
 }) {
-  const count = view.me?.devCards.filter((c) => !c.played).length ?? 0;
+  const count = (view.me?.devCards.filter((c) => !c.played).length ?? 0) - coming;
   return (
     <button
       type="button"
@@ -308,7 +311,7 @@ export function CardStack({
       data-board-avoid=""
       onClick={onOpen}
     >
-      <span className={`rounded-xl ${glow ? 'pill-active' : ''}`}>
+      <span data-card-stack="" className={`rounded-xl ${glow ? 'pill-active' : ''}`}>
         <Art name="cards" size={48} />
       </span>
       <span className="count -ml-1" aria-hidden="true">

@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
-import type { GameView } from '@/engine';
+import type { DevCardType, GameView } from '@/engine';
+import { t } from '@/i18n';
+import { Art } from '../art';
 import { DevCard } from './DevCard';
 import { playedText } from './dev-cards';
 import type { Show } from './show';
@@ -42,6 +44,20 @@ export function PlayedCard({
   return (
     <ShownCard text={playedText(played, view)} gone={gone} testId="played">
       <DevCard type={played.card} large />
+    </ShownCard>
+  );
+}
+
+/** The card this player has just bought: it turns over, then goes to the others by itself. */
+export function BoughtCard({ card, gone }: { card: DevCardType; gone: boolean }) {
+  return (
+    <ShownCard text={t('dev.youBought', { card: t(`dev.${card}`) })} gone={gone} testId="bought">
+      <div className="card-reveal">
+        <DevCard type={card} large />
+        <span className="card-reveal-back" aria-hidden="true">
+          <Art name="cardBack" size={150} />
+        </span>
+      </div>
     </ShownCard>
   );
 }

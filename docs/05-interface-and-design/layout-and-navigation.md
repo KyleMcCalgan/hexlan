@@ -59,7 +59,7 @@ Back-button rules: from Home it exits (Android) or does nothing (iOS PWA); from 
 - On large screens the controls and dialogs are drawn 1.2 or 1.4 times larger (`--ui` in `kit.css`).
 - The action button at the bottom right is Roll dice, then End turn. Trade and the card stack open a dialog; the buttons are hidden while one is open.
 - A piece about to be placed asks for a tick or a cross in a small card, not in a dialog, so the board stays usable (D-066).
-- One dialog at a time. What the player opened comes first, then paused, game over, discard, steal, the card just bought, and last trade or cards. Every dialog darkens the whole screen.
+- One dialog at a time. What the player opened comes first, then paused, game over, discard, steal, and last trade or cards. Every dialog darkens the whole screen.
 - Menu: Resume, Players, Rules, Costs, Log, Board as text, Flat board / 3D board, Close or Leave the game.
 - A phone held upright (portrait and narrower than 600 px) shows only "Turn your phone sideways".
 

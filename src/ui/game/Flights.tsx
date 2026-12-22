@@ -16,10 +16,9 @@ function FlyingCard({ flight, wait, me }: { flight: Flight; me: string; wait: nu
     const el = ref.current;
     if (el === null) return;
     // Both boards and the controls mark these places, so the way is measured on the page as it is now.
-    const player = (id: string) =>
-      centre(
-        id === me && resource !== null ? `[data-hand="${resource}"]` : `[data-seat-pill="${id}"]`,
-      );
+    // A card of this player without a resource is a development card.
+    const own = resource === null ? '[data-card-stack]' : `[data-hand="${resource}"]`;
+    const player = (id: string) => centre(id === me ? own : `[data-seat-pill="${id}"]`);
     const from =
       hex !== null
         ? centre(`[data-lit="${hex}"]`)

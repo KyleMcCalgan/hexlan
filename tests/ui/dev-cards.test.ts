@@ -8,7 +8,6 @@ import {
   presetConfig,
   projectFor,
   type DevCardType,
-  type GameEvent,
   type GameState,
   type Resource,
 } from '../../src/engine';
@@ -19,7 +18,6 @@ import {
   plentyCount,
   plentyTake,
   ruleText,
-  unseenPurchase,
 } from '../../src/ui/game/dev-cards';
 
 interface Card {
@@ -160,22 +158,5 @@ describe('what is said about a card', () => {
     expect(say('s0', { s1: 3, s2: 0 })).toBe('Took 3 grain from 1 player');
     expect(say('s0', { s1: 0, s2: 0 })).toBe('Nobody had any grain');
     expect(say('s1', { s0: 1, s2: 1 })).toContain('took all grain: 2');
-  });
-
-  it('shows a bought card once, and only to the buyer', () => {
-    const buy = (seat: 's0' | 's1', version: number): GameEvent => ({
-      type: 'DEV_CARD_BOUGHT',
-      version,
-      seat,
-      deckCount: 20,
-      ...(seat === 's0' ? { card: 'knight' as const } : {}),
-    });
-    expect(unseenPurchase([buy('s0', 8)], view, 7)).toEqual({
-      card: 'knight',
-      version: 8,
-      deck: 20,
-    });
-    expect(unseenPurchase([buy('s0', 8)], view, 8)).toBeNull();
-    expect(unseenPurchase([buy('s1', 9)], view, 0)).toBeNull();
   });
 });

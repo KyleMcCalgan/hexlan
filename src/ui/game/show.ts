@@ -19,13 +19,15 @@ export interface Flight {
 export interface Show {
   /** The version of the game it belongs to. */
   id: number;
-  kind: 'roll' | 'start' | 'robber' | 'card';
+  kind: 'roll' | 'start' | 'robber' | 'card' | 'bought';
   /** Who caused it. */
   seat: SeatId;
   dice: readonly [number, number] | null;
   /** Tiles to light up. */
   lit: string[];
   steal: { from: SeatId; to: SeatId; card: Resource | null } | null;
+  /** The development card this player has just bought. Nobody else learns which one it is. */
+  bought: DevCardType | null;
   /** A development card that has been played, and what it brought. */
   played: {
     seat: SeatId;
@@ -79,7 +81,15 @@ export function showFrom(events: readonly GameEvent[], view: GameView): Show | n
   let show = null as Show | null;
   let placedAt: string | null = null;
   for (const e of events) {
-    const blank = { id: e.version, dice: null, lit: [], steal: null, played: null, flights: [] };
+    const blank = {
+      id: e.version,
+      dice: null,
+      lit: [],
+      steal: null,
+      bought: null,
+      played: null,
+      flights: [],
+    };
     switch (e.type) {
       case 'DICE_ROLLED':
         show = {
@@ -110,6 +120,16 @@ export function showFrom(events: readonly GameEvent[], view: GameView): Show | n
         show = { ...blank, kind: 'start', seat: e.seat, lit, flights };
         break;
       }
+      case 'DEV_CARD_BOUGHT':
+        if (e.seat !== view.forSeat || e.card === undefined) break;
+        show = {
+          ...blank,
+          kind: 'bought',
+          seat: e.seat,
+          bought: e.card,
+          flights: [{ hex: null, seat: e.seat, resource: null }],
+        };
+        break;
       case 'DEV_CARD_PLAYED': {
         const { seat, card, take = null, resource = null, taken = {} } = e;
         // Whoever plays a Knight or Road Building goes straight on to the board; a picture would be in the way.
@@ -168,7 +188,7 @@ export const REVEAL_MS = 1200;
 /** The dice go up to the ribbon while the tiles light up. */
 const LEAVE_MS = 260;
 export const FLIGHT_MS = 520;
-/** How long a stolen or played card is shown in the middle. */
+/** How long a stolen, bought or played card is shown in the middle. */
 const CARD_HOLD_MS = 1300;
 const AFTER_MS = 1100;
 
@@ -195,7 +215,8 @@ export function timeline(show: Show, calm: boolean): { moments: Moment[]; end: n
     return { moments, end: reveal + 2 * AFTER_MS };
   }
   if (reveal > 0) moments.push({ at: reveal, revealed: true, flying: false, landed: 0 });
-  const takeOff = reveal + (show.steal === null && show.played === null ? LEAVE_MS : CARD_HOLD_MS);
+  const takeOff =
+    reveal + ((show.steal ?? show.played ?? show.bought) === null ? LEAVE_MS : CARD_HOLD_MS);
   moments.push({ at: takeOff, revealed: true, flying: true, landed: 0 });
   for (let i = 0; i < all; i += 1) {
     const at = takeOff + i * flightGap(all) + FLIGHT_MS;

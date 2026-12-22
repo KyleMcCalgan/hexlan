@@ -1,4 +1,4 @@
-import type { DevCardType, GameEvent, GameHints, GameView, Resource } from '@/engine';
+import type { DevCardType, GameHints, GameView, Resource } from '@/engine';
 import { t } from '@/i18n';
 import { RESOURCE_LIST, bundleText, resourceName, seatName } from './format';
 import type { Show } from './show';
@@ -77,16 +77,6 @@ export function ruleText(type: DevCardType, view: GameView): string {
   const left = view.forSeat === 'public' ? 2 : (view.seats[view.forSeat]?.remaining.roads ?? 2);
   if (left === 0) return t('dev.rule.noRoads');
   return t(left === 1 ? 'dev.rule.oneRoad' : 'dev.rule.road_building');
-}
-
-/** The card this player has bought after the given version and not looked at yet. */
-export function unseenPurchase(events: readonly GameEvent[], view: GameView, since: number) {
-  for (const e of [...events].reverse()) {
-    if (e.version <= since) return null;
-    if (e.type === 'DEV_CARD_BOUGHT' && e.seat === view.forSeat && e.card !== undefined)
-      return { card: e.card, version: e.version, deck: e.deckCount };
-  }
-  return null;
 }
 
 /** The line under a card that has just been played. */
