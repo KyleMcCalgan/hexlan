@@ -5,7 +5,10 @@ import { useCapabilitiesStore, useScreenStore, useSessionStore } from '@/stores'
 import { closeMessage } from '../close-message';
 import { useObservable } from '../hooks/use-observable';
 import { Button } from '../components/Button';
+import { ConfirmationCode } from '../components/ConfirmationCode';
 import { ConnectionReport } from '../components/ConnectionReport';
+import { MenuPage, Waiting } from '../components/MenuPage';
+import { Fold } from '../components/Options';
 import { PasteBox, pasteReason } from '../components/PasteBox';
 import { QrDisplay } from '../components/QrDisplay';
 import { QrScanPanel } from '../components/QrScanPanel';
@@ -45,64 +48,81 @@ export function JoinScreen() {
     }
   };
 
+  const title = rejoin === null ? t('join.title') : t('rejoin.title');
+  if (client !== null) {
+    return (
+      <JoinProgress
+        client={client}
+        title={title}
+        onLeave={() => {
+          discard();
+          navigate('home');
+        }}
+        onRetry={discard}
+      />
+    );
+  }
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 p-6">
-      <h1 className="text-2xl font-semibold">
-        {rejoin === null ? t('join.title') : t('rejoin.title')}
-      </h1>
-      {rejoin === null ? null : <p>{t('rejoin.help')}</p>}
-      {client === null ? (
-        <>
-          <p>{t('join.step1')}</p>
-          <QrScanPanel
-            expect="offer"
-            startLabel={t('join.scanOffer')}
-            onAccept={(text) => {
-              setOffer(text);
-              void submit(text);
-            }}
-          />
-          <PasteBox
-            label={t('join.offerLabel')}
-            expect="offer"
-            value={offer}
-            onChange={setOffer}
-            testId="offer-input"
-          />
-          <Button
-            variant="primary"
-            large
-            disabledReason={pasteReason(offer, 'offer', t('join.step1'))}
-            onClick={() => {
-              void submit(offer);
-            }}
-          >
-            {t('join.useOffer')}
-          </Button>
-          {busy ? <p role="status">{t('join.preparing')}</p> : null}
-          {error === null ? null : <p role="alert">{error}</p>}
-          <Button
-            onClick={() => {
-              navigate('home');
-            }}
-          >
-            {t('common.back')}
-          </Button>
-        </>
+    <MenuPage title={title}>
+      {rejoin === null ? null : <p className="menu-notice">{t('rejoin.help')}</p>}
+      {busy ? (
+        <Waiting>{t('join.preparing')}</Waiting>
       ) : (
-        <JoinProgress
-          client={client}
-          onLeave={() => {
-            discard();
-            navigate('home');
-          }}
-        />
+        <h2 className="text-center text-xl">{t('join.step1')}</h2>
       )}
-    </main>
+      <QrScanPanel
+        expect="offer"
+        startLabel={t('join.scanOffer')}
+        onAccept={(text) => {
+          setOffer(text);
+          void submit(text);
+        }}
+      />
+      {error === null ? null : (
+        <p role="alert" className="menu-notice">
+          {error}
+        </p>
+      )}
+      <Fold title={t('text.instead')} open={scanner?.available !== true} testId="paste-fold">
+        <PasteBox
+          label={t('join.offerLabel')}
+          expect="offer"
+          value={offer}
+          onChange={setOffer}
+          testId="offer-input"
+        />
+        <Button
+          variant="confirm"
+          disabledReason={pasteReason(offer, 'offer', t('join.needOffer'))}
+          onClick={() => {
+            void submit(offer);
+          }}
+        >
+          {t('join.useOffer')}
+        </Button>
+      </Fold>
+      <Button
+        onClick={() => {
+          navigate('home');
+        }}
+      >
+        {t('common.back')}
+      </Button>
+    </MenuPage>
   );
 }
 
-function JoinProgress({ client, onLeave }: { client: ClientSession; onLeave: () => void }) {
+function JoinProgress({
+  client,
+  title,
+  onLeave,
+  onRetry,
+}: {
+  client: ClientSession;
+  title: string;
+  onLeave: () => void;
+  onRetry: () => void;
+}) {
   const navigate = useScreenStore((s) => s.navigate);
   const status = useObservable(client.status);
   const seat = useObservable(client.mySeat);
@@ -114,25 +134,38 @@ function JoinProgress({ client, onLeave }: { client: ClientSession; onLeave: () 
     if (status === 'playing' || status === 'paused') navigate('game');
   }, [status, seat, navigate]);
 
+  if (status === 'closed') {
+    return (
+      <MenuPage title={title}>
+        <p role="alert" className="menu-notice">
+          {closeReason === null ? t('closed.connection_failed') : closeMessage(closeReason)}
+        </p>
+        <Button variant="primary" large onClick={onRetry}>
+          {t('pair.tryAgain')}
+        </Button>
+        <Button onClick={onLeave}>{t('closed.home')}</Button>
+        <ConnectionReport lines={client.connectionReport()} />
+      </MenuPage>
+    );
+  }
   return (
-    <>
-      <p>{t('join.step2')}</p>
-      <QrDisplay text={client.answerText} label={t('join.answerLabel')} />
-      <p className="text-xl font-bold" data-testid="confirmation-code">
-        {t('pair.codeIs', { code: client.confirmationCode })}
-      </p>
-      <TextCode label={t('join.answerText')} text={client.answerText} />
-      {status === 'closed' ? (
-        <>
-          <p role="alert">
-            {closeReason === null ? t('closed.connection_failed') : closeMessage(closeReason)}
-          </p>
-          <ConnectionReport lines={client.connectionReport()} />
-        </>
-      ) : (
-        <p role="status">{t('join.waiting')}</p>
-      )}
-      <Button onClick={onLeave}>{t('common.cancel')}</Button>
-    </>
+    <MenuPage title={title} wide>
+      <div className="pair">
+        <section className="pair-step">
+          <h2 className="text-center text-xl">{t('join.step2')}</h2>
+          <QrDisplay text={client.answerText} label={t('join.answerLabel')} />
+        </section>
+        <section className="pair-step">
+          <ConfirmationCode code={client.confirmationCode} />
+          <Waiting>{t('join.waiting')}</Waiting>
+          <Fold title={t('text.send')}>
+            <TextCode label={t('join.answerText')} text={client.answerText} />
+          </Fold>
+          <Button variant="danger" onClick={onLeave}>
+            {t('common.cancel')}
+          </Button>
+        </section>
+      </div>
+    </MenuPage>
   );
 }

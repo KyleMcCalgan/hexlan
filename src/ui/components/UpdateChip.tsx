@@ -1,5 +1,6 @@
 import { t } from '@/i18n';
 import { useStatusStore } from '@/stores';
+import { Button } from './Button';
 
 interface UpdateChipProps {
   /** Called when the user taps Update. Never called automatically. */
@@ -11,19 +12,11 @@ export function UpdateChip({ onApply }: UpdateChipProps) {
   const updateAvailable = useStatusStore((s) => s.updateAvailable);
   if (!updateAvailable) return null;
   return (
-    <div
-      role="status"
-      data-testid="update-chip"
-      className="flex items-center gap-3 rounded-md border border-ink-900 bg-paper-200 px-3 py-2 text-sm"
-    >
+    <div role="status" data-testid="update-chip" className="bubble flex items-center gap-3">
       <span>{t('update.available')}</span>
-      <button
-        type="button"
-        onClick={onApply}
-        className="min-h-11 rounded-md bg-ink-900 px-3 text-paper-50"
-      >
+      <Button variant="confirm" onClick={onApply}>
         {t('update.apply')}
-      </button>
+      </Button>
     </div>
   );
 }

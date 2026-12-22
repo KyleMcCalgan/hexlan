@@ -16,7 +16,7 @@ describe('i18n', () => {
 describe('i18n parameters', () => {
   it('fills named markers and leaves unknown ones visible', () => {
     expect(t('lobby.rulesSummary', { players: 3, target: 10 })).toBe('3 players, 10 points to win');
-    expect(t('pair.codeIs', { code: '42' })).toContain('42');
+    expect(t('hud.youRolled', { n: 42 })).toContain('42');
     expect(t('blocker.WAITING_READY', {})).toContain('{seat}');
   });
 });

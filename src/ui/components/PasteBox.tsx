@@ -29,7 +29,7 @@ export function PasteBox({ label, expect, value, onChange, testId }: PasteBoxPro
           onChange={(event) => {
             onChange(event.target.value);
           }}
-          className="break-all border border-ink-900/40 p-2 font-mono text-sm font-normal"
+          className="field field-code"
         />
       </label>
       {typeof navigator.clipboard.readText === 'function' ? (

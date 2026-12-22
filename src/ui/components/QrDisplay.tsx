@@ -22,22 +22,24 @@ export function QrDisplay({ text, label }: { text: string; label: string }) {
           aria-modal="true"
           aria-label={label}
           data-testid="qr-big"
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-white p-4"
+          className="qr-full"
           onClick={() => {
             setBig(false);
           }}
         >
-          <QrCode text={text} label={label} large />
-          <p className="max-w-sm text-center text-ink-900">{t('qr.bigHint')}</p>
-          <Button
-            variant="primary"
-            large
-            onClick={() => {
-              setBig(false);
-            }}
-          >
-            {t('qr.close')}
-          </Button>
+          <QrCode text={text} label={label} />
+          <div className="qr-full-text">
+            <p>{t('qr.bigHint')}</p>
+            <Button
+              variant="primary"
+              large
+              onClick={() => {
+                setBig(false);
+              }}
+            >
+              {t('qr.close')}
+            </Button>
+          </div>
         </div>
       ) : null}
     </div>
