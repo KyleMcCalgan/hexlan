@@ -301,7 +301,7 @@ export class HostSession implements GameSession, HostControls {
     if (!offer.ok) {
       this.closeConn(conn);
       this.cancelOpenPairing();
-      return { ok: false, error: { code: 'REFUSED', reason: 'offer_failed' } };
+      return { ok: false, error: { code: 'REFUSED', reason: offerFailed(offer.error) } };
     }
     const text = payloadToText(offer.value);
     const started = startHostPairing(offer.value, this.deps.now());
@@ -823,6 +823,13 @@ export class HostSession implements GameSession, HostControls {
       },
     };
   }
+}
+
+/** Names what went wrong, so a failure on a real device can be reported from the screen. */
+function offerFailed(error: unknown): string {
+  const e = (error ?? {}) as { kind?: unknown; reason?: unknown; detail?: unknown };
+  const parts = [e.kind, e.reason ?? e.detail].filter((x) => typeof x === 'string');
+  return ['offer_failed', ...parts].join(', ');
 }
 
 function toRejection(code: string): LobbyRejectCode {

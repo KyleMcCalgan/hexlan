@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { chromium, expect, test, type Page } from '@playwright/test';
 import { build } from 'vite';
 import type { LoopbackSummary } from './support/webrtc-entry';
 
@@ -51,4 +51,27 @@ test('PeerLink connects two real peer connections through the compact codec and 
   expect(s.echoOk).toBe(true);
   expect(s.bigMessageOk).toBe(true);
   expect(s.closePropagated).toBe(true);
+});
+
+// With camera permission Chrome shows real addresses and lists TCP candidates too, which is what
+// pairing mode produces on a real device. The default test browser has neither a camera nor that.
+test('PeerLink still connects when the browser may show real addresses (camera allowed)', async ({
+  baseURL,
+}, info) => {
+  test.skip(info.project.name !== 'chromium', 'uses Chromium camera flags');
+  const browser = await chromium.launch({
+    channel: 'chromium',
+    args: ['--use-fake-device-for-media-stream'],
+  });
+  const context = await browser.newContext({ permissions: ['camera'] });
+  const page = await context.newPage();
+  await page.goto(new URL('/__ping', baseURL).href);
+  await page.evaluate(() => navigator.mediaDevices.getUserMedia({ video: true }));
+  await page.addScriptTag({ content: bundle });
+  const s = await page.evaluate(() =>
+    (window as unknown as { runLoopback: () => Promise<LoopbackSummary> }).runLoopback(),
+  );
+  expect(s.offerCandidateKinds).toContain('ipv4');
+  expect(s.echoOk).toBe(true);
+  await browser.close();
 });

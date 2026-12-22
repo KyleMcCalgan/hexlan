@@ -83,8 +83,10 @@ function LobbyView({ session }: { session: ActiveSession }) {
     const release = await scanner?.hold();
     try {
       const next = await session.addPlayer();
-      if (!next.ok) setMessage(t('lobby.addFailed', { reason: next.error.code }));
-      else if (!mounted.current) next.handle.cancel();
+      if (!next.ok) {
+        const reason = next.error.code === 'REFUSED' ? next.error.reason : next.error.code;
+        setMessage(t('lobby.addFailed', { reason }));
+      } else if (!mounted.current) next.handle.cancel();
       else {
         openHandle.current = next.handle;
         setPairing(next.handle);
