@@ -1,14 +1,22 @@
 # Slice S1 Handoff
 
-> **Maturity:** Working note v0.1 · **Area:** Project management · **Phases:** S1 · **Last reviewed:** 2026-12-21
+> **Maturity:** Working note v0.1 · **Area:** Project management · **Phases:** S1 · **Last reviewed:** 2026-12-22
 
 ## Purpose
 
-Where slice S1 stands and what a fresh session must know to carry on with S1-M5 to S1-M7 without re-deriving anything. The work list is in the [milestone-tracker](milestone-tracker.md); the decision is [D-051](decision-log.md).
+Where slice S1 stands and what a fresh session must know to carry on without re-deriving anything. The work list is in the [milestone-tracker](milestone-tracker.md); the decision is [D-051](decision-log.md).
+
+## Where we stopped (2026-12-22)
+
+The game is playable from pairing to the winner screen and live at https://kylemccalgan.github.io/hexlan/. Work is paused: the owner playtests and comes back with changes to features, ease of use and looks. `main` is the only branch, everything is merged, and `PROTOCOL_VERSION` is 3, so all phones need the same version.
+
+**When work resumes:** start with the owner's playtest notes. Record each round as one decision-log row, as D-074 and D-075 do, and update the "As built" part of the feature's doc. After that, still open: recorded device tests, saving, the Android APK (see "Still to do").
+
+**What the owner has asked for so far, and what should stay true:** few taps and no confirmation questions while playing; things happen by themselves where they can; every screen looks like the rest of the game and is easy on a phone held sideways; thorough statistics at the end.
 
 ## Goal (D-051)
 
-Two people on two phones can create a lobby, join it, set the rules and options, start a game and play it to the end. The UI is a deliberately plain **placeholder** (every screen, button, modal and option works, built from simple unstyled components behind `GameSession`). **No pass-and-play, ever.** Visual design, art, motion and the 3D board come after the slice is proven on real devices.
+Two people on two phones can create a lobby, join it, set the rules and options, start a game and play it to the end. The UI is a deliberately plain **placeholder** (every screen, button, modal and option works, built from simple unstyled components behind `GameSession`). **No pass-and-play, ever.** Visual design, art, motion and the 3D board were meant to come after the slice was proven on real devices; the owner had them built earlier (D-063).
 
 ## Done and merged (all on `main`)
 
@@ -28,25 +36,25 @@ Two people on two phones can create a lobby, join it, set the rules and options,
 | Stage | Content | Status |
 |---|---|---|
 | 1 | 3D board with the live game inside the landscape game screen; shared buttons, dialog and pictures | Built, tried by the owner on a laptop and a phone; first feedback done (D-065) |
-| 2 | Placement with preview, tick and cross, directly on the board without opening Build first (D-066) | Built, waiting for the owner's phone test. Free roads cannot be finished early: the owner wants both placed (D-072) |
-| 3 | Dice, lit tiles, cards flying to the players, gain and loss badges, messages, rolling a seven (D-067) | Built, waiting for the owner's phone test |
-| 4 | Trading: offers to players, answers, incoming offer beside the board, bank and harbours (D-069) | Built, waiting for the owner's phone test |
-| 5 | Development cards: the hand, buying, playing each kind, what everybody sees (D-071) | Built, waiting for the owner's phone test |
-| 6 | Scoreboard, player and tile cards, award banner, menu, paused, connection lost, winner screen and statistics (D-073). The protocol changed: every phone needs the same new app | Built; feedback done twice (D-074, D-075), waiting for the owner's phone test |
-| 7 | Home, lobby, rules, add a player, join and versions (D-068) | Built, waiting for the owner's phone test. Camera scanning still has no recorded device result |
+| 2 | Placement with preview, tick and cross, directly on the board without opening Build first (D-066) | Built, in the owner's playtest. Free roads cannot be finished early: the owner wants both placed (D-072) |
+| 3 | Dice, lit tiles, cards flying to the players, gain and loss badges, messages, rolling a seven (D-067) | Built, in the owner's playtest |
+| 4 | Trading: offers to players, answers, incoming offer beside the board, bank and harbours (D-069) | Built, in the owner's playtest |
+| 5 | Development cards: the hand, buying, playing each kind, what everybody sees (D-071) | Built, in the owner's playtest |
+| 6 | Scoreboard, player and tile cards, award banner, menu, paused, connection lost, winner screen and statistics (D-073). The protocol changed: every phone needs the same new app | Built; feedback done twice (D-074, D-075), in the owner's playtest |
+| 7 | Home, lobby, rules, add a player, join and versions (D-068) | Built, in the owner's playtest. Camera scanning still has no recorded device result |
 
-**No networking item is IMPLEMENTED.** On 2026-12-22 the owner reported that a laptop and a phone on the same network paired and played (after PRs #22 to #24). Devices and browsers are not recorded and no hotspot test has been run, so no status changes (AGENTS.md rule 2).
+**No networking item is IMPLEMENTED.** On 2026-12-22 the owner reported that a laptop and a phone on the same network paired and played (after PRs #22 to #24). Later that day the owner played a whole game to the winner screen on the live site, between a laptop and a second player. Devices and browsers are not recorded and no hotspot test has been run, so no status changes (AGENTS.md rule 2).
 
 ## Still to do
 
-- **S1-M7 app and downloads:** finish the PWA release path, then the Capacitor Android shell and APK. **Needs the owner's decision on Capacitor 8 vs 9** ([ADR-005](../02-architecture/architecture-decisions/adr-005-capacitor-android.md), tracker P1-M4 notes) and a **JDK 21 plus Android SDK install** on the owner's machine.
+- **Playtest feedback** from the owner (see the top of this file).
+- **S1-M7 app and downloads:** the PWA is live; still to do is the Capacitor Android shell and APK. **Needs the owner's decision on Capacitor 8 vs 9** ([ADR-005](../02-architecture/architecture-decisions/adr-005-capacitor-android.md), tracker P1-M4 notes) and a **JDK 21 plus Android SDK install** on the owner's machine.
 - **S1-G:** two people test the downloaded app on real devices. The device matrix is in [real-device-testing](../09-testing-and-quality/real-device-testing.md).
 
 ## Known gaps to close along the way
 
 - **Pairing UI gaps (S1-M4):** both sides now hold the camera while their code is generated (F-03), but not afterwards until pairing succeeds, as webrtc-architecture asks; the host does not switch to the scanner by itself after 8 s (both the scan button and the paste box are on one screen); no pre-flight checks (Wi-Fi, battery); the camera permission prompt comes when the scan button is tapped. The `.wasm` scanner path, the native `BarcodeDetector` path and `getUserMedia` are untested on any device or in CI (no camera there). The name is remembered only until the app closes (no persistence yet).
 - **WebKit pairing finding (S1-M4):** in Playwright's WebKit on Linux CI, two browser contexts paired by pasted text did not open the data channel within 30 s, while the single-page loopback passes and Chromium passes both. The cause was not investigated (R-02, mDNS-hidden candidates, is the likely suspect), so the two-context e2e tests run in Chromium only. A real iPhone Safari result is what decides.
-- **Rejoin UI:** none yet; `ClientSession.rejoinRecord` is still unused by the UI.
 - **In-game reconnect:** the session layer pauses on a dropped seat and takes it back with a fresh pairing and its seat token (built and tested in memory, S1-M5). The UI has the Reconnect button (host) and a Rejoin entry (client) since S1-M6. Still missing: a rejoin record that survives an app restart (needs persistence).
 - **Deflated-SDP fallback** (fflate) and base45 text are not built; `PeerLink` refuses an SDP the compact codec cannot carry.
 - **Saving:** only the host saves; persistence (IndexedDB) is not started. The host's autosave and resume lobby are Phase 5/6 items in the docs; decide in S1 whether the slice needs them (a game lost when the host app dies is acceptable for the first device test, and should be said so).
@@ -54,12 +62,12 @@ Two people on two phones can create a lobby, join it, set the rules and options,
 
 ## Conventions that bit
 
-- Branch per milestone, Conventional Commits, squash-merge when `verify` and `e2e` pass. Every commit ends with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`; PR bodies end with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
+- During the interface rebuild the owner asked for commits straight to `main`, so that the live site can be tried at once; run all checks before the push and watch CI, Deploy Pages and E2E after it. Work on two computers at once goes through a branch and a squash-merged PR. Conventional Commits. Commits end with a `Co-Authored-By` line for the Claude model that wrote them; PR bodies end with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 - The reference game is **voldemort** everywhere. `npm run check:banned` also scans untracked files (delete stray `.vitest/` reporter output).
 - Write files with LF line endings (`npm run check:docs`).
 - fast-check 5: `await fc.assert(...)` inside an `async` test; `void` hides failures.
-- Vitest sometimes fails every suite with "reading 'config'" even with `--no-cache`; `npx vitest run --pool=forks` once cleared it (S1-M4). It is a local flake, CI was never affected.
+- Vitest sometimes fails every suite with "reading 'config'" even with `--no-cache`; `npx vitest run --pool=vmThreads` avoids it. It is a local flake, CI was never affected.
 - Run `npm run lint && npm run typecheck && npm run test && npm run build && npm run check:banned && npm run check:docs && npm run format:check && npm run check:contrast` before a PR.
-- Decisions: the next free decision id follows the last row of the decision log (it was 54 after D-053); ADRs live in `docs/02-architecture/architecture-decisions/` and the next one follows ADR-010. No new runtime dependency outside the stack doc without asking.
+- Decisions: the next free decision id follows the last row of the decision log; ADRs live in `docs/02-architecture/architecture-decisions/` and the next one follows the last file there. No new runtime dependency outside the stack doc without asking.
 - Playwright's WebKit on Windows draws no 3D CSS (`preserve-3d` is flattened), so it cannot show whether Safari would. The dice are drawn with flat shapes for that reason (D-067).
 - Lint boundaries: `ui` imports `stores`, `session` and engine/protocol types only, never transport or persistence; `session` takes everything impure through `SessionDeps`.

@@ -6,13 +6,17 @@ An offline-first, cross-platform, local multiplayer hex-island trading and build
 
 ## Status
 
-**Phase 0: planning baseline.** There is no application code yet. The `docs/` directory is the source of truth. The immediate next step is the networking proof of concept (Phase 2), preceded by the foundation (Phase 1).
+**Playable, in playtesting (2026-12-22).** A full game for 2 to 4 players works from pairing to the winner screen. It runs as a web app at https://kylemccalgan.github.io/hexlan/ and can be installed from there. Every phone in a game needs the same version.
 
 | Item | State |
 |---|---|
-| Documentation | Planning baseline v0.1 complete |
-| Architecture | Conditional GO, gated on the Phase 2 device tests |
-| Code | Not started |
+| Rules, lobby, pairing by QR code or text, game sessions | Built, with unit, property and browser tests |
+| Interface with the 3D board | Built (seven stages and two rounds of feedback), being playtested by the owner |
+| Networking on phones | Tried informally, no recorded device tests yet, so not called proven |
+| Android APK | Not started |
+| Saving a game | Not started: a game is lost when the host closes the app |
+
+Details: [slice-s1-handoff](docs/12-project-management/slice-s1-handoff.md) and [milestone-tracker](docs/12-project-management/milestone-tracker.md).
 
 ## Where to start
 

@@ -70,7 +70,9 @@ A red line around your resource tokens means that you hold more cards than are s
 
 The tile card opens with a tap rather than the long press planned above. While pieces can be placed, the spots come first. No panel shows anything a player could not already know.
 
-## Implementation status (S1-M6, placeholder)
+## First version (S1-M6, SUPERSEDED)
+
+Kept for history. The interface rebuild (S1-UI, D-063 to D-075) replaced these screens; the section above is right.
 
 Built as plain components in `src/ui/game` and `src/ui/screens/GameScreen.tsx` ([D-057](../12-project-management/decision-log.md)): the island as an interactive SVG (tiles, tokens, harbours, pieces, robber, legal spots), a text list of the board, the players panel (points, cards, development cards, knights, road length, pieces left, awards, offline), your hand and the bank, the turn prompt and last roll, an event log, the pause panel with Reconnect, and the end panel. Trading, development cards, discard and steal are in their own panels ([trading-interface](trading-interface.md), [development-card-interface](development-card-interface.md), [building-and-robber-interface](building-and-robber-interface.md)). No zoom, no animation, no sound, no tutorial, no history screen. Checked in Chromium e2e at 390 x 844 with an axe scan; no device has seen it.
 
