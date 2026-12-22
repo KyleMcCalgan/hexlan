@@ -3,12 +3,23 @@ import { Art } from '../art';
 import { Stepper } from './Stepper';
 
 /** One rule somebody may read but not change. */
-function Fixed({ label, value }: { label: string; value: string }) {
+function Fixed({
+  label,
+  value,
+  note,
+}: {
+  label: string;
+  value: string;
+  note?: string | undefined;
+}) {
   return (
-    <p className="card-row flex items-center justify-between gap-3 px-3 py-2">
-      <span>{label}</span>
-      <strong className="text-right">{value}</strong>
-    </p>
+    <div className="card-row px-3 py-2">
+      <p className="flex items-center justify-between gap-3">
+        <span>{label}</span>
+        <strong className="text-right">{value}</strong>
+      </p>
+      {note === undefined ? null : <p className="text-sm text-ink-700">{note}</p>}
+    </div>
   );
 }
 
@@ -122,6 +133,7 @@ export function Toggle({
 /** A number, changed with - and +. */
 export function Count({
   label,
+  note,
   value,
   min,
   max,
@@ -130,6 +142,8 @@ export function Count({
   onChange,
 }: {
   label: string;
+  /** What the number means. */
+  note?: string;
   value: number;
   min: number;
   max: number;
@@ -138,7 +152,7 @@ export function Count({
   locked?: boolean;
   onChange: (value: number) => void;
 }) {
-  if (locked) return <Fixed label={label} value={String(value)} />;
+  if (locked) return <Fixed label={label} value={String(value)} note={note} />;
   return (
     <div
       className={
@@ -147,8 +161,11 @@ export function Count({
           : 'card-row flex items-center justify-between gap-2 px-3 py-1.5'
       }
     >
-      <span className={centred ? 'group-title' : 'font-extrabold'} aria-hidden="true">
-        {label}
+      <span className="min-w-0">
+        <span className={centred ? 'group-title' : 'block font-extrabold'} aria-hidden="true">
+          {label}
+        </span>
+        {note === undefined ? null : <span className="block text-sm text-ink-700">{note}</span>}
       </span>
       <Stepper label={label} value={value} min={min} max={max} onChange={onChange} />
     </div>

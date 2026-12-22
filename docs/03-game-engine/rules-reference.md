@@ -148,7 +148,7 @@ A seat wins when it has **at least 10 victory points** (configurable target) at 
 
 | Topic | Default | Alternatives (config) |
 |---|---|---|
-| Victory target | 10 | 8 to 15 |
+| Victory target | 10 | 3 to 20 |
 | Discard limit | 7 | 5 to 12 |
 | Starting resources | Per setup round 2 | Fixed starting hand |
 | Friendly robber | off | on: robber cannot be placed on hexes of seats with 2 or fewer VP |

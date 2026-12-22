@@ -86,7 +86,7 @@ const cmdArb: fc.Arbitrary<Cmd> = fc.oneof(
       patch: fc.record(
         {
           playerCount: fc.constantFrom(2, 3, 4),
-          victoryTarget: fc.integer({ min: 7, max: 16 }),
+          victoryTarget: fc.integer({ min: 2, max: 21 }),
           friendlyRobber: fc.boolean(),
         },
         { requiredKeys: [] },
@@ -248,7 +248,7 @@ describe('lobby state machine properties', () => {
     await fc.assert(
       fc.property(
         fc.array(cmdArb, { maxLength: 40 }),
-        fc.integer({ min: 8, max: 15 }),
+        fc.integer({ min: 3, max: 20 }),
         (cmds, target) => {
           let host = newLobby(presetConfig('standard', 3));
           for (const cmd of cmds) {

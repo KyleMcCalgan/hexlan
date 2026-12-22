@@ -27,6 +27,86 @@
   .roll-label {
     animation: pop 220ms 560ms var(--ease-out-quick) both;
   }
+  .roll-seven {
+    gap: 10px;
+    padding: 4px 26px 6px 16px;
+    background: linear-gradient(var(--color-berry-500), var(--color-berry-700) 75%);
+    box-shadow:
+      inset 0 1px 1px var(--shine),
+      0 0 0 2px var(--color-berry-700),
+      0 6px 14px rgb(0 0 0 / 0.5);
+    font-size: 28px;
+  }
+
+  /*
+   * A 7: from the moment the dice lie still (--rest), light runs round the island twice and the edge of the screen
+   * beats three times. After that a soft glow stays until the robber has moved.
+   */
+  .coast {
+    --rest: 600ms;
+    pointer-events: none;
+  }
+  .coast path {
+    fill: none;
+    stroke-linejoin: round;
+  }
+  .coast-halo {
+    stroke: var(--color-berry-300);
+    stroke-width: calc(22px * var(--ui, 1));
+    animation: seven-beat 1700ms var(--rest) both;
+  }
+  .coast-line {
+    stroke: var(--color-berry-500);
+    stroke-width: calc(5px * var(--ui, 1));
+    animation: pop-in 200ms var(--rest) both;
+  }
+  .coast-run {
+    stroke: var(--color-gold-300);
+    stroke-width: calc(9px * var(--ui, 1));
+    stroke-linecap: round;
+    stroke-dasharray: 0.14 0.36;
+    opacity: 0;
+    animation: coast-run 1700ms var(--rest) linear;
+  }
+  .seven-edge {
+    position: absolute;
+    inset: 0;
+    box-shadow:
+      inset 0 0 22px 6px var(--color-berry-500),
+      inset 0 0 90px 20px var(--color-berry-500);
+    pointer-events: none;
+    animation: seven-beat 1700ms 600ms both;
+  }
+  /* Under two beats a second, well below what can be harmful. */
+  @keyframes seven-beat {
+    0% {
+      opacity: 0;
+    }
+    12%,
+    44%,
+    76% {
+      opacity: 0.85;
+    }
+    28%,
+    60%,
+    100% {
+      opacity: 0.28;
+    }
+  }
+  @keyframes coast-run {
+    0% {
+      opacity: 0;
+      stroke-dashoffset: 0;
+    }
+    8%,
+    88% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      stroke-dashoffset: -2;
+    }
+  }
 
   /* The turning itself is worked out in dice.ts; here the cubes fly in and bounce. */
   .die-throw {
@@ -229,6 +309,17 @@
     animation: pop 260ms var(--ease-out-quick) both;
   }
 
+  /* More cards than are safe on a 7. */
+  .hand {
+    border-radius: var(--radius-xl);
+    transition: box-shadow 300ms ease-out;
+  }
+  .hand[data-over='true'] {
+    box-shadow:
+      0 0 0 2px var(--color-berry-300),
+      0 0 10px 3px rgb(236 106 85 / 0.55);
+  }
+
   /* Cards won and lost */
   .delta {
     display: inline-flex;
@@ -341,12 +432,50 @@
     justify-content: center;
     gap: 6px;
   }
-  .dev-cards > li {
+  .dev-cards > label {
     position: relative;
     display: flex;
     min-width: 0;
     flex-direction: column;
     gap: 3px;
+  }
+  .dev-cards input {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .dev-cards .dev-card {
+    transition: transform 120ms var(--ease-out-quick);
+  }
+  /* The chosen card stands up, with a green edge like the button that plays it. */
+  .dev-cards > :has(:checked) .dev-card {
+    transform: translateY(-4px);
+    border-color: var(--color-leaf-700);
+    box-shadow:
+      0 0 0 3px var(--color-leaf-500),
+      0 8px 10px var(--shade);
+  }
+  .dev-cards > :has(:focus-visible) {
+    border-radius: var(--radius-xl);
+    outline: 3px solid var(--color-ink-900);
+    outline-offset: 4px;
+  }
+  /* Always in sight, also when the cards need two rows and scroll. */
+  .play-row {
+    position: sticky;
+    bottom: -4px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 6px 0;
+    background: var(--color-cream-100);
   }
   .dev-card-note {
     display: flex;
@@ -466,6 +595,9 @@
     .puff,
     .roll-result,
     .roll-result *,
+    .coast *,
+    .seven-edge,
+    .dev-cards .dev-card,
     .lit,
     .delta,
     .shown-card,
@@ -473,6 +605,10 @@
     .card-reveal::before {
       transition: none;
       animation: none;
+    }
+    .coast-halo,
+    .seven-edge {
+      opacity: 0.35;
     }
   }
 }

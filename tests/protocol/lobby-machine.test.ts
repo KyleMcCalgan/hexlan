@@ -272,7 +272,7 @@ describe('updateConfig', () => {
     const reserved = must(openPairing(four, 's0', 's3')).host;
     expect(codeOf(updateConfig(reserved, 's0', { playerCount: 3 }))).toBe('SEATS_OCCUPIED');
     const two = must(updateConfig(h, 's0', { playerCount: 2 })).host;
-    expect(two.lobby.config.twoPlayer).toEqual({ neutralSeats: false, bankRate: 3 });
+    expect(two.lobby.config.twoPlayer).toEqual({ neutralSeats: false, bankRate: 4 });
     expect(two.lobby.seats).toHaveLength(2);
   });
 

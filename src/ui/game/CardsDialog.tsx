@@ -8,7 +8,14 @@ import { Dialog } from '../components/Dialog';
 import { CardPicker } from './CardPicker';
 import { whyNot } from './CostsPanel';
 import { DevCard } from './DevCard';
-import { cardGroups, plentyCount, plentyTake, ruleText, type PlayedType } from './dev-cards';
+import {
+  cardGroups,
+  plentyCount,
+  plentyTake,
+  ruleText,
+  type CardGroup,
+  type PlayedType,
+} from './dev-cards';
 import { RESOURCE_LIST, bundleText, resourceName } from './format';
 
 interface CardsDialogProps {
@@ -23,58 +30,40 @@ interface CardsDialogProps {
   onClose: () => void;
 }
 
-/** The development cards in hand, and the question that belongs to each before it is played. */
+/** The development cards in hand: a tap chooses one, and one button plays it. Two kinds ask for resources first. */
 export function CardsDialog(props: CardsDialogProps) {
   const { view, hints, rolling, onPlay, onClose } = props;
-  const [asking, setAsking] = useState<PlayedType | null>(null);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [asking, setAsking] = useState<'year_of_plenty' | 'monopoly' | null>(null);
   // Another turn or a lost connection takes the question away again.
   const card = asking !== null && !rolling && hints.playableCards.includes(asking) ? asking : null;
   const back = () => {
     setAsking(null);
   };
+  const play = (type: PlayedType) => {
+    if (type === 'knight') onPlay({ type: 'PLAY_KNIGHT' });
+    else if (type === 'road_building') onPlay({ type: 'PLAY_ROAD_BUILDING' });
+    else setAsking(type);
+  };
   // The key opens a new dialog for each step, so a screen reader hears its title and the focus starts there.
   if (card === null)
     return (
       <Dialog key="list" game wide title={t('dev.title')} onClose={onClose}>
-        <CardList {...props} onAsk={setAsking} />
-      </Dialog>
-    );
-  if (card === 'year_of_plenty')
-    return (
-      <Dialog key={card} game wide title={t('dev.year_of_plenty')} onClose={onClose}>
-        <PlentyPicker view={view} onPlay={onPlay} onBack={back} />
-      </Dialog>
-    );
-  if (card === 'monopoly')
-    return (
-      <Dialog key={card} game wide title={t('dev.monopoly')} onClose={onClose}>
-        <MonopolyPicker view={view} onPlay={onPlay} onBack={back} />
+        <CardList {...props} chosen={chosen} onChoose={setChosen} onAsk={play} />
       </Dialog>
     );
   return (
-    <Dialog
-      key={card}
-      game
-      title={t('dev.ask', { card: t(`dev.${card}`) })}
-      onClose={onClose}
-      testId="play-card"
-    >
-      <div className="flex items-center justify-center gap-4">
-        <DevCard type={card} large />
-        <p className="max-w-44 text-center text-lg leading-snug font-extrabold">
-          {ruleText(card, view)}
-        </p>
-      </div>
-      <Answer
-        confirm={t('dev.play')}
-        onConfirm={() => {
-          onPlay({ type: card === 'knight' ? 'PLAY_KNIGHT' : 'PLAY_ROAD_BUILDING' });
-        }}
-        onBack={back}
-      />
+    <Dialog key={card} game wide title={t(`dev.${card}`)} onClose={onClose}>
+      {card === 'monopoly' ? (
+        <MonopolyPicker view={view} onPlay={onPlay} onBack={back} />
+      ) : (
+        <PlentyPicker view={view} onPlay={onPlay} onBack={back} />
+      )}
     </Dialog>
   );
 }
+
+const keyOf = ({ state, type }: CardGroup) => `${state}-${type}`;
 
 function CardList({
   view,
@@ -82,10 +71,19 @@ function CardList({
   rolling,
   notNow,
   onBuy,
+  chosen,
+  onChoose,
   onAsk,
-}: CardsDialogProps & { onAsk: (card: PlayedType) => void }) {
+}: CardsDialogProps & {
+  chosen: string | null;
+  onChoose: (key: string) => void;
+  onAsk: (card: PlayedType) => void;
+}) {
+  const name = useId();
   const groups = cardGroups(view, hints, rolling);
   const reason = notNow ?? whyNot(view, hints, 'devCard');
+  // Every card can be chosen to read what it does. A new turn gives a card another state, and it is chosen anew.
+  const card = groups.find((g) => keyOf(g) === chosen);
   return (
     <>
       <div className="flex gap-2.5">
@@ -94,39 +92,39 @@ function CardList({
             {t('dev.none')}
           </p>
         ) : (
-          <ul
+          <fieldset
             className="dev-cards"
             style={{
               gridTemplateColumns: `repeat(${Math.min(5, groups.length)}, minmax(0, 104px))`,
             }}
             data-testid="dev-cards"
           >
-            {groups.map(({ type, state, count, note }) => (
-              <li key={`${state}-${type}`} data-state={state}>
-                <DevCard type={type} />
-                {count === 1 ? null : (
-                  <span className="count dev-card-count">
-                    <span aria-hidden="true">{`×${count}`}</span>
-                    <span className="sr-only">{t('dev.count', { n: count })}</span>
-                  </span>
-                )}
-                {state === 'new' ? <Art name="lock" size={24} className="dev-card-lock" /> : null}
-                <p className="dev-card-note">{note}</p>
-                {state === 'playable' && type !== 'victory_point' ? (
-                  <Button
-                    variant="confirm"
-                    className="w-full px-1"
-                    aria-label={`${t('dev.play')} ${t(`dev.${type}`)}`}
-                    onClick={() => {
-                      onAsk(type);
+            <legend className="sr-only">{t('dev.title')}</legend>
+            {groups.map((group) => {
+              const { type, state, count, note } = group;
+              return (
+                <label key={keyOf(group)} data-state={state}>
+                  <input
+                    type="radio"
+                    name={name}
+                    checked={group === card}
+                    onChange={() => {
+                      onChoose(keyOf(group));
                     }}
-                  >
-                    {t('dev.play')}
-                  </Button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+                  />
+                  <DevCard type={type} />
+                  {count === 1 ? null : (
+                    <span className="count dev-card-count">
+                      <span aria-hidden="true">{`×${count}`}</span>
+                      <span className="sr-only">{t('dev.count', { n: count })}</span>
+                    </span>
+                  )}
+                  {state === 'new' ? <Art name="lock" size={24} className="dev-card-lock" /> : null}
+                  <span className="dev-card-note">{note}</span>
+                </label>
+              );
+            })}
+          </fieldset>
         )}
         <div className="flex w-26 shrink-0 flex-col items-center gap-1.5 text-center text-xs font-extrabold">
           <Button
@@ -152,7 +150,28 @@ function CardList({
         </div>
       </div>
       {groups.length === 0 ? null : (
-        <p className="text-center text-sm font-bold text-ink-700">{t('dev.onePerTurn')}</p>
+        <div className="play-row" data-testid="play-row">
+          <p role="status" className="min-w-0 flex-1 text-right font-bold">
+            {card === undefined ? t('dev.choose') : ruleText(card.type, view)}
+          </p>
+          <Button
+            variant="confirm"
+            className="min-w-36 text-lg"
+            disabledReason={
+              card === undefined
+                ? t('dev.choose')
+                : card.state === 'playable'
+                  ? undefined
+                  : card.note
+            }
+            onUnavailable={() => undefined}
+            onClick={() => {
+              if (card !== undefined && card.type !== 'victory_point') onAsk(card.type);
+            }}
+          >
+            {t('dev.play')}
+          </Button>
+        </div>
       )}
     </>
   );

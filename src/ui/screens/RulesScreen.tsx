@@ -124,6 +124,10 @@ export function RulesScreen() {
       )}
       <Count
         label={t('rules.discardLimit')}
+        note={t('rules.discardLimit.note', {
+          n: config.discardLimit,
+          more: config.discardLimit + 1,
+        })}
         value={config.discardLimit}
         {...CONFIG_RANGES.discardLimit}
         locked={locked}

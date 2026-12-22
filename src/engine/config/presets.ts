@@ -3,7 +3,7 @@ import { defaultGameConfig, type GameConfig } from './game-config';
 
 /**
  * Lobby presets (docs/03-game-engine/configurable-rules.md). Each is a patch over the defaults.
- * `twoPlayer` is the Q-05 working default: options A (bank-only trading, 3:1) and C (target 8);
+ * `twoPlayer` is the Q-05 working default: options A (bank-only trading, at 4:1 since D-074) and C (target 8);
  * 2-player is experimental until the simulation and a playtest choose the final set.
  */
 export const PRESET_IDS = ['standard', 'quick', 'long', 'beginner', 'twoPlayer'] as const;
@@ -18,7 +18,7 @@ const PRESET_PATCHES: Record<PresetId, GameConfigPatch> = {
     playerCount: 2,
     victoryTarget: 8,
     tradeMode: 'bankOnly',
-    twoPlayer: { neutralSeats: false, bankRate: 3 },
+    twoPlayer: { neutralSeats: false, bankRate: 4 },
   },
 };
 

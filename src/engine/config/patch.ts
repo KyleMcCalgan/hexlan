@@ -39,7 +39,7 @@ export const gameConfigPatchSchema = z.strictObject({
 
 export type GameConfigPatch = z.infer<typeof gameConfigPatchSchema>;
 
-const DEFAULT_TWO_PLAYER = { neutralSeats: false, bankRate: 3 } as const;
+const DEFAULT_TWO_PLAYER = { neutralSeats: false, bankRate: 4 } as const;
 
 /**
  * Applies a patch to a valid config and re-validates the result, keeping the dependent fields

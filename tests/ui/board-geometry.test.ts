@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { topology } from '../../src/engine';
 import {
+  coastline,
   edgeEnds,
   edgeHexIds,
   hexPolygonCorners,
@@ -49,5 +50,21 @@ describe('board geometry from ids matches the engine topology', () => {
         .sort();
       expect(fromId).toEqual([...(t.edgeHexes[e] ?? [])].sort());
     }
+  });
+
+  it('goes once around the island, through every corner of the coast', () => {
+    const land = Object.keys(t.hexCoord);
+    const coast = t.vertices.filter((v) => (t.vertexHexes[v] ?? []).length < 3);
+    const line = coastline(land);
+    expect(line).toHaveLength(coast.length);
+    // Drawn a little out to sea around the middle of the island, which is tile 0,0.
+    const back = line.map((p) => ({ x: p.x / 1.05, y: p.y / 1.05 }));
+    for (const v of coast) expect(back.some((p) => near(p, vertexPoint(v)))).toBe(true);
+    // Neighbours in the line are one side apart, also from the last to the first.
+    back.forEach((p, i) => {
+      const next = back[(i + 1) % back.length] ?? p;
+      expect(Math.hypot(p.x - next.x, p.y - next.y)).toBeCloseTo(40);
+    });
+    expect(coastline([])).toEqual([]);
   });
 });

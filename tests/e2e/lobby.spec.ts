@@ -351,3 +351,41 @@ test('presets are marked, and changing an option clears the mark', async ({ page
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByTestId('rules-summary')).toHaveText('2 players, 12 points to win');
 });
+
+test('the switches answer a tap on the switch itself, and points to win go from 3 to 20', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await page.getByLabel('Your name').fill('Ana');
+  await page.getByRole('button', { name: 'Host a game' }).click();
+  await page.getByRole('button', { name: 'Rules and options' }).click();
+  for (const name of ['Friendly Robber', 'Player trading']) {
+    const toggle = page.getByRole('switch', { name });
+    const was = await toggle.isChecked();
+    // The drawn switch at the right end, where a finger goes, and not the middle of the row.
+    const row = await toggle.boundingBox();
+    if (row === null) throw new Error('no switch');
+    const tap = () => page.mouse.click(row.x + row.width - 40, row.y + row.height / 2);
+    await tap();
+    await expect(toggle).toBeChecked({ checked: !was });
+    await tap();
+    await expect(toggle).toBeChecked({ checked: was });
+  }
+
+  const points = page.getByRole('group', { name: 'Points to win' });
+  await expect(points.getByRole('status')).toHaveText('10');
+  for (let n = 9; n >= 3; n -= 1) {
+    await points.getByRole('button').first().click();
+    await expect(points.getByRole('status')).toHaveText(String(n));
+  }
+  await points.getByRole('button').first().click();
+  await expect(points.getByRole('status')).toHaveText('3');
+
+  // The bank asks for 4 cards, also with two players, and the discard limit says what is safe.
+  await page.getByRole('radio', { name: '2', exact: true }).check();
+  await page.getByTestId('more-rules').locator('summary').click();
+  await expect(page.getByRole('radio', { name: '4 to 1' })).toBeChecked();
+  await expect(page.getByText('7 cards are safe. With 8 or more')).toBeVisible();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByTestId('rules-summary')).toHaveText('2 players, 3 points to win');
+});

@@ -255,7 +255,7 @@ function ResourceToken({
 
 /**
  * What the player holds of each resource; a tap starts a trade with it. Cards that are still on their way are not
- * counted yet.
+ * counted yet. A red line around them warns that a 7 would cost half of them.
  */
 export function ResourceTokens({
   view,
@@ -273,21 +273,30 @@ export function ResourceTokens({
 }) {
   const hand = view.me?.hand;
   if (hand === undefined) return null;
+  const shown = (r: Resource) => Math.max(0, hand[r] - (coming[r] ?? 0));
+  const total = RESOURCE_LIST.reduce((sum, r) => sum + shown(r), 0);
+  const limit = view.config.discardLimit;
+  const over = total > limit && view.turn.phase !== 'GAME_OVER';
   return (
-    <ul className="flex flex-col" data-testid="hand" data-board-avoid="">
-      {RESOURCE_LIST.map((r) => (
-        <ResourceToken
-          key={r}
-          resource={r}
-          n={Math.max(0, hand[r] - (coming[r] ?? 0))}
-          reason={tradeReason}
-          onTrade={() => {
-            if (tradeReason === undefined) onTrade(r);
-            else onUnavailable(tradeReason);
-          }}
-        />
-      ))}
-    </ul>
+    <div className="hand" data-over={over} data-testid="hand" data-board-avoid="">
+      <ul className="flex flex-col">
+        {RESOURCE_LIST.map((r) => (
+          <ResourceToken
+            key={r}
+            resource={r}
+            n={shown(r)}
+            reason={tradeReason}
+            onTrade={() => {
+              if (tradeReason === undefined) onTrade(r);
+              else onUnavailable(tradeReason);
+            }}
+          />
+        ))}
+      </ul>
+      <p role="status" className="sr-only">
+        {over ? t('hud.overLimit', { n: total, limit }) : ''}
+      </p>
+    </div>
   );
 }
 

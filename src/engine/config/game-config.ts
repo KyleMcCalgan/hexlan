@@ -14,7 +14,9 @@ export const BANK_SUPPLY = 19;
 
 /** Allowed ranges. The UI shows only these values. */
 export const CONFIG_RANGES = {
-  victoryTarget: { min: 8, max: 15, default: 10 },
+  /** Everybody starts with 2 points, and the pieces, awards and cards of one player give 22 at most. */
+  victoryTarget: { min: 3, max: 20, default: 10 },
+  /** The most cards that are safe on a 7: whoever holds more gives up half of them. */
   discardLimit: { min: 5, max: 12, default: 7 },
   longestRoadMin: { min: 3, max: 8, default: 5 },
   largestArmyMin: { min: 2, max: 6, default: 3 },

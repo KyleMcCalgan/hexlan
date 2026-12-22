@@ -66,6 +66,8 @@ Component tests with fixture views (each phase); privacy test; screenshot compar
 | Paused | By itself | Who is missing. The host gets "Reconnect"; the others see that they are waiting |
 | Connection lost, game closed | By itself | What happened and the way back |
 
+A red line around your resource tokens means that you hold more cards than are safe on a 7 (D-074).
+
 The tile card opens with a tap rather than the long press planned above. While pieces can be placed, the spots come first. No panel shows anything a player could not already know.
 
 ## Implementation status (S1-M6, placeholder)

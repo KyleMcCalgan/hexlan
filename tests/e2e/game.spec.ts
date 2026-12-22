@@ -534,11 +534,14 @@ test('a seven: both discard, the robber moves after a preview, and a card is sto
     await expect.poll(() => placeOne(pages, i), { timeout: 15_000 }).toBe(true);
     for (const p of pages) await expect.poll(() => pieceCount(p), { timeout: 15_000 }).toBe(i + 1);
   }
+  // The light around the island only comes with a 7.
+  const light = (page: Page) => page.getByTestId('coast-light');
   let me = host;
   for (let turn = 0; turn < 60; turn += 1) {
     await expect
       .poll(async () => (await turnIsMine(host).count()) + (await turnIsMine(guest).count()))
       .toBe(1);
+    for (const p of pages) await expect(light(p)).toHaveCount(0);
     me = (await turnIsMine(host).count()) > 0 ? host : guest;
     await turnIsMine(me).click();
     const roll = me.getByTestId('last-roll');
@@ -547,6 +550,10 @@ test('a seven: both discard, the robber moves after a preview, and a card is sto
     await me.getByRole('button', { name: 'End turn' }).click();
   }
   const other = me === host ? guest : host;
+  for (const p of pages) {
+    await expect(light(p)).toHaveCount(1);
+    await expect(p.getByTestId('seven')).toBeAttached();
+  }
 
   // Nobody has spent anything, so both hold at least the 8 cards they started with and must discard half.
   const kept = new Map<Page, number>();
@@ -555,6 +562,8 @@ test('a seven: both discard, the robber moves after a preview, and a card is sto
     await expect(panel).toBeVisible({ timeout: 10_000 });
     expect(await axeProblems(p)).toEqual([]);
     const before = await cardsHeld(p);
+    // More than 7 cards: the red line around them has been warning of this.
+    await expect(p.getByTestId('hand')).toHaveAttribute('data-over', 'true');
     const owed = Math.floor(before / 2);
     await expect(panel).toContainText(`Discard ${owed}`);
     const confirm = panel.getByRole('button', { name: 'Confirm' });
@@ -594,6 +603,7 @@ test('a seven: both discard, the robber moves after a preview, and a card is sto
   for (const p of pages) {
     await rested(p);
     await expect(p.getByTestId('board')).not.toHaveAttribute('data-robber', from ?? '');
+    await expect(light(p)).toHaveCount(0);
   }
   expect(await cardsHeld(me)).toBe((kept.get(me) ?? 0) + 1);
   expect(await cardsHeld(other)).toBe((kept.get(other) ?? 0) - 1);
@@ -736,7 +746,12 @@ test('two players trade: refused, changed, accepted and closed, then one trades 
   const cards = me.getByTestId('dev-cards');
   await stack.click();
   await expect(cards).toContainText(type === 'victory_point' ? 'Hidden point' : 'Bought this turn');
-  await expect(cards.getByRole('button')).toHaveCount(0);
+  const play = me.getByTestId('play-row').getByRole('button', { name: 'Play', exact: true });
+  await expect(play).toHaveAttribute('aria-disabled', 'true');
+  // It can be chosen to read what it does, but not played.
+  await cards.getByRole('radio').check({ force: true });
+  await expect(me.getByTestId('play-row')).not.toContainText('Tap a card to choose it.');
+  await expect(play).toHaveAttribute('aria-disabled', 'true');
   expect(await axeProblems(me)).toEqual([]);
   await me.getByRole('button', { name: 'Close', exact: true }).click();
 
@@ -754,19 +769,24 @@ test('two players trade: refused, changed, accepted and closed, then one trades 
     await close();
     return;
   }
-  const play = cards.getByRole('button', { name: /^Play / });
-  await play.click();
-  // Cancel goes back to the cards and plays nothing.
-  await me.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
-  await play.click();
+  // A tap chooses the card, and only then can it be played.
+  await expect(play).toHaveAttribute('aria-disabled', 'true');
+  await cards.getByRole('radio').check({ force: true });
+  await expect(play).not.toHaveAttribute('aria-disabled');
   await expect(me.getByRole('dialog')).toBeInViewport({ ratio: 1 });
   expect(await axeProblems(me)).toEqual([]);
+  if (type === 'year_of_plenty' || type === 'monopoly') {
+    // These ask for resources. Cancel goes back to the cards and plays nothing.
+    await play.click();
+    await me.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+    await play.click();
+    await expect(me.getByRole('dialog')).toBeInViewport({ ratio: 1 });
+    expect(await axeProblems(me)).toEqual([]);
+  }
   const seen = expect(other.getByTestId('played')).toBeVisible();
   if (type === 'knight' || type === 'road_building') {
-    await Promise.all([
-      seen,
-      me.getByTestId('play-card').getByRole('button', { name: 'Play', exact: true }).click(),
-    ]);
+    // No question in between: straight on to the board.
+    await Promise.all([seen, play.click()]);
     await expect(me.getByTestId('prompt')).toHaveText(
       type === 'knight' ? 'Move the Robber' : 'Place free roads: 2 left',
     );

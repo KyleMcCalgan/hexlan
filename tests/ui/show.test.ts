@@ -17,9 +17,11 @@ import { players } from '../../src/engine/testing/kit';
 import { DROP_MS } from '../../src/board3d/drop';
 import {
   REVEAL_MS,
+  SEVEN_REVEAL_MS,
   arrived,
   inTheAir,
   newsFrom,
+  sevenPending,
   showFrom,
   timeline,
   underway,
@@ -194,7 +196,7 @@ describe('when it plays', () => {
     id: 1,
     kind,
     seat: 's0',
-    dice: kind === 'roll' ? [3, 4] : null,
+    dice: kind === 'roll' ? [3, 5] : null,
     lit: [],
     steal: steal ? { from: 's1', to: 's0', card: 'ore' } : null,
     bought: kind === 'bought' ? 'knight' : null,
@@ -233,6 +235,36 @@ describe('when it plays', () => {
         },
       ),
     );
+  });
+
+  it('holds a 7 back longer, so that its light is seen before anybody has to discard', () => {
+    const seven: Show = { ...show('roll', 0), dice: [3, 4] };
+    for (const calm of [false, true]) {
+      const { moments, end } = timeline(seven, calm);
+      for (const m of moments) expect(m.revealed).toBe(m.at >= SEVEN_REVEAL_MS);
+      expect(moments.at(-1)?.revealed).toBe(true);
+      expect(end).toBeLessThan(5000);
+    }
+  });
+
+  it('keeps the light of a 7 until its robber has moved, and shows none for a Knight', () => {
+    const roll = (dice: [number, number]): GameEvent => ({
+      type: 'DICE_ROLLED',
+      version: 1,
+      seat: 's0',
+      dice,
+      total: dice[0] + dice[1],
+    });
+    const robber: GameEvent = { type: 'ROBBER_MOVED', version: 3, seat: 's0', hex: 'h0,0' };
+    const discarded = { type: 'DISCARDED', version: 2 } as GameEvent;
+    const ended = { type: 'TURN_ENDED', version: 4, seat: 's0' } as GameEvent;
+    expect(sevenPending([])).toBe(false);
+    expect(sevenPending([roll([3, 4])])).toBe(true);
+    expect(sevenPending([roll([3, 4]), discarded])).toBe(true);
+    expect(sevenPending([roll([3, 4]), discarded, robber])).toBe(false);
+    expect(sevenPending([roll([3, 4]), robber, ended, roll([1, 1])])).toBe(false);
+    // A Knight after a roll: the robber is about to move, but nobody rolled a 7.
+    expect(sevenPending([roll([2, 2]), { type: 'DEV_CARD_PLAYED' } as GameEvent])).toBe(false);
   });
 
   it('counts a card for its player only once it has landed', () => {

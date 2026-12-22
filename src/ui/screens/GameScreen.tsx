@@ -30,11 +30,12 @@ import { WonDialog } from '../game/WonDialog';
 import { AwardBanner } from '../game/AwardBanner';
 import { PlaceCallout } from '../game/PlaceCallout';
 import { BoughtCard, PlayedCard } from '../game/ShownCard';
+import { SevenEdge } from '../game/SevenAlarm';
 import { StealPanel, StolenCard } from '../game/StealPanel';
 import { OfferCard } from '../game/OfferCard';
 import { TradePanel } from '../game/TradePanel';
 import { bundleText, reasonText, seatName } from '../game/format';
-import { arrived, inTheAir, underway } from '../game/show';
+import { arrived, inTheAir, underway, sevenPending } from '../game/show';
 import { targetsFor, type PlaceMode, type Target } from '../game/targets';
 import { robberText, rolledText } from '../game/turn-text';
 import { isMyTrade, newsText } from '../game/trade';
@@ -144,6 +145,8 @@ function GameBody({ session }: { session: ActiveSession }) {
     if (!revealed || show === null) return [];
     return show.lit.map((id) => ({ id, look: show.kind === 'robber' ? 'robber' : 'gain' }));
   }, [mode, targets, preview, revealed, show, tapped]);
+
+  const alarm = sevenPending(events) && phase !== 'GAME_OVER';
 
   const goHome = () => {
     discard();
@@ -345,7 +348,14 @@ function GameBody({ session }: { session: ActiveSession }) {
       <div className="game-play absolute inset-0">
         {flat || no3D ? (
           <FlatSurface>
-            <Board view={view} targets={targets} chosen={previewed} lit={lit} onPick={pick} />
+            <Board
+              view={view}
+              targets={targets}
+              chosen={previewed}
+              lit={lit}
+              alarm={alarm}
+              onPick={pick}
+            />
           </FlatSurface>
         ) : (
           <Board3D
@@ -354,6 +364,7 @@ function GameBody({ session }: { session: ActiveSession }) {
             targets={targets}
             chosen={previewed}
             lit={lit}
+            alarm={alarm}
             onPick={pick}
             onFail={() => {
               setNo3D(true);
@@ -525,6 +536,7 @@ function GameBody({ session }: { session: ActiveSession }) {
       </div>
 
       <div className="game-play">
+        {alarm ? <SevenEdge /> : null}
         {show !== null && show.dice !== null && !flying ? (
           <DiceRoll
             key={`dice-${show.id}`}

@@ -14,8 +14,8 @@ interface GameConfig {
   playerCount: 2 | 3 | 4;
   seatOrderMode: 'lobby' | 'random';          // default 'random'
   board: { layout: 'random' | 'beginner'; balance: 'standard' | 'strict'; harbours: 'frame' };
-  victoryTarget: number;                      // 8..15, default 10
-  discardLimit: number;                       // 5..12, default 7
+  victoryTarget: number;                      // 3..20, default 10 (D-074)
+  discardLimit: number;                       // 5..12, default 7; the most cards that are safe on a 7
   startingMode: 'standard' | 'fixedHand';     // default standard (setup round 2 yield)
   fixedHand?: Record<Resource, number>;       // only for fixedHand
   friendlyRobber: boolean;                    // default false
@@ -57,7 +57,7 @@ New variants go behind config keys with defaults that preserve current behaviour
 `src/engine/config/`: `gameConfigSchema` (strict, one Zod schema reused by the protocol, ADR-010), `defaultGameConfig`, `applyConfigPatch` (merges a partial edit, keeps dependent fields consistent, re-validates) and `presetConfig`. Additional rules enforced by the schema:
 
 - `fixedHand` is required with `startingMode: 'fixedHand'` and forbidden otherwise; the hand must not be empty and every resource times `playerCount` must fit the bank's 19 (invariant I-1).
-- `twoPlayer` is required for 2 players and forbidden otherwise. The `twoPlayer` preset is the **Q-05 working default**: bank-only trading at a universal 3:1 rate and a victory target of 8 (options A and C of [two-player-rules](two-player-rules.md)); 2-player stays experimental. `neutralSeats` exists in the schema but is not implemented.
+- `twoPlayer` is required for 2 players and forbidden otherwise. The `twoPlayer` preset is the **Q-05 working default**: bank-only trading at the ordinary 4:1 rate (3:1 until D-074; still an option) and a victory target of 8 (options A and C of [two-player-rules](two-player-rules.md)); 2-player stays experimental. `neutralSeats` exists in the schema but is not implemented.
 - `rulesVersion` is stamped from `RULES_VERSION` when a config is created.
 
 ## Testing and Validation

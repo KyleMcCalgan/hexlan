@@ -10,7 +10,7 @@ The application-level protocol that runs over the data channel after pairing. `s
 
 | Constant | Value |
 |---|---|
-| `PROTOCOL_VERSION` | 2 (1 until D-073) |
+| `PROTOCOL_VERSION` | 3 (2: D-073, 3: D-074) |
 | Max message size | 16 KiB (UTF-8 bytes of the JSON text) |
 | Heartbeat | host and client send `PING` every 3 s |
 | Presence | `online` (< 6 s since last message), `unstable` (6 to 15 s), `offline` (> 15 s) |
@@ -23,7 +23,7 @@ The application-level protocol that runs over the data channel after pairing. `s
 Every message is a JSON object:
 
 ```json
-{ "v": 2, "t": "ACTION", "n": 17, "d": { } }
+{ "v": 3, "t": "ACTION", "n": 17, "d": { } }
 ```
 
 | Field | Meaning |
@@ -103,7 +103,9 @@ The game payloads are the engine's Zod schemas now ([D-056](../12-project-manage
 
 ## Implementation status (D-073)
 
-`PROTOCOL_VERSION` is 2, because an app of version 1 does not know `GAME_SUMMARY` and would show no end statistics. **Migration:** none; all players need the same version, and a phone with the other one is told so when it joins (in the browser: reload with a connection, then try again). Saved games and the QR codec did not change. The largest `GAME_SUMMARY` stays under the 12 KiB budget in the random games of tests/protocol/message-size.test.ts. Tested in memory only.
+`PROTOCOL_VERSION` became 2, because an app of version 1 does not know `GAME_SUMMARY` and would show no end statistics. **Migration:** none; all players need the same version, and a phone with the other one is told so when it joins (in the browser: reload with a connection, then try again). Saved games and the QR codec did not change. The largest `GAME_SUMMARY` stays under the 12 KiB budget in the random games of tests/protocol/message-size.test.ts. Tested in memory only.
+
+It became 3 with D-074: points to win may now be 3 to 20 instead of 8 to 15. An older app would drop such a lobby as invalid and show nothing, so it is refused at the start instead.
 
 ## Handshake sequence
 

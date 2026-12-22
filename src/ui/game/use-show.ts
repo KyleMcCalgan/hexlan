@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameEvent, GameView } from '@/engine';
-import { newsFrom, revealAt, showFrom, timeline, REVEAL_MS, type Moment, type Show } from './show';
+import { newsFrom, revealAt, showFrom, timeline, type Moment, type Show } from './show';
 
 const NEWS_MS = 3500;
 /** A tap this soon after the roll is the second half of a double tap, not a wish to skip. */
@@ -71,7 +71,7 @@ export function useShow(events: readonly GameEvent[], view: GameView | null) {
   /** Goes straight to the result of the roll. */
   const skip = useCallback(() => {
     if (performance.now() - startedAt.current < DOUBLE_TAP_MS) return;
-    setPlaying((p) => (p === null || p.from > 0 ? p : { ...p, from: REVEAL_MS }));
+    setPlaying((p) => (p === null || p.from > 0 ? p : { ...p, from: revealAt(p.show) }));
   }, []);
 
   return {

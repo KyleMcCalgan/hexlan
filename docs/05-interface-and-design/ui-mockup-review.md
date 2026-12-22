@@ -84,7 +84,7 @@ Done at once, see D-070. It overrides the mockups and the lists above: no Build 
 
 ## Owner feedback before stage 5 (2026-12-22)
 
-The owner said the game looks good and asked for a very small puff of smoke when a house or city lands, and for opening the trade dialog by tapping a resource (both D-071). The message broke off at "and within this trade menu", so what else is wanted there is still to be asked.
+The owner said the game looks good and asked for a very small puff of smoke when a house or city lands, and for opening the trade dialog by tapping a resource (both D-071). The message broke off at "and within this trade menu"; the owner later said to ignore that.
 
 ## Owner request for stage 6 (2026-12-22)
 

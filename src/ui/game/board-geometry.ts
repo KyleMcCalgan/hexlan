@@ -83,6 +83,47 @@ export function edgeHexIds(id: string): string[] {
   return [own, other];
 }
 
+/**
+ * The outline of the island, corner after corner, a little out to sea. Built from the sides that only one tile has.
+ */
+export function coastline(hexIds: readonly string[], size = HEX_SIZE): Point[] {
+  const key = (p: Point) => `${Math.round((p.x / size) * 100)},${Math.round((p.y / size) * 100)}`;
+  const sides = new Map<string, { from: Point; to: Point }>();
+  for (const id of hexIds) {
+    const corners = hexPolygonCorners(id, size);
+    corners.forEach((from, i) => {
+      const to = corners[(i + 1) % corners.length] ?? from;
+      // The neighbour has the same side the other way round.
+      if (!sides.delete(`${key(to)} ${key(from)}`))
+        sides.set(`${key(from)} ${key(to)}`, { from, to });
+    });
+  }
+  const next = new Map([...sides.values()].map((s) => [key(s.from), s]));
+  const line: Point[] = [];
+  let side = [...sides.values()][0];
+  while (side !== undefined && line.length < sides.size) {
+    line.push(side.from);
+    side = next.get(key(side.to));
+  }
+  const middle = { x: 0, y: 0 };
+  for (const p of line) {
+    middle.x += p.x / line.length;
+    middle.y += p.y / line.length;
+  }
+  return line.map((p) => ({
+    x: middle.x + (p.x - middle.x) * COAST_OUT,
+    y: middle.y + (p.y - middle.y) * COAST_OUT,
+  }));
+}
+const COAST_OUT = 1.05;
+
+/** A closed SVG path through these points. */
+export function closedPath(points: readonly Point[]): string {
+  return points.length === 0
+    ? ''
+    : `M${points.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L')}Z`;
+}
+
 export function bounds(points: Point[], margin: number) {
   const xs = points.map((p) => p.x);
   const ys = points.map((p) => p.y);

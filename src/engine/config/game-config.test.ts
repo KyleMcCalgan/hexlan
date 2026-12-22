@@ -46,7 +46,7 @@ describe('GameConfig defaults and presets', () => {
     const two = presetConfig('twoPlayer');
     expect(two.playerCount).toBe(2);
     expect(two.tradeMode).toBe('bankOnly');
-    expect(two.twoPlayer).toEqual({ neutralSeats: false, bankRate: 3 });
+    expect(two.twoPlayer).toEqual({ neutralSeats: false, bankRate: 4 });
   });
 });
 
@@ -55,8 +55,8 @@ describe('GameConfig validation', () => {
     ['unknown key', { ...defaultGameConfig(), extra: 1 }],
     ['player count 1', { ...defaultGameConfig(), playerCount: 1 }],
     ['player count 5', { ...defaultGameConfig(), playerCount: 5 }],
-    ['victory target too low', { ...defaultGameConfig(), victoryTarget: 7 }],
-    ['victory target too high', { ...defaultGameConfig(), victoryTarget: 16 }],
+    ['victory target too low', { ...defaultGameConfig(), victoryTarget: 2 }],
+    ['victory target too high', { ...defaultGameConfig(), victoryTarget: 21 }],
     ['discard limit fraction', { ...defaultGameConfig(), discardLimit: 7.5 }],
     ['fixedHand mode without a hand', { ...defaultGameConfig(), startingMode: 'fixedHand' }],
     [
@@ -112,7 +112,7 @@ describe('applyConfigPatch', () => {
 
   it('adds twoPlayer when switching to 2 players and removes it when leaving', () => {
     const two = applyConfigPatch(defaultGameConfig(), { playerCount: 2 });
-    expect(two.ok && two.config.twoPlayer).toEqual({ neutralSeats: false, bankRate: 3 });
+    expect(two.ok && two.config.twoPlayer).toEqual({ neutralSeats: false, bankRate: 4 });
     if (!two.ok) throw new Error('expected ok');
     const three = applyConfigPatch(two.config, { playerCount: 3 });
     expect(three.ok && 'twoPlayer' in three.config).toBe(false);
@@ -145,7 +145,7 @@ const patchArb: fc.Arbitrary<GameConfigPatch> = fc.record(
       },
       { requiredKeys: [] },
     ),
-    victoryTarget: fc.integer({ min: 0, max: 20 }),
+    victoryTarget: fc.integer({ min: 0, max: 25 }),
     discardLimit: fc.integer({ min: 0, max: 20 }),
     startingMode: fc.constantFrom('standard', 'fixedHand'),
     fixedHand: fc.record(

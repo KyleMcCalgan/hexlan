@@ -203,6 +203,8 @@ export interface Moment {
 /** How long the dice tumble, and when their result counts, in ms. show.css uses the same tumble time. */
 export const TUMBLE_MS = 620;
 export const REVEAL_MS = 1200;
+/** A 7 stays longer: the board lights up before anybody has to discard, so that nobody misses it. */
+export const SEVEN_REVEAL_MS = 2300;
 /** The dice go up to the ribbon while the tiles light up. */
 const LEAVE_MS = 260;
 export const FLIGHT_MS = 520;
@@ -217,7 +219,8 @@ const LANDING_MS = 560;
 
 /** When what follows from the show may be seen. */
 export function revealAt(show: Show): number {
-  return show.kind === 'roll' ? REVEAL_MS : show.kind === 'start' ? LANDING_MS : 0;
+  if (show.kind === 'roll') return isSeven(show.dice) ? SEVEN_REVEAL_MS : REVEAL_MS;
+  return show.kind === 'start' ? LANDING_MS : 0;
 }
 
 /** Time between two cards taking off: many cards go faster, so a big roll does not take longer. */
@@ -276,6 +279,19 @@ export const arrived = (show: Show | null, landed: number): PerSeat =>
 /** How many are still on their way to each seat: a roll must not show in anybody's count before they land. */
 export const underway = (show: Show | null, landed: number): PerSeat =>
   perSeat(show?.flights.slice(landed) ?? []);
+
+const isSeven = (dice: readonly [number, number] | null) =>
+  dice !== null && dice[0] + dice[1] === 7;
+
+/** A 7 has been rolled and its robber has not moved yet. A Knight moves the robber too, but is no reason for alarm. */
+export function sevenPending(events: readonly GameEvent[]): boolean {
+  for (let i = events.length - 1; i >= 0; i -= 1) {
+    const e = events[i];
+    if (e?.type === 'DICE_ROLLED') return isSeven(e.dice);
+    if (e?.type === 'ROBBER_MOVED' || e?.type === 'TURN_ENDED') return false;
+  }
+  return false;
+}
 
 /** What happened without a show of its own; the last two of these are worth a short message. */
 const WORTH_TELLING: ReadonlySet<GameEvent['type']> = new Set<GameEvent['type']>([

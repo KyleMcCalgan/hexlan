@@ -270,6 +270,8 @@
   }
   .switch {
     position: relative;
+    /* It is drawn over the real switch, which has to get the tap. */
+    pointer-events: none;
     width: 60px;
     height: 32px;
     flex: none;

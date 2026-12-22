@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { DieDots } from '../art';
+import { Art, DieDots } from '../art';
 import { dieSides } from './dice';
 import { TUMBLE_MS } from './show';
 
@@ -75,6 +75,7 @@ export function DiceRoll({
   label: string;
   leaving: boolean;
 }) {
+  const seven = dice[0] + dice[1] === 7;
   return (
     <div
       className={`roll-result ${leaving ? 'roll-leaving' : ''}`}
@@ -85,7 +86,10 @@ export function DiceRoll({
         <Cube value={dice[0]} lean={1} />
         <Cube value={dice[1]} lean={-1} />
       </div>
-      <p className="ribbon roll-label px-6 text-xl">{label}</p>
+      <p className={`ribbon roll-label ${seven ? 'roll-seven' : 'px-6 text-xl'}`}>
+        {seven ? <Art name="robber" size={40} /> : null}
+        {label}
+      </p>
     </div>
   );
 }

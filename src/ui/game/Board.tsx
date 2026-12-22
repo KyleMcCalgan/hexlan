@@ -7,6 +7,8 @@ import { toPoints } from '../board/geometry';
 import {
   HEX_SIZE,
   bounds,
+  closedPath,
+  coastline,
   edgeEnds,
   edgeHexIds,
   hexPoint,
@@ -15,6 +17,7 @@ import {
 } from './board-geometry';
 import { colourIndex, resourceName } from './format';
 import { LitHex, type LitTile } from './LitHex';
+import { CoastLight } from './SevenAlarm';
 import type { Target } from './targets';
 import { usePlaced } from './use-placed';
 
@@ -40,6 +43,8 @@ interface BoardProps {
   chosen: Target | null;
   /** Tiles to outline. The ones that can be tapped have a look of their own here. */
   lit: readonly LitTile[];
+  /** A 7 has been rolled: light runs around the island. */
+  alarm: boolean;
   /** The spot that was tapped, or else the tile. Both are null for a tap on the sea. */
   onPick: (target: Target | null, tile: string | null) => void;
 }
@@ -60,7 +65,7 @@ function Dust({ x, y }: { x: number; y: number }) {
 }
 
 /** The flat board: used when the 3D one cannot be drawn, or when the player prefers it. */
-export function Board({ view, targets, chosen, lit, onPick }: BoardProps) {
+export function Board({ view, targets, chosen, lit, alarm, onPick }: BoardProps) {
   const placed = usePlaced(view.pieces.buildings);
   const hexIds = Object.keys(view.board.hexes).sort();
   const all = hexIds.flatMap((h) => hexPolygonCorners(h));
@@ -85,6 +90,7 @@ export function Board({ view, targets, chosen, lit, onPick }: BoardProps) {
         onPick(null, at.closest('[data-hex]')?.getAttribute('data-hex') ?? null);
       }}
     >
+      {alarm ? <CoastLight line={closedPath(coastline(hexIds))} /> : null}
       {hexIds.map((h) => {
         const cell = view.board.hexes[h];
         if (cell === undefined) return null;

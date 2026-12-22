@@ -2,11 +2,19 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { BoardScene } from '@/board3d';
 import type { GameView } from '@/engine';
 import { t } from '@/i18n';
-import { hexPoint, hexPolygonCorners, parseHex, vertexPoint } from './board-geometry';
+import {
+  closedPath,
+  coastline,
+  hexPoint,
+  hexPolygonCorners,
+  parseHex,
+  vertexPoint,
+} from './board-geometry';
 import { controls } from './board-controls';
 import { boardData, piecesOf, previewPiece, spotOf } from './board-data';
 import { LitHex, type LitTile } from './LitHex';
 import { ResetView } from './ResetView';
+import { CoastLight } from './SevenAlarm';
 import { nearestSpot, tileAt, type Target } from './targets';
 import { usePlaced } from './use-placed';
 
@@ -17,6 +25,8 @@ interface Board3DProps {
   chosen: Target | null;
   /** Tiles to outline. */
   lit: readonly LitTile[];
+  /** A 7 has been rolled: light runs around the island. */
+  alarm: boolean;
   /** The spot that was tapped, or else the tile. Both are null for a tap on the sea. */
   onPick: (target: Target | null, tile: string | null) => void;
   /** The picture cannot be drawn here: no WebGL, a failed download or a lost graphics context. */
@@ -35,11 +45,12 @@ const RESTORE_MS = 4000;
  * it, so they work with a keyboard and a screen reader. A tap anywhere goes to the nearest spot, and a drag or a
  * pinch moves the camera instead.
  */
-export function Board3D({ view, targets, chosen, lit, onPick, onFail }: Board3DProps) {
+export function Board3D({ view, targets, chosen, lit, alarm, onPick, onFail }: Board3DProps) {
   const surface = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
   const tiles = useRef<SVGGElement>(null);
   const holes = useRef<SVGGElement>(null);
+  const coast = useRef<SVGGElement>(null);
   const sceneRef = useRef<BoardScene | null>(null);
   const [ready, setReady] = useState(false);
   const [moved, setMoved] = useState(false);
@@ -79,6 +90,12 @@ export function Board3D({ view, targets, chosen, lit, onPick, onFail }: Board3DP
         .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`)
         .join(' ');
       for (const shape of tile.children) shape.setAttribute('points', points);
+    }
+    const paths = coast.current?.querySelectorAll('path') ?? [];
+    if (paths.length > 0) {
+      const shore = coastline(Object.keys(latest.current.view.board.hexes), 1);
+      const line = closedPath(shore.map((p) => scene.project(p.x, p.y)));
+      for (const path of paths) path.setAttribute('d', line);
     }
     for (const hole of holes.current?.children ?? []) {
       const { x, y } = vertexPoint(hole.getAttribute('data-at') ?? '', 1);
@@ -179,7 +196,7 @@ export function Board3D({ view, targets, chosen, lit, onPick, onFail }: Board3DP
   }, [ready, robberHex]);
   useLayoutEffect(() => {
     place.current();
-  }, [ready, targets, lit]);
+  }, [ready, targets, lit, alarm]);
 
   const press = useRef({ x: 0, y: 0, fingers: 0, dragged: false });
   const kinds = Object.values(view.pieces.buildings).map((b) => b.kind);
@@ -246,6 +263,7 @@ export function Board3D({ view, targets, chosen, lit, onPick, onFail }: Board3DP
                 : Object.keys(view.pieces.buildings).map((id) => <circle key={id} data-at={id} />)}
             </g>
           </mask>
+          <g ref={coast}>{ready && alarm ? <CoastLight /> : null}</g>
           <g ref={tiles} mask="url(#lit-mask)">
             {ready ? lit.map((tile) => <LitHex key={tile.id} tile={tile} />) : null}
           </g>
