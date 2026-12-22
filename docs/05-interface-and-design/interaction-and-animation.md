@@ -14,11 +14,11 @@ Specify input handling, feedback and animation so that the game feels responsive
 |---|---|
 | 0 to 0.6 s | Two cubes tumble onto the board. Ribbon "Rolling...", no spots, no dialog, old counts |
 | 0.6 to 1.2 s | The dice lie still with the result under them |
-| 1.2 s | The dice go up to the ribbon; tiles with the number light up; the player can act |
+| 1.2 s | The dice go to the ribbon above the buttons; tiles with the number light up; the player can act |
 | 1.5 s on | Cards fly from the tiles to the tokens (own) or the pill (others), 0.5 s each and at most 0.7 s between the first and the last; each count goes up when its card lands |
 | 1.1 s after the last | The tiles go out |
 
-The starting resources use the same flights. A stolen card is shown in the middle for 1.3 s, then flies to the thief; only the thief and the victim see which card it is. The colours of a lit tile: gold pays out or can be chosen, red has the robber. The dice total of 1.2 s is longer than the 800 ms planned below, because the owner found the result hard to read. Not built: haptics, sound, and pieces or the robber gliding into place.
+The starting resources use the same flights, once the new house has landed (0.56 s). A stolen card is shown in the middle for 1.3 s, then flies to the thief; only the thief and the victim see which card it is. The colours of a lit tile: gold pays out or can be chosen, red has the robber. The dice total of 1.2 s is longer than the 800 ms planned below, because the owner found the result hard to read. New houses and cities drop into place (D-070). Not built: haptics, sound, and roads or the robber gliding into place.
 
 ## Input rules
 

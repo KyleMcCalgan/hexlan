@@ -18,10 +18,11 @@
       opacity 240ms ease-in;
     zoom: var(--ui);
   }
-  /* Up to the ribbon, where the small dice show the same numbers. */
+  /* Down to the ribbon beside the buttons, where the small dice show the same numbers. */
   .roll-leaving {
     opacity: 0;
-    transform: translate(-50%, calc(-50vh / var(--ui) + 10px)) scale(0.35);
+    transform: translate(calc(50vw / var(--ui) - 50% - 210px), calc(50vh / var(--ui) - 50% - 100px))
+      scale(0.3);
   }
   .roll-label {
     animation: pop 220ms 560ms var(--ease-out-quick) both;
@@ -74,6 +75,27 @@
       transform: scale(1.1);
     }
   }
+  /* A new house or city on the flat board; the 3D board does the same in drop.ts. */
+  .plop {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: plop 560ms both;
+  }
+  @keyframes plop {
+    0% {
+      transform: translateY(-46px) scale(0.96, 1.08);
+      animation-timing-function: ease-in;
+    }
+    46% {
+      transform: scale(1.18, 0.68);
+    }
+    66% {
+      transform: scale(0.93, 1.12);
+    }
+    84% {
+      transform: scale(1.03, 0.96);
+    }
+  }
   .pop {
     animation: pop 220ms var(--ease-out-quick) both;
   }
@@ -99,8 +121,9 @@
   }
   .lit .lit-halo {
     stroke: var(--lit-soft);
-    stroke-opacity: 0.6;
-    stroke-width: 15px;
+    /* Light enough that a house where three lit tiles meet still shows. */
+    stroke-opacity: 0.34;
+    stroke-width: 14px;
   }
   .lit .lit-edge {
     fill: var(--lit-soft);
@@ -268,6 +291,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .plop,
     .roll-result,
     .roll-result *,
     .lit,

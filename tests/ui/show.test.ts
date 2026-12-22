@@ -14,6 +14,7 @@ import {
 import { Rng, seedToState } from '../../src/engine/rng';
 import { boost, randomMove } from '../../src/engine/testing/bot';
 import { players } from '../../src/engine/testing/kit';
+import { DROP_MS } from '../../src/board3d/drop';
 import {
   REVEAL_MS,
   arrived,
@@ -21,6 +22,7 @@ import {
   newsFrom,
   showFrom,
   timeline,
+  underway,
   type Show,
 } from '../../src/ui/game/show';
 
@@ -135,7 +137,7 @@ describe('when it plays', () => {
     flights: Array.from({ length: cards }, () => ({ hex: 'h0,0', seat: 's0', resource: 'ore' })),
   });
 
-  it('keeps the result back until the dice lie still, then lands every card, in a few seconds', async () => {
+  it('keeps the result back until the dice lie still or the house stands, then lands every card, in a few seconds', async () => {
     await fc.assert(
       fc.property(
         fc.constantFrom('roll' as const, 'start' as const, 'robber' as const),
@@ -149,7 +151,9 @@ describe('when it plays', () => {
           expect(end).toBeGreaterThan(times.at(-1) ?? 0);
           expect(end).toBeLessThan(5000);
           expect(moments.at(-1)).toMatchObject({ revealed: true, landed: cards });
-          for (const m of moments) expect(m.revealed).toBe(kind !== 'roll' || m.at >= REVEAL_MS);
+          // A roll waits for the dice, the starting cards for the house to land, the robber for nothing.
+          const from = { roll: REVEAL_MS, start: DROP_MS, robber: 0 }[kind];
+          for (const m of moments) expect(m.revealed).toBe(m.at >= from);
           if (calm) expect(moments.some((m) => m.flying)).toBe(false);
         },
       ),
@@ -164,6 +168,8 @@ describe('when it plays', () => {
     expect(inTheAir(null, 0, 's0')).toEqual({});
     expect(arrived(three, 0)).toEqual({});
     expect(arrived(three, 2)).toEqual({ s0: 2 });
+    expect(underway(three, 2)).toEqual({ s0: 1 });
+    expect(underway(null, 0)).toEqual({});
   });
 });
 

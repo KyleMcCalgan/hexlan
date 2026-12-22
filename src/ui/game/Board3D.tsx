@@ -2,12 +2,13 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { BoardScene } from '@/board3d';
 import type { GameView } from '@/engine';
 import { t } from '@/i18n';
-import { Art } from '../art';
-import { hexPolygonCorners, parseHex } from './board-geometry';
+import { hexPolygonCorners, parseHex, vertexPoint } from './board-geometry';
 import { controls } from './board-controls';
-import { boardData, piecesOf, previewPiece } from './board-data';
+import { boardData, piecesOf, previewPiece, spotOf } from './board-data';
 import { LitHex, type LitTile } from './LitHex';
+import { ResetView } from './ResetView';
 import { nearestSpot, type Target } from './targets';
+import { usePlaced } from './use-placed';
 
 interface Board3DProps {
   view: GameView;
@@ -37,7 +38,8 @@ const RESTORE_MS = 4000;
 export function Board3D({ view, targets, chosen, lit, onPick, onFail }: Board3DProps) {
   const surface = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
-  const tiles = useRef<SVGSVGElement>(null);
+  const tiles = useRef<SVGGElement>(null);
+  const holes = useRef<SVGGElement>(null);
   const sceneRef = useRef<BoardScene | null>(null);
   const [ready, setReady] = useState(false);
   const [moved, setMoved] = useState(false);
@@ -77,6 +79,13 @@ export function Board3D({ view, targets, chosen, lit, onPick, onFail }: Board3DP
         .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`)
         .join(' ');
       for (const shape of tile.children) shape.setAttribute('points', points);
+    }
+    for (const hole of holes.current?.children ?? []) {
+      const { x, y } = vertexPoint(hole.getAttribute('data-at') ?? '', 1);
+      const at = scene.project(x, y);
+      hole.setAttribute('cx', at.x.toFixed(1));
+      hole.setAttribute('cy', (at.y - unit * 0.12).toFixed(1)); // a house stands up from its corner
+      hole.setAttribute('r', (unit * 0.3).toFixed(1));
     }
   });
 
@@ -147,9 +156,19 @@ export function Board3D({ view, targets, chosen, lit, onPick, onFail }: Board3DP
   const upgraded = chosen?.piece === 'city' ? chosen.id : null;
   const pieces = useMemo(() => JSON.stringify(piecesOf(view, upgraded)), [view, upgraded]);
   const preview = chosen === null ? 'null' : JSON.stringify(previewPiece(view, chosen));
+  const placed = usePlaced(view.pieces.buildings);
+  const dropped = useRef(placed);
   useEffect(() => {
-    if (ready) sceneRef.current?.setPieces(JSON.parse(pieces) as ReturnType<typeof piecesOf>);
-  }, [ready, pieces]);
+    if (!ready) return;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const fresh = placed === dropped.current || calm ? [] : [...placed].map(spotOf);
+    dropped.current = placed;
+    const all = JSON.parse(pieces) as ReturnType<typeof piecesOf>;
+    const isFresh = (p: (typeof all)[number]) =>
+      p.kind !== 'road' &&
+      fresh.some((f) => f.corner === p.corner && f.hex.q === p.hex.q && f.hex.r === p.hex.r);
+    sceneRef.current?.setPieces(all, all.filter(isFresh));
+  }, [ready, pieces, placed]);
   useEffect(() => {
     if (ready) sceneRef.current?.setPreview(JSON.parse(preview) as ReturnType<typeof previewPiece>);
   }, [ready, preview]);
@@ -208,8 +227,19 @@ export function Board3D({ view, targets, chosen, lit, onPick, onFail }: Board3DP
           onPick(nearestSpot(tap, spots, REACH)?.target ?? null);
         }}
       >
-        <svg ref={tiles} className="lit-tiles" aria-hidden="true">
-          {ready ? lit.map((tile) => <LitHex key={tile.id} tile={tile} />) : null}
+        <svg className="lit-tiles" aria-hidden="true">
+          {/* The outlines lie over the picture, so they are cut out where a house or city stands. */}
+          <mask id="lit-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+            <rect width="100%" height="100%" fill="white" />
+            <g ref={holes} fill="black">
+              {lit.length === 0
+                ? null
+                : Object.keys(view.pieces.buildings).map((id) => <circle key={id} data-at={id} />)}
+            </g>
+          </mask>
+          <g ref={tiles} mask="url(#lit-mask)">
+            {ready ? lit.map((tile) => <LitHex key={tile.id} tile={tile} />) : null}
+          </g>
         </svg>
         <div ref={layer} hidden={!ready}>
           {targets.map((target) => (
@@ -232,17 +262,12 @@ export function Board3D({ view, targets, chosen, lit, onPick, onFail }: Board3DP
         </p>
       )}
       {moved ? (
-        <button
-          type="button"
-          aria-label={t('board.resetView')}
-          className="btn ui-scale absolute bottom-(--safe-b) left-[calc(var(--safe-l)+var(--rail)+8px)] rounded-full p-0"
-          onClick={() => {
+        <ResetView
+          onReset={() => {
             sceneRef.current?.resetCamera();
             setMoved(false);
           }}
-        >
-          <Art name="recentre" size={24} />
-        </button>
+        />
       ) : null}
     </>
   );

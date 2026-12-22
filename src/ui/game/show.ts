@@ -122,7 +122,7 @@ export function showFrom(events: readonly GameEvent[], view: GameView): Show | n
 /** Where the show is at a moment. */
 export interface Moment {
   at: number;
-  /** The dice have settled: the result may be shown and acted on. */
+  /** The dice have settled, or the new house stands: what follows may be shown. */
   revealed: boolean;
   /** Cards are in the air. */
   flying: boolean;
@@ -139,6 +139,14 @@ export const FLIGHT_MS = 520;
 const STEAL_HOLD_MS = 1300;
 const AFTER_MS = 1100;
 
+/** A new house lands first (board3d/drop.ts, show.css); then its tiles light up. */
+const LANDING_MS = 560;
+
+/** When what follows from the show may be seen. */
+export function revealAt(show: Show): number {
+  return show.kind === 'roll' ? REVEAL_MS : show.kind === 'start' ? LANDING_MS : 0;
+}
+
 /** Time between two cards taking off: many cards go faster, so a big roll does not take longer. */
 export function flightGap(count: number): number {
   return count < 2 ? 0 : Math.min(110, 700 / (count - 1));
@@ -147,7 +155,7 @@ export function flightGap(count: number): number {
 /** The moments of a show in order, and when it is over. `calm` is for people who asked for less motion. */
 export function timeline(show: Show, calm: boolean): { moments: Moment[]; end: number } {
   const all = show.flights.length;
-  const reveal = show.kind === 'roll' ? REVEAL_MS : 0;
+  const reveal = revealAt(show);
   const moments: Moment[] = [{ at: 0, revealed: reveal === 0, flying: false, landed: 0 }];
   if (calm) {
     moments.push({ at: reveal, revealed: true, flying: false, landed: all });
@@ -175,12 +183,20 @@ export function inTheAir(
   return out;
 }
 
-/** How many cards have arrived at each seat so far. */
-export function arrived(show: Show | null, landed: number): Partial<Record<SeatId, number>> {
-  const out: Partial<Record<SeatId, number>> = {};
-  for (const f of show?.flights.slice(0, landed) ?? []) out[f.seat] = (out[f.seat] ?? 0) + 1;
+type PerSeat = Partial<Record<SeatId, number>>;
+function perSeat(flights: readonly Flight[]): PerSeat {
+  const out: PerSeat = {};
+  for (const f of flights) out[f.seat] = (out[f.seat] ?? 0) + 1;
   return out;
 }
+
+/** How many cards have arrived at each seat so far. */
+export const arrived = (show: Show | null, landed: number): PerSeat =>
+  perSeat(show?.flights.slice(0, landed) ?? []);
+
+/** How many are still on their way to each seat: a roll must not show in anybody's count before they land. */
+export const underway = (show: Show | null, landed: number): PerSeat =>
+  perSeat(show?.flights.slice(landed) ?? []);
 
 /** What happened without a show of its own; the last two of these are worth a short message. */
 const WORTH_TELLING: ReadonlySet<GameEvent['type']> = new Set<GameEvent['type']>([
@@ -209,7 +225,8 @@ export function newsFrom(events: readonly GameEvent[], view: GameView): GameEven
       if (e.type === 'TRADE_RESPONDED') return me === proposer && e.seat !== me;
       if (e.type === 'TRADE_CANCELLED')
         return e.reason === 'unaffordable' || (e.reason !== 'replaced' && me !== proposer);
-      if (e.type === 'BANK_TRADED') return true;
+      // The buyer reads which card it is; the others only that one was bought.
+      if (e.type === 'BANK_TRADED' || e.type === 'DEV_CARD_BOUGHT') return true;
       return !('seat' in e) || e.seat !== me;
     })
     .slice(-2);

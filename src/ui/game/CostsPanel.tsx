@@ -2,11 +2,9 @@ import type { GameHints, GameView, Resource } from '@/engine';
 import { t } from '@/i18n';
 import { COSTS } from '@/session';
 import { Art, type ArtName } from '../art';
-import { Button } from '../components/Button';
 import { RESOURCE_LIST, bundleText } from './format';
 
-export type Buildable = 'road' | 'settlement' | 'city';
-type Item = Buildable | 'devCard';
+type Item = 'road' | 'settlement' | 'city' | 'devCard';
 
 const ITEMS: readonly { id: Item; art: ArtName }[] = [
   { id: 'road', art: 'road' },
@@ -15,8 +13,8 @@ const ITEMS: readonly { id: Item; art: ArtName }[] = [
   { id: 'devCard', art: 'cards' },
 ];
 
-/** Why something cannot be built now, or undefined when it can. The host still judges the action itself. */
-function whyNot(view: GameView, hints: GameHints, item: Item): string | undefined {
+/** Why something cannot be built or bought now, or undefined when it can. The host still judges the action itself. */
+export function whyNot(view: GameView, hints: GameHints, item: Item): string | undefined {
   const hand = view.me?.hand;
   if (hand === undefined) return t('act.need.turn');
   const cost: Partial<Record<Resource, number>> = COSTS[item];
@@ -47,25 +45,16 @@ function left(view: GameView, item: Item): number {
   }[item];
 }
 
-/** Everything that can be built or bought, with its cost, what is left and why it is unavailable. */
-export function BuildPanel({
-  view,
-  hints,
-  onBuild,
-  onBuy,
-}: {
-  view: GameView;
-  hints: GameHints;
-  onBuild: (piece: Buildable) => void;
-  onBuy: () => void;
-}) {
+/** What everything costs, how many are left and, on the player's own turn, why it is unavailable. For reading only. */
+export function CostsPanel({ view, hints }: { view: GameView; hints: GameHints }) {
+  const asking = hints.myTurn && view.turn.phase === 'MAIN';
   return (
-    <ul className="flex flex-col gap-1.5" data-testid="build">
+    <ul className="flex flex-col gap-1.5" data-testid="costs">
       {ITEMS.map(({ id, art }) => {
-        const reason = whyNot(view, hints, id);
+        const reason = asking ? whyNot(view, hints, id) : undefined;
         const cost: Partial<Record<Resource, number>> = COSTS[id];
         return (
-          <li key={id} className="card-row flex items-center gap-2 px-2 py-0.5">
+          <li key={id} className="card-row flex items-center gap-2 px-2 py-1.5">
             <Art name={art} size={36} />
             <div className="min-w-0 grow">
               <div className="flex flex-wrap items-baseline gap-x-2">
@@ -87,19 +76,6 @@ export function BuildPanel({
                 )}
               </div>
             </div>
-            <Button
-              variant="confirm"
-              className="min-w-20"
-              aria-label={t(`build.do.${id}`)}
-              disabledReason={reason}
-              onUnavailable={() => undefined}
-              onClick={() => {
-                if (id === 'devCard') onBuy();
-                else onBuild(id);
-              }}
-            >
-              {t(id === 'devCard' ? 'build.buy' : 'build.build')}
-            </Button>
           </li>
         );
       })}

@@ -73,7 +73,7 @@ export function DiscardWait({ view, events }: { view: GameView; events: readonly
   );
   return (
     <section
-      className="bubble flex w-50 flex-col gap-1 p-1.5"
+      className="discard-wait bubble flex w-50 text-left flex-col gap-1 p-1.5"
       aria-label={t('discardWait.title')}
       data-testid="discard-wait"
     >

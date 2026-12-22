@@ -78,6 +78,10 @@ Done at once: see D-065 in the [decision-log](../12-project-management/decision-
 | 3 | After a roll: a very short dice animation, then a highlight of the tiles (or numbers) that produced, then the resources moving to the player's tokens |
 | 4 | The trade dialog had its old content; since D-069 it follows the mockup |
 
+## Owner feedback after stage 4 (2026-12-22)
+
+Done at once, see D-070. It overrides the mockups and the lists above: no Build button, dice and turn ribbon beside the action buttons, the whole screen dark behind a dialog, and other players' numbers in a drawer under their pills.
+
 ## Build notes
 
 - The renderer and its models are in `src/board3d/` (moved from the prototype, D-063). It draws from plain data and knows no game rules.

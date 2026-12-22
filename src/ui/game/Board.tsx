@@ -16,6 +16,7 @@ import {
 import { colourIndex, resourceName } from './format';
 import { LitHex, type LitTile } from './LitHex';
 import type { Target } from './targets';
+import { usePlaced } from './use-placed';
 
 const TERRAIN_FILL = {
   forest: 'fill-terrain-lumber',
@@ -45,6 +46,7 @@ interface BoardProps {
 
 /** The flat board: used when the 3D one cannot be drawn, or when the player prefers it. */
 export function Board({ view, targets, chosen, lit, onPick }: BoardProps) {
+  const placed = usePlaced(view.pieces.buildings);
   const hexIds = Object.keys(view.board.hexes).sort();
   const all = hexIds.flatMap((h) => hexPolygonCorners(h));
   const box = bounds(all, HEX_SIZE * 0.6);
@@ -61,7 +63,7 @@ export function Board({ view, targets, chosen, lit, onPick }: BoardProps) {
       aria-label={t('board.diagramLabel')}
       data-testid="board"
       data-renderer="flat"
-      className="h-full w-full"
+      className="h-full w-full overflow-visible"
       onClick={(e) => {
         if ((e.target as Element).closest('[data-spot]') === null) onPick(null);
       }}
@@ -138,6 +140,13 @@ export function Board({ view, targets, chosen, lit, onPick }: BoardProps) {
         );
       })}
 
+      {/* Under the pieces, so that a house on the corner of a lit tile stays in sight. */}
+      {lit
+        .filter((tile) => tile.look !== 'choice')
+        .map((tile) => (
+          <LitHex key={tile.id} tile={tile} points={toPoints(hexPolygonCorners(tile.id))} />
+        ))}
+
       {Object.entries(view.pieces.roads).map(([edge, seat]) => {
         const [a, b] = edgeEnds(edge);
         return (
@@ -166,7 +175,11 @@ export function Board({ view, targets, chosen, lit, onPick }: BoardProps) {
         const p = vertexPoint(vertex);
         const r = b.kind === 'city' ? 8.5 : 5.5;
         return (
-          <g key={vertex} data-testid={b.kind}>
+          <g
+            key={`${vertex}-${b.kind}`}
+            data-testid={b.kind}
+            className={placed.has(vertex) ? 'plop' : undefined}
+          >
             <circle
               cx={p.x}
               cy={p.y}
@@ -204,12 +217,6 @@ export function Board({ view, targets, chosen, lit, onPick }: BoardProps) {
           </g>
         );
       })()}
-
-      {lit
-        .filter((tile) => tile.look !== 'choice')
-        .map((tile) => (
-          <LitHex key={tile.id} tile={tile} points={toPoints(hexPolygonCorners(tile.id))} />
-        ))}
 
       {targets.map((target) => {
         const pick = () => {

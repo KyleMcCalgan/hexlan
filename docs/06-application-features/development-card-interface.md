@@ -8,6 +8,8 @@ How players buy, view and play development cards, and how others see it.
 
 ## Cards sheet
 
+> **As built (D-070).** The card stack opens the cards in hand; a plus beside it buys one after a question with the price. The rest of this page is stage 5 of the interface rebuild.
+
 Action bar **Cards** opens a sheet with:
 - the **Buy** button (cost chips, deck count, disabled with reason if unaffordable or deck empty);
 - a row of the player's cards, each as a card tile: art, themed name, rule summary, and a state label: **Playable**, **Bought this turn** (not yet), **Played**, **Hidden points** (never playable);

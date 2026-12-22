@@ -8,7 +8,7 @@ import { ribbonText, rolledText, rollingText } from './turn-text';
 
 // The fixed parts of the landscape game screen. `data-board-avoid` marks what the 3D board must stay clear of.
 
-/** Dice above a ribbon that says whose move it is. */
+/** Whose move it is and the last roll, just above the buttons: beside the board, not over it (D-070). */
 export function TurnRibbon({
   view,
   hints,
@@ -41,8 +41,8 @@ export function TurnRibbon({
           )}
         </div>
       )}
-      <div className="flex max-w-full min-w-0 items-center gap-2">
-        <p role="status" data-testid="prompt" className="ribbon relative text-base">
+      <div className="flex min-w-0 items-center gap-1.5">
+        <p role="status" data-testid="prompt" className="ribbon text-sm wrap-anywhere">
           {rolling ? rollingText(view) : justRolled ? rolledText(view) : ribbonText(view, hints)}
         </p>
         {phase === 'SETUP' && setupStep !== null ? (
@@ -60,57 +60,133 @@ export function TurnRibbon({
   );
 }
 
-/** One pill per opponent: shape, name and public points. */
+type Seat = NonNullable<GameView['seats'][SeatId]>;
+
+/** Cards, development cards, knights and road of one player. Gold marks who holds the award for it. */
+function QuickStats({
+  view,
+  id,
+  seat,
+  coming,
+}: {
+  view: GameView;
+  id: SeatId;
+  seat: Seat;
+  /** Cards still on their way: in the hand already, but not shown yet. */
+  coming: number;
+}) {
+  const cards = Math.max(0, seat.handCount - coming);
+  const { longestRoad, largestArmy } = view.awards;
+  const stats: [ArtName, string, number, boolean][] = [
+    ['hand', t('players.cards', { n: cards }), cards, false],
+    ['cards', t('players.dev', { n: seat.devCardCount }), seat.devCardCount, false],
+    [
+      'knight',
+      t('players.knights', { n: seat.playedKnights }),
+      seat.playedKnights,
+      largestArmy.holder === id,
+    ],
+    [
+      'road',
+      t('players.road', { n: seat.longestRoadLength }),
+      seat.longestRoadLength,
+      longestRoad.holder === id,
+    ],
+  ];
+  return (
+    <ul className="quick-stats" data-testid={`stats-${id}`}>
+      {stats.map(([art, text, n, award]) => (
+        <li key={art} className={award ? 'quick-award' : ''}>
+          <Art name={art} size={16} />
+          <span className="sr-only">{text}</span>
+          <span aria-hidden="true">{n}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** One pill per opponent: shape, name and public points. Their other numbers fold out underneath. */
 export function OpponentPills({
   view,
   offline,
   gains,
+  coming,
   onOpen,
 }: {
   view: GameView;
   offline: readonly SeatId[];
   /** Cards that have just arrived at each player. */
   gains: Partial<Record<SeatId, number>>;
+  /** Cards that are still in the air. */
+  coming: Partial<Record<SeatId, number>>;
   onOpen: () => void;
 }) {
+  // A phone held sideways has little room to spare, so there the numbers start folded away. The width counts too,
+  // because phones are still held upright when the game starts.
+  const [open, setOpen] = useState(
+    () => window.matchMedia('(min-width: 1000px) and (min-height: 481px)').matches,
+  );
   const active = view.turn.phase === 'GAME_OVER' ? null : view.turn.activeSeat;
   return (
-    <ul className="flex flex-col gap-2" data-board-avoid="" data-testid="opponents">
-      {view.seatOrder
-        .filter((id) => id !== view.forSeat)
-        .map((id) => {
-          const seat = view.seats[id];
-          if (seat === undefined) return null;
-          const away = offline.includes(id);
-          return (
-            <li key={id} className="relative" data-seat-pill={id}>
-              {gains[id] === undefined ? null : (
-                <span
-                  key={gains[id]}
-                  className="delta absolute top-2 right-full mr-1"
-                  aria-hidden="true"
+    <div
+      className={`flex flex-col items-end ${open ? 'gap-1' : 'gap-2'}`}
+      data-board-avoid=""
+      data-testid="opponents"
+    >
+      <ul id="opponents" className={`flex flex-col ${open ? 'gap-1.5' : 'gap-2'}`}>
+        {view.seatOrder
+          .filter((id) => id !== view.forSeat)
+          .map((id) => {
+            const seat = view.seats[id];
+            if (seat === undefined) return null;
+            const away = offline.includes(id);
+            return (
+              <li key={id} className="relative">
+                {gains[id] === undefined ? null : (
+                  <span
+                    key={gains[id]}
+                    className="delta absolute top-2 right-full mr-1"
+                    aria-hidden="true"
+                  >
+                    {`+${gains[id]}`}
+                  </span>
+                )}
+                {/* The pill is 40 px high; the ring around it makes the touch area 48 px. */}
+                <button
+                  type="button"
+                  data-seat-pill={id}
+                  className={`pill relative z-1 h-10 w-36 gap-1 pr-2 pl-1 text-sm after:absolute after:-inset-1.5 ${active === id ? 'pill-active' : ''} ${away ? 'pill-empty' : ''}`}
+                  onClick={onOpen}
                 >
-                  {`+${gains[id]}`}
-                </span>
-              )}
-              {/* The pill is 40 px high; the ring around it makes the touch area 48 px. */}
-              <button
-                type="button"
-                className={`pill relative h-10 w-36 gap-1 pr-2 pl-1 text-sm after:absolute after:-inset-1.5 ${active === id ? 'pill-active' : ''} ${away ? 'pill-empty' : ''}`}
-                onClick={onOpen}
-              >
-                <SeatBadge seat={colourIndex(seat.colour)} size={28} onDark />
-                <span className="min-w-0 grow truncate text-left">{seat.name}</span>
-                {away ? <span className="sr-only">{t('players.offline')}</span> : null}
-                <Art name="star" size={16} />
-                <span className="sr-only">{t('hud.points')}</span>
-                <span className="text-base tabular-nums">{seat.publicVp}</span>
-                <Art name="chevron" size={11} />
-              </button>
-            </li>
-          );
-        })}
-    </ul>
+                  <SeatBadge seat={colourIndex(seat.colour)} size={28} onDark />
+                  <span className="min-w-0 grow truncate text-left">{seat.name}</span>
+                  {away ? <span className="sr-only">{t('players.offline')}</span> : null}
+                  <Art name="star" size={16} />
+                  <span className="sr-only">{t('hud.points')}</span>
+                  <span className="text-base tabular-nums">{seat.publicVp}</span>
+                  <Art name="chevron" size={11} />
+                </button>
+                {open ? (
+                  <QuickStats view={view} id={id} seat={seat} coming={coming[id] ?? 0} />
+                ) : null}
+              </li>
+            );
+          })}
+      </ul>
+      <button
+        type="button"
+        className="pill quick-toggle relative h-7 gap-1.5 px-3 text-xs after:absolute after:-inset-2.5"
+        aria-expanded={open}
+        aria-controls="opponents"
+        onClick={() => {
+          setOpen(!open);
+        }}
+      >
+        {t('hud.stats')}
+        <Art name="chevron" size={11} className={open ? '-rotate-90' : 'rotate-90'} />
+      </button>
+    </div>
   );
 }
 

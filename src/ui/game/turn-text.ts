@@ -1,4 +1,4 @@
-import type { GameHints, GameView, SeatId } from '@/engine';
+import type { GameHints, GameView } from '@/engine';
 import { t } from '@/i18n';
 import { vertexHexIds } from './board-geometry';
 import { seatName } from './format';
@@ -30,14 +30,6 @@ export function ribbonText(view: GameView, hints: GameHints): string {
       if (!hints.myTurn) return t('hud.turnOf', { name });
       return freeRoadsLeft > 0 ? t('hud.freeRoads', { count: freeRoadsLeft }) : t('hud.yourMove');
   }
-}
-
-/** Who everybody is waiting for, or null when it is this player. */
-export function waitingText(view: GameView, hints: GameHints): string | null {
-  const others = hints.waitingFor.filter((s) => s !== hints.seat);
-  if (others.length === 0 || hints.waitingFor.length !== others.length) return null;
-  const names = others.map((s: SeatId) => seatName(view, s)).join(', ');
-  return t('prompt.waiting', { names });
 }
 
 /** While the dice are still moving. */

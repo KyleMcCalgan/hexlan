@@ -19,6 +19,42 @@ interface PlaceCalloutProps {
   onCancel: () => void;
 }
 
+/** The question itself: what it does, what it costs, a tick and a cross. */
+export function AskCard({ label, about, cost, onConfirm, onCancel }: PlaceCalloutProps) {
+  return (
+    <div role="group" aria-label={label} className="callout ui-scale" data-testid="callout">
+      {about === undefined ? null : (
+        <div className="max-w-48 text-center">
+          <p className="text-base font-extrabold">{about.title}</p>
+          <p className="text-sm">{about.detail}</p>
+        </div>
+      )}
+      {cost === null ? null : (
+        <>
+          <p className="text-center text-base font-extrabold">{label}</p>
+          <p className="flex justify-center gap-2.5 text-sm font-extrabold">
+            <span className="sr-only">{bundleText(cost)}</span>
+            {RESOURCE_LIST.filter((r) => cost[r] !== undefined).map((r) => (
+              <span key={r} className="inline-flex items-center" aria-hidden="true">
+                <Art name={r} size={22} />
+                {`×${String(cost[r])}`}
+              </span>
+            ))}
+          </p>
+        </>
+      )}
+      <div className="flex justify-center gap-2">
+        <Button variant="confirm" className="w-16" aria-label={label} onClick={onConfirm}>
+          <Art name="check" size={26} />
+        </Button>
+        <Button variant="danger" className="w-16" aria-label={t('place.cancel')} onClick={onCancel}>
+          <Art name="cross" size={24} />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 /** Must match the rule for .callout-box in kit.css. */
 const DOCKED = '(max-height: 480px)';
 const TAIL_REACH = 230;
@@ -123,41 +159,13 @@ export function PlaceCallout({ label, about, cost, onConfirm, onCancel }: PlaceC
         <polygon ref={tail} className="callout-tail" />
       </svg>
       <div ref={card} className="callout-box">
-        <div role="group" aria-label={label} className="callout ui-scale" data-testid="callout">
-          {about === undefined ? null : (
-            <div className="max-w-48 text-center">
-              <p className="text-base font-extrabold">{about.title}</p>
-              <p className="text-sm">{about.detail}</p>
-            </div>
-          )}
-          {cost === null ? null : (
-            <>
-              <p className="text-center text-base font-extrabold">{label}</p>
-              <p className="flex justify-center gap-2.5 text-sm font-extrabold">
-                <span className="sr-only">{bundleText(cost)}</span>
-                {RESOURCE_LIST.filter((r) => cost[r] !== undefined).map((r) => (
-                  <span key={r} className="inline-flex items-center" aria-hidden="true">
-                    <Art name={r} size={22} />
-                    {`×${String(cost[r])}`}
-                  </span>
-                ))}
-              </p>
-            </>
-          )}
-          <div className="flex justify-center gap-2">
-            <Button variant="confirm" className="w-16" aria-label={label} onClick={onConfirm}>
-              <Art name="check" size={26} />
-            </Button>
-            <Button
-              variant="danger"
-              className="w-16"
-              aria-label={t('place.cancel')}
-              onClick={onCancel}
-            >
-              <Art name="cross" size={24} />
-            </Button>
-          </div>
-        </div>
+        <AskCard
+          label={label}
+          about={about}
+          cost={cost}
+          onConfirm={onConfirm}
+          onCancel={onCancel}
+        />
       </div>
     </div>
   );

@@ -176,7 +176,7 @@ test('two players play the opening on the 3D board, roll and end turns', async (
   for (const p of [host, guest]) {
     await expect(p.getByTestId('board')).toHaveAttribute('data-renderer', '3d');
     await expect(p.getByTestId('board')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
-    await expect(p.getByTestId('opponents').locator('li')).toHaveCount(1);
+    await expect(p.getByTestId('opponents').locator('#opponents > li')).toHaveCount(1);
     await p.getByTestId('my-points').click();
     await expect(p.getByTestId('players').locator('li')).toHaveCount(2);
     await p.getByRole('button', { name: 'Close', exact: true }).click();
@@ -195,7 +195,7 @@ test('two players play the opening on the 3D board, roll and end turns', async (
   }
 
   // The first seat rolls; everybody sees the roll.
-  await expect(turnIsMine(host).or(host.getByText('Waiting for Ben'))).toBeVisible();
+  await expect(host.getByTestId('prompt')).toHaveText(/^(Your turn|Ben's turn)$/);
   const roller = (await turnIsMine(host).count()) > 0 ? host : guest;
   const other = roller === host ? guest : host;
   await expect(roller.getByTestId('prompt')).toHaveText('Your turn');
@@ -213,9 +213,13 @@ test('two players play the opening on the 3D board, roll and end turns', async (
   // A 7 sends the roller to the robber; handle it, then end the turn.
   await handleSeven(roller);
 
-  // Building opens from the bar, with a reason on whatever cannot be built.
-  await roller.getByRole('button', { name: 'Build', exact: true }).click();
-  await expect(roller.getByTestId('build').getByRole('button')).toHaveCount(4);
+  // What things cost is in the menu, over a screen that is dark from edge to edge.
+  await roller.getByRole('button', { name: 'Menu' }).click();
+  const menu = roller.getByRole('dialog');
+  const behind = await menu.evaluate((el) => getComputedStyle(el, '::backdrop').background);
+  expect(behind).not.toContain('gradient');
+  await roller.getByRole('button', { name: 'Costs' }).click();
+  await expect(roller.getByTestId('costs').locator('li')).toHaveCount(4);
   await roller.getByRole('button', { name: 'Close', exact: true }).click();
 
   await roller.getByRole('button', { name: 'End turn' }).click();
@@ -396,6 +400,51 @@ test('one finger moves the board, two zoom and turn it, and none of it places a 
   await close();
 });
 
+test('the flat board moves under one finger and grows under two, and the page does not zoom', async ({
+  browser,
+}) => {
+  const { host, guest, close } = await startGame(browser, { touch: true });
+  await expect.poll(async () => (await offersSpots(host)) || (await offersSpots(guest))).toBe(true);
+  const page = (await offersSpots(host)) ? host : guest;
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('button', { name: 'Flat board' }).click();
+  const board = page.getByTestId('board');
+  await expect(board).toHaveAttribute('data-renderer', 'flat');
+  const rect = async () => (await board.boundingBox()) ?? { x: 0, y: 0, width: 1, height: 1 };
+  const start = await rect();
+  const middle = { x: start.x + start.width / 2, y: start.y + start.height / 2 };
+
+  await fingers(
+    page,
+    STEPS.map((k) => [{ x: middle.x + 60 * k, y: middle.y + 30 * k }]),
+  );
+  const moved = await rect();
+  expect(moved.x - start.x).toBeGreaterThan(40);
+  expect(moved.y - start.y).toBeGreaterThan(15);
+  expect(moved.width).toBeCloseTo(start.width, 0);
+  const reset = page.getByRole('button', { name: 'Reset the view' });
+  await reset.click();
+  await expect(reset).toHaveCount(0);
+
+  await fingers(
+    page,
+    STEPS.map((k) => [
+      { x: middle.x - 50 - 50 * k, y: middle.y },
+      { x: middle.x + 50 + 50 * k, y: middle.y },
+    ]),
+  );
+  expect((await rect()).width / start.width).toBeGreaterThan(1.6);
+  expect(await page.evaluate(() => window.visualViewport?.scale)).toBe(1);
+  // None of it chose or placed anything, and a tap still does.
+  await expect(page.getByTestId('callout')).toHaveCount(0);
+  expect(await pieceCount(page)).toBe(0);
+  await reset.click();
+  await page.getByTestId('target-vertex').nth(20).tap({ force: true });
+  await page.getByTestId('callout').getByRole('button', { name: TICK }).click();
+  await expect.poll(() => pieceCount(page), { timeout: 15_000 }).toBe(1);
+  await close();
+});
+
 test('a tap shows the piece first, and nothing is spent until the tick', async ({ browser }) => {
   const { host, guest, close } = await startGame(browser, { size: SMALL, fixedHand: 12 });
   const pages = [host, guest];
@@ -462,15 +511,10 @@ test('a tap shows the piece first, and nothing is spent until the tick', async (
   await expect(bricks).toHaveText(String(before - 1));
   await expect(pay).toHaveCount(0);
 
-  // The Build dialog still works, and then offers only the kind of piece chosen in it.
-  await me.getByRole('button', { name: 'Build', exact: true }).click();
-  await me.getByTestId('build').getByRole('button', { name: /road/i }).click();
-  await expect(me.getByTestId('target-edge').first()).toBeAttached();
-  await expect(me.getByTestId('target-vertex')).toHaveCount(0);
-  await me.getByTestId('target-edge').first().click({ force: true });
-  await pay.getByRole('button', { name: 'Build a road' }).click();
-  for (const p of pages) await expect.poll(() => pieceCount(p)).toBe(10);
-  await expect(bricks).toHaveText(String(before - 2));
+  // A card costs ore, which nobody starts with, so the plus either asks first or says what is missing.
+  const buy = me.getByRole('button', { name: 'Buy a development card' }).first();
+  await buy.click({ force: true });
+  await expect(me.getByTestId('buy').or(me.getByTestId('message'))).toBeVisible();
   await close();
 });
 
@@ -649,6 +693,28 @@ test('two players trade: refused, changed, accepted and closed, then one trades 
   await expect(me.getByTestId('news').filter({ hasText: 'the bank' })).toBeVisible();
   await expect.poll(() => held(me, 'brick')).toBe(brick - rate);
   expect(await held(me, 'ore')).toBe(ore + 1);
+
+  // With that ore a development card can be bought from the plus beside the stack; the cross spends nothing.
+  const plus = me.getByRole('button', { name: 'Buy a development card' }).first();
+  const question = me.getByTestId('buy');
+  await plus.click();
+  await expect(question).toBeInViewport({ ratio: 1 });
+  expect(await axeProblems(me)).toEqual([]);
+  await question.getByRole('button', { name: 'Not here' }).click();
+  await expect(question).toHaveCount(0);
+  expect(await held(me, 'ore')).toBe(ore + 1);
+  await plus.click();
+  await question.getByRole('button', { name: 'Buy a development card' }).click();
+  await expect(question).toHaveCount(0);
+  await expect(me.getByTestId('news').filter({ hasText: 'You bought' })).toBeVisible();
+  await expect.poll(() => held(me, 'ore')).toBe(ore);
+  // The other player sees the number of cards in the stats under the pill, not which card it is.
+  await other.getByRole('button', { name: 'Stats' }).click();
+  await expect(other.getByTestId(/^stats-/)).toContainText('Dev cards 1');
+  expect(await layoutProblems(other)).toEqual([]);
+  expect(await axeProblems(other)).toEqual([]);
+  await other.getByRole('button', { name: 'Stats' }).click();
+  await expect(other.getByTestId(/^stats-/)).toHaveCount(0);
   await close();
 });
 

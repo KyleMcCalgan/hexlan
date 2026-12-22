@@ -132,6 +132,7 @@ export function TradePanel({ view, hints, run, error }: TradePanelProps) {
                 })}
                 chosen={give === r}
                 faded={hand[r] < hints.bankRates[r]}
+                have={hand[r]}
                 onChoose={() => {
                   pick('give', r);
                 }}
@@ -410,6 +411,7 @@ function BankTile({
   label,
   chosen,
   faded,
+  have,
   onChoose,
   children,
 }: {
@@ -418,13 +420,22 @@ function BankTile({
   label: string;
   chosen: boolean;
   faded: boolean;
+  /** Cards in hand, for the side that gives. */
+  have?: number;
   onChoose: () => void;
   children?: ReactNode;
 }) {
   return (
     <label className={`tile trade-tile flex-col gap-0 px-1 py-1 ${faded ? 'tile-faded' : ''}`}>
       <input type="radio" name={name} aria-label={label} checked={chosen} onChange={onChoose} />
-      <Art name={resource} size={34} />
+      <span className="flex items-center gap-1">
+        <Art name={resource} size={34} />
+        {have === undefined ? null : (
+          <span className="count" aria-hidden="true">
+            {have}
+          </span>
+        )}
+      </span>
       {children}
       <span className="tile-tick" aria-hidden="true">
         <Art name="check" size={12} />

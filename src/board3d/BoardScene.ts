@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { ModelUrl } from './assets';
 import { BoardCamera } from './BoardCamera';
 import type { ScreenPoint, ScreenRect } from './framing';
+import { DROP_MS, dropAt } from './drop';
 import { cornerToWorld, hexToWorld, type BoardData, type HexCoord, type Piece } from './layout';
 import { TokenRenderer, type TokenStyle } from './NumberToken';
 import { BACKDROP } from './palette';
@@ -68,6 +69,8 @@ export class BoardScene {
   private modelUrl: ModelUrl = (path) => path;
   private outline: THREE.Vector3[] = [];
   private frameId = 0;
+  /** New pieces on their way down, and all pieces to stand there afterwards. */
+  private falling: { pieces: Piece[]; parts: THREE.Group[]; since: number } | null = null;
   private dirty = true;
   private robberTurn = 0;
   private disposed = false;
@@ -158,14 +161,46 @@ export class BoardScene {
     return { terrain, tokens, pieces };
   }
 
-  /** Replaces the roads, houses and cities. */
-  setPieces(pieces: Piece[]): void {
+  /** Replaces the roads, houses and cities. Those in `dropped` (houses and cities only) fall into place. */
+  setPieces(pieces: Piece[], dropped: Piece[] = []): void {
     const old = this.scene.getObjectByName('pieces');
     if (old) {
       release(old, false);
       old.removeFromParent();
     }
-    this.scene.add(this.pieces.build(pieces, [], SIZE));
+    const same = (a: Piece, b: Piece) =>
+      a.kind === b.kind && a.corner === b.corner && a.hex.q === b.hex.q && a.hex.r === b.hex.r;
+    const still = pieces.filter((p) => !dropped.some((d) => same(d, p)));
+    const group = this.pieces.build(still, [], SIZE);
+    const parts = dropped.map((piece) => {
+      const part = this.pieces.build([piece], [], SIZE);
+      const at = cornerToWorld(piece.hex, piece.corner, SIZE);
+      part.userData = { x: at.x, z: at.z };
+      group.add(part);
+      return part;
+    });
+    this.scene.add(group);
+    this.falling = parts.length === 0 ? null : { pieces, parts, since: performance.now() };
+    this.fall();
+    this.invalidate();
+  }
+
+  /** One frame of the falling pieces. */
+  private fall(): void {
+    if (this.falling === null) return;
+    const { pieces, parts, since } = this.falling;
+    const ms = performance.now() - since;
+    if (ms >= DROP_MS) {
+      this.setPieces(pieces); // back to one group per kind, which is cheaper to draw
+      return;
+    }
+    const { lift, tall, wide } = dropAt(ms);
+    for (const part of parts) {
+      // Stretched about the foot of the piece, not about the middle of the board.
+      const { x, z } = part.userData as { x: number; z: number };
+      part.scale.set(wide, tall, wide);
+      part.position.set(x * (1 - wide), TILE_HEIGHT * (1 - tall) + lift, z * (1 - wide));
+    }
     this.invalidate();
   }
 
@@ -240,6 +275,7 @@ export class BoardScene {
     const loop = () => {
       this.frameId = requestAnimationFrame(loop);
       const moving = this.cameraRig.update();
+      this.fall();
       if (!moving && !this.dirty && !this.continuous) return;
       this.dirty = false;
       this.renderer.render(this.scene, this.cameraRig.camera);
