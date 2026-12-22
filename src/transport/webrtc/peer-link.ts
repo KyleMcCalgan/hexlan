@@ -145,7 +145,8 @@ export class PeerLink implements SignalingLink {
     const payload = this.payloadFrom('answer', local.value);
     if (!payload.ok) return this.fail(payload.error);
     this.phase = 'answered';
-    this.armConnectTimer();
+    // No connect timer here: a person still has to carry the ANSWER to the host, which takes longer
+    // than any connect cap. The cap runs on the host, from the moment it accepts the ANSWER.
     return payload;
   }
 

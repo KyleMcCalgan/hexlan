@@ -47,6 +47,23 @@ export function createQrScanner(): QrScannerService {
   const available = typeof navigator !== 'undefined' && 'mediaDevices' in navigator;
   return {
     available,
+    async hold() {
+      if (!available) return () => undefined;
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false,
+        });
+        return () => {
+          stream.getTracks().forEach((track) => {
+            track.stop();
+          });
+        };
+      } catch {
+        // Denied or no camera: pairing goes on, with the addresses the browser is willing to give.
+        return () => undefined;
+      }
+    },
     async start(video, onText) {
       if (!available) return { ok: false, error: 'unsupported' };
       let stream: MediaStream;

@@ -1,9 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ColourId, SeatId } from '@/engine';
 import { t } from '@/i18n';
 import type { LobbySeat, LobbyState, StartBlocker } from '@/protocol';
 import type { PairingHandle } from '@/session';
-import { useScreenStore, useSessionStore, type ActiveSession } from '@/stores';
+import {
+  useCapabilitiesStore,
+  useScreenStore,
+  useSessionStore,
+  type ActiveSession,
+} from '@/stores';
 import { Button } from '../components/Button';
 import { Panel } from '../components/Panel';
 import { closeMessage } from '../close-message';
@@ -57,6 +62,40 @@ function LobbyView({ session }: { session: ActiveSession }) {
     if (status === 'playing' || status === 'paused' || status === 'ended') navigate('game');
   }, [status, navigate]);
   const [message, setMessage] = useState<string | null>(null);
+  const [preparing, setPreparing] = useState(false);
+  const scanner = useCapabilitiesStore((s) => s.scanner);
+  const mounted = useRef(true);
+  const openHandle = useRef<PairingHandle | null>(null);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      // A pairing whose screen is gone would block "Add player" until it expired.
+      openHandle.current?.cancel();
+    };
+  }, []);
+
+  const addPlayer = async () => {
+    if (session.role !== 'host') return;
+    setMessage(null);
+    setPairing(null);
+    setPreparing(true);
+    const release = await scanner?.hold();
+    try {
+      const next = await session.addPlayer();
+      if (!next.ok) setMessage(t('lobby.addFailed', { reason: next.error.code }));
+      else if (!mounted.current) next.handle.cancel();
+      else {
+        openHandle.current = next.handle;
+        setPairing(next.handle);
+      }
+    } catch (e) {
+      setMessage(t('lobby.addFailed', { reason: e instanceof Error ? e.message : String(e) }));
+    } finally {
+      release?.();
+      setPreparing(false);
+    }
+  };
 
   const goHome = () => {
     discard();
@@ -86,15 +125,15 @@ function LobbyView({ session }: { session: ActiveSession }) {
     );
   }
 
+  if (preparing) {
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 p-6">
+        <p role="status">{t('pair.preparing')}</p>
+      </main>
+    );
+  }
+
   if (pairing !== null && session.role === 'host') {
-    const open = async () => {
-      const next = await session.addPlayer();
-      if (next.ok) setPairing(next.handle);
-      else {
-        setPairing(null);
-        setMessage(t('lobby.addFailed', { reason: next.error.code }));
-      }
-    };
     return (
       <PairingSheet
         handle={pairing}
@@ -102,7 +141,7 @@ function LobbyView({ session }: { session: ActiveSession }) {
           setPairing(null);
         }}
         onRetry={() => {
-          void open();
+          void addPlayer();
         }}
       />
     );
@@ -176,11 +215,7 @@ function LobbyView({ session }: { session: ActiveSession }) {
                     : undefined
               }
               onClick={() => {
-                setMessage(null);
-                void session.addPlayer().then((next) => {
-                  if (next.ok) setPairing(next.handle);
-                  else setMessage(t('lobby.addFailed', { reason: next.error.code }));
-                });
+                void addPlayer();
               }}
             >
               {t('lobby.addPlayer')}

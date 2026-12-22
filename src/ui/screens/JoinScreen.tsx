@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { t } from '@/i18n';
 import type { ClientSession } from '@/session';
-import { useScreenStore, useSessionStore } from '@/stores';
+import { useCapabilitiesStore, useScreenStore, useSessionStore } from '@/stores';
 import { closeMessage } from '../close-message';
 import { useObservable } from '../hooks/use-observable';
 import { Button } from '../components/Button';
@@ -21,6 +21,7 @@ export function JoinScreen() {
   const [offer, setOffer] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const scanner = useCapabilitiesStore((s) => s.scanner);
 
   const client = session?.role === 'client' ? session : null;
 
@@ -28,11 +29,18 @@ export function JoinScreen() {
     if (busy || client !== null) return;
     setBusy(true);
     setError(null);
-    const result = await join(text, playerName.trim(), { rejoin: rejoin !== null });
-    setBusy(false);
-    if (!result.ok) {
-      const reason = result.error.code === 'REFUSED' ? result.error.reason : result.error.code;
-      setError(t('join.failed', { reason }));
+    const release = await scanner?.hold();
+    try {
+      const result = await join(text, playerName.trim(), { rejoin: rejoin !== null });
+      if (!result.ok) {
+        const reason = result.error.code === 'REFUSED' ? result.error.reason : result.error.code;
+        setError(t('join.failed', { reason }));
+      }
+    } catch (e) {
+      setError(t('join.failed', { reason: e instanceof Error ? e.message : String(e) }));
+    } finally {
+      release?.();
+      setBusy(false);
     }
   };
 
@@ -70,6 +78,7 @@ export function JoinScreen() {
           >
             {t('join.useOffer')}
           </Button>
+          {busy ? <p role="status">{t('join.preparing')}</p> : null}
           {error === null ? null : <p role="alert">{error}</p>}
           <Button
             onClick={() => {

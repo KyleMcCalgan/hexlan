@@ -47,6 +47,7 @@ export function createFakePlatform(
     scanner: {
       available: false,
       start: () => Promise.resolve({ ok: false, error: 'unsupported' }),
+      hold: () => Promise.resolve(() => undefined),
     },
     keepAwake: {
       supported: false,

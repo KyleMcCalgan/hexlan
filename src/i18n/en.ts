@@ -142,6 +142,7 @@ export const en = {
   'game.order': 'Seat order',
 
   'pair.title': 'Add a player',
+  'pair.preparing': 'Making the code. Allow the camera if you are asked.',
   'pair.step1':
     'Step 1. On the joining phone, tap "Join a game" and scan this code, or paste the text.',
   'pair.step2': 'Step 2. Scan the code the joining phone shows, or paste its text.',
@@ -163,6 +164,7 @@ export const en = {
   'pair.bad.generic': 'The code was refused ({reason}).',
 
   'join.title': 'Join a game',
+  'join.preparing': 'Making your code. Allow the camera if you are asked.',
   'join.step1': 'Scan the host code, or paste its text.',
   'join.offerLabel': 'Text from the host',
   'join.useOffer': 'Use this text',
