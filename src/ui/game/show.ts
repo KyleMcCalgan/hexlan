@@ -182,26 +182,35 @@ export function arrived(show: Show | null, landed: number): Partial<Record<SeatI
   return out;
 }
 
-/** What other players did that has no show of its own; the last two of these are worth a short message. */
+/** What happened without a show of its own; the last two of these are worth a short message. */
 const WORTH_TELLING: ReadonlySet<GameEvent['type']> = new Set<GameEvent['type']>([
   'BUILT',
   'DEV_CARD_BOUGHT',
   'DEV_CARD_PLAYED',
   'BANK_TRADED',
+  'TRADE_RESPONDED',
   'TRADE_COMPLETED',
+  'TRADE_CANCELLED',
   'AWARD_CHANGED',
   'PRODUCTION_SHORTAGE',
   'ROBBER_MOVED',
 ]);
 
 export function newsFrom(events: readonly GameEvent[], view: GameView): GameEvent[] {
+  const me = view.forSeat;
   const stolen = events.some((e) => e.type === 'STOLEN');
+  const ended = events.find((e) => e.type === 'TURN_ENDED');
+  // Only the player whose turn it is makes offers.
+  const proposer = ended?.type === 'TURN_ENDED' ? ended.seat : view.turn.activeSeat;
   return events
     .filter((e) => {
       if (e.type === 'ROBBER_MOVED' && stolen) return false; // the stolen card says it
       if (!WORTH_TELLING.has(e.type)) return false;
-      if ('seat' in e) return e.seat !== view.forSeat;
-      return e.type !== 'TRADE_COMPLETED' || (e.from !== view.forSeat && e.with !== view.forSeat);
+      if (e.type === 'TRADE_RESPONDED') return me === proposer && e.seat !== me;
+      if (e.type === 'TRADE_CANCELLED')
+        return e.reason === 'unaffordable' || (e.reason !== 'replaced' && me !== proposer);
+      if (e.type === 'BANK_TRADED') return true;
+      return !('seat' in e) || e.seat !== me;
     })
     .slice(-2);
 }

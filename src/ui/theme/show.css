@@ -228,10 +228,43 @@
   .pick-tile-chosen {
     border-color: var(--color-berry-500);
   }
+  .pick-tile-gain {
+    border-color: var(--color-leaf-500);
+  }
   .pick-badge {
     position: absolute;
     top: -6px;
     right: -4px;
+  }
+
+  /* Trading: a label, then one cell per resource. Two rows of tiles and the buttons have to fit a 360 px high phone. */
+  .trade-row {
+    display: grid;
+    grid-template-columns: 46px repeat(5, minmax(0, 1fr));
+    align-items: center;
+    gap: 6px;
+  }
+  .trade-tile {
+    min-height: 56px;
+  }
+  .pick-tile.trade-tile {
+    flex-direction: row;
+    gap: 4px;
+  }
+  .bank-trade .trade-tile {
+    min-height: 64px;
+  }
+  .tile-faded svg {
+    opacity: 0.45;
+  }
+  .bubble-done {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border-color: var(--color-leaf-700);
+    background: linear-gradient(var(--color-leaf-500), var(--color-leaf-700));
+    color: var(--color-cream-50);
+    font-size: var(--text-base);
   }
 
   @media (prefers-reduced-motion: reduce) {

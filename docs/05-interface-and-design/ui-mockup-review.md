@@ -70,13 +70,13 @@ The mockups use purple, red, cyan and green. The 3D board uses blue, red, pink a
 
 ## Owner feedback after stage 1 (2026-12-22)
 
-Done at once: see D-065 in the [decision-log](../12-project-management/decision-log.md). Stages 2 (D-066) and 3 (D-067) are built. For later stages:
+Done at once: see D-065 in the [decision-log](../12-project-management/decision-log.md). Stages 2 (D-066), 3 (D-067) and 4 (D-069) are built. For later stages:
 
 | Stage | Request |
 |---|---|
 | 2 | Build **directly on the board**, like the opening: on your turn, when you can pay for it, the places where you may legally build a road or settlement or upgrade to a city can be tapped without opening Build first. Keep the preview with tick and cross, because one tap would spend cards. The Build dialog stays for costs and buying cards |
 | 3 | After a roll: a very short dice animation, then a highlight of the tiles (or numbers) that produced, then the resources moving to the player's tokens |
-| 4 | The trade dialog still has its old content; it follows the mockup in this stage |
+| 4 | The trade dialog had its old content; since D-069 it follows the mockup |
 
 ## Build notes
 

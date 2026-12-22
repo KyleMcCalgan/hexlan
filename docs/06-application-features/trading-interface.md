@@ -6,6 +6,21 @@
 
 How bank, harbour and player trades are proposed, answered and confirmed on a phone.
 
+## As built (D-069, stage 4 of the interface rebuild)
+
+Where the plan below differs, this section is what the app does.
+
+| Part | What the app does |
+|---|---|
+| Players tab | Two rows of five large tiles, "You give" and "You get"; a tap adds a card, and one minus button between the rows takes it back (a resource can only be on one side). Everybody is chosen as a recipient at first. The line beside the tabs always says what is still missing |
+| Offer sent | One row per recipient with Waiting, Accepted or Declined, and "Trade with ..." in the row of whoever accepted. Cancel offer, or Change offer when everybody declined, brings the same cards back to be changed. Closing the dialog keeps the offer: the Trade button shows how many accepted |
+| Bank / Harbour tab | The same two rows; one tile per row is chosen. Each tile shows its rate, with a harbour picture when a harbour improves it. The green button names the trade |
+| Incoming offer | A card beside the board, not a dialog over it, so the board and the hand stay in sight. Accept is grey with "You don't have 1 ore" when the cards are missing. It goes away when the player declines or the offer ends |
+| Done | The dialog closes, a green message says "Traded with Wren" to both sides, and the tokens show what came and went. Everybody else reads the trade as a message |
+| Dropped offers | The others read that the offer was withdrawn; when the cards changed in the meantime everybody reads "Trade no longer possible." |
+
+Not built: swap and clear buttons, long-press repeat, haptics and sound, an "offline" answer (the game pauses when somebody is offline, so it cannot be seen) and a warning before a purchase that makes an open offer unaffordable.
+
 ## Entry
 
 Action bar **Trade** (active player, main phase) opens a sheet with two tabs: **Bank** and **Players**. Non-active players see an **offer card** when a trade is proposed to them.

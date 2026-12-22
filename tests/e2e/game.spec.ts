@@ -556,6 +556,102 @@ test('a seven: both discard, the robber moves after a preview, and a card is sto
   await close();
 });
 
+test('two players trade: refused, changed, accepted and closed, then one trades with the bank', async ({
+  browser,
+}) => {
+  test.slow();
+  // A high limit: a seven must not take cards away from this story.
+  const { host, guest, close } = await startGame(browser, { size: SMALL, fixedHand: 12 });
+  const pages = [host, guest];
+  for (let i = 0; i < 8; i += 1) {
+    await expect.poll(() => placeOne(pages, i), { timeout: 15_000 }).toBe(true);
+    for (const p of pages) await expect.poll(() => pieceCount(p), { timeout: 15_000 }).toBe(i + 1);
+  }
+  await expect
+    .poll(async () => (await turnIsMine(host).count()) + (await turnIsMine(guest).count()))
+    .toBe(1);
+  const me = (await turnIsMine(host).count()) > 0 ? host : guest;
+  const other = me === host ? guest : host;
+  await turnIsMine(me).click();
+  await handleSeven(me);
+  await rested(other);
+  const held = async (p: Page, r: string) =>
+    Number(await p.getByTestId(`hand-${r}`).locator('.count').textContent());
+
+  // An offer nobody can pay. The dialog says all along what is still missing.
+  await me.getByRole('button', { name: 'Trade', exact: true }).click();
+  const dialog = me.getByRole('dialog');
+  const message = me.getByTestId('trade-message');
+  await expect(message).toHaveText('Choose what you give.');
+  await me.getByTestId('give-lumber').click();
+  await expect(message).toHaveText('Choose what you get.');
+  await me.getByTestId('get-lumber').click({ force: true });
+  await expect(message).toContainText('give and get lumber');
+  for (let i = 0; i < 12; i += 1) await me.getByTestId('get-ore').click();
+  await expect(dialog).toBeInViewport({ ratio: 1 });
+  // Nothing may need scrolling on the smallest phone.
+  expect(
+    await dialog.locator('.dialog-body').evaluate((el) => el.scrollHeight - el.clientHeight),
+  ).toBeLessThanOrEqual(0);
+  expect(await axeProblems(me)).toEqual([]);
+  await me.getByRole('button', { name: 'Propose' }).click();
+  await expect(message).toHaveText('Waiting for answers');
+  expect(await axeProblems(me)).toEqual([]);
+
+  // The other player gets a card beside the board, and cannot accept.
+  const card = other.getByTestId('incoming-offer');
+  await expect(card).toContainText("You don't have 12 ore");
+  await expect(card).toBeInViewport({ ratio: 1 });
+  expect(await layoutProblems(other)).toEqual([]);
+  expect(await axeProblems(other)).toEqual([]);
+  await card.getByRole('button', { name: 'Accept' }).click({ force: true });
+  await expect(card).toBeVisible();
+  await card.getByRole('button', { name: 'Decline' }).click();
+  await expect(card).toHaveCount(0);
+  await expect(message).toHaveText('Nobody accepted. Adjust your offer.');
+
+  // The refused offer comes back to be changed: all their brick for one lumber.
+  await me.getByRole('button', { name: 'Change offer' }).click();
+  for (let i = 0; i < 12; i += 1)
+    await me.getByRole('button', { name: 'Put back one ore' }).click();
+  const bricks = await held(other, 'brick');
+  for (let i = 0; i < bricks; i += 1) await me.getByTestId('get-brick').click();
+  const before = { brick: await held(me, 'brick'), lumber: await held(me, 'lumber') };
+  await me.getByRole('button', { name: 'Propose' }).click();
+  await card.getByRole('button', { name: 'Accept' }).click();
+  await expect(card).toContainText('You accepted');
+
+  // Closing the dialog keeps the offer; the Trade button says so.
+  await expect(me.getByTestId('my-offer')).toContainText('Accepted');
+  await me.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(me.getByTestId('offer-out')).toContainText('1 accepted');
+  await me.getByRole('button', { name: /^Trade/ }).click();
+  await me.getByRole('button', { name: /^Trade with (Ana|Ben)$/ }).click();
+  await expect(dialog).toHaveCount(0);
+  for (const p of pages)
+    await expect(p.getByTestId('news').filter({ hasText: 'Traded with' })).toBeVisible();
+  await expect(card).toHaveCount(0);
+  await expect.poll(() => held(me, 'brick')).toBe(before.brick + bricks);
+  expect(await held(me, 'lumber')).toBe(before.lumber - 1);
+  expect(await held(other, 'brick')).toBe(0);
+
+  // Together they started with four brick and nobody spent any: enough for the bank.
+  const [brick, ore] = [await held(me, 'brick'), await held(me, 'ore')];
+  await me.getByRole('button', { name: 'Trade', exact: true }).click();
+  await me.getByRole('radio', { name: 'Bank / Harbour' }).check();
+  const give = me.getByRole('radio', { name: /^Give \d brick/ });
+  const rate = Number(/\d/.exec((await give.getAttribute('aria-label')) ?? '')?.[0]);
+  await give.check();
+  await me.getByRole('radio', { name: /^Get 1 ore/ }).check();
+  expect(await axeProblems(me)).toEqual([]);
+  await me.getByRole('button', { name: `Trade ${rate} brick for 1 ore` }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(me.getByTestId('news').filter({ hasText: 'the bank' })).toBeVisible();
+  await expect.poll(() => held(me, 'brick')).toBe(brick - rate);
+  expect(await held(me, 'ore')).toBe(ore + 1);
+  await close();
+});
+
 test('the host sees a paused game with a Reconnect button when a player leaves', async ({
   browser,
 }) => {
@@ -574,7 +670,7 @@ async function layoutProblems(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const out: string[] = [];
     if (document.documentElement.scrollWidth > innerWidth) out.push('page scrolls sideways');
-    const boxes = [...document.querySelectorAll('[data-board-avoid], [data-testid="callout"]')]
+    const boxes = [...document.querySelectorAll('[data-board-avoid], .callout')]
       .filter((el) => getComputedStyle(el).visibility === 'visible')
       .map((el) => ({
         name: el.getAttribute('data-testid') ?? el.getAttribute('aria-label') ?? el.className,

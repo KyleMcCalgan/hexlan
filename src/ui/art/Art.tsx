@@ -224,6 +224,21 @@ const PICTURES = {
       <path d="M40 27a16 13 0 0 1-25 8l-4 4-3-14 14 1-4 4a11 9 0 0 0 16-4z" />
     </g>
   ),
+  arrow: (
+    <path
+      d="M5 18h20V8l18 16-18 16V30H5z"
+      fill="#fbc02a"
+      stroke="#8a5800"
+      strokeWidth="2.5"
+      strokeLinejoin="round"
+    />
+  ),
+  harbour: (
+    <g fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round">
+      <circle cx="24" cy="9" r="4.5" />
+      <path d="M24 14v28M15 21h18M7 28c1 9 8 14 17 14s16-5 17-14" />
+    </g>
+  ),
   build: (
     <g transform="rotate(38 24 24)" strokeLinejoin="round" strokeWidth="1.4">
       <rect x="20.5" y="17" width="7" height="28" rx="3" fill="#d99a55" stroke="#6b3d17" />

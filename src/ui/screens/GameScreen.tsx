@@ -24,11 +24,13 @@ import { PlayersPanel } from '../game/PlayersPanel';
 import { EndPanel, PausePanel } from '../game/StatusPanels';
 import { PlaceCallout } from '../game/PlaceCallout';
 import { StealPanel, StolenCard } from '../game/StealPanel';
+import { OfferCard } from '../game/OfferCard';
 import { TradePanel } from '../game/TradePanel';
-import { bundleText, eventText, reasonText, seatName } from '../game/format';
+import { bundleText, reasonText, seatName } from '../game/format';
 import { arrived, inTheAir } from '../game/show';
 import { targetsFor, type Placeable, type PlaceMode, type Target } from '../game/targets';
 import { robberText, rolledText, waitingText } from '../game/turn-text';
+import { isMyTrade, newsText } from '../game/trade';
 import { useShow } from '../game/use-show';
 import { useObservable } from '../hooks/use-observable';
 import { PairingSheet } from './PairingSheet';
@@ -66,13 +68,12 @@ function GameBody({ session }: { session: ActiveSession }) {
   const [chosen, setChosen] = useState<Placeable | null>(null);
   /** The spot that was tapped, and whether its piece is on its way to the host. */
   const [preview, setPreview] = useState<{ target: Target; sent: boolean } | null>(null);
-  /** The roll is on its way to the host: a second tap must not send another. */
+  /** A roll or a trade is on its way to the host: a second tap must not send another. */
   const [asked, setAsked] = useState(false);
   const [flat, setFlat] = useState(false);
   const [no3D, setNo3D] = useState(false);
   const [pairing, setPairing] = useState<PairingHandle | null>(null);
   const [panel, setPanel] = useState<PanelId | null>(null);
-  const [seenOffer, setSeenOffer] = useState<string | null>(null);
   useEffect(() => {
     if (note === null) return;
     const timer = window.setTimeout(() => {
@@ -175,9 +176,24 @@ function GameBody({ session }: { session: ActiveSession }) {
     const r = await session.act(action);
     setNote(r.ok ? null : { kind: 'error', text: reasonText(r.reason) });
     if (r.ok) setChosen(null);
+    return r.ok;
+  };
+  /** For what must not happen twice when somebody taps twice. */
+  const once = async (action: Action) => {
+    if (asked) return false;
+    setAsked(true);
+    const ok = await act(action);
+    setAsked(false);
+    return ok;
   };
   const run = (action: Action) => {
     void act(action);
+  };
+  /** A finished trade closes the dialog, so the player sees their cards change. */
+  const trade = (action: Action) => {
+    void once(action).then((ok) => {
+      if (ok && (action.type === 'BANK_TRADE' || action.type === 'CONFIRM_TRADE')) setPanel(null);
+    });
   };
   const hint = (text: string) => {
     setNote({ kind: 'hint', text });
@@ -206,10 +222,9 @@ function GameBody({ session }: { session: ActiveSession }) {
     });
   };
 
-  // An offer made to this player opens the trade panel by itself, until they close it.
+  const me = hints.seat;
   const offer = view.pendingTrade;
-  const offerForMe =
-    offer !== null && hints.seat !== null && offer.to.includes(hints.seat) ? offer.id : null;
+  const myOffer = offer?.from === me ? offer : null;
   const open = (id: PanelId) => () => {
     setNote(null);
     setPreview(null);
@@ -217,7 +232,6 @@ function GameBody({ session }: { session: ActiveSession }) {
   };
   const closePanel = () => {
     setPanel(null);
-    setSeenOffer(offerForMe);
   };
   const thenClose = (action: Action) => {
     closePanel();
@@ -260,7 +274,19 @@ function GameBody({ session }: { session: ActiveSession }) {
           ? 'discard'
           : hints.stealTargets.length > 0
             ? 'steal'
-            : (panel ?? (offerForMe !== null && offerForMe !== seenOffer ? 'trade' : null)));
+            : panel);
+  /** An offer to this player that is still open for them; it has a card beside the board. */
+  const offerToMe =
+    offer !== null &&
+    me !== null &&
+    offer.to.includes(me) &&
+    offer.responses[me] !== 'decline' &&
+    phase === 'MAIN'
+      ? offer
+      : null;
+  const accepted =
+    myOffer === null ? 0 : myOffer.to.filter((s) => myOffer.responses[s] === 'accept').length;
+  const refusal = note?.kind === 'error' ? note.text : null;
 
   return (
     <main className="game sea" data-testid="game" data-show={show?.kind ?? 'none'}>
@@ -337,7 +363,7 @@ function GameBody({ session }: { session: ActiveSession }) {
           </div>
 
           <div
-            className={`absolute right-(--safe-r) bottom-(--safe-b) flex items-end gap-1.5 ${dialog !== null || phase === 'SETUP' || over || discardWait ? 'invisible' : ''}`}
+            className={`absolute right-(--safe-r) bottom-(--safe-b) flex items-end gap-1.5 ${dialog !== null || phase === 'SETUP' || over || discardWait || offerToMe !== null ? 'invisible' : ''}`}
             data-board-avoid=""
             data-testid="actions"
           >
@@ -356,12 +382,19 @@ function GameBody({ session }: { session: ActiveSession }) {
               <>
                 <Button
                   round
-                  disabledReason={offerForMe === null ? notNow : undefined}
+                  className="relative"
+                  disabledReason={notNow}
                   onUnavailable={hint}
                   onClick={open('trade')}
                 >
                   <Art name="trade" size={28} />
                   {t('bar.trade')}
+                  {myOffer === null ? null : (
+                    <span className="delta absolute -top-2 -right-1" data-testid="offer-out">
+                      <span className="sr-only">{t('trade.offerOut', { n: accepted })}</span>
+                      <span aria-hidden="true">{accepted === 0 ? '...' : accepted}</span>
+                    </span>
+                  )}
                 </Button>
                 <Button round disabledReason={notNow} onUnavailable={hint} onClick={open('build')}>
                   <Art name="build" size={28} />
@@ -374,11 +407,7 @@ function GameBody({ session }: { session: ActiveSession }) {
                 variant="primary"
                 className="h-16 w-24 flex-col gap-0 text-base"
                 onClick={() => {
-                  if (asked) return;
-                  setAsked(true);
-                  void act({ type: 'ROLL_DICE' }).then(() => {
-                    setAsked(false);
-                  });
+                  void once({ type: 'ROLL_DICE' });
                 }}
               >
                 <span className="flex">
@@ -416,19 +445,20 @@ function GameBody({ session }: { session: ActiveSession }) {
             {placing && previewed === null ? (
               <p className="bubble">{t(`prompt.placing.${chosen}`)}</p>
             ) : null}
-            {rolling || discardWait
+            {rolling || discardWait || offerToMe !== null
               ? null
               : news.map((e, i) => (
                   <p
                     key={`${e.version}-${i}`}
-                    className="bubble pop"
+                    className={`bubble pop ${isMyTrade(e, view) ? 'bubble-done' : ''}`}
                     role="status"
                     data-testid="news"
                   >
-                    {eventText(e, view)}
+                    {isMyTrade(e, view) ? <Art name="check" size={18} /> : null}
+                    {newsText(e, view)}
                   </p>
                 ))}
-            {note === null ? (
+            {offerToMe !== null ? null : note === null ? (
               waiting === null ? null : (
                 <p className="bubble">{waiting}</p>
               )
@@ -449,6 +479,11 @@ function GameBody({ session }: { session: ActiveSession }) {
         {discardWait && dialog === null ? (
           <div className="ui-scale pointer-events-none absolute right-(--safe-r) bottom-(--safe-b)">
             <DiscardWait view={view} events={events} />
+          </div>
+        ) : null}
+        {offerToMe !== null && me !== null ? (
+          <div className="ui-scale pointer-events-none absolute right-(--safe-r) bottom-(--safe-b)">
+            <OfferCard view={view} offer={offerToMe} me={me} run={trade} error={refusal} />
           </div>
         ) : null}
         {show !== null && show.dice !== null && !flying ? (
@@ -473,6 +508,15 @@ function GameBody({ session }: { session: ActiveSession }) {
           {Object.keys(received).length === 0
             ? ''
             : t('hud.gained', { cards: bundleText(received) })}
+        </p>
+        <p role="status" className="sr-only">
+          {offerToMe === null
+            ? ''
+            : t('trade.incoming', {
+                name: seatName(view, offerToMe.from),
+                give: bundleText(offerToMe.give),
+                want: bundleText(offerToMe.want),
+              })}
         </p>
       </div>
 
@@ -600,9 +644,8 @@ function GameBody({ session }: { session: ActiveSession }) {
         </Dialog>
       ) : null}
       {dialog === 'trade' ? (
-        <Dialog game title={t('trade.title')} onClose={closePanel}>
-          <TradePanel view={view} hints={hints} run={run} />
-          {note?.kind === 'error' ? <p role="alert">{note.text}</p> : null}
+        <Dialog game wide title={t('trade.title')} onClose={closePanel}>
+          <TradePanel view={view} hints={hints} run={trade} error={refusal} />
         </Dialog>
       ) : null}
       {dialog === 'cards' ? (
