@@ -73,6 +73,11 @@ export class ClientSession implements GameSession {
   readonly hints = new Store<GameHints | null>(null);
   readonly events = new Store<readonly GameEvent[]>([]);
   readonly pausedSeats = new Store<readonly SeatId[]>([]);
+  /** What the connection did, for the screen that says it failed. */
+  connectionReport(): string[] {
+    return this.link.report?.() ?? [];
+  }
+
   /** The text of the ANSWER to show to the host (a QR or to copy). */
   answerText = '';
   /** The two-digit code that must match the host's screen. */

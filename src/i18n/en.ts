@@ -142,6 +142,7 @@ export const en = {
   'game.order': 'Seat order',
 
   'pair.title': 'Add a player',
+  'pair.report': 'Connection report',
   'pair.preparing': 'Making the code. Allow the camera if you are asked.',
   'pair.step1':
     'Step 1. On the joining phone, tap "Join a game" and scan this code, or paste the text.',

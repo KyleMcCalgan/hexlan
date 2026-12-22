@@ -70,4 +70,9 @@ export interface SignalingLink extends Transport {
   }): Promise<Result<SignalPayload, unknown>>;
   acceptOffer(offer: SignalPayload): Promise<Result<SignalPayload, unknown>>;
   acceptAnswer(answer: SignalPayload): Promise<Result<void, unknown>>;
+  /**
+   * What happened while connecting, one line each, for a person to report from a real device
+   * (REQ-NET-17). Local network addresses only; no keys or passwords. Readable after close.
+   */
+  report?(): string[];
 }

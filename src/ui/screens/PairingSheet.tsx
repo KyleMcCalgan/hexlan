@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { t } from '@/i18n';
 import type { PairingHandle } from '@/session';
 import { Button } from '../components/Button';
+import { ConnectionReport } from '../components/ConnectionReport';
 import { PasteBox, pasteReason } from '../components/PasteBox';
 import { QrDisplay } from '../components/QrDisplay';
 import { QrScanPanel } from '../components/QrScanPanel';
@@ -123,6 +124,7 @@ export function PairingSheet({ handle, onClose, onRetry }: PairingSheetProps) {
       {phase === 'failed' ? (
         <>
           <p role="alert">{t('pair.failed', { reason: failure ?? 'unknown' })}</p>
+          <ConnectionReport lines={handle.report()} />
           <Button variant="primary" large onClick={onRetry}>
             {t('pair.tryAgain')}
           </Button>

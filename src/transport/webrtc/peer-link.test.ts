@@ -185,6 +185,17 @@ describe('PeerLink state and timeouts', () => {
     client.close();
   });
 
+  it('keeps a report of what closed the link, readable afterwards', async () => {
+    const { host, h, c } = await openPair();
+    FakePeerConnection.connect(h, c);
+    h.setIce('failed');
+    const report = host.report().join('\n');
+    expect(report).toContain('this device offers');
+    expect(report).toContain('other device offers');
+    expect(report).toContain('stopped: ice failed');
+    expect(report.match(/stopped:/g)).toHaveLength(1);
+  });
+
   it('keeps the joining link waiting while its answer is carried to the host', async () => {
     const { link, timers } = setup();
     const host = link();
