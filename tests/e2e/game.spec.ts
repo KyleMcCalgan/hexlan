@@ -810,29 +810,33 @@ test('tells about a player and a tile, and says so when the host closes the game
 }) => {
   const { host, guest, close } = await startGame(browser, { size: SMALL });
   // A tap on a player opens their page, with a way to trade that says why it has to wait.
-  await guest.getByTestId('opponents').getByRole('button', { name: /Ana/ }).click();
-  const page = guest.getByRole('dialog');
+  // Who starts is random; whoever waits has no spots on the board that a tap could hit instead.
+  const spots = (page: Page) => page.getByTestId('target-vertex').count();
+  await expect.poll(async () => (await spots(host)) + (await spots(guest))).toBeGreaterThan(0);
+  const [waiting, name] = (await spots(host)) > 0 ? [guest, 'Ana'] : [host, 'Ben'];
+  await waiting.getByTestId('opponents').getByRole('button', { name }).click();
+  const page = waiting.getByRole('dialog');
   await expect(page.getByTestId('player')).toContainText('0 points');
-  await page.getByRole('button', { name: 'Trade with Ana' }).click({ force: true });
+  await page.getByRole('button', { name: `Trade with ${name}` }).click({ force: true });
   await expect(page.getByRole('status')).toHaveText('Not your turn.');
   await expect(page).toBeInViewport({ ratio: 1 });
-  expect(await axeProblems(guest)).toEqual([]);
-  await guest.getByRole('button', { name: 'Close', exact: true }).click();
+  expect(await axeProblems(waiting)).toEqual([]);
+  await waiting.getByRole('button', { name: 'Close', exact: true }).click();
 
   // A tap on a tile tells what it gives; the same tile again, or Escape, closes the card.
-  const board = await guest.getByTestId('board').boundingBox();
+  const board = await waiting.getByTestId('board').boundingBox();
   if (board === null) throw new Error('no board');
-  const card = guest.getByTestId('tile-info');
+  const card = waiting.getByTestId('tile-info');
   let at = { x: 0, y: 0 };
   for (let x = 200; x < 420 && !(await card.isVisible()); x += 12) {
     at = { x: board.x + x, y: board.y + board.height / 2 };
-    await guest.mouse.click(at.x, at.y);
+    await waiting.mouse.click(at.x, at.y);
   }
   await expect(card).toContainText(/rolls|Gives nothing/);
-  await expect(guest.getByTestId('board').locator('[data-look="info"]')).toHaveCount(1);
-  expect(await layoutProblems(guest)).toEqual([]);
-  expect(await axeProblems(guest)).toEqual([]);
-  await guest.mouse.click(at.x, at.y);
+  await expect(waiting.getByTestId('board').locator('[data-look="info"]')).toHaveCount(1);
+  expect(await layoutProblems(waiting)).toEqual([]);
+  expect(await axeProblems(waiting)).toEqual([]);
+  await waiting.mouse.click(at.x, at.y);
   await expect(card).toHaveCount(0);
 
   // The host ends it for everybody: the guest is told over the board, and can go home.
