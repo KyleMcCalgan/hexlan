@@ -8,7 +8,7 @@ Where slice S1 stands and what a fresh session must know to carry on without re-
 
 ## Where we stopped (2026-12-22)
 
-The game is playable from pairing to the winner screen and live at https://kylemccalgan.github.io/hexlan/. Work is paused: the owner playtests and comes back with changes to features, ease of use and looks. `main` is the only branch, everything is merged, and `PROTOCOL_VERSION` is 3, so all phones need the same version.
+The game is playable from pairing to the winner screen and live at https://kylemccalgan.github.io/hexlan/. Work is paused: the owner playtests and comes back with changes to features, ease of use and looks. `main` is the only branch, everything is merged, and `PROTOCOL_VERSION` is 4, so all phones need the same version.
 
 **When work resumes:** start with the owner's playtest notes. Record each round as one decision-log row, as D-074 and D-075 do, and update the "As built" part of the feature's doc. After that, still open: recorded device tests, saving, the Android APK (see "Still to do").
 

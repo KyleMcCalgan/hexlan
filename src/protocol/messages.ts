@@ -148,6 +148,12 @@ const data = {
     /** From the first placement to the win, on the host's clock. */
     durationMs: z.number().int().min(0),
   }),
+  /** The turn timer has started, changed or stopped (D-077). Times are durations: the phones' clocks differ. */
+  CLOCK: z.strictObject({
+    /** Null when no time is running. */
+    leftMs: z.number().int().min(0).nullable(),
+    totalMs: z.number().int().min(0),
+  }),
   PRESENCE: z.strictObject({
     seats: z.partialRecord(seatIdSchema, z.enum(['online', 'unstable', 'offline'])),
   }),
@@ -183,6 +189,7 @@ const DIRECTION: Record<MessageType, 'C' | 'H' | 'CH'> = {
   PAUSE: 'H',
   RESUME: 'H',
   GAME_SUMMARY: 'H',
+  CLOCK: 'H',
   PRESENCE: 'H',
   PING: 'CH',
   PONG: 'CH',

@@ -1,5 +1,6 @@
 import { browserStorage } from './browser-storage';
 import { createQrScanner } from './qr-scanner';
+import { createSound } from './sound';
 import { createKeepAwake } from './wake-lock';
 import type { PlatformServices } from './types';
 
@@ -25,5 +26,6 @@ export function createAndroidPlatform(): PlatformServices {
     // The WebView has getUserMedia and the Wake Lock API; Capacitor plugins replace them in S1-M7 if needed.
     scanner: createQrScanner(),
     keepAwake: createKeepAwake(),
+    sound: createSound(),
   };
 }

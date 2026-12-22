@@ -67,9 +67,22 @@ Haptics via the platform adapter; unsupported platforms (iOS web) skip silently.
 - **Budget:** each animation 480 ms or less except dice (800 ms) and victory; total queue time per action under about 1.2 s; the queue drops decorative animations when behind by more than 2 s.
 - **Reduced motion:** the setting (and the OS `prefers-reduced-motion`) replaces movement with fades under 120 ms and removes shakes.
 
-## Sound (OPEN, Q-07)
+## Sound (D-077)
 
-Default proposal: a small set of short sound effects (under 100 KB total), off until the user turns sound on in the first-run prompt; muted automatically when the device is on silent where detectable; no music in v1.0. Audio unlocks on the first user gesture (iOS requirement). All sounds are original or CC0 with licences recorded.
+Eleven short effects, 65 KB together, no music. Every phone plays all of them. They are on until the player turns them off in the menu, and the device remembers the choice. Browsers allow sound only after the first tap.
+
+| Sound | When |
+|---|---|
+| `turn` | It becomes this player's move |
+| `dice`, `seven` | A roll; bells once a 7 lies still |
+| `gain` | The first card of a flight arrives |
+| `build` | A piece touches the board |
+| `card` | A development card is bought or played |
+| `trade` | A trade with a player or the bank |
+| `award`, `win` | Longest Road or Largest Army; the winner |
+| `tap`, `stop` | Any button; an unavailable button or a refused action |
+
+Which sound belongs to which event is in `src/ui/game/sounds.ts`; the player is `src/platform/sound.ts`. The masters and the script that made them are in `assets-src/sounds/`, and `tools/make-sounds.py` compresses them into `public/sounds/`. A sound never carries information that the screen does not show.
 
 ## Performance expectations
 

@@ -33,7 +33,6 @@ Every unresolved question in one place, with a **working default** so work is ne
 | Q-15 | **Seat order default** (host chooses, random, join order). | Lobby UI, fairness | Join order with a host-triggered shuffle option, shown before start | P5-M1 | Owner | OPEN |
 | Q-19 | Offer **undo of the last setup placement** before the next player acts? | Mis-tap protection during setup | Tap-confirm on placement and no undo after confirm; revisit after playtest | P4-M4 | Owner | OPEN |
 | Q-08 | Build the **interactive tutorial** for v1.0? | Scope | Static help pages + rules summary; interactive tutorial is COULD | P4-M8 | Owner | OPEN |
-| Q-07 | **Sound** in v1.0 (effects, none, optional)? | Asset licensing, bundle size | Optional, off by default; a few original/CC0 cues | P6-M1 | Owner | OPEN |
 
 ### Q-12: working defaults the engine uses (S1-M5)
 
@@ -60,6 +59,7 @@ The engine follows the proposed values in [rules-reference](../03-game-engine/ru
 | Q-09 | Visual direction | Approved as the starting point; details stay adjustable. | [D-044](decision-log.md) |
 | Q-10 | Dark theme in v1.0 | Light only for now; tokens allow a later dark theme. | [D-045](decision-log.md) |
 | Q-20 | Generative tools for art or audio | Allowed with review: terms recorded per asset, owner approval each time. | [D-046](decision-log.md) |
+| Q-07 | Sound in v1.0 | Eleven short original effects, on by default, with a switch; no music. | [D-077](decision-log.md) |
 
 ## Related Documents
 

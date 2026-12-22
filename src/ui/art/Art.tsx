@@ -271,6 +271,43 @@ const PICTURES = {
       strokeLinecap="round"
     />
   ),
+  clock: (
+    <>
+      <circle cx="24" cy="25" r="17" fill="#fffaf0" stroke="#fbc02a" strokeWidth="5" />
+      <path
+        d="M24 15v11l7 5"
+        stroke="#07343a"
+        strokeWidth="4.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      />
+    </>
+  ),
+  soundOn: (
+    <>
+      <path d="M6 18h9l12-10v32L15 30H6z" fill="currentColor" />
+      <path
+        d="M33 17q5 7 0 14M38 11q10 13 0 26"
+        stroke="currentColor"
+        strokeWidth="4"
+        strokeLinecap="round"
+        fill="none"
+      />
+    </>
+  ),
+  soundOff: (
+    <>
+      <path d="M6 18h9l12-10v32L15 30H6z" fill="currentColor" />
+      <path
+        d="M33 18l11 12M44 18L33 30"
+        stroke="currentColor"
+        strokeWidth="4"
+        strokeLinecap="round"
+        fill="none"
+      />
+    </>
+  ),
   chevron: (
     <path
       d="M17 9l15 15-15 15"

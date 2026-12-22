@@ -27,6 +27,8 @@ interface Options {
   /** Makes the guest's browser refuse WebGL, as an old or broken graphics driver would. */
   guestWithoutWebGl?: boolean;
   touch?: boolean;
+  /** Keeps the turn timer on; elsewhere it would play while a test is still looking. */
+  timer?: boolean;
 }
 
 /** Pastes a code. The text box is folded away where there is a camera to scan with. */
@@ -58,6 +60,17 @@ async function startGame(browser: Browser, options: Options = {}) {
       });
     });
   }
+  for (const p of [host, guest])
+    await p.addInitScript(() => {
+      // Counts the sounds that really start, for the test of the sound effects.
+      const prototype = AudioBufferSourceNode.prototype;
+      const original = Reflect.get(prototype, 'start') as (...args: unknown[]) => void;
+      Reflect.set(window, 'soundsPlayed', 0);
+      Reflect.set(prototype, 'start', function (this: AudioBufferSourceNode, ...args: unknown[]) {
+        Reflect.set(window, 'soundsPlayed', Number(Reflect.get(window, 'soundsPlayed')) + 1);
+        original.apply(this, args);
+      });
+    });
   await host.goto('about:blank');
   const webrtc = await host.evaluate(() => typeof RTCPeerConnection !== 'undefined');
   test.skip(!webrtc, 'no RTCPeerConnection here');
@@ -67,6 +80,7 @@ async function startGame(browser: Browser, options: Options = {}) {
   await host.getByRole('button', { name: 'Host a game' }).click();
   await host.getByRole('button', { name: 'Rules and options' }).click();
   await host.getByRole('radio', { name: '2', exact: true }).check();
+  if (options.timer !== true) await host.getByRole('switch', { name: 'Turn timer' }).uncheck();
   if (options.fixedHand !== undefined) {
     await host.getByText('More rules').click();
     await host.getByRole('radio', { name: 'Fixed hand for everyone' }).check();
@@ -963,6 +977,41 @@ test('fits a 640 x 360 phone, is accessible, and falls back to the flat board wi
   await expect(host.getByTestId('board')).toHaveAttribute('data-ready', 'true', {
     timeout: 30_000,
   });
+  await close();
+});
+
+test('the turn timer rolls by itself, both see it, and both phones play the sounds', async ({
+  browser,
+}) => {
+  const { host, guest, close } = await startGame(browser, { size: SMALL, timer: true });
+  const pages = [host, guest];
+  for (const p of pages) await expect(p.getByTestId('turn-timer')).toBeVisible();
+  for (let i = 0; i < 8; i += 1) {
+    await expect.poll(() => placeOne(pages, i), { timeout: 15_000 }).toBe(true);
+    for (const p of pages) await expect.poll(() => pieceCount(p), { timeout: 15_000 }).toBe(i + 1);
+  }
+  for (const p of pages) {
+    expect(await layoutProblems(p)).toEqual([]);
+    // Both opened the menus with taps, so both may play; eight pieces have landed since.
+    const played = () => p.evaluate(() => Number(Reflect.get(window, 'soundsPlayed')));
+    await expect.poll(played).toBeGreaterThan(8);
+  }
+  const before = await guest.evaluate(() => Number(Reflect.get(window, 'soundsPlayed')));
+  // Nobody touches anything: after 7 seconds the dice roll.
+  for (const p of pages) await expect(p.getByTestId('last-roll')).toBeAttached({ timeout: 12_000 });
+  await expect
+    .poll(() => guest.evaluate(() => Number(Reflect.get(window, 'soundsPlayed'))))
+    .toBeGreaterThan(before);
+  for (const p of pages) await expect(p.getByTestId('turn-timer').first()).toBeAttached();
+
+  // Turned off, this phone is silent. (Nobody holds enough cards yet for a 7 to open a dialog.)
+  await host.getByRole('button', { name: 'Menu' }).click();
+  await host.getByRole('button', { name: 'Sound: on' }).click();
+  await expect(host.getByRole('button', { name: 'Sound: off' })).toBeVisible();
+  const quiet = await host.evaluate(() => Number(Reflect.get(window, 'soundsPlayed')));
+  await host.getByRole('button', { name: 'Resume' }).click();
+  await host.waitForTimeout(300);
+  expect(await host.evaluate(() => Number(Reflect.get(window, 'soundsPlayed')))).toBe(quiet);
   await close();
 });
 

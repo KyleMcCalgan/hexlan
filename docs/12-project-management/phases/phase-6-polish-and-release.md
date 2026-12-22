@@ -19,7 +19,7 @@ G5 passed; Q-01 (name) decided and cleared; Q-04 route in place; Q-22 licence de
 ### P6-M1 Brand and assets
 **Tasks**
 - P6-M1-T1 Apply the final name and identity ([brand-direction](../../13-assets-and-branding/brand-direction.md)); change `appId`/base path **only if still unpublished**.
-- P6-M1-T2 Final icons and splash ([application-icons](../../13-assets-and-branding/application-icons.md)); sound decisions (Q-07).
+- P6-M1-T2 Final icons and splash ([application-icons](../../13-assets-and-branding/application-icons.md)); sound is decided and built (D-077).
 - P6-M1-T3 Asset register complete; licences and attributions in About ([licensing-and-attribution](../../13-assets-and-branding/licensing-and-attribution.md)).
 - P6-M1-T4 Legal/IP checklist pass.
 **Acceptance criteria:** Banned-terms check clean; every asset has provenance.

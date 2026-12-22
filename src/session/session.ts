@@ -65,6 +65,13 @@ export interface GameSummary {
   durationMs: number;
 }
 
+/** The time a player has left (D-077). */
+export interface TurnClock {
+  /** When it is up, on this device's own monotonic clock (`performance.now()` in the app). */
+  endsAt: number;
+  totalMs: number;
+}
+
 export interface ProfilePatch {
   name?: string;
   colour?: ColourId;
@@ -95,6 +102,8 @@ export interface GameSession {
   readonly pausedSeats: Observable<readonly SeatId[]>;
   /** The totals of the whole game. Null until somebody has won. */
   readonly summary: Observable<GameSummary | null>;
+  /** The turn timer. Null when it is off, or while the game is paused or over. */
+  readonly clock: Observable<TurnClock | null>;
 
   setProfile(patch: ProfilePatch): Promise<SessionResult>;
   setReady(ready: boolean): Promise<SessionResult>;

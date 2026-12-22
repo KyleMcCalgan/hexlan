@@ -5,6 +5,7 @@ import { useScreenStore, useSessionStore, useStatusStore } from '@/stores';
 import { Art, Die } from '../art';
 import { Backdrop, Sprig } from '../art/Scenery';
 import { Button } from '../components/Button';
+import { SoundButton } from '../components/SoundButton';
 import { Dialog } from '../components/Dialog';
 import { InstallGuide } from '../components/InstallGuide';
 import { MenuCard } from '../components/MenuPage';
@@ -70,6 +71,7 @@ export function HomeScreen({ onApplyUpdate }: HomeScreenProps) {
       </div>
       {open === 'menu' ? (
         <Dialog title={t('menu.title')} onClose={close}>
+          <SoundButton />
           <Button
             onClick={() => {
               navigate('about');

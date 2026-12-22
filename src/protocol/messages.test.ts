@@ -138,6 +138,7 @@ const EXAMPLES: { from: 'client' | 'host'; body: MessageBody }[] = [
       },
     },
   },
+  { from: 'host', body: { t: 'CLOCK', d: { leftMs: 42_000, totalMs: 60_000 } } },
   { from: 'host', body: { t: 'PRESENCE', d: { seats: { s0: 'online', s1: 'unstable' } } } },
   { from: 'client', body: { t: 'PING', d: { t: 1234 } } },
   { from: 'host', body: { t: 'PONG', d: { t: 1300, echo: 1234 } } },

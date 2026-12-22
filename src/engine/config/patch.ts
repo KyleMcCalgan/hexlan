@@ -29,6 +29,9 @@ export const gameConfigPatchSchema = z.strictObject({
   tradeMode: z.enum(['standard', 'bankOnly']).optional(),
   longestRoadMin: z.number().int().optional(),
   largestArmyMin: z.number().int().optional(),
+  turnTimer: z.boolean().optional(),
+  rollSeconds: z.number().int().optional(),
+  turnSeconds: z.number().int().optional(),
   twoPlayer: z
     .strictObject({
       neutralSeats: z.boolean().optional(),
@@ -69,6 +72,9 @@ export function applyConfigPatch(base: GameConfig, patch: unknown): ConfigResult
   if (p.tradeMode !== undefined) next.tradeMode = p.tradeMode;
   if (p.longestRoadMin !== undefined) next.longestRoadMin = p.longestRoadMin;
   if (p.largestArmyMin !== undefined) next.largestArmyMin = p.largestArmyMin;
+  if (p.turnTimer !== undefined) next.turnTimer = p.turnTimer;
+  if (p.rollSeconds !== undefined) next.rollSeconds = p.rollSeconds;
+  if (p.turnSeconds !== undefined) next.turnSeconds = p.turnSeconds;
 
   const playerCount = next.playerCount;
   if (playerCount === 2) {

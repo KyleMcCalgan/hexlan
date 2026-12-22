@@ -1,4 +1,5 @@
 import { useScreenStore, useSessionStore } from '@/stores';
+import { useTapSounds } from './hooks/use-tap-sounds';
 import { DesignScreen } from './screens/DesignScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { JoinScreen } from './screens/JoinScreen';
@@ -13,6 +14,7 @@ interface AppShellProps {
 
 /** Renders the current screen of the state machine. */
 export function AppShell({ onApplyUpdate }: AppShellProps) {
+  useTapSounds();
   const screen = useScreenStore((s) => s.screen);
   const hasSession = useSessionStore((s) => s.session !== null);
   // The browser back button must not strand an active session on the home screen with no way back

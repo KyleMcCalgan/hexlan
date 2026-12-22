@@ -2,11 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Action, Resource, SeatId } from '@/engine';
 import { t } from '@/i18n';
 import { COSTS, type PairingHandle } from '@/session';
-import { useScreenStore, useSessionStore, type ActiveSession } from '@/stores';
+import { useScreenStore, useSessionStore, useSoundStore, type ActiveSession } from '@/stores';
 import { Art, Die } from '../art';
 import { TerrainDefs } from '../board/TerrainDefs';
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
+import { SoundButton } from '../components/SoundButton';
 import { closeMessage } from '../close-message';
 import { Board } from '../game/Board';
 import { Board3D } from '../game/Board3D';
@@ -34,6 +35,8 @@ import { SevenEdge } from '../game/SevenAlarm';
 import { StealPanel, StolenCard } from '../game/StealPanel';
 import { OfferCard } from '../game/OfferCard';
 import { TradePanel } from '../game/TradePanel';
+import { TurnTimer } from '../game/TurnTimer';
+import { useSounds } from '../game/use-sounds';
 import { bundleText, reasonText, seatName } from '../game/format';
 import { arrived, inTheAir, underway, sevenPending } from '../game/show';
 import { targetsFor, type PlaceMode, type Target } from '../game/targets';
@@ -84,6 +87,8 @@ function GameBody({ session }: { session: ActiveSession }) {
   const paused = useObservable(session.pausedSeats);
   const closeReason = useObservable(session.closeReason);
   const summary = useObservable(session.summary);
+  const clock = useObservable(session.clock);
+  const play = useSoundStore((s) => s.play);
   const [note, setNote] = useState<Note | null>(null);
   /** The spot that was tapped, and whether its piece is on its way to the host. */
   const [preview, setPreview] = useState<{ target: Target; sent: boolean } | null>(null);
@@ -112,6 +117,7 @@ function GameBody({ session }: { session: ActiveSession }) {
     };
   }, [note]);
   const { show, revealed, rolling, flying, landed, news, skip } = useShow(events, view);
+  useSounds(events, view, show, landed);
   // Hooks come before the early returns below, so the placing mode is worked out here.
   const phase = view?.turn.phase;
   const auto: PlaceMode =
@@ -207,6 +213,7 @@ function GameBody({ session }: { session: ActiveSession }) {
   const act = async (action: Action) => {
     const r = await session.act(action);
     setNote(r.ok ? null : { kind: 'error', text: reasonText(r.reason) });
+    if (!r.ok) play('stop');
     return r.ok;
   };
   /** For what must not happen twice when somebody taps twice. */
@@ -334,6 +341,7 @@ function GameBody({ session }: { session: ActiveSession }) {
       ? tapped
       : null;
   const refusal = note?.kind === 'error' ? note.text : null;
+  const timer = <TurnTimer clock={clock} />;
 
   return (
     <main className="game sea" data-testid="game" data-show={show?.kind ?? 'none'}>
@@ -403,17 +411,22 @@ function GameBody({ session }: { session: ActiveSession }) {
             </div>
           </div>
 
-          <button
-            type="button"
-            className="pill absolute top-[calc(var(--safe-t)+4px)] left-[calc(var(--safe-l)+56px)] h-10 gap-1 px-2 after:absolute after:-inset-1.5"
+          <div
+            className="absolute top-[calc(var(--safe-t)+4px)] left-[calc(var(--safe-l)+56px)] flex items-center gap-2"
             data-board-avoid=""
-            data-testid="my-points"
-            onClick={open('players')}
           >
-            <Art name="star" size={18} />
-            <span className="sr-only">{t('hud.myPoints')}</span>
-            <span className="tabular-nums">{view.me?.totalVp ?? 0}</span>
-          </button>
+            <button
+              type="button"
+              className="pill relative h-10 gap-1 px-2 after:absolute after:-inset-1.5"
+              data-testid="my-points"
+              onClick={open('players')}
+            >
+              <Art name="star" size={18} />
+              <span className="sr-only">{t('hud.myPoints')}</span>
+              <span className="tabular-nums">{view.me?.totalVp ?? 0}</span>
+            </button>
+            {timer}
+          </div>
 
           <div className="absolute top-(--safe-t) right-(--safe-r)">
             <OpponentPills
@@ -655,6 +668,7 @@ function GameBody({ session }: { session: ActiveSession }) {
               <Art name="tiles" size={22} />
               {t(flat || no3D ? 'menu.board3D' : 'menu.boardFlat')}
             </Button>
+            <SoundButton />
           </div>
           <Button
             variant="danger"
@@ -774,12 +788,12 @@ function GameBody({ session }: { session: ActiveSession }) {
         />
       ) : null}
       {dialog === 'discard' ? (
-        <Dialog game title={t('discard.title')}>
+        <Dialog game title={t('discard.title')} corner={timer}>
           <DiscardPanel view={view} hints={hints} run={run} />
         </Dialog>
       ) : null}
       {dialog === 'steal' ? (
-        <Dialog game title={t('steal.title')}>
+        <Dialog game title={t('steal.title')} corner={timer}>
           <StealPanel view={view} hints={hints} run={run} />
         </Dialog>
       ) : null}
@@ -789,7 +803,7 @@ function GameBody({ session }: { session: ActiveSession }) {
         </Dialog>
       ) : null}
       {dialog === 'trade' ? (
-        <Dialog game wide title={t('trade.title')} onClose={closePanel}>
+        <Dialog game wide title={t('trade.title')} corner={timer} onClose={closePanel}>
           <TradePanel
             view={view}
             hints={hints}

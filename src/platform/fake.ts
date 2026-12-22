@@ -54,6 +54,7 @@ export function createFakePlatform(
       acquire: () => Promise.resolve(false),
       release: () => undefined,
     },
+    sound: { enabled: () => false, setEnabled: () => undefined, play: () => undefined },
     setOffline(state) {
       offline = state;
       offlineListeners.forEach((cb) => {

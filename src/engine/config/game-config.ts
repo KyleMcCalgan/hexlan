@@ -20,6 +20,9 @@ export const CONFIG_RANGES = {
   discardLimit: { min: 5, max: 12, default: 7 },
   longestRoadMin: { min: 3, max: 8, default: 5 },
   largestArmyMin: { min: 2, max: 6, default: 3 },
+  /** Turn timer (D-077): seconds to roll the dice, and for the rest of a turn. */
+  rollSeconds: { min: 3, max: 30, default: 7 },
+  turnSeconds: { min: 15, max: 300, default: 60 },
 } as const;
 
 const fixedHandSchema = z.strictObject({
@@ -59,6 +62,10 @@ export const gameConfigSchema = z
     tradeMode: z.enum(['standard', 'bankOnly']),
     longestRoadMin: intInRange(CONFIG_RANGES.longestRoadMin),
     largestArmyMin: intInRange(CONFIG_RANGES.largestArmyMin),
+    /** Kept by the host's session (src/session/turn-clock.ts); the engine itself knows no time. */
+    turnTimer: z.boolean(),
+    rollSeconds: intInRange(CONFIG_RANGES.rollSeconds),
+    turnSeconds: intInRange(CONFIG_RANGES.turnSeconds),
     twoPlayer: twoPlayerSchema.optional(),
     bankShortage: z.literal('standard'),
     rulesVersion: z.number().int().positive(),
@@ -121,6 +128,9 @@ export function defaultGameConfig(): GameConfig {
     tradeMode: 'standard',
     longestRoadMin: CONFIG_RANGES.longestRoadMin.default,
     largestArmyMin: CONFIG_RANGES.largestArmyMin.default,
+    turnTimer: true,
+    rollSeconds: CONFIG_RANGES.rollSeconds.default,
+    turnSeconds: CONFIG_RANGES.turnSeconds.default,
     bankShortage: 'standard',
     rulesVersion: RULES_VERSION,
   };

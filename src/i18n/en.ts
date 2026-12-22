@@ -253,6 +253,12 @@ export const en = {
   'rules.tradeMode.bankOnly': 'Bank only',
   'rules.longestRoadMin': 'Longest Road minimum',
   'rules.largestArmyMin': 'Largest Army minimum',
+  'rules.timer': 'Turn timer',
+  'rules.timer.note':
+    'When time is up the dice roll and the turn ends by itself. Building gives 15 seconds back.',
+  'rules.rollSeconds': 'Time to roll',
+  'rules.turnSeconds': 'Time for a turn',
+  'rules.seconds': '{n} s',
   'rules.twoPlayerBankRate': 'Two-player bank rate',
   'rules.twoPlayerBankRate.3': '3 to 1',
   'rules.twoPlayerBankRate.4': '4 to 1',
@@ -289,6 +295,7 @@ export const en = {
   'hud.overLimit': 'You hold {n} cards. On a 7 you would lose half: {limit} are safe.',
   'hud.tradeToken': '{resource}: {n}. Trade',
   'hud.cards': 'Your development cards: {n}',
+  'hud.timeLeft': '{n} seconds left',
   'hud.rollFirst': 'Roll first.',
 
   'menu.title': 'Menu',
@@ -303,6 +310,8 @@ export const en = {
   'leave.help': 'The others have to wait until you come back.',
   'leave.helpHost': 'This ends the game for everybody. It is not saved.',
   'leave.stay': 'Keep playing',
+  'menu.soundOn': 'Sound: on',
+  'menu.soundOff': 'Sound: off',
   'menu.no3D': 'This device cannot show the 3D board.',
 
   'build.title': 'What things cost',

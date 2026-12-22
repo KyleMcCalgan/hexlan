@@ -84,7 +84,9 @@ import type {
   SessionError,
   SessionResult,
   SessionStatus,
+  TurnClock,
 } from './session';
+import { RESUME_MIN_MS, clockAfter, forcedAction, type HostClock } from './turn-clock';
 
 /** Per-connection limits (docs/04-networking/message-protocol.md, rule 5). */
 const MAX_MESSAGES_PER_SECOND = 30;
@@ -94,6 +96,8 @@ const GOODBYE_LINGER_MS = 250;
 const RESYNC_MIN_GAP_MS = 2_000;
 const MAX_REMEMBERED_ACTIONS = 64;
 const MAX_EVENT_LOG = 200;
+/** More steps than finishing any turn takes; only a guard against a loop. */
+const MAX_FORCED_STEPS = 12;
 
 export type PairingPhase = 'offer_ready' | 'connecting' | 'joined' | 'failed' | 'cancelled';
 
@@ -152,6 +156,7 @@ export class HostSession implements GameSession, HostControls {
   readonly events = new Store<readonly GameEvent[]>([]);
   readonly pausedSeats = new Store<readonly SeatId[]>([]);
   readonly summary = new Store<GameSummary | null>(null);
+  readonly clock = new Store<TurnClock | null>(null);
 
   private host: HostLobby;
   /** The authoritative game, once started. Never leaves this class: clients get projections. */
@@ -159,6 +164,12 @@ export class HostSession implements GameSession, HostControls {
   /** The running totals for the summary. They name hidden cards, so nobody is sent them before the end. */
   private stats: StatsLog | null = null;
   private startedAt = 0;
+  private turnClock: HostClock | null = null;
+  private clockTimer: unknown = null;
+  /** The time that was left when the game was paused. */
+  private frozenMs: number | null = null;
+  /** Finishing a turn whose time is up: the clock is set once, afterwards. */
+  private forcing = false;
   private readonly absent = new Set<SeatId>();
   private readonly answered = new Map<SeatId, Map<string, ActionOutcome>>();
   private readonly conns = new Set<Conn>();
@@ -218,7 +229,7 @@ export class HostSession implements GameSession, HostControls {
     return Promise.resolve(this.apply(updateConfig(this.host, 's0', patch)));
   }
 
-  /** Replaces every option with a preset, keeping the player count unless the preset sets one. */
+  /** Replaces the rules with a preset. The player count stays unless the preset sets one, and so does the timer. */
   applyPreset(id: PresetId): Promise<SessionResult> {
     const current = this.host.lobby.config.playerCount;
     const c = presetConfig(id, current);
@@ -418,6 +429,7 @@ export class HostSession implements GameSession, HostControls {
   private shutdown(reason: CloseReason): void {
     if (this.heartbeat !== null) this.deps.timers.clearInterval(this.heartbeat);
     this.heartbeat = null;
+    this.stopClock();
     if (this.pairing !== null) this.endPairing('cancelled');
     for (const c of [...this.conns]) this.lingerClose(c);
     this.closeReason.set(reason);
@@ -648,6 +660,7 @@ export class HostSession implements GameSession, HostControls {
     this.startedAt = this.deps.now();
     this.publishView(projectFor(engine, this.host.lobby.hostSeat));
     for (const c of this.conns) if (c.seat !== null) this.sendSnapshot(c, c.seat);
+    this.moveClock(engine, []);
   }
 
   act(action: Action): Promise<ActionOutcome> {
@@ -688,6 +701,78 @@ export class HostSession implements GameSession, HostControls {
       });
     }
     if (state.winner !== null) this.endGame(state);
+    this.moveClock(state, events);
+  }
+
+  // --- the turn timer ----------------------------------------------------------------------------
+
+  private moveClock(state: GameState, events: readonly GameEvent[]): void {
+    const next = clockAfter(this.turnClock, state, events, this.deps.now());
+    if (next === this.turnClock) return;
+    this.turnClock = next;
+    if (!this.forcing) this.runClock();
+  }
+
+  private stopClock(): void {
+    if (this.clockTimer !== null) this.deps.timers.clearTimeout(this.clockTimer);
+    this.clockTimer = null;
+    this.clock.set(null);
+  }
+
+  /** Lets the clock run from where it stands, and tells everybody. */
+  private runClock(): void {
+    this.stopClock();
+    const clock = this.turnClock;
+    if (clock !== null) {
+      this.clock.set({ endsAt: clock.endsAt, totalMs: clock.totalMs });
+      this.clockTimer = this.deps.timers.setTimeout(
+        () => {
+          this.timeUp();
+        },
+        Math.max(0, clock.endsAt - this.deps.now()),
+      );
+    }
+    for (const c of this.conns) if (c.seat !== null) this.sendClock(c);
+  }
+
+  private sendClock(conn: Conn): void {
+    const clock = this.clock.get();
+    const leftMs = clock === null ? null : Math.max(0, Math.round(clock.endsAt - this.deps.now()));
+    this.send(conn, { t: 'CLOCK', d: { leftMs, totalMs: clock?.totalMs ?? 0 } });
+  }
+
+  /** Time is up: rolls, or finishes the turn, with the same actions the player would have used. */
+  private timeUp(): void {
+    this.clockTimer = null;
+    const key = this.turnClock?.key;
+    this.forcing = true;
+    for (let i = 0; i < MAX_FORCED_STEPS; i += 1) {
+      if (this.engine === null || this.turnClock === null || this.turnClock.key !== key) break;
+      const step = forcedAction(this.engine, () => this.deps.random32());
+      if (step === null || !this.runAction(step.seat, step.action).ok) break;
+    }
+    this.forcing = false;
+    // Should there ever be nothing to do for the player, the time starts again instead of ending at once for ever.
+    if (this.turnClock !== null && this.turnClock.key === key)
+      this.turnClock = { ...this.turnClock, endsAt: this.deps.now() + this.turnClock.totalMs };
+    this.runClock();
+  }
+
+  /** While somebody is away the time stands still. */
+  private freezeClock(): void {
+    if (this.turnClock !== null && this.frozenMs === null)
+      this.frozenMs = Math.max(RESUME_MIN_MS, this.turnClock.endsAt - this.deps.now());
+    this.stopClock();
+  }
+
+  private thawClock(): void {
+    if (this.turnClock !== null && this.frozenMs !== null)
+      this.turnClock = {
+        ...this.turnClock,
+        endsAt: this.deps.now() + Math.min(this.turnClock.totalMs, this.frozenMs),
+      };
+    this.frozenMs = null;
+    this.runClock();
   }
 
   /** Somebody has won: everybody gets the same totals, once. */
@@ -758,6 +843,7 @@ export class HostSession implements GameSession, HostControls {
           conn.lastResyncAt = now;
           this.sendSnapshot(conn, seat);
           this.sendSummary(conn);
+          this.sendClock(conn);
         }
         return true;
       }
@@ -830,12 +916,15 @@ export class HostSession implements GameSession, HostControls {
     if (this.status.get() === 'ended') return;
     if (seats.length > 0) {
       this.status.set('paused');
+      this.freezeClock();
       this.route([{ to: 'all', body: { t: 'PAUSE', d: { reason: 'seat_offline', seats } } }]);
     } else if (this.status.get() === 'paused') {
       this.status.set('playing');
       this.route([{ to: 'all', body: { t: 'RESUME', d: { reason: 'seat_back' } } }]);
+      this.thawClock();
     } else if (rejoined !== undefined) {
       this.send(rejoined, { t: 'RESUME', d: { reason: 'seat_back' } });
+      this.sendClock(rejoined);
     }
   }
 

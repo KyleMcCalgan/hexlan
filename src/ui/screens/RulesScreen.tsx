@@ -49,6 +49,13 @@ export function RulesScreen() {
   const hand = config.fixedHand;
   const handSize = hand === undefined ? 0 : RESOURCE_LIST.reduce((sum, r) => sum + hand[r], 0);
 
+  const seconds = (n: number) => t('rules.seconds', { n });
+  /** The host picks from a few times; the rule itself allows any in its range. */
+  const times = (list: number[], now: number) =>
+    [...new Set([...list, now])]
+      .sort((a, b) => a - b)
+      .map((n) => ({ value: String(n), text: seconds(n) }));
+
   const more = (
     <>
       <TileChoice
@@ -225,6 +232,40 @@ export function RulesScreen() {
               update({ tradeMode: on ? 'standard' : 'bankOnly' });
             }}
           />
+          <Toggle
+            label={t('rules.timer')}
+            note={t('rules.timer.note')}
+            checked={config.turnTimer}
+            states={[t('common.off'), t('common.on')]}
+            locked={locked}
+            onChange={(on) => {
+              update({ turnTimer: on });
+            }}
+          />
+          {config.turnTimer ? (
+            <>
+              <TileChoice
+                label={t('rules.rollSeconds')}
+                value={String(config.rollSeconds)}
+                locked={locked}
+                tileWidth={64}
+                tiles={times([5, 7, 10, 15], config.rollSeconds)}
+                onChange={(v) => {
+                  update({ rollSeconds: Number(v) });
+                }}
+              />
+              <TileChoice
+                label={t('rules.turnSeconds')}
+                value={String(config.turnSeconds)}
+                locked={locked}
+                tileWidth={64}
+                tiles={times([30, 60, 90, 120], config.turnSeconds)}
+                onChange={(v) => {
+                  update({ turnSeconds: Number(v) });
+                }}
+              />
+            </>
+          ) : null}
         </div>
         <TileChoice
           label={t('rules.preset')}

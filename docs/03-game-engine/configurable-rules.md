@@ -22,6 +22,9 @@ interface GameConfig {
   tradeMode: 'standard' | 'bankOnly';         // default standard
   longestRoadMin: number;                     // default 5 (3..8)
   largestArmyMin: number;                     // default 3 (2..6)
+  turnTimer: boolean;                         // default true (D-077); kept by the host's session, not the engine
+  rollSeconds: number;                        // 3..30, default 7
+  turnSeconds: number;                        // 15..300, default 60
   twoPlayer?: TwoPlayerOptions;               // see two-player-rules
   bankShortage: 'standard';                   // reserved; only one implemented
   rulesVersion: number;                       // copied at creation
@@ -47,6 +50,8 @@ interface GameConfig {
 | Long | victoryTarget 12 |
 | Beginner | board layout `beginner`, friendlyRobber on |
 | 2-player (experimental) | see [two-player-rules](two-player-rules.md) |
+
+A preset leaves the turn timer as the host has set it (D-077).
 
 ## Extension policy
 

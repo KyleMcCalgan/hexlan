@@ -2,6 +2,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { browserStorage } from './browser-storage';
 import { computeInstallHint } from './install-hint';
 import { createQrScanner } from './qr-scanner';
+import { createSound } from './sound';
 import { createKeepAwake } from './wake-lock';
 import type { OfflineReadiness, PlatformServices } from './types';
 
@@ -80,6 +81,7 @@ export function createWebPlatform(): PlatformServices {
     },
     scanner: createQrScanner(),
     keepAwake: createKeepAwake(),
+    sound: createSound(),
     install: {
       hint: () =>
         computeInstallHint({

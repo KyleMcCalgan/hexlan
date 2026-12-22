@@ -72,6 +72,22 @@ IMPLEMENTED for the **lobby** in unit, contract and in-memory tests; there is no
 - The shared contract tests run each lobby behaviour from the host seat and from a client seat and check both devices (`tests/session/lobby-contract.test.ts`).
 - A lobby request returns once it has been **sent**; the host's refusal arrives later as `lastRejection` (and the host's own refusal is also returned).
 
+## Turn timer (D-077)
+
+Built in `src/session/turn-clock.ts` and `HostSession`; tested in memory only. Only the host's clock counts. `GameSession.clock` holds when the time is up on the device's own clock, or null.
+
+| Time for | Length | When it is up |
+|---|---|---|
+| Rolling the dice | `rollSeconds` (7) | The dice roll |
+| The rest of the turn, with the robber | `turnSeconds` (60) | Robber and theft at random if they are still open, free roads at random, then the turn ends |
+| One player's settlement and road in the opening | `turnSeconds` | What is missing is placed on random legal spots |
+| Discarding on a 7, for everybody together | `turnSeconds` | Random cards; the turn then gets its full time |
+
+- Every piece built gives 15 s back, never more than the full time. Trades and cards give nothing.
+- The forced moves are ordinary actions through the engine, so they are always legal and everybody sees them.
+- While the game is paused the time stands still. It goes on with at least 5 s.
+- Clients get `CLOCK` with the time left, not a time of day, because the phones' clocks differ. They only show it.
+
 ## State machine
 
 ```mermaid

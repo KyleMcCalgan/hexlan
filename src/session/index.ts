@@ -24,4 +24,5 @@ export type {
   SessionError,
   SessionResult,
   SessionStatus,
+  TurnClock,
 } from './session';

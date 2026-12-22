@@ -14,6 +14,7 @@ export default tseslint.config(
       'node_modules',
       'android',
       'docs',
+      'references',
       'tests/fixtures',
       '.e2e',
       'test-results',

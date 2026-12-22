@@ -10,7 +10,7 @@ The application-level protocol that runs over the data channel after pairing. `s
 
 | Constant | Value |
 |---|---|
-| `PROTOCOL_VERSION` | 3 (2: D-073, 3: D-074) |
+| `PROTOCOL_VERSION` | 4 (2: D-073, 3: D-074, 4: D-077) |
 | Max message size | 16 KiB (UTF-8 bytes of the JSON text) |
 | Heartbeat | host and client send `PING` every 3 s |
 | Presence | `online` (< 6 s since last message), `unstable` (6 to 15 s), `offline` (> 15 s) |
@@ -65,6 +65,7 @@ Receivers drop (and count) any message that fails: JSON parse, size, envelope sc
 | `RESYNC_REQUEST` | C→H | `{ haveVersion }` |
 | `PAUSE` / `RESUME` | H→C | `{ reason, seats? }` |
 | `PRESENCE` | H→C | `{ seats: Record<SeatId, 'online'|'unstable'|'offline'> }` |
+| `CLOCK` | H→C | `{ leftMs, totalMs }` the turn timer has started, changed or stopped (`leftMs` null). Sent after the state it belongs to, after a `RESUME` and after a resync (D-077) |
 | `GAME_SUMMARY` | H→C | `{ stats, durationMs }` the numbers of the whole game, sent once after somebody has won, and again after a `RESYNC_REQUEST` from then on (D-073) |
 
 ### Housekeeping
@@ -104,6 +105,8 @@ The game payloads are the engine's Zod schemas now ([D-056](../12-project-manage
 ## Implementation status (D-073)
 
 `PROTOCOL_VERSION` became 2, because an app of version 1 does not know `GAME_SUMMARY` and would show no end statistics. **Migration:** none; all players need the same version, and a phone with the other one is told so when it joins (in the browser: reload with a connection, then try again). Saved games and the QR codec did not change. The largest `GAME_SUMMARY` stays under the 12 KiB budget in the random games of tests/protocol/message-size.test.ts. Tested in memory only.
+
+`PROTOCOL_VERSION` became 4 with the turn timer (D-077): `GameConfig` has three new required fields and `CLOCK` is new, so an app of version 3 would refuse the lobby. **Migration:** none; all players need the same version, and there are no saved games yet. The QR codec did not change.
 
 It became 3 with D-074: points to win may now be 3 to 20 instead of 8 to 15. An older app would drop such a lobby as invalid and show nothing, so it is refused at the start instead.
 

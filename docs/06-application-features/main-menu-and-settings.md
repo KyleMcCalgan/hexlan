@@ -34,7 +34,7 @@ Specify the home screen and the settings the app stores locally (REQ-UI-01, REQ-
 | | Theme | light | dark COULD (Q-10) |
 | | Show number pips | on | |
 | | Show legal-spot hints | on | |
-| Sound and haptics | Sound effects | off until chosen | Q-07 |
+| Sound and haptics | Sound effects | on | In the menu of the home and game screens (D-077) |
 | | Haptics | on (where supported) | |
 | Game | Confirm costly actions | on | REQ-UI-09 |
 | | Auto-end turn when nothing to do | off | never default |

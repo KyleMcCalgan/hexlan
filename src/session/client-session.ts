@@ -43,6 +43,7 @@ import type {
   SessionError,
   SessionResult,
   SessionStatus,
+  TurnClock,
 } from './session';
 
 export interface JoinOptions {
@@ -75,6 +76,7 @@ export class ClientSession implements GameSession {
   readonly events = new Store<readonly GameEvent[]>([]);
   readonly pausedSeats = new Store<readonly SeatId[]>([]);
   readonly summary = new Store<GameSummary | null>(null);
+  readonly clock = new Store<TurnClock | null>(null);
   /** What the connection did, for the screen that says it failed. */
   connectionReport(): string[] {
     return this.link.report?.() ?? [];
@@ -310,7 +312,13 @@ export class ClientSession implements GameSession {
       case 'GAME_SUMMARY':
         if (this.status.get() === 'ended') this.summary.set(body.d);
         return;
+      case 'CLOCK': {
+        const { leftMs, totalMs } = body.d;
+        this.clock.set(leftMs === null ? null : { endsAt: this.deps.now() + leftMs, totalMs });
+        return;
+      }
       case 'PAUSE':
+        this.clock.set(null);
         this.pausedSeats.set(body.d.seats ?? []);
         if (this.status.get() === 'playing') this.status.set('paused');
         return;
@@ -398,6 +406,7 @@ export class ClientSession implements GameSession {
     this.watchdog = null;
     for (const off of this.offs) off();
     this.link.close();
+    this.clock.set(null);
     this.closeReason.set(reason);
     this.status.set('closed');
   }

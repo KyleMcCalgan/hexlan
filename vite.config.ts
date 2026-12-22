@@ -104,7 +104,7 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,svg,png,wasm,woff2,glb}'],
+          globPatterns: ['**/*.{js,css,html,svg,png,wasm,woff2,glb,mp3}'],
           navigateFallback: 'index.html',
           cleanupOutdatedCaches: true,
         },

@@ -64,7 +64,7 @@ The robber flow returns to the phase it interrupted: after a roll-7 sequence, `M
 - `END_TURN` advances to the next seat in `seatOrder`, increments `turnNumber` (a global counter of turns taken, so with 4 seats it advances by 4 per full round), resets `diceRolled`, `devCardPlayedThisTurn`, cancels any pending trade, and marks dev cards bought this turn as playable next turn.
 - A development card is playable if `boughtOnTurn < turn.turnNumber` (strictly earlier global turn).
 - Auto-skip: none. Every turn requires an explicit `END_TURN` (UI makes this one tap).
-- **Turn timer**: not in the engine (session layer later, if ever).
+- **Turn timer**: not in the engine. The host's session keeps it and plays ordinary actions when time is up ([session-abstraction](../02-architecture/session-abstraction.md#turn-timer-d-077)).
 - **Disconnected seat**: the session pauses; the engine has no concept of absent players.
 
 ## Roll-7 detail

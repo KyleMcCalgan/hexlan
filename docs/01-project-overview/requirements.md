@@ -80,7 +80,7 @@ Functional and non-functional requirements for v1.0. Rules detail lives in [03-g
 | REQ-UI-09 | Confirmation for destructive or costly actions (end turn with unspent options is *not* confirmed; cities and development cards are). | SHOULD | PROPOSED | H8.3 | 4 |
 | REQ-UI-10 | Player colours are distinguishable without colour vision (shape or pattern as well). | MUST | RECOMMENDED | F-21 | 4 |
 | REQ-UI-11 | All user-visible strings go through the i18n layer; English only at launch. | SHOULD | RECOMMENDED | F-21 | 4 |
-| REQ-UI-12 | Optional sound effects with a mute setting; no music in v1.0. | COULD | OPEN | H11.1 | 6 |
+| REQ-UI-12 | Optional sound effects with a mute setting; no music in v1.0. | COULD | DECIDED (D-077) | H11.1 | 6 |
 | REQ-UI-13 | A first-run tutorial or guided hints. | COULD | OPEN | H11.1 | 6 |
 | REQ-UI-14 | Respect `prefers-reduced-motion`; all animation can be shortened or disabled. | SHOULD | RECOMMENDED | | 4 |
 

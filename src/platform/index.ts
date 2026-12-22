@@ -11,6 +11,8 @@ export type {
   QrScanHandle,
   QrScannerService,
   ScanError,
+  SoundName,
+  SoundService,
   StorageEstimate,
   Unsubscribe,
 } from './types';

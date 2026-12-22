@@ -33,7 +33,7 @@ Every feature with its release scope, delivery phase and documentation home. Use
 | Multiple saved games, export, import | v1.0 | 4, 5 | [saved-games](../06-application-features/saved-games.md) |
 | In-app rules reference and tooltips | v1.0 | 4 | [tutorial-and-help](../06-application-features/tutorial-and-help.md) |
 | Interactive tutorial | Later (OPEN) | | [tutorial-and-help](../06-application-features/tutorial-and-help.md) |
-| Sound effects | OPEN (default: optional SFX, off by default on first run) | 6 | [interaction-and-animation](../05-interface-and-design/interaction-and-animation.md) |
+| Sound effects | Built (D-077); not yet tried on a device | 6 | [interaction-and-animation](../05-interface-and-design/interaction-and-animation.md) |
 | Music | Later | | |
 | Avatars | Later (OPEN; default: colour + glyph only) | | [visual-direction](../05-interface-and-design/visual-direction.md) |
 | Multiple board presets (beginner layout, random) | v1.0: *random* and *beginner fixed* | 3 | [board-generation](../03-game-engine/board-generation.md) |
@@ -45,7 +45,7 @@ Every feature with its release scope, delivery phase and documentation home. Use
 | Host migration | Later | | [future-enhancements](../12-project-management/future-enhancements.md) |
 | 5-6 players, expansions, spectators | Later | | [future-enhancements](../12-project-management/future-enhancements.md) |
 | Undo | Later (OPEN) | | [future-enhancements](../12-project-management/future-enhancements.md) |
-| Turn timer | Later (OPEN; host can pause) | | [future-enhancements](../12-project-management/future-enhancements.md) |
+| Turn timer | Built (D-077); not yet tried on a device | | [future-enhancements](../12-project-management/future-enhancements.md) |
 
 ## Related Documents
 

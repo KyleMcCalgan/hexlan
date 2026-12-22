@@ -42,6 +42,27 @@ export interface KeepAwakeService {
   release(): void;
 }
 
+export type SoundName =
+  | 'award'
+  | 'build'
+  | 'card'
+  | 'dice'
+  | 'gain'
+  | 'seven'
+  | 'stop'
+  | 'tap'
+  | 'trade'
+  | 'turn'
+  | 'win';
+
+/** Short sound effects. The choice for on or off is remembered on this device. */
+export interface SoundService {
+  enabled(): boolean;
+  setEnabled(on: boolean): void;
+  /** Never throws and never waits; silent until the first tap, as browsers demand. */
+  play(name: SoundName, delayMs?: number): void;
+}
+
 export interface PlatformServices {
   readonly kind: PlatformKind;
   readonly offline: {
@@ -65,4 +86,5 @@ export interface PlatformServices {
   };
   readonly scanner: QrScannerService;
   readonly keepAwake: KeepAwakeService;
+  readonly sound: SoundService;
 }

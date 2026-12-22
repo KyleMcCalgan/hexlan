@@ -17,6 +17,8 @@ interface DialogProps {
   rail?: ReactNode;
   /** A picture on top of a golden ribbon, for the winner. */
   crown?: ReactNode;
+  /** Something small at the top left that must stay in sight, such as the time that is left. */
+  corner?: ReactNode;
   testId?: string;
   children: ReactNode;
 }
@@ -33,6 +35,7 @@ export function Dialog({
   full = false,
   rail,
   crown,
+  corner,
   testId,
   children,
 }: DialogProps) {
@@ -65,6 +68,7 @@ export function Dialog({
     >
       {rail}
       <div className="dialog-frame">
+        {corner === undefined ? null : <div className="dialog-corner">{corner}</div>}
         <div className="dialog-title">
           {crown}
           {full ? <Sprig /> : null}

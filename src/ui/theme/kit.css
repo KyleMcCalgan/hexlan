@@ -252,6 +252,32 @@
     display: flex;
     justify-content: center;
   }
+  .dialog-corner {
+    position: absolute;
+    z-index: 3;
+    top: -18px;
+    left: -6px;
+  }
+  .turn-timer {
+    height: 40px;
+    gap: 4px;
+    padding: 0 9px 0 7px;
+  }
+  .turn-timer[data-hurry='true'] {
+    border-color: var(--color-cream-50);
+    background: linear-gradient(var(--color-berry-500), var(--color-berry-700) 70%);
+    animation: hurry 1s ease-in-out infinite;
+  }
+  @keyframes hurry {
+    50% {
+      transform: scale(1.1);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .turn-timer[data-hurry='true'] {
+      animation: none;
+    }
+  }
   .dialog-close {
     position: absolute;
     z-index: 3;
