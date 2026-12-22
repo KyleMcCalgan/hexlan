@@ -9,7 +9,7 @@ Rules that keep a codebase written by several agents consistent. Enforced by too
 ## Repository
 
 - Single package; layout in [application-structure](../02-architecture/application-structure.md).
-- Default branch `main`, protected: PR required, CI must pass, linear history (squash merge).
+- Default branch `main`: direct pushes are allowed while the owner is the only developer and is testing on devices (D-058); no force pushes or deletion, linear history.
 - **Branches:** `feat/<area>-<short>`, `fix/...`, `docs/...`, `chore/...`; milestone work may use `p<phase>-m<n>/<short>`.
 - **Commits:** Conventional Commits (`feat(engine): add longest road`), scope = folder; body explains why; reference the milestone (`P3-M4`) and decision ids (`D-012`, `ADR-007`). No reference-game names.
 - **PR template:** summary, milestone id, docs updated, tests, device testing, status label changes, risks; the agent completion report is pasted in.

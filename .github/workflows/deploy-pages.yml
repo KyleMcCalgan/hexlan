@@ -35,10 +35,6 @@ jobs:
       - run: npm run build:web
         env:
           VITE_BASE: /${{ github.event.repository.name }}/
-      - name: Offline smoke test (Chromium)
-        run: |
-          npx playwright install --with-deps chromium
-          npm run test:e2e -- --project=chromium
       - name: Keep source maps out of what is published
         run: find dist -name '*.map' -delete
       - run: touch dist/.nojekyll

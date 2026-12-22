@@ -13,13 +13,13 @@ Specify GitHub Actions workflows for checking, building, deploying and releasing
 | `ci.yml` | PR and push to `main` | install (cached), lint, typecheck, unit/property tests with coverage, docs check, build web, build Android debug APK (artefact), bundle-size check, engine smoke simulation (1,000 games per player count) |
 | `e2e.yml` | PR (or nightly) | Playwright: Chromium and WebKit, offline checks, sub-path serving |
 | `nightly.yml` | schedule | 100,000-game random-bot simulation, engine benchmarks, dependency audit, licence report, full e2e |
-| `deploy-pages.yml` | push to `main` and manual dispatch during Phases 1 to 5; **tag `v*` from P6-M2** (D-041) | lint, typecheck, test, build web with `VITE_BASE`, (offline smoke from P1-M3), upload and deploy Pages. Skipped until the repository variable `PAGES_ENABLED` is `true` |
+| `deploy-pages.yml` | push to `main` and manual dispatch during Phases 1 to 5; **tag `v*` from P6-M2** (D-041) | lint, typecheck, test, build web with `VITE_BASE`, upload and deploy Pages. Skipped until the repository variable `PAGES_ENABLED` is `true` |
 | `release-apk.yml` | tag `v*` | build signed release APK, verify, checksum, create GitHub Release with assets and notes |
 | `codeql.yml` (optional) | weekly | static analysis |
 
 ## Status (P1-M2)
 
-Implemented: `ci.yml` (one `verify` job: lint, typecheck, format check, tests, banned terms, docs check, licence report, advisory `npm audit`, PWA build with the Pages base path, `dist` artefact), `deploy-pages.yml` (written, **not enabled**), Dependabot for npm and Actions. Added in P1-M3: `e2e.yml` (Playwright on Chromium and WebKit; offline, install, update and sub-path tests) and an offline smoke test plus source-map removal in `deploy-pages.yml`. `ci.yml` also runs `check:contrast`. Not yet: the debug-APK job (needs the P1-M4 `android/` project), coverage, bundle-size check, e2e, nightly, release workflows. Actions are pinned by commit SHA with the version in a comment.
+Implemented: `ci.yml` (one `verify` job: lint, typecheck, format check, tests, banned terms, docs check, licence report, advisory `npm audit`, PWA build with the Pages base path, `dist` artefact), `deploy-pages.yml` (written, **not enabled**), Dependabot for npm and Actions. Added in P1-M3: `e2e.yml` (Playwright on Chromium and WebKit; offline, install, update and sub-path tests) and source-map removal in `deploy-pages.yml` (its offline smoke test was removed by D-058). `ci.yml` also runs `check:contrast`. Not yet: the debug-APK job (needs the P1-M4 `android/` project), coverage, bundle-size check, e2e, nightly, release workflows. Actions are pinned by commit SHA with the version in a comment.
 
 ## Pipeline sketch
 
@@ -59,7 +59,7 @@ flowchart LR
 
 ## Branch protection and review
 
-`main` requires: passing `ci` and `e2e`, one approving review (human owner or designated reviewer agent) for changes touching `engine`, `protocol`, `transport`, `persistence`, `.github/` or `docs/02-architecture/architecture-decisions/`.
+While the owner is the only developer, `main` has no required checks and no required pull request (D-058). Force pushes and deletion stay blocked and history stays linear. `ci.yml` and `e2e.yml` still run on every push to `main` and report failures without blocking the deploy. Run lint, typecheck and the tests that cover a change before pushing. Restore the required checks before anyone else contributes or the first public release.
 
 ## Monitoring and cost
 
