@@ -28,7 +28,7 @@ Two people on two phones can create a lobby, join it, set the rules and options,
 | Stage | Content | Status |
 |---|---|---|
 | 1 | 3D board with the live game inside the landscape game screen; shared buttons, dialog and pictures | Built, tried by the owner on a laptop and a phone; first feedback done (D-065) |
-| 2 | Placement with preview, tick and cross, directly on the board without opening Build first | Next. "Finish early" for free roads seems to need an engine change (`FREE_ROADS_PENDING`) and is left out |
+| 2 | Placement with preview, tick and cross, directly on the board without opening Build first (D-066) | Built, waiting for the owner's phone test. "Finish early" for free roads needs an engine change (`FREE_ROADS_PENDING`) and is left out |
 | 3 to 7 | Dice and turn states; trading; development cards; info panels, paused, game over; home, lobby, rules, pairing | Not started. These still show their old content, inside the new dialog where they are part of the game |
 
 **No networking item is IMPLEMENTED.** On 2026-12-22 the owner reported that a laptop and a phone on the same network paired and played (after PRs #22 to #24). Devices and browsers are not recorded and no hotspot test has been run, so no status changes (AGENTS.md rule 2).

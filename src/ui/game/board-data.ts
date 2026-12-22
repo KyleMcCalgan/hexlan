@@ -2,6 +2,7 @@ import type { GameView } from '@/engine';
 import type { BoardData, Harbour, HexCoord, Piece, Terrain } from '@/board3d';
 import { edgeHexIds, parseHex } from './board-geometry';
 import { colourIndex } from './format';
+import type { Target } from './targets';
 
 // Translates the game's view into the plain data the 3D renderer draws. Ids are read as text (the UI imports no
 // engine code); `tests/ui/board-data.test.ts` checks the positions against the engine's own topology.
@@ -23,6 +24,7 @@ const TRADES: Record<Exclude<HarbourKind, 'generic'>, NonNullable<Harbour['resou
   brick: 'clay',
   ore: 'stone',
 };
+const PIECE = { road: 'road', settlement: 'camp', city: 'town' } as const;
 const SPOT = /^[ve](-?\d+),(-?\d+)(NE|SE|E|N|S)$/;
 /** N and S are corners of the named hex; the road directions start at that corner and run clockwise. */
 const CORNER: Record<string, number> = { N: 0, S: 3, NE: 0, E: 1, SE: 2 };
@@ -49,7 +51,8 @@ function harbourOf(view: GameView, harbour: GameView['board']['harbours'][number
     : { ...place, ratio: 2, resource: TRADES[harbour.kind] };
 }
 
-export function piecesOf(view: GameView): Piece[] {
+/** Everything that stands on the board. `except` leaves out the settlement that a previewed city stands on. */
+export function piecesOf(view: GameView, except: string | null = null): Piece[] {
   const seat = (id: keyof GameView['seats']) => colourIndex(view.seats[id]?.colour ?? 'c1') - 1;
   return [
     ...Object.entries(view.pieces.roads).map(([edge, owner]): Piece => ({
@@ -57,12 +60,24 @@ export function piecesOf(view: GameView): Piece[] {
       seat: seat(owner),
       ...spotOf(edge),
     })),
-    ...Object.entries(view.pieces.buildings).map(([vertex, b]): Piece => ({
-      kind: b.kind === 'city' ? 'town' : 'camp',
-      seat: seat(b.seat),
-      ...spotOf(vertex),
-    })),
+    ...Object.entries(view.pieces.buildings)
+      .filter(([vertex]) => vertex !== except)
+      .map(([vertex, b]): Piece => ({
+        kind: b.kind === 'city' ? 'town' : 'camp',
+        seat: seat(b.seat),
+        ...spotOf(vertex),
+      })),
   ];
+}
+
+/** The piece a player is about to place on a spot. */
+export function previewPiece(view: GameView, target: Target): Piece | null {
+  if (target.piece === 'robber' || view.forSeat === 'public') return null;
+  return {
+    kind: PIECE[target.piece],
+    seat: colourIndex(view.seats[view.forSeat]?.colour ?? 'c1') - 1,
+    ...spotOf(target.id),
+  };
 }
 
 export function boardData(view: GameView): BoardData {

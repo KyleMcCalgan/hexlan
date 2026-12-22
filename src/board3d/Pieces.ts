@@ -179,6 +179,37 @@ export class PieceFactory {
     return group;
   }
 
+  /** One piece in its seat's colour, glowing and see-through: a preview. */
+  buildGhost(piece: Piece, size: number): THREE.Group {
+    const ghost = this.build([piece], [], size);
+    ghost.name = 'preview';
+    ghost.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      const mesh = o as THREE.Mesh;
+      const look = [mesh.material].flat()[0]?.clone();
+      if (look === undefined) return;
+      look.transparent = true;
+      look.opacity = 0.9;
+      if (look instanceof THREE.MeshStandardMaterial) {
+        look.emissive.set(SEAT_COLOUR[piece.seat] ?? 0x888888);
+        look.emissiveIntensity = 0.3;
+      }
+      mesh.material = look;
+      mesh.castShadow = mesh.receiveShadow = false;
+    });
+    return ghost;
+  }
+
+  /** Frees what a preview does not share with the placed pieces. */
+  disposeGhost(ghost: THREE.Object3D): void {
+    ghost.traverse((o) => {
+      if (o instanceof THREE.InstancedMesh) o.dispose();
+      if (o instanceof THREE.Mesh) {
+        for (const material of [(o as THREE.Mesh).material].flat()) material.dispose();
+      }
+    });
+  }
+
   /** Docks with a sign, one per place. The dock and the sign's frame are instanced; the painted faces are not. */
   buildPorts(places: PortPlace[]): THREE.Group {
     const group = new THREE.Group();

@@ -70,7 +70,7 @@ The mockups use purple, red, cyan and green. The 3D board uses blue, red, pink a
 
 ## Owner feedback after stage 1 (2026-12-22)
 
-Done at once: see D-065 in the [decision-log](../12-project-management/decision-log.md). For later stages:
+Done at once: see D-065 in the [decision-log](../12-project-management/decision-log.md). Stage 2 is built (D-066). For later stages:
 
 | Stage | Request |
 |---|---|
@@ -81,7 +81,7 @@ Done at once: see D-065 in the [decision-log](../12-project-management/decision-
 ## Build notes
 
 - The renderer and its models are in `src/board3d/` (moved from the prototype, D-063). It draws from plain data and knows no game rules.
-- Tap detection and legal-spot buttons exist; previews with tick and cross come with the placement stage. Approach used: project corner, edge and tile positions to screen coordinates and put real HTML buttons there, which keeps keyboard access and the existing tests.
+- Tap detection and legal-spot buttons exist; so do previews with tick and cross (D-066). Approach used: project corner, edge and tile positions to screen coordinates and put real HTML buttons there, which keeps keyboard access and the existing tests.
 - Terrain: forest=timber, pasture=fleece, fields=grain, hills=clay, mountains=stone, desert=barren.
 - Pieces: settlement=camp, city=town, road=road.
 - Positions: corner 0 is north, then clockwise. Engine vertex `vq,rN` is corner 0 of hex (q,r) and `vq,rS` is corner 3. Engine edges `NE`, `E`, `SE` are road corners 0, 1, 2.

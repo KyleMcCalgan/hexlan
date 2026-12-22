@@ -16,6 +16,7 @@ The game draws its board in 3D ([ADR-011](../02-architecture/architecture-decisi
 | Framing | The largest board that fits without going under an element marked `data-board-avoid`, ports included. Recalculated when the screen size changes, unless the player moved the camera |
 | Camera | Like a map (D-065): one finger moves the board, two pinch to zoom and twist to turn, and dragging both turns or tilts it. Mouse: left button moves, right button turns, wheel zooms. The board cannot be lost off screen, and a button puts the view back once it has moved |
 | Tapping | Legal spots are HTML buttons kept over the picture, small and see-through until pointed at. A tap goes to the nearest one within 44 px; more than 10 px of movement or a second finger is not a tap |
+| Preview | The chosen piece is drawn see-through in the player's colour, on both boards; a city preview replaces the settlement under it. A road's touch area covers its middle part, so a tap at its end means the corner. The card with tick and cross finds the spot by `data-chosen` (`PlaceCallout.tsx`): on screens up to 480 px high it stays at the right above the buttons, on larger ones beside the spot (`callout.ts`) (D-066) |
 | Small screens | At 640 x 360 neighbouring corners are closer together than 48 px, so touch areas overlap and the nearest spot wins; zooming in separates them |
 | Fallback | No WebGL, a failed load, or a lost graphics context that does not return within 4 s |
 

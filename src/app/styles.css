@@ -32,7 +32,8 @@ h3 {
 .game .dialog-body :focus-visible {
   outline-color: var(--color-ink-900);
 }
-/* A dialog takes the focus when it opens; that is not a choice the player made. */
-.game dialog:focus-visible {
+/* A dialog takes the focus when it opens, which the player did not choose; a chosen spot has its own glow. */
+.game dialog:focus-visible,
+.game [data-chosen='true']:focus-visible {
   outline: none;
 }

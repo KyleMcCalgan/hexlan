@@ -3,11 +3,15 @@ import { t } from '@/i18n';
 import { edgeEnds, edgeHexIds, hexPoint, vertexHexIds, vertexPoint } from './board-geometry';
 import type { Point } from '../board/geometry';
 
-export type PlaceMode = 'road' | 'settlement' | 'city' | 'robber' | null;
+export type Placeable = 'road' | 'settlement' | 'city';
+/** What the board is waiting for. 'any' is everything the player can pay for on their own turn. */
+export type PlaceMode = Placeable | 'robber' | 'any' | null;
 
 /** A spot the player may tap now. `ends` are board positions with a tile size of 1: one point, or a road's two. */
 export interface Target {
   kind: 'vertex' | 'edge' | 'hex';
+  /** What a tap here is about. */
+  piece: Placeable | 'robber';
   id: string;
   label: string;
   ends: [Point] | [Point, Point];
@@ -26,25 +30,37 @@ export function targetsFor(view: GameView, hints: GameHints, mode: PlaceMode): T
       .filter((h) => view.board.hexes[h] !== undefined)
       .map((h) => terrainLabel(view, h))
       .join(', ');
+  const vertices = (piece: 'settlement' | 'city', ids: readonly string[]) =>
+    ids.map((id): Target => ({
+      kind: 'vertex',
+      piece,
+      id,
+      label: t(`board.spot.${piece}`, { hexes: near(vertexHexIds(id)) }),
+      ends: [vertexPoint(id, 1)],
+    }));
+  const settlements = () => vertices('settlement', hints.settlementVertices);
+  const cities = () => vertices('city', hints.cityVertices);
+  const roads = () =>
+    hints.roadEdges.map((id): Target => ({
+      kind: 'edge',
+      piece: 'road',
+      id,
+      label: t('board.spot.road', { hexes: near(edgeHexIds(id)) }),
+      ends: edgeEnds(id, 1),
+    }));
   switch (mode) {
     case 'settlement':
+      return settlements();
     case 'city':
-      return (mode === 'city' ? hints.cityVertices : hints.settlementVertices).map((id) => ({
-        kind: 'vertex',
-        id,
-        label: t('board.spot.vertex', { hexes: near(vertexHexIds(id)) }),
-        ends: [vertexPoint(id, 1)],
-      }));
+      return cities();
     case 'road':
-      return hints.roadEdges.map((id) => ({
-        kind: 'edge',
-        id,
-        label: t('board.spot.edge', { hexes: near(edgeHexIds(id)) }),
-        ends: edgeEnds(id, 1),
-      }));
+      return roads();
+    case 'any':
+      return [...roads(), ...settlements(), ...cities()];
     case 'robber':
       return hints.robberHexes.map((id) => ({
         kind: 'hex',
+        piece: 'robber',
         id,
         label: t('board.moveRobber', { hex: terrainLabel(view, id) }),
         ends: [hexPoint(id, 1)],
@@ -54,10 +70,18 @@ export function targetsFor(view: GameView, hints: GameHints, mode: PlaceMode): T
   }
 }
 
+/** Only this middle part of a road spot counts, so that a tap near its end means the corner there. */
+const ROAD_PART = 0.35;
+
 function distance(p: Point, ends: readonly Point[]): number {
-  const [a, b] = ends;
-  if (a === undefined) return Infinity;
-  if (b === undefined) return Math.hypot(p.x - a.x, p.y - a.y);
+  const [from, to] = ends;
+  if (from === undefined) return Infinity;
+  if (to === undefined) return Math.hypot(p.x - from.x, p.y - from.y);
+  const part = (k: number) => ({
+    x: from.x + (to.x - from.x) * k,
+    y: from.y + (to.y - from.y) * k,
+  });
+  const [a, b] = [part(ROAD_PART), part(1 - ROAD_PART)];
   const length = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
   const along = ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / (length || 1);
   const k = Math.min(1, Math.max(0, along));

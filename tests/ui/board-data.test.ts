@@ -2,11 +2,11 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { cornerToWorld, hexToWorld } from '../../src/board3d/layout';
 import { SEAT_COLOUR } from '../../src/board3d/palette';
-import { topology, type GameView } from '../../src/engine';
+import { hintsFromView, topology, type GameView } from '../../src/engine';
 import { readFileSync } from 'node:fs';
-import { boardData, spotOf } from '../../src/ui/game/board-data';
+import { boardData, piecesOf, previewPiece, spotOf } from '../../src/ui/game/board-data';
 import { vertexPoint } from '../../src/ui/game/board-geometry';
-import { nearestSpot } from '../../src/ui/game/targets';
+import { nearestSpot, targetsFor } from '../../src/ui/game/targets';
 import { newTable } from '../kit/session-kit';
 
 const t = topology();
@@ -87,6 +87,45 @@ describe('board positions for the 3D renderer match the engine topology', () => 
   });
 });
 
+describe('building straight on the board', () => {
+  /** The first player's own turn, with one settlement and road down and the given cards. */
+  const myTurn = async (hand: Record<string, number>): Promise<GameView> => {
+    const view = structuredClone(await startedView());
+    const seat = view.forSeat;
+    if (seat === 'public' || view.me === undefined) throw new Error('no seat');
+    const vertex = t.vertices[20] ?? '';
+    const edge = t.edges.find((e) => t.edgeVertices[e]?.includes(vertex)) ?? '';
+    view.pieces.buildings = { [vertex]: { seat, kind: 'settlement' } };
+    view.pieces.roads = { [edge]: seat };
+    view.turn = { ...view.turn, phase: 'MAIN', activeSeat: seat, setupStep: null };
+    view.me.hand = { brick: 0, lumber: 0, wool: 0, grain: 0, ore: 0, ...hand };
+    return view;
+  };
+
+  it('offers only what the player can pay for', async () => {
+    const pieces = async (hand: Record<string, number>) => {
+      const view = await myTurn(hand);
+      return new Set(targetsFor(view, hintsFromView(view), 'any').map((x) => x.piece));
+    };
+    expect(await pieces({})).toEqual(new Set());
+    expect(await pieces({ brick: 1, lumber: 1 })).toEqual(new Set(['road']));
+    expect(await pieces({ grain: 2, ore: 3 })).toEqual(new Set(['city']));
+    expect(await pieces({ brick: 1, lumber: 1, grain: 2, ore: 3 })).toEqual(
+      new Set(['road', 'city']),
+    );
+  });
+
+  it('shows a city in place of the settlement it upgrades', async () => {
+    const view = await myTurn({ grain: 2, ore: 3 });
+    const [city] = targetsFor(view, hintsFromView(view), 'city');
+    if (city === undefined) throw new Error('no city spot');
+    const ghost = previewPiece(view, city);
+    expect(ghost).toMatchObject({ kind: 'town', ...spotOf(city.id) });
+    expect(piecesOf(view)).toHaveLength(2);
+    expect(piecesOf(view, city.id).map((p) => p.kind)).toEqual(['road']);
+  });
+});
+
 describe('which spot a tap means', () => {
   const spots = [
     { id: 'a', ends: [{ x: 0, y: 0 }] },
@@ -103,8 +142,10 @@ describe('which spot a tap means', () => {
     expect(nearestSpot({ x: 14, y: 5 }, spots, 44)?.id).toBe('a');
     expect(nearestSpot({ x: 16, y: 5 }, spots, 44)?.id).toBe('b');
   });
-  it('measures to the whole length of a road', () => {
-    expect(nearestSpot({ x: 58, y: 110 }, spots, 44)?.id).toBe('road');
+  it('takes a road anywhere near its middle, but a corner at its end', () => {
+    const corner = { id: 'corner', ends: [{ x: 60, y: 100 }] };
+    expect(nearestSpot({ x: 42, y: 110 }, [...spots, corner], 44)?.id).toBe('road');
+    expect(nearestSpot({ x: 56, y: 102 }, [...spots, corner], 44)?.id).toBe('corner');
   });
   it('is nothing when the tap is far from every spot', () => {
     expect(nearestSpot({ x: 200, y: 200 }, spots, 44)).toBeNull();

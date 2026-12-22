@@ -169,6 +169,17 @@ export class BoardScene {
     this.invalidate();
   }
 
+  /** Shows a piece that is not placed yet, see-through, or takes it away with null. */
+  setPreview(piece: Piece | null): void {
+    const old = this.scene.getObjectByName('preview');
+    if (old) {
+      this.pieces.disposeGhost(old);
+      old.removeFromParent();
+    }
+    if (piece) this.scene.add(this.pieces.buildGhost(piece, SIZE));
+    if (old || piece) this.invalidate();
+  }
+
   /** Puts the robber on a tile, or takes it off the board with null. */
   async setRobber(hex: HexCoord | null): Promise<void> {
     const turn = (this.robberTurn += 1);

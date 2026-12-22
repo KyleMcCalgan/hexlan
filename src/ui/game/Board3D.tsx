@@ -1,16 +1,20 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { BoardScene, ScreenRect } from '@/board3d';
+import type { BoardScene } from '@/board3d';
 import type { GameView } from '@/engine';
 import { t } from '@/i18n';
 import { Art } from '../art';
 import { parseHex } from './board-geometry';
-import { boardData, piecesOf } from './board-data';
+import { controls } from './board-controls';
+import { boardData, piecesOf, previewPiece } from './board-data';
 import { nearestSpot, type Target } from './targets';
 
 interface Board3DProps {
   view: GameView;
   targets: readonly Target[];
-  onPick: (target: Target) => void;
+  /** The spot whose piece is shown as a preview. */
+  chosen: Target | null;
+  /** Null when the tap was not near any spot. */
+  onPick: (target: Target | null) => void;
   /** The picture cannot be drawn here: no WebGL, a failed download or a lost graphics context. */
   onFail: () => void;
 }
@@ -22,26 +26,12 @@ const SLIP = 10;
 /** How long to wait for the browser to give a lost graphics context back. */
 const RESTORE_MS = 4000;
 
-/** Controls that the default view must not go under carry this attribute. */
-function controls(surface: HTMLElement): ScreenRect[] {
-  const origin = surface.getBoundingClientRect();
-  return [...document.querySelectorAll('[data-board-avoid]')]
-    .map((el) => el.getBoundingClientRect())
-    .filter((r) => r.width > 0 && r.height > 0)
-    .map((r) => ({
-      left: r.left - origin.left,
-      right: r.right - origin.left,
-      top: r.top - origin.top,
-      bottom: r.bottom - origin.top,
-    }));
-}
-
 /**
  * The 3D board. three.js draws the island; the spots that can be tapped are ordinary buttons kept in place over
  * it, so they work with a keyboard and a screen reader. A tap anywhere goes to the nearest spot, and a drag or a
  * pinch moves the camera instead.
  */
-export function Board3D({ view, targets, onPick, onFail }: Board3DProps) {
+export function Board3D({ view, targets, chosen, onPick, onFail }: Board3DProps) {
   const surface = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<BoardScene | null>(null);
@@ -143,10 +133,15 @@ export function Board3D({ view, targets, onPick, onFail }: Board3DProps) {
   }, []);
 
   // Every update carries a new object; redraw only when something on the board changed.
-  const pieces = useMemo(() => JSON.stringify(piecesOf(view)), [view]);
+  const upgraded = chosen?.piece === 'city' ? chosen.id : null;
+  const pieces = useMemo(() => JSON.stringify(piecesOf(view, upgraded)), [view, upgraded]);
+  const preview = chosen === null ? 'null' : JSON.stringify(previewPiece(view, chosen));
   useEffect(() => {
     if (ready) sceneRef.current?.setPieces(JSON.parse(pieces) as ReturnType<typeof piecesOf>);
   }, [ready, pieces]);
+  useEffect(() => {
+    if (ready) sceneRef.current?.setPreview(JSON.parse(preview) as ReturnType<typeof previewPiece>);
+  }, [ready, preview]);
   useEffect(() => {
     if (ready) void sceneRef.current?.setRobber(parseHex(view.robberHex));
   }, [ready, view.robberHex]);
@@ -186,8 +181,8 @@ export function Board3D({ view, targets, onPick, onFail }: Board3DProps) {
           if (e.detail === 0) {
             // Keyboard or screen reader: the button itself was chosen.
             const id = (e.target as Element).closest('[data-id]')?.getAttribute('data-id');
-            const chosen = targets.find((target) => target.id === id);
-            if (chosen !== undefined) onPick(chosen);
+            const pressed = targets.find((target) => target.id === id);
+            if (pressed !== undefined) onPick(pressed);
             return;
           }
           if (press.current.dragged) return;
@@ -197,8 +192,7 @@ export function Board3D({ view, targets, onPick, onFail }: Board3DProps) {
             ends: target.ends.map((p) => scene.project(p.x, p.y)),
           }));
           const tap = { x: e.clientX - box.left, y: e.clientY - box.top };
-          const hit = nearestSpot(tap, spots, REACH);
-          if (hit !== null) onPick(hit.target);
+          onPick(nearestSpot(tap, spots, REACH)?.target ?? null);
         }}
       >
         <div ref={layer} hidden={!ready}>
@@ -208,6 +202,8 @@ export function Board3D({ view, targets, onPick, onFail }: Board3DProps) {
               type="button"
               data-id={target.id}
               data-testid={`target-${target.kind}`}
+              data-piece={target.piece}
+              data-chosen={target.id === chosen?.id}
               aria-label={target.label}
               className={`target target-${target.kind}`}
             />

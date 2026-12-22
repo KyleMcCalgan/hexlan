@@ -34,14 +34,20 @@ const SEAT_STROKE = {
 interface BoardProps {
   view: GameView;
   targets: readonly Target[];
-  onPick: (target: Target) => void;
+  /** The spot whose piece is shown as a preview. */
+  chosen: Target | null;
+  /** Null when the tap was not on any spot. */
+  onPick: (target: Target | null) => void;
 }
 
 /** The flat board: used when the 3D one cannot be drawn, or when the player prefers it. */
-export function Board({ view, targets, onPick }: BoardProps) {
+export function Board({ view, targets, chosen, onPick }: BoardProps) {
   const hexIds = Object.keys(view.board.hexes).sort();
   const all = hexIds.flatMap((h) => hexPolygonCorners(h));
   const box = bounds(all, HEX_SIZE * 0.6);
+  const mine = colourIndex(
+    view.forSeat === 'public' ? 'c1' : (view.seats[view.forSeat]?.colour ?? 'c1'),
+  );
   const seatOf = (id: string) =>
     colourIndex(view.seats[id as keyof typeof view.seats]?.colour ?? 'c1');
 
@@ -53,6 +59,9 @@ export function Board({ view, targets, onPick }: BoardProps) {
       data-testid="board"
       data-renderer="flat"
       className="h-full w-full"
+      onClick={(e) => {
+        if ((e.target as Element).closest('[data-spot]') === null) onPick(null);
+      }}
     >
       {hexIds.map((h) => {
         const cell = view.board.hexes[h];
@@ -200,6 +209,9 @@ export function Board({ view, targets, onPick }: BoardProps) {
         const common = {
           role: 'button',
           tabIndex: 0,
+          'data-spot': target.id,
+          'data-piece': target.piece,
+          'data-chosen': target.id === chosen?.id,
           'data-testid': `target-${target.kind}`,
           'aria-label': target.label,
           onClick: pick,
@@ -209,6 +221,21 @@ export function Board({ view, targets, onPick }: BoardProps) {
         };
         if (target.kind === 'vertex') {
           const p = vertexPoint(target.id);
+          if (target.id === chosen?.id) {
+            const r = target.piece === 'city' ? 8.5 : 5.5;
+            return (
+              <g key={target.id} {...common} className="cursor-pointer">
+                <circle
+                  cx={p.x}
+                  cy={p.y}
+                  r={r + 5}
+                  className="fill-gold-300 stroke-ink-900"
+                  strokeWidth="1.5"
+                />
+                <SeatMarker seat={mine} x={p.x} y={p.y} r={r} />
+              </g>
+            );
+          }
           return (
             <circle
               key={target.id}
@@ -240,7 +267,19 @@ export function Board({ view, targets, onPick }: BoardProps) {
           );
         }
         const [a, b] = edgeEnds(target.id);
-        const ends = { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
+        // Short of the corners, which may be spots of their own.
+        const part = (k: number) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
+        const [from, to] = [part(0.24), part(0.76)];
+        const ends = { x1: from.x, y1: from.y, x2: to.x, y2: to.y };
+        if (target.id === chosen?.id) {
+          return (
+            <g key={target.id} {...common} className="cursor-pointer">
+              <line {...ends} className="stroke-ink-900" strokeWidth="13" />
+              <line {...ends} className="stroke-gold-300" strokeWidth="10.5" />
+              <line {...ends} className={SEAT_STROKE[mine]} strokeWidth="5" />
+            </g>
+          );
+        }
         return (
           <g key={target.id} {...common} className="cursor-pointer opacity-70 hover:opacity-100">
             <line {...ends} className="stroke-paper-50" strokeWidth="11" strokeOpacity="0.85" />

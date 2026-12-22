@@ -18,6 +18,8 @@ const LANDSCAPE = { width: 844, height: 390 };
 const SMALL = { width: 640, height: 360 };
 
 interface Options {
+  /** Everybody starts with this hand instead of the cards of the second settlement. */
+  fixedHand?: boolean;
   size?: { width: number; height: number };
   /** Makes the guest's browser refuse WebGL, as an old or broken graphics driver would. */
   guestWithoutWebGl?: boolean;
@@ -55,6 +57,11 @@ async function startGame(browser: Browser, options: Options = {}) {
   await host.getByRole('button', { name: 'Host a game' }).click();
   await host.getByRole('button', { name: 'Rules and options' }).click();
   await host.getByLabel('Players', { exact: true }).selectOption('2');
+  if (options.fixedHand === true) {
+    await host.getByLabel('Starting hand', { exact: true }).selectOption('fixedHand');
+    // The hand is 8 cards: with this limit a 7 never takes any of them away.
+    await host.getByLabel('Discard limit on a 7', { exact: true }).selectOption('12');
+  }
   await host.getByRole('button', { name: 'Back' }).click();
   await host.getByRole('button', { name: 'Add a player' }).click();
   const offer = await host.getByTestId('code-text').inputValue();
@@ -105,7 +112,9 @@ async function pieceCount(page: Page): Promise<number> {
   });
 }
 
-/** Clicks a highlighted spot on whichever page has one; returns false when none is offered. */
+const TICK = /^(Place|Build) (a|the) /;
+
+/** Chooses a spot and confirms it with the tick, on whichever page has spots; false when none is offered. */
 async function placeOne(pages: Page[], k: number): Promise<boolean> {
   for (const page of pages) {
     for (const kind of ['target-vertex', 'target-edge'] as const) {
@@ -113,11 +122,29 @@ async function placeOne(pages: Page[], k: number): Promise<boolean> {
       const n = await spots.count();
       if (n > 0) {
         await spots.nth((k * 7) % n).click({ force: true, timeout: 5_000 });
+        const card = page.getByTestId('callout');
+        await expect(card).toBeVisible();
+        await card.getByRole('button', { name: TICK }).click();
         return true;
       }
     }
   }
   return false;
+}
+
+/** After a roll: moves the robber and steals when a 7 asks for it. */
+async function handleSeven(page: Page): Promise<void> {
+  await expect(page.getByTestId('last-roll')).toBeAttached();
+  for (let i = 0; i < 3; i += 1) {
+    if (await page.getByTestId('target-hex').count()) {
+      await page.getByTestId('target-hex').first().click({ force: true });
+      await expect(page.getByTestId('target-hex')).toHaveCount(0);
+    }
+    if (await page.getByTestId('steal').count()) {
+      await page.getByTestId('steal').getByRole('button').first().click();
+      await expect(page.getByTestId('steal')).toHaveCount(0);
+    }
+  }
 }
 
 const turnIsMine = (page: Page) => page.getByRole('button', { name: 'Roll dice' });
@@ -162,16 +189,7 @@ test('two players play the opening on the 3D board, roll and end turns', async (
   );
 
   // A 7 sends the roller to the robber; handle it, then end the turn.
-  for (let i = 0; i < 3; i += 1) {
-    if (await roller.getByTestId('target-hex').count()) {
-      await roller.getByTestId('target-hex').first().click({ force: true });
-      await expect(roller.getByTestId('target-hex')).toHaveCount(0);
-    }
-    if (await roller.getByTestId('steal').count()) {
-      await roller.getByTestId('steal').getByRole('button').first().click();
-      await expect(roller.getByTestId('steal')).toHaveCount(0);
-    }
-  }
+  await handleSeven(roller);
 
   // Building opens from the bar, with a reason on whatever cannot be built.
   await roller.getByRole('button', { name: 'Build', exact: true }).click();
@@ -202,6 +220,27 @@ const offersSpots = async (page: Page) => (await page.getByTestId('target-vertex
 interface Dot {
   x: number;
   y: number;
+}
+
+/** A point on the board that is not near any spot and not under a control. */
+async function seaPoint(page: Page): Promise<Dot> {
+  const point = await page.evaluate(() => {
+    const spots = [...document.querySelectorAll('[data-testid="target-vertex"]')].map((el) => {
+      const b = el.getBoundingClientRect();
+      return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+    });
+    const board = document.querySelector('[data-testid="board"]');
+    for (let y = 20; y < innerHeight; y += 10)
+      for (let x = 20; x < innerWidth; x += 10)
+        if (
+          board?.contains(document.elementFromPoint(x, y)) === true &&
+          spots.every((s) => Math.hypot(s.x - x, s.y - y) > 60)
+        )
+          return { x, y };
+    return null;
+  });
+  if (point === null) throw new Error('no open sea on this screen');
+  return point;
 }
 
 /** Moves fingers over the screen through the browser's own touch input. */
@@ -273,6 +312,17 @@ test('one finger moves the board, two zoom and turn it, and none of it places a 
   const far = start.reduce((best, p, i) => (p.x > (start[best]?.x ?? 0) ? i : best), 0);
   const spot = (all: Dot[]): Dot => all[far] ?? middle;
 
+  // A tap with a finger chooses a spot; moving the board afterwards keeps the choice and places nothing.
+  const near = start.reduce(
+    (best, p) =>
+      Math.hypot(p.x - middle.x, p.y - middle.y) < Math.hypot(best.x - middle.x, best.y - middle.y)
+        ? p
+        : best,
+    spot(start),
+  );
+  await page.touchscreen.tap(near.x, near.y);
+  await expect(page.getByTestId('callout')).toBeVisible();
+
   // One finger: the board follows it.
   await fingers(
     page,
@@ -312,10 +362,91 @@ test('one finger moves the board, two zoom and turn it, and none of it places a 
   expect(await pieceCount(page)).toBe(0);
   const back = await places();
   expect(Math.abs(spot(back).x - spot(start).x)).toBeLessThan(2);
+  await expect(page.getByTestId('callout')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('callout')).toHaveCount(0);
   // The keyboard reaches the same spots.
   await spots.first().focus();
   await page.keyboard.press('Enter');
+  await expect(page.getByTestId('callout').getByRole('button', { name: TICK })).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect.poll(() => pieceCount(page), { timeout: 15_000 }).toBe(1);
+  await close();
+});
+
+test('a tap shows the piece first, and nothing is spent until the tick', async ({ browser }) => {
+  const { host, guest, close } = await startGame(browser, { size: SMALL, fixedHand: true });
+  const pages = [host, guest];
+  await expect.poll(async () => (await offersSpots(host)) || (await offersSpots(guest))).toBe(true);
+  const first = (await offersSpots(host)) ? host : guest;
+  await expect(first.getByTestId('board')).toHaveAttribute('data-ready', 'true', {
+    timeout: 30_000,
+  });
+  const card = first.getByTestId('callout');
+  const chosen = first.locator('[data-chosen="true"]');
+
+  // Choose, move to another spot, say no.
+  await first.getByTestId('target-vertex').nth(5).click({ force: true });
+  await expect(card).toBeVisible();
+  const one = await chosen.getAttribute('data-id');
+  expect(await layoutProblems(first)).toEqual([]);
+  expect(await axeProblems(first)).toEqual([]);
+  expect(await pieceCount(first)).toBe(0);
+  await first.getByTestId('target-vertex').nth(30).click({ force: true });
+  await expect(chosen).toHaveCount(1);
+  expect(await chosen.getAttribute('data-id')).not.toBe(one);
+  await card.getByRole('button', { name: 'Not here' }).click();
+  await expect(card).toHaveCount(0);
+  await expect(chosen).toHaveCount(0);
+
+  // A tap on the open sea, or Escape, takes the piece away again too.
+  await first.getByTestId('target-vertex').nth(5).click({ force: true });
+  await expect(card).toBeVisible();
+  const sea = await seaPoint(first);
+  await first.mouse.click(sea.x, sea.y);
+  await expect(card).toHaveCount(0);
+  await first.getByTestId('target-vertex').nth(5).click({ force: true });
+  await expect(card).toBeVisible();
+  await first.keyboard.press('Escape');
+  await expect(card).toHaveCount(0);
+  expect(await pieceCount(first)).toBe(0);
+
+  for (let i = 0; i < 8; i += 1) {
+    await expect.poll(() => placeOne(pages, i), { timeout: 15_000 }).toBe(true);
+    for (const p of pages) await expect.poll(() => pieceCount(p), { timeout: 15_000 }).toBe(i + 1);
+  }
+
+  // On your own turn, what you can pay for is offered on the board without opening Build.
+  await expect
+    .poll(async () => (await turnIsMine(host).count()) + (await turnIsMine(guest).count()))
+    .toBe(1);
+  const me = (await turnIsMine(host).count()) > 0 ? host : guest;
+  await expect(me.getByTestId('target-edge')).toHaveCount(0);
+  await turnIsMine(me).click();
+  await handleSeven(me);
+  const bricks = me.getByTestId('hand-brick').locator('.count');
+  // Everybody starts with two of each except ore, and may have been given more by the roll.
+  const before = Number(await bricks.textContent());
+  expect(before).toBeGreaterThanOrEqual(2);
+  await me.getByTestId('target-edge').first().click({ force: true });
+  const pay = me.getByTestId('callout');
+  await expect(pay).toContainText('Build a road');
+  expect(await layoutProblems(me)).toEqual([]);
+  await expect(bricks).toHaveText(String(before));
+  await pay.getByRole('button', { name: 'Build a road' }).click();
+  for (const p of pages) await expect.poll(() => pieceCount(p)).toBe(9);
+  await expect(bricks).toHaveText(String(before - 1));
+  await expect(pay).toHaveCount(0);
+
+  // The Build dialog still works, and then offers only the kind of piece chosen in it.
+  await me.getByRole('button', { name: 'Build', exact: true }).click();
+  await me.getByTestId('build').getByRole('button', { name: /road/i }).click();
+  await expect(me.getByTestId('target-edge').first()).toBeAttached();
+  await expect(me.getByTestId('target-vertex')).toHaveCount(0);
+  await me.getByTestId('target-edge').first().click({ force: true });
+  await pay.getByRole('button', { name: 'Build a road' }).click();
+  for (const p of pages) await expect.poll(() => pieceCount(p)).toBe(10);
+  await expect(bricks).toHaveText(String(before - 2));
   await close();
 });
 
@@ -337,7 +468,7 @@ async function layoutProblems(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const out: string[] = [];
     if (document.documentElement.scrollWidth > innerWidth) out.push('page scrolls sideways');
-    const boxes = [...document.querySelectorAll('[data-board-avoid]')]
+    const boxes = [...document.querySelectorAll('[data-board-avoid], [data-testid="callout"]')]
       .filter((el) => getComputedStyle(el).visibility === 'visible')
       .map((el) => ({
         name: el.getAttribute('data-testid') ?? el.getAttribute('aria-label') ?? el.className,

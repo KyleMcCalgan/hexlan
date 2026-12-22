@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Action } from '@/engine';
 import { t } from '@/i18n';
-import type { PairingHandle } from '@/session';
+import { COSTS, type PairingHandle } from '@/session';
 import { useScreenStore, useSessionStore, type ActiveSession } from '@/stores';
 import { Art, Die } from '../art';
 import { TerrainDefs } from '../board/TerrainDefs';
@@ -19,10 +19,11 @@ import { BankPanel } from '../game/BankPanel';
 import { CardStack, OpponentPills, ResourceTokens, RollResult, TurnRibbon } from '../game/Hud';
 import { PlayersPanel } from '../game/PlayersPanel';
 import { EndPanel, PausePanel } from '../game/StatusPanels';
+import { PlaceCallout } from '../game/PlaceCallout';
 import { StealPanel } from '../game/StealPanel';
 import { TradePanel } from '../game/TradePanel';
 import { reasonText, seatName } from '../game/format';
-import { targetsFor, type PlaceMode, type Target } from '../game/targets';
+import { targetsFor, type Placeable, type PlaceMode, type Target } from '../game/targets';
 import { waitingText } from '../game/turn-text';
 import { useObservable } from '../hooks/use-observable';
 import { PairingSheet } from './PairingSheet';
@@ -57,7 +58,9 @@ function GameBody({ session }: { session: ActiveSession }) {
   const paused = useObservable(session.pausedSeats);
   const closeReason = useObservable(session.closeReason);
   const [note, setNote] = useState<Note | null>(null);
-  const [chosen, setChosen] = useState<PlaceMode>(null);
+  const [chosen, setChosen] = useState<Placeable | null>(null);
+  /** The spot that was tapped, and whether its piece is on its way to the host. */
+  const [preview, setPreview] = useState<{ target: Target; sent: boolean } | null>(null);
   const [flat, setFlat] = useState(false);
   const [no3D, setNo3D] = useState(false);
   const [pairing, setPairing] = useState<PairingHandle | null>(null);
@@ -86,7 +89,8 @@ function GameBody({ session }: { session: ActiveSession }) {
           : hints.placingFreeRoad
             ? 'road'
             : null;
-  const mode: PlaceMode = auto ?? (phase === 'MAIN' && hints?.myTurn === true ? chosen : null);
+  const mode: PlaceMode =
+    auto ?? (phase === 'MAIN' && hints?.myTurn === true ? (chosen ?? 'any') : null);
   const targets = useMemo(
     () => (view === null || hints === null ? [] : targetsFor(view, hints, mode)),
     [view, hints, mode],
@@ -147,33 +151,41 @@ function GameBody({ session }: { session: ActiveSession }) {
     );
   }
 
+  const act = async (action: Action) => {
+    const r = await session.act(action);
+    setNote(r.ok ? null : { kind: 'error', text: reasonText(r.reason) });
+    if (r.ok) setChosen(null);
+  };
   const run = (action: Action) => {
-    void session.act(action).then((r) => {
-      setNote(r.ok ? null : { kind: 'error', text: reasonText(r.reason) });
-      if (r.ok) setChosen(null);
-    });
+    void act(action);
   };
   const hint = (text: string) => {
     setNote({ kind: 'hint', text });
   };
-  const pick = (target: Target) => {
+  // A preview lasts only as long as its spot is legal: another turn or a lost card takes it away.
+  const previewed =
+    targets.find((x) => x.id === preview?.target.id && x.piece === preview.target.piece) ?? null;
+  const pick = (target: Target | null) => {
+    if (preview?.sent === true) return;
+    if (target?.piece === 'robber') run({ type: 'MOVE_ROBBER', hex: target.id });
+    else setPreview(target === null ? null : { target, sent: false });
+  };
+  const place = ({ piece, id }: Target) => {
     const setup = phase === 'SETUP';
-    switch (mode) {
-      case 'settlement':
-        run({ type: setup ? 'SETUP_PLACE_SETTLEMENT' : 'BUILD_SETTLEMENT', vertex: target.id });
-        break;
-      case 'city':
-        run({ type: 'BUILD_CITY', vertex: target.id });
-        break;
-      case 'road':
-        run({ type: setup ? 'SETUP_PLACE_ROAD' : 'BUILD_ROAD', edge: target.id });
-        break;
-      case 'robber':
-        run({ type: 'MOVE_ROBBER', hex: target.id });
-        break;
-      case null:
-        break;
-    }
+    const action: Action | null =
+      piece === 'settlement'
+        ? { type: setup ? 'SETUP_PLACE_SETTLEMENT' : 'BUILD_SETTLEMENT', vertex: id }
+        : piece === 'city'
+          ? { type: 'BUILD_CITY', vertex: id }
+          : piece === 'road'
+            ? { type: setup ? 'SETUP_PLACE_ROAD' : 'BUILD_ROAD', edge: id }
+            : null;
+    if (action === null) return;
+    // The preview stays until the host has answered, so the piece does not blink.
+    setPreview((p) => (p === null ? null : { ...p, sent: true }));
+    void act(action).then(() => {
+      setPreview(null);
+    });
   };
 
   // An offer made to this player opens the trade panel by itself, until they close it.
@@ -182,6 +194,7 @@ function GameBody({ session }: { session: ActiveSession }) {
     offer !== null && hints.seat !== null && offer.to.includes(hints.seat) ? offer.id : null;
   const open = (id: PanelId) => () => {
     setNote(null);
+    setPreview(null);
     setPanel(id);
   };
   const closePanel = () => {
@@ -203,6 +216,7 @@ function GameBody({ session }: { session: ActiveSession }) {
         ? t('reason.WRONG_PHASE')
         : t('act.need.turn');
   const placing = canAct && chosen !== null;
+  const paying = phase === 'MAIN' && !hints.placingFreeRoad;
   const waiting = waitingText(view, hints);
   const hostCtl = session.role === 'host' ? session : null;
 
@@ -234,13 +248,14 @@ function GameBody({ session }: { session: ActiveSession }) {
       <div className="game-play absolute inset-0">
         {flat || no3D ? (
           <div className="flat-board">
-            <Board view={view} targets={targets} onPick={pick} />
+            <Board view={view} targets={targets} chosen={previewed} onPick={pick} />
           </div>
         ) : (
           <Board3D
             key={view.seed}
             view={view}
             targets={targets}
+            chosen={previewed}
             onPick={pick}
             onFail={() => {
               setNo3D(true);
@@ -295,6 +310,7 @@ function GameBody({ session }: { session: ActiveSession }) {
                 className="h-15 w-[126px]"
                 onClick={() => {
                   setChosen(null);
+                  setPreview(null);
                 }}
               >
                 {t('act.cancel')}
@@ -343,6 +359,7 @@ function GameBody({ session }: { session: ActiveSession }) {
                 }
                 onUnavailable={hint}
                 onClick={() => {
+                  setPreview(null);
                   run({ type: 'END_TURN' });
                 }}
               >
@@ -355,10 +372,8 @@ function GameBody({ session }: { session: ActiveSession }) {
             {status === 'ended' && closeReason !== null ? (
               <p className="bubble">{closeMessage(closeReason)}</p>
             ) : null}
-            {placing ? (
-              <p className="bubble">
-                {t(`prompt.placing.${chosen === 'robber' ? 'road' : chosen}`)}
-              </p>
+            {placing && previewed === null ? (
+              <p className="bubble">{t(`prompt.placing.${chosen}`)}</p>
             ) : null}
             {note === null ? (
               waiting === null ? null : (
@@ -376,6 +391,29 @@ function GameBody({ session }: { session: ActiveSession }) {
           </div>
         </div>
       </div>
+
+      {previewed !== null &&
+      previewed.piece !== 'robber' &&
+      preview?.sent === false &&
+      dialog === null ? (
+        <div className="game-play">
+          <PlaceCallout
+            key={previewed.id}
+            label={t(
+              paying
+                ? `build.do.${previewed.piece}`
+                : `place.${previewed.piece === 'road' ? 'road' : 'settlement'}`,
+            )}
+            cost={paying ? COSTS[previewed.piece] : null}
+            onConfirm={() => {
+              place(previewed);
+            }}
+            onCancel={() => {
+              setPreview(null);
+            }}
+          />
+        </div>
+      ) : null}
 
       {dialog === 'menu' ? (
         <Dialog game title={t('menu.title')} onClose={closePanel} testId="menu">

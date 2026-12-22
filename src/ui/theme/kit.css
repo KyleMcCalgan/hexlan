@@ -333,6 +333,24 @@
     inset: 4%;
     background: rgb(255 250 240 / 0.12);
   }
+  /* A settlement that can be upgraded gets a gold ring around it. */
+  .target[data-piece='city']::before {
+    inset: 0;
+    border-color: var(--color-gold-500);
+    background: none;
+  }
+  /* The previewed piece stands in the middle: glow around it, not over it. */
+  .target[data-chosen='true']::before {
+    inset: -22%;
+    border: 3px solid var(--color-gold-500);
+    background: radial-gradient(rgb(255 229 131 / 0.1) 40%, rgb(255 229 131 / 0.45));
+    box-shadow:
+      0 0 0 1px var(--color-pine-900),
+      0 0 16px 6px var(--color-gold-300);
+  }
+  .target-edge[data-chosen='true']::before {
+    inset: -30% -8%;
+  }
   .target:active::before,
   .target:focus-visible::before {
     inset: 4%;
@@ -343,7 +361,7 @@
       0 0 12px 4px var(--color-gold-300);
   }
   @media (hover: hover) {
-    .target:hover::before {
+    .target:not([data-chosen='true']):hover::before {
       inset: 4%;
       border-color: var(--color-cream-50);
       background: rgb(251 192 42 / 0.75);
@@ -371,6 +389,40 @@
       gap: 6px;
       padding-top: 4px;
     }
+  }
+
+  .callout-box {
+    position: absolute;
+    top: 0;
+    left: 0;
+    visibility: hidden;
+    width: max-content;
+  }
+  @media (max-height: 480px) {
+    .callout-box {
+      top: auto;
+      right: var(--safe-r);
+      bottom: calc(var(--safe-b) + 74px);
+      left: auto;
+    }
+  }
+  .callout {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+    border: 2px solid var(--color-cream-300);
+    border-radius: var(--radius-2xl);
+    background: linear-gradient(var(--color-cream-50), var(--color-cream-100));
+    box-shadow: 0 5px 14px rgb(0 0 0 / 0.4);
+    color: var(--color-ink-900);
+    pointer-events: auto;
+  }
+  .callout-tail {
+    fill: var(--color-cream-100);
+    stroke: var(--color-cream-300);
+    stroke-width: 1.5px;
+    stroke-linejoin: round;
   }
 
   .roll-result {
