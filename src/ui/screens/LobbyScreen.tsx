@@ -158,9 +158,10 @@ function LobbyView({ session }: { session: ActiveSession }) {
     );
   }
 
-  const me = lobby.seats.find((s) => s.seat === mySeat);
   const isHost = session.role === 'host';
-  const blockers = session.role === 'host' ? session.startBlockers() : [];
+  // One reason at a time; the ticks in the rows show the rest.
+  const blocker = session.role === 'host' ? session.startBlockers()[0] : undefined;
+  const blocked = blocker === undefined ? undefined : blockerText(lobby, blocker);
   const started = status === 'playing' || status === 'starting';
   const canEdit = (seat: LobbySeat) =>
     !started && isTaken(seat) && (isHost || seat.seat === mySeat);
@@ -222,6 +223,13 @@ function LobbyView({ session }: { session: ActiveSession }) {
               <SeatRow
                 seat={seat}
                 isMe={seat.seat === mySeat}
+                {...(seat.seat === mySeat && !started
+                  ? {
+                      onReady: (ready: boolean) => {
+                        void session.setReady(ready);
+                      },
+                    }
+                  : {})}
                 {...(canEdit(seat)
                   ? {
                       onEdit: () => {
@@ -247,45 +255,35 @@ function LobbyView({ session }: { session: ActiveSession }) {
 
       {!started ? (
         <>
-          {me === undefined ? null : (
-            <Button
-              variant={me.ready ? 'secondary' : 'confirm'}
-              large
-              onClick={() => {
-                void session.setReady(!me.ready);
-              }}
-            >
-              {me.ready ? t('lobby.notReadyToggle') : t('lobby.readyToggle')}
-            </Button>
-          )}
-          <div className="flex flex-col gap-1">
-            <Button
-              onClick={() => {
-                navigate('rules');
-              }}
-            >
-              {isHost ? t('lobby.rules') : t('lobby.rulesView')}
-            </Button>
-            <p data-testid="rules-summary" className="text-center text-sm text-ink-700">
-              {t('lobby.rulesSummary', {
-                players: lobby.config.playerCount,
-                target: lobby.config.victoryTarget,
-              })}
-            </p>
-          </div>
+          <button
+            type="button"
+            className="card-row seat"
+            onClick={() => {
+              navigate('rules');
+            }}
+          >
+            <span className="flex min-w-0 grow flex-col">
+              <span className="text-lg font-extrabold">
+                {isHost ? t('lobby.rules') : t('lobby.rulesView')}
+              </span>
+              <span data-testid="rules-summary" className="text-sm text-ink-700">
+                {t('lobby.rulesSummary', {
+                  players: lobby.config.playerCount,
+                  target: lobby.config.victoryTarget,
+                })}
+              </span>
+            </span>
+            <Art name="chevron" size={18} />
+          </button>
           {session.role === 'host' ? (
             <div className="flex flex-col gap-2">
               <Button
                 variant="primary"
                 large
-                disabledReason={
-                  blockers.length > 0
-                    ? blockers.map((b) => blockerText(lobby, b)).join(' ')
-                    : undefined
-                }
-                // The reasons are always listed under the button.
+                disabledReason={blocked}
+                // The reason always stands under the button.
                 onUnavailable={() => undefined}
-                aria-describedby={blockers.length > 0 ? 'start-blockers' : undefined}
+                aria-describedby={blocked === undefined ? undefined : 'start-blockers'}
                 onClick={() => {
                   void session.start().then((r) => {
                     if (!r.ok) {
@@ -297,22 +295,20 @@ function LobbyView({ session }: { session: ActiveSession }) {
               >
                 {t('lobby.start')}
               </Button>
-              {blockers.length > 0 ? (
-                <ul
+              {blocked === undefined ? null : (
+                <p
                   id="start-blockers"
                   data-testid="start-blockers"
                   className="text-center text-sm font-bold"
                 >
-                  {blockers.map((b, i) => (
-                    <li key={i}>{blockerText(lobby, b)}</li>
-                  ))}
-                </ul>
-              ) : null}
+                  {blocked}
+                </p>
+              )}
             </div>
           ) : null}
         </>
       ) : null}
-      <Button variant="danger" onClick={goHome}>
+      <Button variant="quiet" onClick={goHome}>
         {isHost ? t('lobby.closeLobby') : t('lobby.leave')}
       </Button>
       {edited === undefined ? null : (
@@ -330,55 +326,91 @@ function LobbyView({ session }: { session: ActiveSession }) {
   );
 }
 
-/** One seat. It is a button where the person may change it: their own, or any for the host. */
-function SeatRow({ seat, isMe, onEdit }: { seat: LobbySeat; isMe: boolean; onEdit?: () => void }) {
-  const content: ReactNode = isTaken(seat) ? (
+/**
+ * One seat: who it is, and whether they are ready. The name is a button where the person may change it: their own,
+ * or any for the host. The tick is a checkbox in the person's own row and only a picture in the others.
+ */
+function SeatRow({
+  seat,
+  isMe,
+  onReady,
+  onEdit,
+}: {
+  seat: LobbySeat;
+  isMe: boolean;
+  onReady?: (ready: boolean) => void;
+  onEdit?: () => void;
+}) {
+  if (!isTaken(seat))
+    return (
+      <div className="card-row seat">
+        <span className="seat-ring" aria-hidden="true" />
+        <span>
+          {t(`seat.${seat.seat}`)}: {t(`lobby.state.${seat.state}`)}
+        </span>
+      </div>
+    );
+  const who: ReactNode = (
     <>
       {seat.colour === null ? (
         <span className="seat-ring" aria-hidden="true" />
       ) : (
         <SeatBadge seat={colourIndex(seat.colour)} size={40} />
       )}
-      <span className="flex min-w-0 grow flex-col items-start gap-1">
-        <span className="flex w-full min-w-0 items-baseline gap-1">
+      <span className="flex min-w-0 flex-col items-start gap-1">
+        <span className="flex w-full min-w-0 items-center gap-1">
           <span className="seat-name">{seat.name}</span>
           {isMe ? <span className="shrink-0 text-sm">({t('common.you')})</span> : null}
+          {onEdit === undefined ? null : <Art name="chevron" size={14} />}
         </span>
         <span className="sr-only">
           {seat.colour === null ? t('colour.none') : t(`colour.${seat.colour}`)}
         </span>
-        <span className="flex flex-wrap gap-1">
-          <span className={`chip ${seat.ready ? 'chip-ready' : ''}`}>
-            {seat.ready ? <Art name="check" size={16} /> : <span className="chip-dot" />}
-            {seat.ready ? t('lobby.ready') : t('lobby.notReady')}
+        {seat.isHost || seat.state !== 'connected' ? (
+          <span className="flex flex-wrap gap-1">
+            {seat.isHost ? <span className="chip chip-award px-2">{t('common.host')}</span> : null}
+            {seat.state === 'connected' ? null : (
+              <span className="chip text-bad">{t(`lobby.state.${seat.state}`)}</span>
+            )}
           </span>
-          {seat.state === 'connected' ? null : (
-            <span className="chip text-bad">{t(`lobby.state.${seat.state}`)}</span>
-          )}
-        </span>
-      </span>
-      {seat.isHost ? <span className="chip chip-award px-2">{t('common.host')}</span> : null}
-      {onEdit === undefined ? null : (
-        <>
-          <span className="sr-only">{t('lobby.edit')}</span>
-          <Art name="chevron" size={18} />
-        </>
-      )}
-    </>
-  ) : (
-    <>
-      <span className="seat-ring" aria-hidden="true" />
-      <span>
-        {t(`seat.${seat.seat}`)}: {t(`lobby.state.${seat.state}`)}
+        ) : null}
       </span>
     </>
   );
-  return onEdit === undefined ? (
-    <div className="card-row seat">{content}</div>
-  ) : (
-    <button type="button" className="card-row seat" aria-haspopup="dialog" onClick={onEdit}>
-      {content}
-    </button>
+  const tick = (
+    <span className="ready-box" data-on={seat.ready} aria-hidden="true">
+      {seat.ready ? <Art name="check" size={22} /> : null}
+    </span>
+  );
+  return (
+    <div className="card-row seat-row">
+      {onEdit === undefined ? (
+        <div className="seat">{who}</div>
+      ) : (
+        <button type="button" className="seat" aria-haspopup="dialog" onClick={onEdit}>
+          {who}
+          <span className="sr-only">{t('lobby.edit')}</span>
+        </button>
+      )}
+      {onReady === undefined ? (
+        <span className="ready">
+          {tick}
+          <span>{seat.ready ? t('lobby.ready') : t('lobby.notReady')}</span>
+        </span>
+      ) : (
+        <label className="ready ready-mine">
+          <input
+            type="checkbox"
+            checked={seat.ready}
+            onChange={(event) => {
+              onReady(event.target.checked);
+            }}
+          />
+          {tick}
+          <span>{t('lobby.ready')}</span>
+        </label>
+      )}
+    </div>
   );
 }
 

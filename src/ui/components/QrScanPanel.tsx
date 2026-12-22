@@ -1,106 +1,75 @@
 import { useEffect, useRef, useState } from 'react';
 import { t } from '@/i18n';
 import type { ScanError } from '@/platform';
-import { inspectPairingText, type PairingTextCheck } from '@/session';
+import { inspectPairingText } from '@/session';
 import { useCapabilitiesStore } from '@/stores';
 import { Button } from './Button';
-import { checkMessage } from './PairingTextStatus';
-import { STABLE_READS, isStable, nextSeen, type ScanSeen } from './scan-gate';
+import { checkMessage } from './check-message';
 
 interface QrScanPanelProps {
   /** Which code this step needs: the host's offer or the joining phone's answer. */
   expect: 'offer' | 'answer';
-  startLabel: string;
-  /** Called only after a code has been read steadily, checked, and the person confirmed it. */
+  /** The last code is being worked on: no button to scan again yet. */
+  busy: boolean;
   onAccept: (text: string) => void;
 }
 
 /**
- * Opens the camera on demand. A QR code is only taken when it is one of ours, for this step, intact,
- * and read the same way several times in a row; then the camera stops, what was found is shown, and
- * the person decides. Anything else is ignored with a reason, and scanning goes on.
+ * The camera, open from the start. The first code that is one of ours, for this step and intact (the code has a
+ * checksum) is used at once; anything else is ignored with a reason, and scanning goes on (D-079).
  */
-export function QrScanPanel({ expect, startLabel, onAccept }: QrScanPanelProps) {
+export function QrScanPanel({ expect, busy, onAccept }: QrScanPanelProps) {
   const scanner = useCapabilitiesStore((s) => s.scanner);
-  const panelRef = useRef<HTMLDivElement>(null);
+  const available = scanner?.available === true;
   const videoRef = useRef<HTMLVideoElement>(null);
-  const stopRef = useRef<(() => void) | null>(null);
-  const seenRef = useRef<ScanSeen | null>(null);
-  const doneRef = useRef(false);
-  const [active, setActive] = useState(false);
-  const [error, setError] = useState<ScanError | null>(null);
-  const [seen, setSeen] = useState<ScanSeen | null>(null);
+  const [active, setActive] = useState(available);
+  const [error, setError] = useState<ScanError | null>(available ? null : 'unsupported');
   const [ignored, setIgnored] = useState<string | null>(null);
-  const [found, setFound] = useState<{ text: string; check: PairingTextCheck } | null>(null);
 
-  const stop = () => {
-    stopRef.current?.();
-    stopRef.current = null;
-    setActive(false);
-  };
-  useEffect(
-    () => () => {
-      stopRef.current?.();
-      stopRef.current = null;
-    },
-    [],
-  );
-
-  const onText = (text: string) => {
-    if (doneRef.current) return;
+  /** True when the code was taken. */
+  const onText = (text: string): boolean => {
     const check = inspectPairingText(text, expect);
     if (!check.ok) {
-      seenRef.current = null;
-      setSeen(null);
       setIgnored(checkMessage(check, expect));
-      return;
+      return false;
     }
     setIgnored(null);
-    const next = nextSeen(seenRef.current, text);
-    seenRef.current = next;
-    setSeen(next);
-    if (isStable(next)) {
-      doneRef.current = true;
-      stopRef.current?.();
-      stopRef.current = null;
-      setActive(false);
-      setFound({ text, check });
-    }
+    setActive(false);
+    onAccept(text);
+    return true;
   };
   const onTextRef = useRef(onText);
   useEffect(() => {
     onTextRef.current = onText;
   });
 
-  const start = async () => {
-    const video = videoRef.current;
-    if (scanner === null || video === null) return;
-    doneRef.current = false;
-    seenRef.current = null;
-    setSeen(null);
-    setIgnored(null);
-    setFound(null);
-    setError(null);
-    setActive(true);
-    const started = await scanner.start(video, (text) => {
-      onTextRef.current(text);
-    });
-    if (started.ok) {
-      stopRef.current = started.stop;
-    } else {
-      setActive(false);
-      setError(started.error);
-    }
-  };
-
-  // On a small phone the picture opens below the code: bring it into view.
-  const shown = active || found !== null;
   useEffect(() => {
-    if (shown) panelRef.current?.scrollIntoView({ block: 'center' });
-  }, [shown]);
+    const video = videoRef.current;
+    if (!active || scanner === null || video === null) return;
+    let over = false;
+    let stop: (() => void) | null = null;
+    void scanner
+      .start(video, (text) => {
+        if (!over) over = onTextRef.current(text);
+      })
+      .then((started) => {
+        if (started.ok) {
+          // The screen may have closed while the camera was opening.
+          if (over) started.stop();
+          else stop = started.stop;
+        } else if (!over) {
+          setActive(false);
+          setError(started.error);
+        }
+      });
+    return () => {
+      over = true;
+      stop?.();
+    };
+  }, [active, scanner]);
 
   return (
-    <div ref={panelRef} className="flex flex-col gap-2" data-testid="scan-panel">
+    <div className="flex flex-col gap-2" data-testid="scan-panel">
       <video
         ref={videoRef}
         data-testid="scan-video"
@@ -109,63 +78,29 @@ export function QrScanPanel({ expect, startLabel, onAccept }: QrScanPanelProps) 
         className={active ? 'scan-video' : 'hidden'}
       />
       {active ? (
-        <>
-          <p>{t('scan.hint')}</p>
-          <p role="status" data-testid="scan-status">
-            {seen === null
-              ? t('scan.looking')
-              : t('scan.reading', { n: seen.count, total: STABLE_READS })}
-          </p>
-          {ignored === null ? null : (
-            <p role="alert" data-testid="scan-ignored" className="text-bad">
-              {t('scan.ignored', { why: ignored })}
-            </p>
-          )}
-          <Button onClick={stop}>{t('scan.stop')}</Button>
-        </>
+        <p
+          role="status"
+          data-testid="scan-status"
+          className={`text-center text-sm ${ignored === null ? '' : 'font-bold text-bad'}`}
+        >
+          {ignored ?? t('scan.looking')}
+        </p>
       ) : null}
-      {found === null ? null : (
-        <div className="card-row flex flex-col gap-2 p-3" data-testid="scan-found">
-          <p className="font-bold text-ok">
-            ✓ {t('scan.found')}: {checkMessage(found.check, expect)}
-          </p>
-          <div className="flex flex-col gap-2">
-            <Button
-              variant="primary"
-              large
-              onClick={() => {
-                const text = found.text;
-                setFound(null);
-                onAccept(text);
-              }}
-            >
-              {t('scan.use')}
-            </Button>
-            <Button
-              onClick={() => {
-                void start();
-              }}
-            >
-              {t('scan.again')}
-            </Button>
-          </div>
-        </div>
-      )}
       {error === null ? null : (
         <p role="alert" className="menu-notice">
           {t(`scan.error.${error}`)}
         </p>
       )}
-      {active || found !== null ? null : (
+      {active || busy || !available ? null : (
         <Button
           variant="primary"
           large
           onClick={() => {
-            void start();
+            setError(null);
+            setActive(true);
           }}
-          disabledReason={scanner?.available === true ? undefined : t('scan.error.unsupported')}
         >
-          {startLabel}
+          {t('scan.again')}
         </Button>
       )}
     </div>

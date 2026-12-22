@@ -1,13 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { t } from '@/i18n';
 import type { PairingHandle } from '@/session';
 import { useCapabilitiesStore } from '@/stores';
 import { Button } from '../components/Button';
-import { ConfirmationCode } from '../components/ConfirmationCode';
 import { ConnectionReport } from '../components/ConnectionReport';
 import { MenuPage, Waiting } from '../components/MenuPage';
 import { Fold } from '../components/Options';
-import { PasteBox, pasteReason } from '../components/PasteBox';
+import { PasteBox } from '../components/PasteBox';
 import { QrDisplay } from '../components/QrDisplay';
 import { QrScanPanel } from '../components/QrScanPanel';
 import { TextCode } from '../components/TextCode';
@@ -33,15 +32,19 @@ function submitError(result: { ok: false; error: { code: string; reason?: string
   }
 }
 
-/** Host side of pairing: show the offer, take the joining phone's answer. Also opens during a landscape game. */
+/** Host side of pairing: show the offer, take the joining phone's answer, and close
+ * by itself when they have joined. Also opens during a landscape game. */
 export function PairingSheet({ handle, onClose, onRetry }: PairingSheetProps) {
   const phase = useObservable(handle.phase);
-  const code = useObservable(handle.confirmationCode);
   const failure = useObservable(handle.failure);
   const camera = useCapabilitiesStore((s) => s.scanner?.available === true);
-  const [answer, setAnswer] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const over = phase === 'joined' || phase === 'cancelled';
+  useEffect(() => {
+    if (over) onClose();
+  }, [over, onClose]);
 
   const submit = async (text: string) => {
     if (busy || phase !== 'offer_ready') return;
@@ -51,9 +54,6 @@ export function PairingSheet({ handle, onClose, onRetry }: PairingSheetProps) {
     setBusy(false);
     if (!result.ok) setError(submitError(result));
   };
-  const seat = (
-    <p className="text-center text-sm font-bold text-ink-700">{t(`seat.${handle.seat}`)}</p>
-  );
   const cancel = (
     <Button
       variant="danger"
@@ -67,27 +67,19 @@ export function PairingSheet({ handle, onClose, onRetry }: PairingSheetProps) {
 
   return (
     <MenuPage title={t('pair.title')} wide={phase === 'offer_ready'} testId="pairing-sheet">
-      {phase === 'offer_ready' ? null : seat}
       {phase === 'offer_ready' ? (
         <div className="pair">
           <section className="pair-step">
             <h2 className="text-center text-xl">{t('pair.step1')}</h2>
             <QrDisplay text={handle.offerText} label={t('pair.qrLabel')} />
-            {seat}
-            <p className="text-center text-sm">
-              {t('pair.step1Help')} {t('pair.expires')}
-            </p>
-            <Fold title={t('text.send')}>
-              <TextCode label={t('pair.offerText')} text={handle.offerText} />
-            </Fold>
+            <p className="text-center text-sm">{t('pair.step1Help')}</p>
           </section>
           <section className="pair-step">
             <h2 className="text-center text-xl">{t('pair.step2')}</h2>
             <QrScanPanel
               expect="answer"
-              startLabel={t('pair.scanAnswer')}
+              busy={busy}
               onAccept={(text) => {
-                setAnswer(text);
                 void submit(text);
               }}
             />
@@ -97,44 +89,24 @@ export function PairingSheet({ handle, onClose, onRetry }: PairingSheetProps) {
               </p>
             )}
             <Fold title={t('text.instead')} open={!camera} testId="paste-fold">
+              <TextCode label={t('pair.offerText')} text={handle.offerText} />
               <PasteBox
                 label={t('pair.answerLabel')}
                 expect="answer"
-                value={answer}
-                onChange={setAnswer}
+                onAccept={(text) => {
+                  void submit(text);
+                }}
                 testId="answer-input"
               />
-              <Button
-                variant="confirm"
-                disabledReason={pasteReason(answer, 'answer', t('pair.needAnswer'))}
-                onClick={() => {
-                  void submit(answer);
-                }}
-              >
-                {t('pair.submitAnswer')}
-              </Button>
             </Fold>
             {cancel}
           </section>
         </div>
       ) : null}
-      {code !== null && (phase === 'connecting' || phase === 'joined') ? (
-        <ConfirmationCode code={code} />
-      ) : null}
       {phase === 'connecting' ? (
         <>
           <Waiting>{t('pair.connecting')}</Waiting>
           {cancel}
-        </>
-      ) : null}
-      {phase === 'joined' ? (
-        <>
-          <p role="status" className="text-center text-xl font-extrabold text-ok">
-            {t('pair.joined')}
-          </p>
-          <Button variant="primary" large onClick={onClose}>
-            {t('common.back')}
-          </Button>
         </>
       ) : null}
       {phase === 'failed' ? (
@@ -147,16 +119,6 @@ export function PairingSheet({ handle, onClose, onRetry }: PairingSheetProps) {
           </Button>
           <Button onClick={onClose}>{t('common.back')}</Button>
           <ConnectionReport lines={handle.report()} />
-        </>
-      ) : null}
-      {phase === 'cancelled' ? (
-        <>
-          <p role="status" className="text-center font-bold">
-            {t('pair.cancelled')}
-          </p>
-          <Button variant="primary" onClick={onClose}>
-            {t('common.back')}
-          </Button>
         </>
       ) : null}
     </MenuPage>

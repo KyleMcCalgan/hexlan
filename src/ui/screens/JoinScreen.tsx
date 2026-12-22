@@ -5,11 +5,10 @@ import { useCapabilitiesStore, useScreenStore, useSessionStore } from '@/stores'
 import { closeMessage } from '../close-message';
 import { useObservable } from '../hooks/use-observable';
 import { Button } from '../components/Button';
-import { ConfirmationCode } from '../components/ConfirmationCode';
 import { ConnectionReport } from '../components/ConnectionReport';
 import { MenuPage, Waiting } from '../components/MenuPage';
 import { Fold } from '../components/Options';
-import { PasteBox, pasteReason } from '../components/PasteBox';
+import { PasteBox } from '../components/PasteBox';
 import { QrDisplay } from '../components/QrDisplay';
 import { QrScanPanel } from '../components/QrScanPanel';
 import { TextCode } from '../components/TextCode';
@@ -22,7 +21,6 @@ export function JoinScreen() {
   const join = useSessionStore((s) => s.join);
   const rejoin = useSessionStore((s) => s.rejoin);
   const discard = useSessionStore((s) => s.discard);
-  const [offer, setOffer] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const scanner = useCapabilitiesStore((s) => s.scanner);
@@ -72,9 +70,8 @@ export function JoinScreen() {
       )}
       <QrScanPanel
         expect="offer"
-        startLabel={t('join.scanOffer')}
+        busy={busy}
         onAccept={(text) => {
-          setOffer(text);
           void submit(text);
         }}
       />
@@ -87,19 +84,11 @@ export function JoinScreen() {
         <PasteBox
           label={t('join.offerLabel')}
           expect="offer"
-          value={offer}
-          onChange={setOffer}
+          onAccept={(text) => {
+            void submit(text);
+          }}
           testId="offer-input"
         />
-        <Button
-          variant="confirm"
-          disabledReason={pasteReason(offer, 'offer', t('join.needOffer'))}
-          onClick={() => {
-            void submit(offer);
-          }}
-        >
-          {t('join.useOffer')}
-        </Button>
       </Fold>
       <Button
         onClick={() => {
@@ -156,7 +145,6 @@ function JoinProgress({
           <QrDisplay text={client.answerText} label={t('join.answerLabel')} />
         </section>
         <section className="pair-step">
-          <ConfirmationCode code={client.confirmationCode} />
           <Waiting>{t('join.waiting')}</Waiting>
           <Fold title={t('text.send')}>
             <TextCode label={t('join.answerText')} text={client.answerText} />

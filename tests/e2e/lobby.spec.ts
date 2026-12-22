@@ -20,7 +20,7 @@ async function hasWebRtc(page: Page): Promise<boolean> {
 /** Pastes a code. The text box is folded away where there is a camera to scan with. */
 async function pasteCode(page: Page, testId: string, text: string): Promise<void> {
   const box = page.getByTestId(testId);
-  if (!(await box.isVisible())) await page.getByText('Paste text instead').click();
+  if (!(await box.isVisible())) await page.getByText('Use text instead').click();
   await box.fill(text);
 }
 
@@ -69,20 +69,13 @@ test('two players pair by text, set rules, ready up and start', async ({ browser
   await guest.getByLabel('Your name').fill('Ben');
   await guest.getByRole('button', { name: 'Join a game' }).click();
   await pasteCode(guest, 'offer-input', offer);
-  await guest.getByRole('button', { name: 'Use this text' }).click();
   await expect(guest.getByTestId('qr-code')).toBeVisible();
   const answer = await guest.getByTestId('code-text').inputValue();
-  const guestCode = await guest.getByTestId('confirmation-code').textContent();
 
-  // Host: paste the answer; both phones show the same code.
+  // Host: paste the answer. Nothing else to tap: both land in the lobby.
   await pasteCode(host, 'answer-input', answer);
-  await host.getByRole('button', { name: 'Use this text' }).click();
-  await expect(host.getByTestId('confirmation-code')).toHaveText(guestCode ?? 'missing');
-
-  // The link opens: the guest lands in the lobby, the host sees "Joined."
-  await expect(host.getByText('Joined.')).toBeVisible({ timeout: 30_000 });
   await expect(guest.getByRole('heading', { name: 'Lobby' })).toBeVisible({ timeout: 30_000 });
-  await host.getByRole('button', { name: 'Back' }).click();
+  await expect(host.getByRole('heading', { name: 'Lobby' })).toBeVisible({ timeout: 30_000 });
   await expect(host.getByTestId('seat-s1')).toContainText('Ben');
   await expect(guest.getByTestId('seat-s0')).toContainText('Ana');
   await expect(guest.getByTestId('rules-summary')).toHaveText('2 players, 9 points to win');
@@ -97,8 +90,8 @@ test('two players pair by text, set rules, ready up and start', async ({ browser
 
   // Start is blocked until both are ready, and the reason is shown.
   await expect(host.getByTestId('start-blockers')).toContainText('not ready');
-  await host.getByRole('button', { name: 'I am ready' }).click();
-  await guest.getByRole('button', { name: 'I am ready' }).click();
+  await host.getByRole('checkbox', { name: 'Ready' }).click();
+  await guest.getByRole('checkbox', { name: 'Ready' }).click();
   await expect(host.getByTestId('start-blockers')).toHaveCount(0);
   await host.getByRole('button', { name: 'Start the game' }).click();
   await expect(host.getByTestId('game')).toBeVisible();
@@ -107,6 +100,86 @@ test('two players pair by text, set rules, ready up and start', async ({ browser
   expect(problems).toEqual([]);
   await hostCtx.close();
   await guestCtx.close();
+});
+
+/** Gives the page a camera that sees whatever was last held in front of it with `hold`. */
+async function fakeCamera(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 720;
+    const ctx = canvas.getContext('2d');
+    let seen: ImageBitmap | null = null;
+    Reflect.set(window, 'hold', async (bytes: number[]) => {
+      seen = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: 'image/png' }));
+    });
+    setInterval(() => {
+      if (ctx === null) return;
+      ctx.fillStyle = '#777';
+      ctx.fillRect(0, 0, 720, 720);
+      if (seen !== null) ctx.drawImage(seen, 110, 110, 500, 500);
+    }, 50);
+    Object.defineProperty(navigator, 'mediaDevices', {
+      value: { getUserMedia: () => Promise.resolve(canvas.captureStream(20)) },
+    });
+  });
+}
+
+/** Holds the code on one screen in front of the camera of the other. */
+async function hold(from: Page, to: Page): Promise<void> {
+  const png = await from.getByTestId('qr-code').screenshot();
+  await to.evaluate(
+    (bytes) => (Reflect.get(window, 'hold') as (b: number[]) => Promise<void>)(bytes),
+    [...png],
+  );
+}
+
+test('scanning goes on by itself: no tap between showing the host code and the lobby', async ({
+  browser,
+}, info) => {
+  test.skip(info.project.name !== 'chromium', PAIRING_SKIP);
+  const [host, guest] = await Promise.all(
+    [0, 1].map(async () => {
+      const page = await (
+        await browser.newContext({ viewport: { width: 390, height: 844 } })
+      ).newPage();
+      await fakeCamera(page);
+      await page.goto('./');
+      return page;
+    }),
+  );
+  if (host === undefined || guest === undefined) throw new Error('no pages');
+  await host.getByLabel('Your name').fill('Ana');
+  await host.getByRole('button', { name: 'Host a game' }).click();
+  await host.getByRole('button', { name: 'Add a player' }).click();
+  await guest.getByLabel('Your name').fill('Ben');
+  await guest.getByRole('button', { name: 'Join a game' }).click();
+
+  // From here on nobody touches a screen.
+  await expect(guest.getByTestId('scan-video')).toBeVisible();
+  // The code and the camera of the host are on the screen together.
+  await expect(host.getByTestId('qr-code')).toBeInViewport({ ratio: 1 });
+  await expect(host.getByTestId('scan-video')).toBeInViewport({ ratio: 1 });
+  await hold(host, host); // the wrong code: it says so and keeps looking
+  await expect(host.getByTestId('scan-status')).toContainText("joining phone's code");
+  await hold(host, guest);
+  await expect(guest.getByRole('heading', { name: '2. Show this to the host' })).toBeVisible({
+    timeout: 15_000,
+  });
+  await hold(guest, host);
+  for (const page of [host, guest]) {
+    await expect(page.getByRole('heading', { name: 'Lobby' })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('seat-s1')).toContainText('Ben');
+  }
+
+  // The tick is a checkbox in the own row only, and everybody sees it.
+  await expect(guest.getByRole('checkbox')).toHaveCount(1);
+  await guest.getByRole('checkbox', { name: 'Ready' }).click();
+  await expect(guest.getByRole('checkbox', { name: 'Ready' })).toBeChecked();
+  await expect(host.getByTestId('seat-s1')).not.toContainText('Not ready');
+  await guest.getByRole('checkbox', { name: 'Ready' }).click();
+  await expect(host.getByTestId('seat-s1')).toContainText('Not ready');
+  await host.context().close();
+  await guest.context().close();
 });
 
 test('a client sees the host close the lobby', async ({ browser }, info) => {
@@ -126,12 +199,9 @@ test('a client sees the host close the lobby', async ({ browser }, info) => {
   await guest.getByLabel('Your name').fill('Ben');
   await guest.getByRole('button', { name: 'Join a game' }).click();
   await pasteCode(guest, 'offer-input', offer);
-  await guest.getByRole('button', { name: 'Use this text' }).click();
   const answer = await guest.getByTestId('code-text').inputValue();
   await pasteCode(host, 'answer-input', answer);
-  await host.getByRole('button', { name: 'Use this text' }).click();
   await expect(guest.getByRole('heading', { name: 'Lobby' })).toBeVisible({ timeout: 30_000 });
-  await host.getByRole('button', { name: 'Back' }).click();
 
   await host.getByRole('button', { name: 'Close the lobby' }).click();
   await expect(guest.getByText('The host closed the game.')).toBeVisible({ timeout: 15_000 });
@@ -155,7 +225,7 @@ test('lobby, pairing, rules and join screens fit a 360 x 640 phone and pass an a
   const tallEnough = async (): Promise<void> => {
     const small = await page
       .locator(
-        'button:visible, summary:visible, .tile:visible, .switch-row:visible, input[type=text]:visible',
+        'button:visible, summary:visible, .ready-mine:visible, .tile:visible, .switch-row:visible, input[type=text]:visible',
       )
       .evaluateAll((nodes) =>
         nodes
@@ -261,9 +331,7 @@ test('a code is checked before it is used, and the QR can be enlarged', async ({
   await guest.getByLabel('Your name').fill('Ben');
   await guest.getByRole('button', { name: 'Join a game' }).click();
   await pasteCode(guest, 'offer-input', 'hello there');
-  await expect(guest.getByTestId('text-check')).toHaveAttribute('data-ok', 'false');
   await expect(guest.getByTestId('text-check')).toContainText('not a Hexlan code');
-  await guest.getByRole('button', { name: 'Use this text' }).click({ force: true });
   await expect(guest.getByRole('heading', { name: 'Join a game' })).toBeVisible();
   await expect(guest.getByTestId('qr-code')).toHaveCount(0); // nothing was joined
 
@@ -271,20 +339,13 @@ test('a code is checked before it is used, and the QR can be enlarged', async ({
   await expect(guest.getByTestId('text-check')).toContainText('damaged or cut off');
 
   await pasteCode(guest, 'offer-input', offer);
-  await expect(guest.getByTestId('text-check')).toHaveAttribute('data-ok', 'true');
-  await expect(guest.getByTestId('text-check')).toContainText('Host code for Seat 2');
-  await guest.getByRole('button', { name: 'Use this text' }).click();
   await expect(guest.getByTestId('qr-code')).toBeVisible();
-  const code = await guest.getByTestId('confirmation-code').textContent();
-  expect(code).toMatch(/\d{4}/);
 
   // The host's box: the host's own code is the wrong kind of code here.
   await pasteCode(host, 'answer-input', offer);
   await expect(host.getByTestId('text-check')).toContainText("joining phone's code");
-  const answer = await guest.getByTestId('code-text').inputValue();
-  await pasteCode(host, 'answer-input', answer);
-  await expect(host.getByTestId('text-check')).toContainText("joining phone's code");
-  await expect(host.getByTestId('text-check')).toHaveAttribute('data-ok', 'true');
+  await pasteCode(host, 'answer-input', await guest.getByTestId('code-text').inputValue());
+  await expect(host.getByRole('heading', { name: 'Lobby' })).toBeVisible({ timeout: 30_000 });
   await hostCtx.close();
   await guestCtx.close();
 });
@@ -304,11 +365,8 @@ test('the host renames and recolours a seat, and removes a player', async ({ bro
   await guest.getByLabel('Your name').fill('Ben');
   await guest.getByRole('button', { name: 'Join a game' }).click();
   await pasteCode(guest, 'offer-input', offer);
-  await guest.getByRole('button', { name: 'Use this text' }).click();
   await pasteCode(host, 'answer-input', await guest.getByTestId('code-text').inputValue());
-  await host.getByRole('button', { name: 'Use this text' }).click();
-  await expect(host.getByText('Joined.')).toBeVisible({ timeout: 30_000 });
-  await host.getByRole('button', { name: 'Back' }).click();
+  await expect(host.getByRole('heading', { name: 'Lobby' })).toBeVisible({ timeout: 30_000 });
 
   // The guest changes their own seat and cannot open the host's.
   await expect(guest.getByTestId('seat-s0')).toContainText('Ana');

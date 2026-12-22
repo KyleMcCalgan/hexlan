@@ -3,19 +3,21 @@ import { t } from '@/i18n';
 import { Button } from './Button';
 import { QrCode } from './QrCode';
 
-/** A QR code to be scanned from another screen: big by default, and full-screen on request. */
+/** A QR code to be scanned from another screen: big by default, and full-screen after a tap on it. */
 export function QrDisplay({ text, label }: { text: string; label: string }) {
   const [big, setBig] = useState(false);
   return (
     <div className="flex flex-col gap-2">
-      <QrCode text={text} label={label} />
-      <Button
+      <button
+        type="button"
+        className="qr-tap"
+        aria-label={t('qr.enlarge')}
         onClick={() => {
           setBig(true);
         }}
       >
-        {t('qr.enlarge')}
-      </Button>
+        <QrCode text={text} label={label} />
+      </button>
       {big ? (
         <div
           role="dialog"

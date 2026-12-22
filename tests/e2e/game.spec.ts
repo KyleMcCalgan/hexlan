@@ -34,7 +34,7 @@ interface Options {
 /** Pastes a code. The text box is folded away where there is a camera to scan with. */
 async function pasteCode(page: Page, testId: string, text: string): Promise<void> {
   const box = page.getByTestId(testId);
-  if (!(await box.isVisible())) await page.getByText('Paste text instead').click();
+  if (!(await box.isVisible())) await page.getByText('Use text instead').click();
   await box.fill(text);
 }
 
@@ -104,14 +104,11 @@ async function startGame(browser: Browser, options: Options = {}) {
   await guest.getByLabel('Your name').fill('Ben');
   await guest.getByRole('button', { name: 'Join a game' }).click();
   await pasteCode(guest, 'offer-input', offer);
-  await guest.getByRole('button', { name: 'Use this text' }).click();
   const answer = await guest.getByTestId('code-text').inputValue();
   await pasteCode(host, 'answer-input', answer);
-  await host.getByRole('button', { name: 'Use this text' }).click();
-  await expect(host.getByText('Joined.')).toBeVisible({ timeout: 30_000 });
-  await host.getByRole('button', { name: 'Back' }).click();
-  await host.getByRole('button', { name: 'I am ready' }).click();
-  await guest.getByRole('button', { name: 'I am ready' }).click();
+  await expect(host.getByRole('heading', { name: 'Lobby' })).toBeVisible({ timeout: 30_000 });
+  await host.getByRole('checkbox', { name: 'Ready' }).click();
+  await guest.getByRole('checkbox', { name: 'Ready' }).click();
   await host.getByRole('button', { name: 'Start the game' }).click();
   await expect(host.getByTestId('game')).toBeVisible();
   await expect(guest.getByTestId('game')).toBeVisible({ timeout: 15_000 });

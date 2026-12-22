@@ -118,7 +118,8 @@ export function createQrScanner(): QrScannerService {
           stream.getTracks().forEach((track) => {
             track.stop();
           });
-          video.srcObject = null;
+          // A newer picture may already be in the same <video>.
+          if (video.srcObject === stream) video.srcObject = null;
         },
       };
     },

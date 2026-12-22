@@ -1,33 +1,36 @@
-import { useMemo } from 'react';
+import { useState } from 'react';
 import { t } from '@/i18n';
 import { inspectPairingText } from '@/session';
 import { Button } from './Button';
-import { PairingTextStatus } from './PairingTextStatus';
+import { checkMessage } from './check-message';
 
 interface PasteBoxProps {
   label: string;
   expect: 'offer' | 'answer';
-  value: string;
-  onChange: (text: string) => void;
+  /** Called as soon as the box holds a whole code of the right kind; the box is then empty again. */
+  onAccept: (text: string) => void;
   testId: string;
 }
 
-/** A box for a pasted code, with a Paste button and a live check of what is in it. */
-export function PasteBox({ label, expect, value, onChange, testId }: PasteBoxProps) {
-  const check = useMemo(
-    () => (value.trim() === '' ? null : inspectPairingText(value, expect)),
-    [value, expect],
-  );
+/** A box for a pasted code, with a Paste button. Like a scanned code, a good one is used at once. */
+export function PasteBox({ label, expect, onAccept, testId }: PasteBoxProps) {
+  const [value, setValue] = useState('');
+  const check = value.trim() === '' ? null : inspectPairingText(value, expect);
+  const take = (text: string) => {
+    const good = inspectPairingText(text, expect).ok;
+    setValue(good ? '' : text);
+    if (good) onAccept(text);
+  };
   return (
     <div className="flex flex-col gap-2">
       <label className="flex flex-col gap-1 font-bold">
         {label}
         <textarea
           value={value}
-          rows={4}
+          rows={3}
           data-testid={testId}
           onChange={(event) => {
-            onChange(event.target.value);
+            take(event.target.value);
           }}
           className="field field-code"
         />
@@ -37,24 +40,18 @@ export function PasteBox({ label, expect, value, onChange, testId }: PasteBoxPro
           onClick={() => {
             void navigator.clipboard
               .readText()
-              .then(onChange)
+              .then(take)
               .catch(() => undefined);
           }}
         >
           {t('text.paste')}
         </Button>
       ) : null}
-      {check === null ? null : <PairingTextStatus check={check} expect={expect} />}
+      {check === null || check.ok ? null : (
+        <p role="alert" data-testid="text-check" className="font-bold text-bad">
+          ✗ {checkMessage(check, expect)}
+        </p>
+      )}
     </div>
   );
-}
-
-/** The reason a pasted code cannot be used yet, for a button's `disabledReason`. */
-export function pasteReason(
-  value: string,
-  expect: 'offer' | 'answer',
-  empty: string,
-): string | undefined {
-  if (value.trim() === '') return empty;
-  return inspectPairingText(value, expect).ok ? undefined : empty;
 }

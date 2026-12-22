@@ -8,11 +8,11 @@
 
 The user-facing behaviour of game creation, the lobby and joining. Protocol and sync rules are in [lobby-synchronisation](../04-networking/lobby-synchronisation.md).
 
-## As built (D-068)
+## As built (D-068, D-079)
 
-- **Lobby:** one row per seat with shape, name, ready state and host mark. A row the person may change is a button that opens name, colour and, for the host, Remove. The first free seat is **Add a player**. Then Ready / Not ready, the rules button with a one-line summary, Start (host only, with every reason it cannot start) and Close lobby or Leave.
+- **Lobby (D-079):** one row per seat with shape, name, host mark and, at the end, a tick for ready. In the person's own row the tick is a checkbox; in the others it only shows the state. A name the person may change is a button that opens name, colour and, for the host, Remove. The first free seat is **Add a player**. Then a row for the rules with a one-line summary, Start (host only, with the first reason it cannot start) and Close the lobby or Leave as a plain link.
 - **Rules:** players, points to win, Friendly Robber, player trading and the five presets; the rest is under **More rules**. Guests get a read-only list.
-- **Add a player and Join:** the code, then the camera, with the text form folded away below each; the confirmation code in large digits. Pairing also fits 640 x 360.
+- **Add a player and Join:** the code and the live camera, with the text form folded away; nothing to confirm ([qr-connection-flow](../04-networking/qr-connection-flow.md)). Pairing also fits 640 x 360.
 
 Where the plan below differs, this section describes what exists.
 

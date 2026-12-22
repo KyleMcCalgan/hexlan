@@ -106,13 +106,19 @@ OFFER age is measured on the **host** only (it knows when it created the offer a
 - Whether auto-switching the host to `SCANNING_ANSWER` after a delay is better than a manual button (measure confusion in the beta).
 - Whether a **single** bidirectional exchange could reduce taps (for example the host's camera reads the client's QR while the client camera reads the host's, simultaneously, as both screens and cameras face each other). Technically possible: both show and scan at once. Test in P2-M4.
 
-## Scanning and checking (after the first phone try, D-058)
+## Scanning as built (D-079)
 
-A scan is accepted only when the QR text is one of our codes, intact (checksum), from a compatible version, **of the kind this step needs**, and has been read the same way three times in a row. The camera then stops and shows what it found, and the person confirms with **Use this code** (or **Scan again**). Other QR codes are ignored with a reason on screen ("not a Hexlan code", "that is the joining phone's code, here you need the host's code", "damaged or cut off", "from a different version"). Pasted text is checked the same way as it is typed. The confirmation code is four digits. The QR is shown large and can be opened full-screen.
+**No taps between the host's code and the lobby.** This replaces the confirm step of D-058 and, where they differ, the tables above.
+
+1. Host: **Add a player** shows the code with the live camera under it (beside it when the phone lies down). There is no switch between showing and scanning.
+2. Joining phone: **Join a game** opens the camera at once. The first good read of the host's code shows this phone's own code.
+3. The host's camera reads that code, the phones connect, and both land in the lobby (or back in the game, for a reconnect).
+
+A code counts only when it is one of ours, intact (checksum), from a compatible version and **of the kind this step needs**. Anything else is ignored with the reason on screen, and scanning goes on. If a good code is refused later (for example because it expired), the reason and **Scan again** appear. Pasted text gets the same check and is also used at once. The four-digit confirmation code is no longer shown; the sessions still compute it. Scanned codes carry both security fingerprints in plain sight, but text sent through another app now has no check by eye.
 
 ## Implementation status (S1-M4)
 
-Built, desktop-browser evidence only: the host sheet (QR, text, scan or paste the answer, confirmation code, cancel, failure with try again, 120 s expiry from the session), the client screen (scan or paste the offer, answer QR and text, confirmation code, waiting). Not built: the client camera staying on while the answer is shown, the 8 s automatic switch to scanning, the pre-flight table, rejoin. Camera scanning has not run on a phone, so R-04 and R-02 stay OPEN. See [slice-s1-handoff](../12-project-management/slice-s1-handoff.md).
+Built, desktop-browser evidence only: the host sheet (QR, text, scan or paste the answer, confirmation code, cancel, failure with try again, 120 s expiry from the session), the client screen (scan or paste the offer, answer QR and text, confirmation code, waiting). Not built: the client camera staying on while the answer is shown, the pre-flight table. The owner reports no problems scanning on phones (2026-12-23), but no device-matrix result is recorded, so R-04 and R-02 stay OPEN. See [slice-s1-handoff](../12-project-management/slice-s1-handoff.md).
 
 ## Related Documents
 

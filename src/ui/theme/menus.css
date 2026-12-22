@@ -339,6 +339,68 @@
     padding: 6px 12px;
     text-align: left;
   }
+  /* The person and, at the end of the row, the tick for ready. */
+  .seat-row {
+    display: flex;
+    align-items: stretch;
+  }
+  .seat-row > .seat {
+    min-width: 0;
+    flex: 1;
+  }
+  .ready {
+    position: relative;
+    display: flex;
+    width: 82px;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: var(--text-sm);
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  .ready input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .ready-box {
+    display: flex;
+    width: 26px;
+    height: 26px;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--color-ink-500);
+    border-radius: var(--radius-md);
+    background: var(--color-cream-100);
+  }
+  .ready-mine {
+    border-left: 1px solid var(--color-cream-300);
+  }
+  .ready-mine .ready-box {
+    width: 32px;
+    height: 32px;
+    border-width: 3px;
+    border-color: var(--color-leaf-700);
+    background: var(--color-cream-50);
+  }
+  .ready-box[data-on='true'],
+  .ready-mine .ready-box[data-on='true'] {
+    border-color: var(--color-leaf-700);
+    background: var(--color-leaf-500);
+    color: var(--color-cream-50);
+  }
+  .ready:has(:focus-visible) {
+    border-radius: var(--radius-xl);
+    outline: 3px solid var(--color-ink-900);
+    outline-offset: 2px;
+  }
   .seat-name {
     overflow: hidden;
     font-size: var(--text-lg);
@@ -395,6 +457,10 @@
     flex-direction: column;
     gap: 14px;
   }
+  /* Less scenery, so that the code and the camera fit on a phone together. */
+  .menu-page:has(.pair) {
+    --sky: 14px;
+  }
   .pair-step {
     display: flex;
     min-width: 0;
@@ -406,6 +472,10 @@
     width: 100%;
     height: auto;
     border-radius: var(--radius-lg);
+  }
+  .qr-tap {
+    display: block;
+    width: 100%;
   }
   .qr-full {
     position: fixed;
@@ -432,16 +502,15 @@
   .scan-video {
     width: 100%;
     max-height: 60dvh;
+    aspect-ratio: 4 / 3;
     border: 3px solid var(--color-pine-600);
     border-radius: var(--radius-xl);
     background: var(--color-ink-900);
     object-fit: cover;
   }
-  .code-digits {
-    font-family: var(--font-display);
-    font-size: 2.5rem;
-    line-height: 1.1;
-    letter-spacing: 0.12em;
+  /* Under the code to show, both have to be on the screen. */
+  .pair .scan-video {
+    height: 30dvh;
   }
   @media (orientation: landscape) and (max-height: 540px) and (min-width: 560px) {
     .menu-card-wide {
@@ -464,8 +533,10 @@
       width: min(58vw, 100dvh - 16px);
       flex: none;
     }
-    .scan-video {
-      max-height: 70dvh;
+    .scan-video,
+    .pair .scan-video {
+      height: auto;
+      max-height: 56dvh;
     }
   }
 
