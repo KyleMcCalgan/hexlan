@@ -4,7 +4,14 @@ import { BoardCamera } from './BoardCamera';
 import type { ScreenPoint, ScreenRect } from './framing';
 import { DROP_MS, dropAt } from './drop';
 import { Dust } from './Dust';
-import { cornerToWorld, hexToWorld, type BoardData, type HexCoord, type Piece } from './layout';
+import {
+  cornerToWorld,
+  hexToWorld,
+  pieceToWorld,
+  type BoardData,
+  type HexCoord,
+  type Piece,
+} from './layout';
 import { TokenRenderer, type TokenStyle } from './NumberToken';
 import { BACKDROP } from './palette';
 import { PieceFactory } from './Pieces';
@@ -163,7 +170,7 @@ export class BoardScene {
     return { terrain, tokens, pieces };
   }
 
-  /** Replaces the roads, houses and cities. Those in `dropped` (houses and cities only) fall into place. */
+  /** Replaces the roads, houses and cities. Those in `dropped` fall into place. */
   setPieces(pieces: Piece[], dropped: Piece[] = []): void {
     const old = this.scene.getObjectByName('pieces');
     if (old) {
@@ -176,7 +183,7 @@ export class BoardScene {
     const group = this.pieces.build(still, [], SIZE);
     const parts = dropped.map((piece) => {
       const part = this.pieces.build([piece], [], SIZE);
-      const at = cornerToWorld(piece.hex, piece.corner, SIZE);
+      const at = pieceToWorld(piece, SIZE);
       part.userData = { x: at.x, z: at.z };
       group.add(part);
       return part;

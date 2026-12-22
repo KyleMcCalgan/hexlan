@@ -51,6 +51,14 @@ export function cornerToWorld(hex: HexCoord, k: number, size: number): { x: numb
   return { x: c.x + size * Math.cos(angle), z: c.z + size * Math.sin(angle) };
 }
 
+/** Where a piece stands: a road in the middle of its edge, a house or city on its corner. */
+export function pieceToWorld(piece: Piece, size: number): { x: number; z: number } {
+  const a = cornerToWorld(piece.hex, piece.corner, size);
+  if (piece.kind !== 'road') return a;
+  const b = cornerToWorld(piece.hex, (piece.corner + 1) % 6, size);
+  return { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 };
+}
+
 /** Number of probability dots for a dice number (2 and 12 have 1, 6 and 8 have 5). */
 export function pipCount(value: number): number {
   return 6 - Math.abs(7 - value);

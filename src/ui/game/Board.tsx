@@ -51,7 +51,7 @@ interface BoardProps {
 
 const PUFFS = 11;
 
-/** A little ring of dust when a house lands; the 3D board does the same in Dust.ts. */
+/** A little ring of dust when a piece lands; the 3D board does the same in Dust.ts. */
 function Dust({ x, y }: { x: number; y: number }) {
   return (
     <g transform={`translate(${x} ${y})`} aria-hidden="true">
@@ -66,7 +66,7 @@ function Dust({ x, y }: { x: number; y: number }) {
 
 /** The flat board: used when the 3D one cannot be drawn, or when the player prefers it. */
 export function Board({ view, targets, chosen, lit, alarm, onPick }: BoardProps) {
-  const placed = usePlaced(view.pieces.buildings);
+  const placed = usePlaced(view.pieces);
   const hexIds = Object.keys(view.board.hexes).sort();
   const all = hexIds.flatMap((h) => hexPolygonCorners(h));
   const box = bounds(all, HEX_SIZE * 0.6);
@@ -172,24 +172,28 @@ export function Board({ view, targets, chosen, lit, alarm, onPick }: BoardProps)
 
       {Object.entries(view.pieces.roads).map(([edge, seat]) => {
         const [a, b] = edgeEnds(edge);
+        const isNew = placed.has(edge);
         return (
-          <g key={edge} data-testid="road">
-            <line
-              x1={a.x}
-              y1={a.y}
-              x2={b.x}
-              y2={b.y}
-              className="stroke-ink-900"
-              strokeWidth="7.5"
-            />
-            <line
-              x1={a.x}
-              y1={a.y}
-              x2={b.x}
-              y2={b.y}
-              className={SEAT_STROKE[seatOf(seat)]}
-              strokeWidth="4.5"
-            />
+          <g key={edge}>
+            {isNew ? <Dust x={(a.x + b.x) / 2} y={(a.y + b.y) / 2} /> : null}
+            <g data-testid="road" className={isNew ? 'plop' : undefined}>
+              <line
+                x1={a.x}
+                y1={a.y}
+                x2={b.x}
+                y2={b.y}
+                className="stroke-ink-900"
+                strokeWidth="7.5"
+              />
+              <line
+                x1={a.x}
+                y1={a.y}
+                x2={b.x}
+                y2={b.y}
+                className={SEAT_STROKE[seatOf(seat)]}
+                strokeWidth="4.5"
+              />
+            </g>
           </g>
         );
       })}

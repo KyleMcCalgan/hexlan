@@ -60,11 +60,19 @@ describe('moving the flat board', () => {
 });
 
 describe('what drops onto the board', () => {
-  it('is a new house or a house that became a city, and nothing else', () => {
+  it('is a new road, a new house or a house that became a city, and nothing else', () => {
     const a = { seat: 's0', kind: 'settlement' } as const;
     const city = { seat: 's0', kind: 'city' } as const;
-    expect(newlyBuilt({ v1: a }, { v1: { ...a } })).toEqual([]);
-    expect(newlyBuilt({ v1: a }, { v1: a, v2: a })).toEqual(['v2']);
-    expect(newlyBuilt({ v1: a, v2: a }, { v1: city, v2: a })).toEqual(['v1']);
+    type Pieces = Parameters<typeof newlyBuilt>[0];
+    const at = (buildings: Pieces['buildings'], roads: Pieces['roads'] = {}) => ({
+      buildings,
+      roads,
+    });
+    expect(newlyBuilt(at({ v1: a }), at({ v1: { ...a } }))).toEqual([]);
+    expect(newlyBuilt(at({ v1: a }), at({ v1: a, v2: a }))).toEqual(['v2']);
+    expect(newlyBuilt(at({ v1: a, v2: a }), at({ v1: city, v2: a }))).toEqual(['v1']);
+    expect(newlyBuilt(at({ v1: a }, { e1: 's0' }), at({ v1: a }, { e1: 's0', e2: 's1' }))).toEqual([
+      'e2',
+    ]);
   });
 });

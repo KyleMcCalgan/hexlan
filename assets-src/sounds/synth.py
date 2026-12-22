@@ -1,6 +1,6 @@
-"""How the game's sounds were made: from tones and noise, without samples or AI audio (D-077).
+"""How the game's sounds were made: from tones and noise, without samples or AI audio (D-077, D-078).
 
-Writes every candidate the owner listened to into the folder given: python synth.py <folder>. The chosen eleven are
+Writes every candidate the owner listened to into the folder given: python synth.py <folder>. The chosen ones are
 the .wav files here; tools/make-sounds.py turns those into public/sounds. Needs numpy and scipy. The order of the
 sounds matters, because they share one stream of random numbers.
 """
@@ -143,10 +143,34 @@ S2 = [
    ('Same run, lower still', lambda: tune(marimba, [n - 5 for n in (C5, E5, G5, C6, E6)], .08, d=.7)),
    ('Low run with a chord', lambda: mix(*[(i * .085, .9, marimba(n, .7)) for i, n in enumerate([67, 72, 76])], *[(.27, g, marimba(n, .9)) for g, n in [(.8, 79), (.6, 76), (.6, 72), (.5, 60)]]))]),
 ]
+
+# Round 3 (D-078): lower dice, a deeper trade and three new moments.
+S3 = [
+ ('dice', 'Dice roll', 'Somebody rolls', -17, [
+   ('Same tumble, much lower', lambda: mix(*[(t, g, knock(f, .45, .14)) for t, g, f in [(0, 1, 300), (.075, .65, 365), (.135, .45, 320), (.18, .3, 385)]])),
+   ('Same tumble, a bit lower', lambda: mix(*[(t, g, knock(f, .5, .12)) for t, g, f in [(0, 1, 400), (.075, .65, 485), (.135, .45, 430), (.18, .3, 515)]])),
+   ('Heavy wooden dice', lambda: mix((0, 1, knock(250, .35, .18)), (0, .5, thud(140, .25, .05)), (.095, .7, knock(300, .35, .16)), (.17, .4, knock(265, .3, .16))))]),
+ ('trade', 'Trade agreed', 'Both players swap cards', -17, [
+   ('Low handshake, two chords', lambda: mix(*[(t, g, kalimba(n, .8)) for t, g, n in [(0, .9, 53), (0, .7, 60), (.17, 1, 58), (.17, .75, 62), (.17, .6, 65)]], (0, .5, thud(110, .3, .06)), (.17, .5, thud(130, .3, .06)))),
+   ('Deep wooden bars', lambda: mix((0, 1, marimba(55, .7)), (.14, 1, marimba(62, .9)), (.14, .7, marimba(50, .9)))),
+   ('Hollow logs', lambda: mix((0, 1, drop(150, 205, .3, .08)), (.13, 1, drop(210, 290, .35, .10)), (0, .3, knock(200, .3)), (.13, .3, knock(270, .3))))]),
+ ('discard', 'You lose cards', 'You have thrown away cards after a 7', -18, [
+   ('Falling pops', lambda: mix((0, 1, drop(620, 400, .16, .045)), (.09, 1, drop(500, 300, .16, .045)), (.18, 1, drop(400, 200, .22, .06)))),
+   ('Swept off the table', lambda: mix((0, .8, swish(.3, 400, 1900, .35)), (.27, .9, thud(150, .3, .06)), (.27, .3, knock(210, .3)))),
+   ('Two sad notes', lambda: mix((0, 1, kalimba(58, .4)), (.16, 1, kalimba(53, .7))))]),
+ ('robber', 'Robber on your tile', 'He lands next to one of your houses', -16, [
+   ('Heavy step and a dark chord', lambda: mix((0, 1, thud(85, .5, .12)), (0, .5, knock(150, .4)), (.07, .8, marimba(52, .9)), (.07, .7, marimba(58, .9)))),
+   ('Three creeping steps', lambda: mix((0, .5, marimba(56, .4)), (.13, .65, marimba(55, .4)), (.26, 1, marimba(50, .8)), (.26, .7, thud(90, .4, .1)))),
+   ('Low growl', lambda: mix((0, .8, flute(57, .5, 3)), (0, .6, flute(51, .5, 3)), (0, .7, thud(90, .4, .1))))]),
+ ('offer', 'You get a trade offer', 'Somebody offers you a trade', -18, [
+   ('Soft whistle, going up', lambda: mix((0, .8, flute(67, .14)), (.14, .9, flute(72, .28)))),
+   ('Knock at the door', lambda: mix((0, .9, knock(330, .5)), (.11, .7, knock(330, .5)), (.27, 1, knock(390, .5)))),
+   ('Low doorbell', lambda: mix((0, .8, bell(64, .9)), (.18, .8, bell(69, 1.0))))]),
+]
 out = Path(sys.argv[1])
 done = 0
-for key, name, when, db, versions in S + S2:
-    for letter, (label, make) in zip('def' if done >= len(S) else 'abc', versions):
+for key, name, when, db, versions in S + S2 + S3:
+    for letter, (label, make) in zip('ghi' if done >= len(S + S2) else 'def' if done >= len(S) else 'abc', versions):
         x, _, _ = finish(make(), db, key in ('tap', 'dice', 'stop', 'card'))
         with wave.open(str(out / f'{key}-{letter}.wav'), 'wb') as w:
             w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)

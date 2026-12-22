@@ -1,7 +1,9 @@
 import type { GameEvent, GameView } from '@/engine';
 import type { SoundName } from '@/stores';
+import { vertexHexIds } from './board-geometry';
 
-// Which sounds belong to what has just happened. Every phone plays them all (D-077).
+// Which sounds belong to what has just happened. Every phone plays them all (D-077), except the few that are
+// about one player: a turn, lost cards, a robber on a tile of theirs and an offer to them (D-078).
 
 /** When a piece touches the board (FALL_MS in board3d/drop.ts), and when the dice lie still (show.css, --rest). */
 const LANDS_MS = 260;
@@ -13,6 +15,13 @@ const NEXT_MS = 700;
 export interface Cue {
   name: SoundName;
   at: number;
+}
+
+/** Whether this player has a house or city on a corner of the tile. */
+function livesOn(view: GameView, hex: string): boolean {
+  return Object.entries(view.pieces.buildings).some(
+    ([vertex, b]) => b.seat === view.forSeat && vertexHexIds(vertex).includes(hex),
+  );
 }
 
 /** The sounds for these new events, each at most once. `view` is the game after them. */
@@ -45,6 +54,15 @@ export function soundsFor(events: readonly GameEvent[], view: GameView): Cue[] {
       case 'DEV_CARD_BOUGHT':
       case 'DEV_CARD_PLAYED':
         add('card');
+        break;
+      case 'DISCARDED':
+        if (e.seat === me) add('discard');
+        break;
+      case 'ROBBER_MOVED':
+        if (livesOn(view, e.hex)) add('robber');
+        break;
+      case 'TRADE_PROPOSED':
+        if (me !== 'public' && e.to.includes(me)) add('offer');
         break;
       case 'TRADE_COMPLETED':
       case 'BANK_TRADED':

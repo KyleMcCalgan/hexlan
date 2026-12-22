@@ -59,7 +59,7 @@ The engine follows the proposed values in [rules-reference](../03-game-engine/ru
 | Q-09 | Visual direction | Approved as the starting point; details stay adjustable. | [D-044](decision-log.md) |
 | Q-10 | Dark theme in v1.0 | Light only for now; tokens allow a later dark theme. | [D-045](decision-log.md) |
 | Q-20 | Generative tools for art or audio | Allowed with review: terms recorded per asset, owner approval each time. | [D-046](decision-log.md) |
-| Q-07 | Sound in v1.0 | Eleven short original effects, on by default, with a switch; no music. | [D-077](decision-log.md) |
+| Q-07 | Sound in v1.0 | Fourteen short original effects, on by default, with a switch; no music. | [D-077](decision-log.md) |
 
 ## Related Documents
 

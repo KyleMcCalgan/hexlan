@@ -38,6 +38,17 @@ export function spotOf(id: string): { hex: HexCoord; corner: number } {
   };
 }
 
+/** Whether this piece stands on the vertex or edge. A road and a house can share the same hex and corner. */
+export function standsOn(piece: Piece, id: string): boolean {
+  const { hex, corner } = spotOf(id);
+  return (
+    (piece.kind === 'road') === id.startsWith('e') &&
+    piece.corner === corner &&
+    piece.hex.q === hex.q &&
+    piece.hex.r === hex.r
+  );
+}
+
 function harbourOf(view: GameView, harbour: GameView['board']['harbours'][number]): Harbour {
   const spot = spotOf(harbour.edge);
   const [own, other] = edgeHexIds(harbour.edge);

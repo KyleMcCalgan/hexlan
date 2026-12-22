@@ -1,4 +1,4 @@
-// How a new house or city lands on the board. Pure maths: no three.js.
+// How a new road, house or city lands on the board. Pure maths: no three.js.
 
 /** Time in the air, and all of it, in ms. */
 export const FALL_MS = 260;

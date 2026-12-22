@@ -67,16 +67,19 @@ Haptics via the platform adapter; unsupported platforms (iOS web) skip silently.
 - **Budget:** each animation 480 ms or less except dice (800 ms) and victory; total queue time per action under about 1.2 s; the queue drops decorative animations when behind by more than 2 s.
 - **Reduced motion:** the setting (and the OS `prefers-reduced-motion`) replaces movement with fades under 120 ms and removes shakes.
 
-## Sound (D-077)
+## Sound (D-077, D-078)
 
-Eleven short effects, 65 KB together, no music. Every phone plays all of them. They are on until the player turns them off in the menu, and the device remembers the choice. Browsers allow sound only after the first tap.
+Fourteen short effects, 82 KB together, no music. Every phone plays them, except the four about one player (`turn`, `discard`, `robber`, `offer`), which only that player hears. They are on until the player turns them off in the menu, and the device remembers the choice. Browsers allow sound only after the first tap.
 
 | Sound | When |
 |---|---|
 | `turn` | It becomes this player's move |
 | `dice`, `seven` | A roll; bells once a 7 lies still |
 | `gain` | The first card of a flight arrives |
+| `discard` | This player has thrown away cards after a 7 |
+| `robber` | The robber lands on a tile next to a house or city of this player |
 | `build` | A piece touches the board |
+| `offer` | Somebody offers this player a trade |
 | `card` | A development card is bought or played |
 | `trade` | A trade with a player or the bank |
 | `award`, `win` | Longest Road or Largest Army; the winner |

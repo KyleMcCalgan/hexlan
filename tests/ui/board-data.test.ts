@@ -1,10 +1,10 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { cornerToWorld, hexToWorld } from '../../src/board3d/layout';
+import { cornerToWorld, hexToWorld, pieceToWorld } from '../../src/board3d/layout';
 import { SEAT_COLOUR } from '../../src/board3d/palette';
 import { hintsFromView, topology, type GameView } from '../../src/engine';
 import { readFileSync } from 'node:fs';
-import { boardData, piecesOf, previewPiece, spotOf } from '../../src/ui/game/board-data';
+import { boardData, piecesOf, previewPiece, spotOf, standsOn } from '../../src/ui/game/board-data';
 import { vertexPoint } from '../../src/ui/game/board-geometry';
 import { nearestSpot, targetsFor } from '../../src/ui/game/targets';
 import { newTable } from '../kit/session-kit';
@@ -54,6 +54,20 @@ describe('board positions for the 3D renderer match the engine topology', () => 
     }
   });
 
+  it('lands a road in the middle of its edge, and never takes it for the house beside it', () => {
+    for (const e of t.edges) {
+      const road = { kind: 'road' as const, seat: 0, ...spotOf(e) };
+      const [a, b] = (t.edgeVertices[e] ?? []).map(world);
+      if (a === undefined || b === undefined) throw new Error('no ends');
+      expect(near(pieceToWorld(road, 1), { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 })).toBe(true);
+      expect(t.edges.filter((id) => standsOn(road, id))).toEqual([e]);
+      expect(t.vertices.some((id) => standsOn(road, id))).toBe(false);
+    }
+    for (const v of t.vertices) {
+      const house = { kind: 'camp' as const, seat: 0, ...spotOf(v) };
+      expect([...t.vertices, ...t.edges].filter((id) => standsOn(house, id))).toEqual([v]);
+    }
+  });
   it('draws the live board: every tile, and harbours on land tiles facing the sea', async () => {
     const view = await startedView();
     const data = boardData(view);

@@ -11,7 +11,7 @@ import {
   vertexPoint,
 } from './board-geometry';
 import { controls } from './board-controls';
-import { boardData, piecesOf, previewPiece, spotOf } from './board-data';
+import { boardData, piecesOf, previewPiece, standsOn } from './board-data';
 import { LitHex, type LitTile } from './LitHex';
 import { ResetView } from './ResetView';
 import { CoastLight } from './SevenAlarm';
@@ -173,18 +173,18 @@ export function Board3D({ view, targets, chosen, lit, alarm, onPick, onFail }: B
   const upgraded = chosen?.piece === 'city' ? chosen.id : null;
   const pieces = useMemo(() => JSON.stringify(piecesOf(view, upgraded)), [view, upgraded]);
   const preview = chosen === null ? 'null' : JSON.stringify(previewPiece(view, chosen));
-  const placed = usePlaced(view.pieces.buildings);
+  const placed = usePlaced(view.pieces);
   const dropped = useRef(placed);
   useEffect(() => {
     if (!ready) return;
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const fresh = placed === dropped.current || calm ? [] : [...placed].map(spotOf);
+    const fresh = placed === dropped.current || calm ? [] : [...placed];
     dropped.current = placed;
     const all = JSON.parse(pieces) as ReturnType<typeof piecesOf>;
-    const isFresh = (p: (typeof all)[number]) =>
-      p.kind !== 'road' &&
-      fresh.some((f) => f.corner === p.corner && f.hex.q === p.hex.q && f.hex.r === p.hex.r);
-    sceneRef.current?.setPieces(all, all.filter(isFresh));
+    sceneRef.current?.setPieces(
+      all,
+      all.filter((p) => fresh.some((id) => standsOn(p, id))),
+    );
   }, [ready, pieces, placed]);
   useEffect(() => {
     if (ready) sceneRef.current?.setPreview(JSON.parse(preview) as ReturnType<typeof previewPiece>);

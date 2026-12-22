@@ -1,24 +1,27 @@
 import { useState } from 'react';
 import type { GameView } from '@/engine';
 
-type Buildings = GameView['pieces']['buildings'];
+type Pieces = GameView['pieces'];
 
-/** Corners where a house has just been built or has become a city. */
-export function newlyBuilt(before: Buildings, after: Buildings): string[] {
-  return Object.entries(after)
-    .filter(([vertex, b]) => before[vertex]?.kind !== b.kind)
-    .map(([vertex]) => vertex);
+/** Edges with a new road, and corners where a house has just been built or has become a city. */
+export function newlyBuilt(before: Pieces, after: Pieces): string[] {
+  return [
+    ...Object.keys(after.roads).filter((edge) => before.roads[edge] === undefined),
+    ...Object.entries(after.buildings)
+      .filter(([vertex, b]) => before.buildings[vertex]?.kind !== b.kind)
+      .map(([vertex]) => vertex),
+  ];
 }
 
 /**
- * The newest houses and cities, which drop onto the board. The set stays the same object until something else is
- * built; what stood there when the board appeared is not new.
+ * The newest pieces, which drop onto the board. The set stays the same object until something else is built; what
+ * stood there when the board appeared is not new.
  */
-export function usePlaced(buildings: Buildings): ReadonlySet<string> {
-  const [state, setState] = useState(() => ({ buildings, placed: new Set<string>() }));
-  if (state.buildings === buildings) return state.placed;
-  const fresh = newlyBuilt(state.buildings, buildings);
-  const next = { buildings, placed: fresh.length === 0 ? state.placed : new Set(fresh) };
+export function usePlaced(pieces: Pieces): ReadonlySet<string> {
+  const [state, setState] = useState(() => ({ pieces, placed: new Set<string>() }));
+  if (state.pieces === pieces) return state.placed;
+  const fresh = newlyBuilt(state.pieces, pieces);
+  const next = { pieces, placed: fresh.length === 0 ? state.placed : new Set(fresh) };
   setState(next);
   return next.placed;
 }

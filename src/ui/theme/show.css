@@ -155,7 +155,7 @@
       transform: scale(1.1);
     }
   }
-  /* A new house or city on the flat board; the 3D board does the same in drop.ts. */
+  /* A new road, house or city on the flat board; the 3D board does the same in drop.ts. */
   .plop {
     transform-box: fill-box;
     transform-origin: 50% 100%;
@@ -176,7 +176,7 @@
       transform: scale(1.03, 0.96);
     }
   }
-  /* The dust starts when the house touches the ground, 46% into .plop. */
+  /* The dust starts when the piece touches the ground, 46% into .plop. */
   .puff {
     fill: var(--color-cream-50);
     opacity: 0;
