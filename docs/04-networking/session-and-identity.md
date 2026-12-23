@@ -63,12 +63,21 @@ The host has no token: a host that restarts from a save creates a **new `session
 | The right session id and seat token | In |
 | A wrong token | `BAD_TOKEN`, also with the right player id |
 | Another session id | `SESSION_MISMATCH` |
-| No token, and the seat's `playerId` | In: the player's own phone, whose storage lost the seat |
-| No token, and the seat belongs to a guest without a player id | In: the host has chosen that phone by scanning it |
-| No token, and another `playerId` or none on a seat that has one | `BAD_TOKEN` |
+| No token, and the `playerId` of another seat in this game | `BAD_TOKEN` |
+| No token otherwise | In: the host has opened the code for exactly this seat and scanned that phone (D-083) |
 
 - Player ids are shown to everybody in the lobby and prove nothing ([threat-model](../11-security-and-reliability/threat-model.md)). They only count together with the host's own scan of that phone.
-- Not built: take-over of a seat that still looks connected, the abuse limit, and claiming a seat by name. **A player with a player id who has lost all storage, or opens the app in another browser, cannot take the seat back.**
+- Not built: take-over of a seat that still looks connected, the abuse limit, and claiming a seat by name.
+
+## A phone that has lost its data (D-083)
+
+A phone whose storage was emptied, a new phone, or the installed app after the browser has a new player id. The host says who it is; the phone then takes the old id again, and the history exchange brings the common games back.
+
+- **In the lobby:** when a player unknown to the host has the name of somebody from earlier games, the lobby asks the host whether it is the same person. For another name, the seat's dialog offers everybody it could be. `HostSession.linkPlayer` puts the old id on the seat; the phone sees it in `LOBBY_UPDATE`. Both phones rewrite their finished games from the new id to the old one, so games played in between count too.
+- **In a running game:** the seat keeps its player id, and the game counts for that player. The phone takes the id only when it has no finished games of its own; otherwise somebody else's phone may be standing in.
+- **Never:** two ids that have played in the same game become one, and one player never has two seats.
+- **Limits:** it cannot be undone. Only the host can say it, from its own finished games: when the host's own phone has lost its data, the other player hosts once.
+- No message changed, so `PROTOCOL_VERSION` stays 5. Tested in memory and between two Chromium windows; no device test yet.
 
 ## Display names and colours
 

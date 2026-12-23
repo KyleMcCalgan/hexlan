@@ -101,6 +101,8 @@ export class ClientSession implements GameSession {
   private version = -1;
   private lastResyncAt = -RESYNC_MIN_GAP_MS;
   private history: HistoryExchange | null = null;
+  /** The id the exchange runs under: the host can give this seat another (D-083). */
+  private sharedAs: SecretId | undefined;
   private readonly pending = new Map<
     string,
     { resolve: (outcome: ActionOutcome) => void; timer: unknown }
@@ -358,9 +360,13 @@ export class ClientSession implements GameSession {
   /** Once both sides are known: brings the finished games of this phone and the host together (D-081). */
   private shareHistory(): void {
     const lobby = this.lobby.get();
-    if (this.history !== null || lobby === null) return;
+    if (lobby === null) return;
     const id = (seat: SeatId | null) => lobby.seats.find((s) => s.seat === seat)?.playerId;
-    this.history = startExchange(this.deps, id(this.mySeat.get()), id(lobby.hostSeat), (body) => {
+    const me = id(this.mySeat.get());
+    if (this.history !== null && this.sharedAs === me) return;
+    this.sharedAs = me;
+    this.history?.stop();
+    this.history = startExchange(this.deps, me, id(lobby.hostSeat), (body) => {
       this.sendBody(body);
     });
   }

@@ -50,6 +50,7 @@ import {
   payloadToText,
   setPresence,
   setProfile,
+  linkPlayer,
   setReady,
   start,
   startBlockers,
@@ -279,6 +280,14 @@ export class HostSession implements GameSession, HostControls {
 
   setSeatProfile(seat: SeatId, patch: ProfilePatch): Promise<SessionResult> {
     return Promise.resolve(this.apply(setProfile(this.host, 's0', seat, patch), 'rejection'));
+  }
+
+  linkPlayer(seat: SeatId, playerId: SecretId): SessionResult {
+    const r = this.apply(linkPlayer(this.host, 's0', seat, playerId));
+    if (!r.ok) return r;
+    // The earlier games can go over now.
+    for (const conn of this.conns) if (conn.seat === seat && !conn.closing) this.shareHistory(conn);
+    return r;
   }
 
   setReady(ready: boolean): Promise<SessionResult> {
@@ -618,6 +627,7 @@ export class HostSession implements GameSession, HostControls {
   private shareHistory(conn: Conn): void {
     const id = (seat: SeatId | null) =>
       this.host.lobby.seats.find((s) => s.seat === seat)?.playerId;
+    conn.history?.stop();
     conn.history = startExchange(this.deps, id(this.host.lobby.hostSeat), id(conn.seat), (body) => {
       this.send(conn, body);
     });
@@ -1021,9 +1031,9 @@ export class HostSession implements GameSession, HostControls {
   }
 
   /**
-   * A returning client says HELLO on a rejoin pairing. Its seat token proves whose seat it is. A phone that has none
-   * any more must be the player's own (same player id); a guest has no id, and there the host's scan of that phone
-   * decides (D-082). A token that is wrong is always refused.
+   * A returning client says HELLO on a rejoin pairing. Its seat token proves whose seat it is. For a phone that has
+   * none any more the host decides, who has opened this code for one seat and scanned that phone (D-083). Refused are
+   * a wrong token, and a player who has another seat in this game.
    */
   private onRejoinHello(conn: Conn, hello: Extract<MessageBody, { t: 'HELLO' }>['d']): boolean {
     const pairing = this.pairing;
@@ -1040,10 +1050,10 @@ export class HostSession implements GameSession, HostControls {
       return refuse('SESSION_MISMATCH');
     const seat = pairing.seat;
     const token = this.host.tokens[seat];
-    const owner = this.host.lobby.seats.find((s) => s.seat === seat)?.playerId;
-    const known = forgot
-      ? owner === undefined || hello.playerId === owner
-      : hello.seatToken === token;
+    const elsewhere =
+      hello.playerId !== undefined &&
+      this.host.lobby.seats.some((s) => s.seat !== seat && s.playerId === hello.playerId);
+    const known = forgot ? !elsewhere : hello.seatToken === token;
     if (!this.absent.has(seat) || token === undefined || !known) return refuse('BAD_TOKEN');
     conn.seat = seat;
     if (conn.helloTimer !== null) this.deps.timers.clearTimeout(conn.helloTimer);

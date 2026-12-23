@@ -18,7 +18,7 @@ Settings, profile, saved games, rejoin records, diagnostics. No server storage e
 
 - **Profile:** a random player id, made once on this device, the name typed last and the colour chosen last. The name field on Home is filled in from it, and the colour is asked for in the next lobby when nobody has it. This is a profile on one device, **not an account** (D-008 stays): there is no password and no server, and it cannot be moved to another phone.
 - **Finished games:** every phone in a game stores the same `GameRecord` (`src/engine/record.ts`) when somebody wins, by `gameId`. A game that is already there is never replaced. Unfinished games are not stored here.
-- **Filling gaps:** two connected phones send each other the finished games the other does not have ([message-protocol](../04-networking/message-protocol.md)). A phone whose storage was emptied starts with a **new** player id, so its old games do not come back and the score starts again.
+- **Filling gaps:** two connected phones send each other the finished games the other does not have ([message-protocol](../04-networking/message-protocol.md)). A phone whose storage was emptied starts with a **new** player id until the host of the next game says who it is; then its id, its games with that host and the score come back ([session-and-identity](../04-networking/session-and-identity.md#a-phone-that-has-lost-its-data-d-083)).
 - **Without storage** (a private window, or a browser that refuses) everything works until the app closes; the leaderboard says so.
 
 The sections below are the original plan; where they differ, this one is right.

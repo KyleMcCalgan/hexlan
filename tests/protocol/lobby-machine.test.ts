@@ -11,6 +11,7 @@ import {
   join,
   kick,
   leave,
+  linkPlayer,
   lobbyStateSchema,
   normaliseName,
   openPairing,
@@ -178,6 +179,27 @@ describe('pairing and join', () => {
       const started = must(confirmStarted(starting)).host;
       expect(codeOf(join(started, hello('Bo'), token(9)))).toBe('GAME_IN_PROGRESS');
     });
+  });
+});
+
+describe('linkPlayer', () => {
+  const two = () => joinClient(newLobby(), 'Bo', 1).host;
+  const [ann, bo] = ['a'.repeat(22), 'b'.repeat(22)];
+  it('lets only the host say who sits in a taken seat of an open lobby', () => {
+    const linked = must(linkPlayer(two(), 's0', 's1', bo)).host;
+    expect(linked.lobby.seats[1]?.playerId).toBe(bo);
+    expect(codeOf(linkPlayer(two(), 's1', 's1', bo))).toBe('NOT_HOST');
+    expect(codeOf(linkPlayer(two(), 's0', 's0', ann))).toBe('CANNOT_TARGET_HOST');
+    expect(codeOf(linkPlayer(two(), 's0', 's2', ann))).toBe('SEAT_NOT_OCCUPIED');
+    const closed = { ...linked, lobby: { ...linked.lobby, status: 'started' as const } };
+    expect(codeOf(linkPlayer(closed, 's0', 's1', ann))).toBe('NOT_OPEN');
+  });
+  it('never puts one player in two seats', () => {
+    const { lobby } = two();
+    const seats = lobby.seats.map((s) => (s.isHost ? { ...s, playerId: ann } : s));
+    expect(codeOf(linkPlayer({ ...two(), lobby: { ...lobby, seats } }, 's0', 's1', ann))).toBe(
+      'PLAYER_SEATED',
+    );
   });
 });
 

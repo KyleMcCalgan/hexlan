@@ -200,3 +200,74 @@ test('two phones bring their scores together as soon as they are connected', asy
   }
   for (const c of contexts) await c.close();
 });
+
+test('a phone that has lost its data gets its score back with one tap of the host', async ({
+  browser,
+}, info) => {
+  test.skip(info.project.name !== 'chromium', 'two-context WebRTC pairing is Chromium-only');
+  const options = { viewport: { width: 360, height: 640 } };
+  const contexts = [await browser.newContext(options), await browser.newContext(options)] as const;
+  const host = await contexts[0].newPage();
+  const guest = await contexts[1].newPage();
+  await openAs(
+    host,
+    ana,
+    'Ana',
+    [gameRecord(1, [ana, ben], 0), gameRecord(2, [ana, ben], 1), gameRecord(3, [ana, ben], 1)].map(
+      (g) => ({
+        ...g,
+        players: g.players.map((p) => (p.playerId === ben ? { ...p, name: 'Ben' } : p)),
+      }),
+    ),
+  );
+  await openAs(guest, pid('n'), 'ben', []);
+  const paste = async (page: Page, id: string, text: string) => {
+    const box = page.getByTestId(id);
+    if (!(await box.isVisible())) await page.getByText('Use text instead').click();
+    await box.fill(text);
+  };
+  await host.getByRole('button', { name: 'Host a game' }).click();
+  await host.getByRole('button', { name: 'Add a player' }).first().click();
+  const offer = await host.getByTestId('code-text').inputValue();
+  await guest.getByRole('button', { name: 'Join a game' }).click();
+  await paste(guest, 'offer-input', offer);
+  await paste(host, 'answer-input', await guest.getByTestId('code-text').inputValue());
+  const ask = host.getByTestId('same-player');
+  await expect(ask).toContainText('Is this the Ben you have played before (3 games)?', {
+    timeout: 30_000,
+  });
+  if (process.env.SAME_SHOT !== undefined) await host.screenshot({ path: process.env.SAME_SHOT });
+  expect(await problems(host)).toEqual([]);
+  // By hand it is in the seat's dialog.
+  await host.getByTestId('seat-s1').getByRole('button').click();
+  await host.getByText('Played before on another phone?').click();
+  await host.getByRole('button', { name: 'Ben (3 games)' }).click();
+  await expect(host.getByTestId('same-choice')).toContainText('cannot be undone');
+  if (process.env.SAME_SHOT !== undefined)
+    await host.screenshot({ path: process.env.SAME_SHOT.replace('.png', '-dialog.png') });
+  expect(await problems(host)).toEqual([]);
+  await host.getByRole('button', { name: 'Close', exact: true }).click();
+  await ask.getByRole('button', { name: 'Yes, same person' }).click();
+  await expect(ask).toHaveCount(0);
+  await expect
+    .poll(async () => {
+      await guest.waitForTimeout(500);
+      return guest.evaluate(
+        () =>
+          new Promise<number>((done) => {
+            const open = indexedDB.open('app');
+            open.onsuccess = () => {
+              const count = open.result.transaction('records').objectStore('records').count();
+              count.onsuccess = () => {
+                open.result.close();
+                done(count.result);
+              };
+            };
+          }),
+      );
+    })
+    .toBe(3);
+  await guest.reload();
+  await expect(guest.getByRole('button', { name: 'Leaderboard' })).toContainText('ben2 : 1A');
+  for (const c of contexts) await c.close();
+});

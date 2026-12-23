@@ -134,6 +134,42 @@ export function rivalries(
   return main === undefined ? [] : [main, ...list.filter((r) => r !== main)];
 }
 
+/** Somebody from earlier games who could be the player in a seat. */
+export interface KnownPlayer {
+  id: SecretId;
+  name: string;
+  /** Finished games together. */
+  games: number;
+}
+
+/**
+ * Who a player in the lobby could be when their phone has lost its id (D-083): everybody `me` has finished a game with,
+ * except who is in the lobby already and who has played against that very phone. Most games first.
+ */
+export function couldBe(
+  records: readonly GameRecord[],
+  me: SecretId,
+  playerId: SecretId,
+  seated: readonly SecretId[],
+): KnownPlayer[] {
+  const found = new Map<SecretId, KnownPlayer>();
+  const others = new Set<SecretId>(seated);
+  for (const record of [...records].sort(newestFirst)) {
+    const ids = idsOf(record, me);
+    if (ids === null) continue;
+    for (const p of record.players) {
+      if (p.playerId === null || p.playerId === me) continue;
+      if (ids.includes(playerId)) others.add(p.playerId);
+      const known = found.get(p.playerId);
+      if (known === undefined) found.set(p.playerId, { id: p.playerId, name: p.name, games: 1 });
+      else known.games += 1;
+    }
+  }
+  return [...found.values()]
+    .filter((p) => p.id !== playerId && !others.has(p.id))
+    .sort((a, b) => b.games - a.games);
+}
+
 /** The rivalry a game belongs to, with that game counted, whether it has been stored yet or not. */
 export function rivalryOf(
   records: readonly GameRecord[],

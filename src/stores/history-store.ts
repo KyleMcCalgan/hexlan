@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { GameRecord } from '../engine';
+import type { GameRecord, SecretId } from '../engine';
 import type { AppStorage } from '../persistence';
 import type { GameHistory } from '../session';
 
@@ -10,9 +10,14 @@ interface HistoryState extends GameHistory {
   durable: boolean | null;
   /** Reads what the device has. Games added before that are kept too. */
   load: (storage: AppStorage) => Promise<void>;
+  /**
+   * Two ids are one person (D-083): their games under `from` count for `to` from now on. False, and nothing changes,
+   * when both have played in the same game.
+   */
+  relink: (from: SecretId, to: SecretId) => boolean;
 }
 
-/** The finished games (D-081). A game that is already there is never replaced. */
+/** The finished games (D-081). Nothing that comes from another phone replaces a game that is there. */
 export const useHistoryStore = create<HistoryState>((set, get) => {
   let storage: AppStorage | null = null;
   const store = async (records: readonly GameRecord[]): Promise<void> => {
@@ -36,6 +41,24 @@ export const useHistoryStore = create<HistoryState>((set, get) => {
       } catch {
         set({ durable: false });
       }
+    },
+    relink: (from, to) => {
+      const { games } = get();
+      const has = (r: GameRecord, id: SecretId) => r.players.some((p) => p.playerId === id);
+      if (games.some((r) => has(r, from) && has(r, to))) return false;
+      const changed = games
+        .filter((r) => has(r, from))
+        .map((r) => ({
+          ...r,
+          players: r.players.map((p) => (p.playerId === from ? { ...p, playerId: to } : p)),
+        }));
+      if (changed.length === 0) return true;
+      const byId = new Map(changed.map((r) => [r.gameId, r]));
+      set({ games: games.map((r) => byId.get(r.gameId) ?? r) });
+      storage?.records.put(...changed).catch(() => {
+        set({ durable: false });
+      });
+      return true;
     },
     list: () => Promise.resolve([...get().games]),
     add: async (records) => {

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { GameRecord } from '../../src/engine';
+import { presetConfig, type GameRecord } from '../../src/engine';
 import { memoryStorage, type AppStorage } from '../../src/persistence';
 import type { GameSummary } from '../../src/session';
 import { gameId, gameRecord, pid } from '../kit/record-kit';
@@ -113,6 +113,104 @@ describe('what the device remembers', () => {
     const guest = await join();
     expect(t.host.lobby.get()?.seats[1]?.colour).not.toBe('c3');
     expect(guest.lastRejection.get()).toBeNull();
+  });
+
+  /** This phone, whose profile and games are in `storage`, joins a host who has played with Bo. */
+  async function joinHostOfBo(ownGames: GameRecord[], hostGames: GameRecord[]) {
+    await storage.profile.put({ key: 'me', playerId: pid('x'), name: 'Bo', colour: null });
+    await storage.records.put(...ownGames);
+    const app = await openApp();
+    await app.connectDevice(storage, newId);
+    app.followIdentity();
+    const hostApp = await openApp();
+    const hostStorage = memoryStorage(parsers);
+    await hostStorage.profile.put({ key: 'me', playerId: pid('a'), name: 'Ann', colour: null });
+    await hostStorage.records.put(...hostGames);
+    await hostApp.connectDevice(hostStorage, newId);
+    const t = await newTable();
+    hostApp.useSessionStore
+      .getState()
+      .setDeps({ ...t.deps, history: hostApp.useHistoryStore.getState() });
+    hostApp.useSessionStore.getState().createHost('Ann');
+    const host = hostApp.useSessionStore.getState().session;
+    if (host?.role !== 'host') throw new Error('no host');
+    const pairing = await host.addPlayer();
+    if (!pairing.ok) throw new Error('no pairing');
+    app.useSessionStore.getState().setDeps({ ...t.deps, history: app.useHistoryStore.getState() });
+    await app.useSessionStore.getState().join(pairing.handle.offerText, 'Bo');
+    const guest = app.useSessionStore.getState().session;
+    if (guest?.role !== 'client') throw new Error('no client');
+    await pairing.handle.submitAnswer(guest.answerText);
+    t.network.flush();
+    const pass = async () => {
+      for (let i = 0; i < 20; i += 1) {
+        await settle();
+        t.tick(200);
+      }
+    };
+    await pass();
+    return { app, hostApp, hostStorage, host, guest, pass };
+  }
+
+  it('gets its old id and all earlier games back when the host says who it is', async () => {
+    // Two games before the phone was emptied, one after it on each side's record.
+    const later = gameRecord(3, [pid('a'), pid('x')], 1);
+    const s = await joinHostOfBo(
+      [later],
+      [gameRecord(1, [pid('a'), pid('b')]), gameRecord(2, [pid('b'), pid('a')]), later],
+    );
+    expect(s.app.useProfileStore.getState().playerId).toBe(pid('x'));
+    expect(s.hostApp.linkPlayer(s.host, 's1', pid('b'))).toBe(true);
+    await s.pass();
+    expect((await storage.profile.get('me'))?.playerId).toBe(pid('b'));
+    for (const kept of [await storage.records.all(), await s.hostStorage.records.all()]) {
+      expect(kept.map((r) => r.gameId)).toEqual([1, 2, 3].map(gameId));
+      for (const r of kept)
+        expect(r.players.map((p) => p.playerId).sort()).toEqual([pid('a'), pid('b')]);
+    }
+  });
+
+  it('never makes one person of two who have played each other', async () => {
+    const both = gameRecord(1, [pid('a'), pid('b'), pid('x')]);
+    const s = await joinHostOfBo([], [both]);
+    expect(s.hostApp.linkPlayer(s.host, 's1', pid('b'))).toBe(false);
+    expect(s.hostApp.linkPlayer(s.host, 's1', pid('a'))).toBe(false);
+    expect(s.host.lobby.get()?.seats[1]?.playerId).toBe(pid('x'));
+    expect(await s.hostStorage.records.all()).toEqual([both]);
+  });
+
+  it.each([
+    ['an empty phone takes the id of the seat', [], 'b'],
+    ['a phone with games of its own only stands in', [gameRecord(5, [pid('x'), pid('c')])], 'x'],
+  ])('called back into a running game, %s', async (_, own, expected) => {
+    await storage.profile.put({ key: 'me', playerId: pid('x'), name: 'Bo', colour: null });
+    await storage.records.put(...own);
+    const app = await openApp();
+    await app.connectDevice(storage, newId);
+    app.followIdentity();
+    const t = await newTable({
+      players: ['Bo'],
+      playerIds: [pid('a'), pid('b')],
+      config: presetConfig('twoPlayer'),
+    });
+    await t.clients[0]?.setReady(true);
+    t.network.flush();
+    await t.host.setReady(true);
+    expect(await t.host.start()).toEqual({ ok: true });
+    t.network.flush();
+    await t.clients[0]?.leave();
+    t.tick(500);
+    const pairing = await t.host.reconnectSeat('s1');
+    if (!pairing.ok) throw new Error('no pairing');
+    app.useSessionStore.getState().setDeps(t.deps);
+    await app.useSessionStore.getState().join(pairing.handle.offerText, 'Bo');
+    const guest = app.useSessionStore.getState().session;
+    if (guest?.role !== 'client') throw new Error('no client');
+    await pairing.handle.submitAnswer(guest.answerText);
+    t.network.flush();
+    expect(guest.status.get()).toBe('playing');
+    expect(app.useProfileStore.getState().playerId).toBe(pid(expected));
+    expect(t.host.lobby.get()?.seats[1]?.playerId).toBe(pid('b'));
   });
 
   it('stores a game when it is won, once', async () => {

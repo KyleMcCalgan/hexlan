@@ -1,5 +1,6 @@
-import type { SecretId } from '../engine';
+import type { SeatId, SecretId } from '../engine';
 import type { AppStorage, Profile } from '../persistence';
+import type { HostSession } from '../session';
 import { useHistoryStore } from './history-store';
 import { useProfileStore } from './profile-store';
 import { useSessionStore } from './session-store';
@@ -40,6 +41,36 @@ export async function connectDevice(storage: AppStorage, newId: () => SecretId):
     if (now.playerName !== before.playerName) save();
   });
   await useHistoryStore.getState().load(storage);
+}
+
+/**
+ * The host can tell this phone who it is (D-083): in the lobby by saying so, or by calling it back into the seat of a
+ * running game. A phone that has lost its storage takes its old id again, and with it the score. In a running game
+ * only a phone without any finished game does: somebody else's phone may be standing in.
+ */
+export function followIdentity(): void {
+  useSessionStore.subscribe((now, before) => {
+    const { session } = now;
+    if (session === before.session || session?.role !== 'client') return;
+    session.lobby.subscribe((lobby) => {
+      const given = lobby?.seats.find((s) => s.seat === session.mySeat.get())?.playerId;
+      const { playerId, setPlayerId } = useProfileStore.getState();
+      if (given === undefined || playerId === null || given === playerId) return;
+      const { games, durable, relink } = useHistoryStore.getState();
+      const fresh = durable !== null && games.length === 0;
+      if (session.game.get() !== null && !fresh) return;
+      if (relink(playerId, given)) setPlayerId(given);
+    });
+  });
+}
+
+/** The host says that the player in a seat is somebody from earlier games. False when that cannot be. */
+export function linkPlayer(session: HostSession, seat: SeatId, playerId: SecretId): boolean {
+  const lobby = session.lobby.get();
+  const now = lobby?.seats.find((s) => s.seat === seat)?.playerId;
+  if (now === undefined || lobby?.status !== 'open') return false;
+  if (lobby.seats.some((s) => s.playerId === playerId)) return false;
+  return useHistoryStore.getState().relink(now, playerId) && session.linkPlayer(seat, playerId).ok;
 }
 
 /** Keeps every game that is won while it is on this device. */

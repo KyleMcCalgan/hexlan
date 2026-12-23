@@ -398,7 +398,20 @@ describe('resuming', () => {
     expect(back.rejoinRecord?.seatToken).toBe(t.clients[0]?.rejoinRecord?.seatToken);
   });
 
-  it('refuses a wrong token even from the same player, and another player or a guest', async () => {
+  it.each([
+    ['a new id', { playerId: 'player-new-0000000000000' }],
+    ['no id', {}],
+  ])('lets the phone the host has scanned in when it has lost everything: %s', async (_, as) => {
+    const t = await table({ ids: IDS });
+    await t.tick(400);
+    const host = await reopen(t);
+    const back = await comeBack(t, host, 's1', as);
+    expect(back.status.get()).toBe('playing');
+    // The seat stays the old player's, so the game still counts for them.
+    expect(back.lobby.get()?.seats[1]?.playerId).toBe(IDS[1]);
+  });
+
+  it('refuses a wrong token even from the same player, and somebody with another seat', async () => {
     const t = await table({ ids: IDS });
     await t.tick(400);
     const host = await reopen(t);
@@ -406,8 +419,7 @@ describe('resuming', () => {
     const playerId = IDS[1] ?? '';
     for (const as of [
       { rejoin: { sessionId, seatToken: 'WRONG'.padEnd(22, 'x') }, playerId },
-      { playerId: IDS[2] ?? '' },
-      {},
+      { playerId: IDS[0] ?? '' },
     ]) {
       const back = await comeBack(t, host, 's1', as);
       expect(back.closeReason.get()).toEqual({ kind: 'rejected', code: 'BAD_TOKEN' });

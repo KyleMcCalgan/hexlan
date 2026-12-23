@@ -58,7 +58,7 @@ State who might attack or break the system, what they could gain, and which defe
 | T-17 | Replay of old network messages on a new connection | New DTLS session per connection; `n` sequence numbers; actionId idempotency | |
 | T-18 | Predictable randomness for dice | Dice derive from the PRNG whose seed comes from `crypto.getRandomValues` on the host | PRNG is not cryptographic. The seed is in every player's view, so a modified app could work out the dice and the deck to come; the owner accepts this among friends (2026-12-23) |
 | T-19 | Seat token leakage via logs/diagnostics | Never logged; diagnostics redacts; exports exclude tokens | |
-| T-20 | A changed app sends invented finished games, or claims another player's id to read theirs (D-081) | Only games in which both sides took part are sent or accepted; strict schema; bounded number; nothing stored is replaced | Somebody you play with can invent wins between the two of you. The id proves nothing; accepted for a score among friends |
+| T-20 | A changed app sends invented finished games, or claims another player's id to read theirs (D-081) | Only games in which both sides took part are sent or accepted; strict schema; bounded number; nothing stored is replaced | Somebody you play with can invent wins between the two of you. The id proves nothing; accepted for a score among friends. A host can also give a player's phone another id (D-083), which is meant for a phone that has lost its own |
 
 ## Out of scope
 

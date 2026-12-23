@@ -1,6 +1,7 @@
 import { createPlatform } from '@/platform';
 import {
   connectDevice,
+  followIdentity,
   recordFinishedGames,
   useAppInfoStore,
   useCapabilitiesStore,
@@ -52,6 +53,7 @@ export function bootstrap(): { applyUpdate: () => void } {
   const deps = { ...createSessionDeps(__APP_VERSION__), history: useHistoryStore.getState() };
   useSessionStore.getState().setDeps(deps);
   recordFinishedGames();
+  followIdentity();
   // Who plays here and their finished games (D-081). The app does not wait for it.
   void openDeviceStorage().then((storage) => connectDevice(storage, () => deps.randomSecretId()));
   saveOnHide();

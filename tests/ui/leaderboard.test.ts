@@ -1,7 +1,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { GameRecord } from '../../src/engine';
-import { rivalries, rivalryOf } from '../../src/ui/leaderboard/count';
+import { couldBe, rivalries, rivalryOf } from '../../src/ui/leaderboard/count';
 import { gameRecord, pid, recordPlayer } from '../kit/record-kit';
 
 const [me, bo, cy] = [pid('a'), pid('b'), pid('c')];
@@ -9,6 +9,23 @@ const pair = (n: number, winner: 0 | 1, over: Partial<GameRecord> = {}) =>
   gameRecord(n, [me, bo], winner, over);
 const winsOf = (records: GameRecord[]) =>
   rivalries(records, me)[0]?.players.map((p) => [p.name, p.wins]);
+
+describe('who a phone without its id could be', () => {
+  const x = pid('x');
+  it('offers everybody from earlier games, most games first, but nobody who cannot be it', () => {
+    const games = [pair(1, 0), gameRecord(2, [me, cy]), gameRecord(3, [cy, me])];
+    expect(couldBe(games, me, x, [me, x]).map((p) => [p.id, p.games])).toEqual([
+      [cy, 2],
+      [bo, 1],
+    ]);
+    expect(couldBe(games, me, x, [me, x, cy]).map((p) => p.id)).toEqual([bo]);
+    // They have played each other.
+    expect(couldBe([...games, gameRecord(4, [me, cy, x])], me, x, []).map((p) => p.id)).toEqual([
+      bo,
+    ]);
+    expect(couldBe([gameRecord(5, [bo, cy])], me, x, [])).toEqual([]);
+  });
+});
 
 describe('leaderboard', () => {
   it('has nothing without games or without an id', () => {

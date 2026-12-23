@@ -708,6 +708,17 @@ export const en = {
   'leaderboard.notKept':
     'This browser does not keep your games. Use the installed app, and no private window.',
 
+  // A player whose phone has lost its data (D-083)
+  'same.ask': 'Is this the {name} you have played before ({games})?',
+  'same.yes': 'Yes, same person',
+  'same.no': 'No',
+  'same.game': '1 game',
+  'same.games': '{n} games',
+  'same.title': 'Played before on another phone?',
+  'same.pick': '{name} ({games})',
+  'same.sure':
+    'All games of this phone and of {name} will count for one person. This cannot be undone.',
+
   // Unfinished games (D-082)
   'resume.title': 'Unfinished game',
   'resume.button': 'Resume',

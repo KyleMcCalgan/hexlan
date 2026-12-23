@@ -11,6 +11,7 @@ import type {
   PresetId,
   RejectReason,
   SeatId,
+  SecretId,
 } from '../engine';
 import type {
   GameRejectCode,
@@ -121,6 +122,8 @@ export interface GameSession {
 export interface HostControls {
   /** Rename or recolour any seat. */
   setSeatProfile(seat: SeatId, patch: ProfilePatch): Promise<SessionResult>;
+  /** Says that the player in a seat is somebody from earlier games, whose phone has lost its id (D-083). */
+  linkPlayer(seat: SeatId, playerId: SecretId): SessionResult;
   updateConfig(patch: GameConfigPatch): Promise<SessionResult>;
   /** Changes the number of players. Rules the host has not touched change to the ones for that number. */
   setPlayerCount(playerCount: GameConfig['playerCount']): Promise<SessionResult>;

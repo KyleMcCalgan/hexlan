@@ -50,6 +50,7 @@ export type LobbyErrorCode =
   | 'CANNOT_TARGET_HOST'
   | 'BAD_NAME'
   | 'COLOUR_TAKEN'
+  | 'PLAYER_SEATED'
   | 'STALE_CONFIG'
   | 'INVALID_CONFIG'
   | 'SEATS_OCCUPIED'
@@ -359,6 +360,25 @@ export function setProfile(
   }
   if (changes.name === undefined && changes.colour === undefined) return success(host, []);
   return success(withSeat(host, target, changes), [CHANGED]);
+}
+
+/** The host says who sits there: a player from earlier games whose phone has lost its id (D-083). */
+export function linkPlayer(
+  host: HostLobby,
+  actor: SeatId,
+  target: SeatId,
+  playerId: SecretId,
+): LobbyResult {
+  const { lobby } = host;
+  if (lobby.status !== 'open') return fail('NOT_OPEN');
+  if (actor !== lobby.hostSeat) return fail('NOT_HOST');
+  const seat = seatOf(lobby, target);
+  if (seat === undefined) return fail('NO_SUCH_SEAT');
+  if (seat.isHost) return fail('CANNOT_TARGET_HOST');
+  if (!isOccupied(seat)) return fail('SEAT_NOT_OCCUPIED');
+  if (seat.playerId === playerId) return success(host, []);
+  if (lobby.seats.some((s) => s.playerId === playerId)) return fail('PLAYER_SEATED');
+  return success(withSeat(host, target, { playerId }), [CHANGED]);
 }
 
 /**

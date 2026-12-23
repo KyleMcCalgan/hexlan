@@ -11,6 +11,7 @@ import { Art } from '../art';
 import { SeatBadge } from '../board/SeatMarker';
 import { closeMessage } from '../close-message';
 import { colourIndex } from '../game/format';
+import { SamePlayerChoice, SamePlayerNotice } from '../leaderboard/SamePlayer';
 import { useObservable } from '../hooks/use-observable';
 import { usePairing } from '../hooks/use-pairing';
 import { PairingSheet } from './PairingSheet';
@@ -169,6 +170,7 @@ function LobbyView({ session }: { session: ActiveSession }) {
         </p>
       )}
 
+      <SamePlayerNotice session={session} lobby={lobby} />
       <ul className="flex flex-col gap-2" data-testid="seat-list" aria-label={t('lobby.seats')}>
         {lobby.seats.map((seat) => (
           <li key={seat.seat} data-testid={`seat-${seat.seat}`} className="flex flex-col">
@@ -473,6 +475,7 @@ function SeatDialog({
           if (mine) useProfileStore.getState().setColour(c as ColourId);
         }}
       />
+      <SamePlayerChoice session={session} lobby={lobby} seat={seat} onDone={onClose} />
       {session.role === 'host' && !seat.isHost && lobby.status === 'open' ? (
         <Button
           variant="danger"
