@@ -11,7 +11,6 @@ import {
 } from '@/stores';
 import { Art, Die } from '../art';
 import { SeatPaints } from '../board/SeatPaints';
-import { TerrainDefs } from '../board/TerrainDefs';
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
 import { MenuPage, Waiting } from '../components/MenuPage';
@@ -582,7 +581,6 @@ function GameBody({ session }: { session: ActiveSession }) {
       data-testid="game"
       data-show={show?.kind ?? 'none'}
     >
-      <TerrainDefs />
       <h1 className="sr-only">{t('game.title')}</h1>
       <div className="absolute inset-0">
         {flat || no3D ? (

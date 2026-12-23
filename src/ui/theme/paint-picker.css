@@ -203,26 +203,6 @@
     stroke-linecap: round;
     stroke-width: 1.5;
   }
-  .preview-road-edge,
-  .preview-road {
-    fill: none;
-    stroke-linecap: round;
-  }
-  .preview-road-edge {
-    stroke: var(--color-ink-900);
-    stroke-width: 11;
-  }
-  .preview-road {
-    stroke-width: 7;
-  }
-  .preview-house {
-    stroke: var(--color-ink-900);
-    stroke-width: 2;
-    stroke-linejoin: round;
-  }
-  .preview-roof {
-    fill: rgb(0 0 0 / 0.28);
-  }
   .paint-say {
     display: flex;
     min-height: 96px;

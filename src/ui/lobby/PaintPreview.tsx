@@ -1,19 +1,17 @@
 import { t } from '@/i18n';
+import { CityShape, HouseShape, RoadShape } from '../board/PieceShapes';
 import { SeatMarker } from '../board/SeatMarker';
 import type { Seat } from '../board/preview-data';
 import { LAND, SAND, SEA } from './ground';
 
-/** A house, a road and the player's shape, standing on `ground`. */
+/** A house, a city and a road as on the flat board, and the player's shape, standing on `ground`. */
 function Pieces({ seat, paint }: { seat: Seat; paint: string }) {
   return (
     <>
-      <path className="preview-road-edge" d="M16 60 L58 48" />
-      <path className="preview-road" d="M16 60 L58 48" stroke={paint} />
-      <g className="preview-house">
-        <path d="M22 44 V28 L35 16 L48 28 V44 Z" fill={paint} />
-        <path className="preview-roof" d="M19 29 L35 14 L51 29 L48 32 L35 20 L22 32 Z" />
-      </g>
-      <SeatMarker seat={seat} x={77} y={28} r={11} paint={paint} />
+      <RoadShape from={{ x: 4, y: 62 }} to={{ x: 60, y: 54 }} seat={seat} paint={paint} />
+      <HouseShape at={{ x: 18, y: 40 }} seat={seat} paint={paint} />
+      <CityShape at={{ x: 48, y: 40 }} seat={seat} paint={paint} />
+      <SeatMarker seat={seat} x={83} y={34} r={10} paint={paint} />
     </>
   );
 }
