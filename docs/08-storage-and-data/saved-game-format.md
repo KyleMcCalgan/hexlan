@@ -90,7 +90,7 @@ interface SavedGame {
   rulesVersion: number;
   appVersion: string;            // for a bug report only
   gameId: string;                // the same in the record of the finished game
-  lobby: LobbyState;             // session id, seats with names, colours and player ids, rules
+  lobby: LobbyState;             // session id, seats with names, shapes, optional paints (D-090) and player ids, rules
   tokens: { [seat]: string };    // every client's seat token
   state: GameState;              // everything, with the deck and the dice to come
   stats: StatsLog;               // the running totals for the summary

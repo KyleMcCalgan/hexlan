@@ -33,7 +33,7 @@ interface LobbySeat {
 |---|---|---|
 | Add player (open pairing) | Host | At most one pairing at a time; seat becomes `reserved`; expires with the OFFER. |
 | Join | Client | Via QR flow then `HELLO`/`WELCOME`. |
-| Set name / colour | The seat's owner, or host for any seat | Host validates length, uniqueness; colour change allowed only if the colour is free. |
+| Set name / colour | The seat's owner, or host for any seat | Host validates length, uniqueness; a colour is refused when it is too similar to another player's (D-090). |
 | Ready / unready | The seat's owner | Host's own seat too. Changing config unreadies everyone. |
 | Edit config | Host only | Validated by the schema; broadcast; all `ready` flags cleared. |
 | Kick | Host | Sends `GOODBYE{kicked}`; seat freed. |
@@ -66,7 +66,7 @@ sequenceDiagram
 | Case | Behaviour |
 |---|---|
 | Client disconnects in lobby | Seat freed immediately (lobby only), host sees the change, pairing can be reopened. |
-| Two clients try to take the same colour | First processed wins; second gets the updated lobby and a "colour taken" toast. |
+| Two clients try to take the same or a similar colour | First processed wins; the second gets the updated lobby and `COLOUR_TAKEN`. |
 | Host loses connectivity in lobby | Clients show "host disconnected" after 15 s; the lobby is lost (re-create). |
 | Client sends stale `SET_READY` after config change | Host ignores `ready=true` unless the request includes the current `configVersion`; the lobby carries `configVersion`. |
 | Version mismatch at pairing | `REJECT VERSION_MISMATCH` before the seat is assigned. |
@@ -84,7 +84,7 @@ IMPLEMENTED in unit, property and in-memory wire tests; **not** proven on device
 - The number of seats always equals `config.playerCount`. `updateConfig` may not drop the count below an occupied or reserved seat (`SEATS_OCCUPIED`). Editing the config clears every ready flag and bumps `configVersion`; an edit that changes nothing does neither.
 - A `seatToken` in `HELLO` is ignored in the lobby: a departing client frees its seat, so a returning one joins afresh. Rejoin with tokens belongs to the in-game reconnect work ([session-and-identity](session-and-identity.md)).
 - Joins are bound to the open pairing's seat. HELLO checks, in order: lobby state, protocol version, rules version, session id, an open pairing, the name.
-- Invariants checked by property tests: seats equal player count, exactly one host in `s0`, unique colours and names among occupied seats, tokens only for occupied non-host seats, at most one reserved seat and only while a pairing is open, `starting` and `started` only when every precondition held.
+- Invariants checked by property tests: seats equal player count, exactly one host in `s0`, unique shapes, names and distinguishable colours among occupied seats, tokens only for occupied non-host seats, at most one reserved seat and only while a pairing is open, `starting` and `started` only when every precondition held.
 
 ## Testing and Validation
 

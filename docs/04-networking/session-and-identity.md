@@ -81,7 +81,15 @@ A phone whose storage was emptied, a new phone, or the installed app after the b
 
 ## Display names and colours
 
-Lobby-time, host-validated: 1 to 20 characters after trimming, no control characters, de-duplicated by the host with a numeric suffix if needed. Colours are unique per seat and chosen from the palette ([design-system](../05-interface-and-design/design-system.md)).
+Lobby-time, host-validated: 1 to 20 characters after trimming, no control characters, de-duplicated by the host with a numeric suffix if needed.
+
+**Colours (D-090).** A seat has two things: a **shape** (`colour`, `c1` to `c4`), which the host gives out by itself and nobody chooses, and a **paint** (`#rrggbb`), which the player chooses freely. The paint is only in the lobby, never in the rules engine. `src/protocol/paint.ts` judges it:
+
+- Two paints must be at least **0.16** apart in OKLab (`PAINT_LIMIT`). The host checks every choice in the order it arrives, so two people tapping at the same moment cannot both get a colour.
+- `HELLO` brings the colour the player had last time. When somebody has it, or one like it, the host gives the nearest free one.
+- Without a paint, as in games saved before, the classic colour of the shape counts.
+
+The limit was set by looking at houses and roads on the board. Colours of a different hue are clear from about 0.12, but a red and a dark red 0.144 apart, or a blue and a navy 0.133 apart, are mixed up because the roofs are shaded. The closest two classic colours, red and pink, are 0.162 apart and must stay possible together.
 
 ## Pairing confirmation (optional anti-confusion code)
 

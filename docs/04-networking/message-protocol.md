@@ -10,7 +10,7 @@ The application-level protocol that runs over the data channel after pairing. `s
 
 | Constant | Value |
 |---|---|
-| `PROTOCOL_VERSION` | 6 (2: D-073, 3: D-074, 4: D-077, 5: D-080 and D-081, 6: D-084) |
+| `PROTOCOL_VERSION` | 7 (2: D-073, 3: D-074, 4: D-077, 5: D-080 and D-081, 6: D-084, 7: D-090) |
 | Max message size | 16 KiB (UTF-8 bytes of the JSON text) |
 | Heartbeat | host and client send `PING` every 3 s |
 | Presence | `online` (< 6 s since last message), `unstable` (6 to 15 s), `offline` (> 15 s) |
@@ -41,11 +41,11 @@ Receivers drop (and count) any message that fails: JSON parse, size, envelope sc
 
 | Type | Dir | Data (`d`) |
 |---|---|---|
-| `HELLO` | C→H | `{ appVersion, rulesVersion, protocolVersion, name, sessionId?: string, seatToken?: string }` (`sessionId` and `seatToken` only when rejoining) |
+| `HELLO` | C→H | `{ appVersion, rulesVersion, protocolVersion, name, paint?: string, sessionId?: string, seatToken?: string }` (`sessionId` and `seatToken` only when rejoining) |
 | `WELCOME` | H→C | `{ sessionId, seat, seatToken, lobby }` (or `{ sessionId, seat, seatToken, snapshot }` when a game is running) |
 | `REJECT` | H→C | `{ reason: RejectCode, detail? }` and the host then closes |
 | `LOBBY_UPDATE` | H→C | `{ lobby }` full lobby state (names, colours, ready, connection, config) |
-| `SET_PROFILE` | C→H | `{ name?, colour? }` |
+| `SET_PROFILE` | C→H | `{ name?, paint? }` (`paint` is a free colour, `#rrggbb`) |
 | `SET_READY` | C→H | `{ ready: boolean, configVersion: number }` (`ready: true` is ignored unless `configVersion` is current; see [lobby-synchronisation](lobby-synchronisation.md)) |
 | `LOBBY_REJECT` | H→C | `{ request: 'SET_PROFILE' \| 'SET_READY', code: 'NOT_OPEN' \| 'NOT_ALLOWED' \| 'BAD_NAME' \| 'COLOUR_TAKEN' \| 'STALE_CONFIG' \| 'NOT_IN_LOBBY' }` sent with a fresh `LOBBY_UPDATE` so the client can show why (added in S1-M1) |
 | `START_GAME` | H→C | `{ config, seed, seatOrder }` followed by `STATE` |
@@ -124,6 +124,8 @@ The game payloads are the engine's Zod schemas now ([D-056](../12-project-manage
 `PROTOCOL_VERSION` became 5 with the player id and the exchange of finished games (D-081) and the new required field `portRates` in `GameConfig` (D-080). **Migration:** none; all players need the same version. The QR codec did not change. The largest history messages stay under the 12 KiB budget (tests/protocol/message-size.test.ts). Tested in memory and between two Chromium windows only.
 
 `PROTOCOL_VERSION` became 6 with drawn maps (D-084): `GameConfig` has the new required field `supplies` and can hold a map, and the board in a view no longer has a radius. The map travels inside the rules (`LOBBY_UPDATE`) and as the board of the game. A map of 60 tiles with everything built stays under the message budget (tested). `RULES_VERSION` became 3. **Migration:** none; all players need the same version, and a game saved before is refused with a message. The QR format did not change.
+
+`PROTOCOL_VERSION` became 7 with the players' own colours (D-090): a seat in the lobby can have a `paint`, `HELLO` says which one the player would like, and `SET_PROFILE` changes the paint instead of the shape. **Migration:** none; all players need the same version. `RULES_VERSION`, the save format and the QR format did not change: a game saved before has no paints and shows the classic colour of each shape (tested in tests/session/saved-game.test.ts).
 
 It became 3 with D-074: points to win may now be 3 to 20 instead of 8 to 15. An older app would drop such a lobby as invalid and show nothing, so it is refused at the start instead.
 

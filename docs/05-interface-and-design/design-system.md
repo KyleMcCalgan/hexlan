@@ -38,9 +38,11 @@ Radius: 2, 4, 8 px only (small). Borders: 1 px hairline ink at 20% opacity; 2 px
 
 ### Player colours
 
-**Now (D-064):** blue circle, red triangle, pink hexagon, white square, always with an outline (ink on light surfaces, cream on dark ones). The 3D board shows the colour only.
+**Now (D-064, D-090):** circle, triangle, hexagon and square, always with an outline (ink on light surfaces, cream on dark ones). The shape comes with the seat; the colour is the player's own and free. Blue, red, pink and white are the classic colours of the four shapes, used until somebody chooses. The 3D board shows the colour only, which is why two colours in a game may not be too similar ([session-and-identity](../04-networking/session-and-identity.md#display-names-and-colours)).
 
-Choose four colours distinguishable under deuteranopia, protanopia and tritanopia (verified with a simulation), each with a **shape/letter pair** (for example circle A, square B, triangle C, diamond D) that appears on the player panel, pieces and log.
+In the code, `SeatPaints` sets `--color-seat-1` to `--color-seat-4` for everything inside it, so components keep using `seat-1..4` and never see a hex value. The 3D board gets the colours with its pieces.
+
+The four classic colours are distinguishable under deuteranopia, protanopia and tritanopia (verified with a simulation), each with a **shape/letter pair** (for example circle A, square B, triangle C, diamond D) that appears on the player panel, pieces and log.
 
 ### Typography scale
 

@@ -31,7 +31,7 @@ interface GameSession {
   readonly connection: Observable<ConnectionHealth>;// ok | unstable | lost; per seat for host
 
   // lobby intents
-  setProfile(seat: SeatId, p: { name?: string; colour?: ColourId }): Promise<Result>;
+  setProfile(seat: SeatId, p: { name?: string; paint?: string }): Promise<Result>;
   setReady(seat: SeatId, ready: boolean): Promise<Result>;
   updateConfig(patch: ConfigPatch): Promise<Result>;      // host only
   start(): Promise<Result>;                                // host only
