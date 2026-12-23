@@ -11,6 +11,7 @@ export { useSessionStore } from './session-store';
 export { connectDevice, followIdentity, linkPlayer, recordFinishedGames } from './device';
 export { useMapStore } from './map-store';
 export type { MapDraft } from './map-store';
+export { useReplayStore } from './replay-store';
 export { useHistoryStore } from './history-store';
 export { useProfileStore } from './profile-store';
 export type { ActiveSession } from './session-store';

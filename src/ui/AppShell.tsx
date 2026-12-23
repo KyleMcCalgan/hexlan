@@ -8,6 +8,7 @@ import { LeaderboardScreen } from './screens/LeaderboardScreen';
 import { LobbyScreen } from './screens/LobbyScreen';
 import { MapEditorScreen } from './screens/MapEditorScreen';
 import { MapsScreen } from './screens/MapsScreen';
+import { ReplayPage, ReplaysPage } from './screens/on-demand';
 import { RulesScreen } from './screens/RulesScreen';
 import { VersionScreen } from './screens/VersionScreen';
 import { Splash } from './Splash';
@@ -51,6 +52,10 @@ function CurrentScreen({ onApplyUpdate }: AppShellProps) {
       return <MapsScreen />;
     case 'map-editor':
       return <MapEditorScreen />;
+    case 'replays':
+      return <ReplaysPage />;
+    case 'replay':
+      return <ReplayPage />;
     case 'about':
       return <VersionScreen />;
     case 'design':

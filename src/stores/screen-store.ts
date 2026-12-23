@@ -13,6 +13,8 @@ export const SCREENS = [
   'leaderboard',
   'maps',
   'map-editor',
+  'replays',
+  'replay',
   'about',
   'design',
 ] as const;

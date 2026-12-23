@@ -480,6 +480,12 @@ const PICTURES = {
     </g>
   ),
   play: <path d="M14 8l26 16-26 16z" fill="currentColor" />,
+  replay: (
+    <>
+      <circle cx="24" cy="25" r="18" fill="#14716f" stroke="#fbc02a" strokeWidth="4" />
+      <path d="M19 16l15 9-15 9z" fill="#fffaf0" />
+    </>
+  ),
   book: (
     <g fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round">
       <path d="M24 12c-5-4-11-5-18-4v29c7-1 13 0 18 4 5-4 11-5 18-4V8c-7-1-13 0-18 4zM24 12v28" />
