@@ -435,7 +435,7 @@
     .hud-side[data-card='true'] > .turn-ribbon {
       display: none;
     }
-    .game-play:has(.hud-side[data-asking='true'], .hud-side[data-card='true'], .discard-wait)
+    .game:has(.hud-side[data-asking='true'], .hud-side[data-card='true'], .discard-wait)
       :is(.quick-stats, .quick-toggle) {
       visibility: hidden;
     }
@@ -541,18 +541,5 @@
   .chip-award {
     border-color: var(--color-gold-700);
     background: var(--color-gold-300);
-  }
-
-  .turn-phone {
-    display: none;
-  }
-  @media (orientation: portrait) and (max-width: 599px) {
-    .turn-phone {
-      display: flex;
-    }
-    .game-play,
-    .dialog-game {
-      display: none;
-    }
   }
 }

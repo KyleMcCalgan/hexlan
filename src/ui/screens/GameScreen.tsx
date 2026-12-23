@@ -49,10 +49,21 @@ import { bundleText, reasonText, seatName } from '../game/format';
 import { arrived, inTheAir, underway, sevenPending } from '../game/show';
 import { targetsFor, type PlaceMode, type Target } from '../game/targets';
 import { robberText, rolledText } from '../game/turn-text';
-import { isMyTrade, newsText } from '../game/trade';
+import { NO_CARDS, type CardsForm } from '../game/dev-cards';
+import { NO_DRAFT, isMyTrade, newTrade, newsText, type TradeForm } from '../game/trade';
 import { useShow } from '../game/use-show';
+import { useUpright } from '../hooks/use-upright';
 import { useObservable } from '../hooks/use-observable';
 import { usePairing } from '../hooks/use-pairing';
+import { AskBar } from '../upright/AskBar';
+import { CardsSheet } from '../upright/CardsSheet';
+import { DiscardSheet } from '../upright/DiscardSheet';
+import { Foot } from '../upright/Foot';
+import { OfferSheet } from '../upright/OfferSheet';
+import { StealSheet } from '../upright/StealSheet';
+import { TopStrip } from '../upright/TopStrip';
+import { TradeSheet } from '../upright/TradeSheet';
+import { TurnDock } from '../upright/TurnDock';
 import { PairingSheet } from './PairingSheet';
 
 export function GameScreen() {
@@ -109,11 +120,16 @@ function GameBody({ session }: { session: ActiveSession }) {
   const [no3D, setNo3D] = useState(false);
   const { handle: calling, preparing, open: openPairing, close: closePairing } = usePairing();
   const [panel, setPanel] = useState<PanelId | null>(null);
-  /** The resource whose token opened the trade dialog. */
-  const [tradeFrom, setTradeFrom] = useState<Resource | null>(null);
-  /** The player whose page is open, or was when a trade with them was begun. */
+  // Half-made choices live here and not in their windows, so that turning the phone loses nothing (D-087).
+  const [tradeForm, setTradeForm] = useState<TradeForm | null>(null);
+  const [cardsForm, setCardsForm] = useState<CardsForm>(NO_CARDS);
+  const [discards, setDiscards] = useState<Record<Resource, number>>(NO_DRAFT);
+  const [buying, setBuying] = useState(false);
+  const upright = useUpright();
+  /** Height of what stands at the bottom of the upright screen. */
+  const [foot, setFoot] = useState(0);
+  /** The player whose page is open. */
   const [about, setAbout] = useState<SeatId | null>(null);
-  const [tradeWith, setTradeWith] = useState<SeatId | null>(null);
   /** The tile whose card is open. */
   const [tapped, setTapped] = useState<string | null>(null);
   /** After the end: the winner, the summary, or the board to look at once more. */
@@ -163,9 +179,12 @@ function GameBody({ session }: { session: ActiveSession }) {
             ? 'road'
             : null;
   // Nothing on the board may give the roll away while the dice are still moving.
-  const mode: PlaceMode = rolling
-    ? null
-    : (auto ?? (phase === 'MAIN' && hints?.myTurn === true ? 'any' : null));
+  // An upright sheet leaves the board in sight, but a tap on it must not build anything meanwhile.
+  const covered = upright && (panel === 'trade' || panel === 'cards');
+  const mode: PlaceMode =
+    rolling || covered
+      ? null
+      : (auto ?? (phase === 'MAIN' && hints?.myTurn === true ? 'any' : null));
   const targets = useMemo(
     () => (view === null || hints === null ? [] : targetsFor(view, hints, mode)),
     [view, hints, mode],
@@ -181,6 +200,13 @@ function GameBody({ session }: { session: ActiveSession }) {
     if (!revealed || show === null) return [];
     return show.lit.map((id) => ({ id, look: show.kind === 'robber' ? 'robber' : 'gain' }));
   }, [mode, targets, preview, revealed, show, tapped]);
+
+  const owed = hints?.discardOwed ?? 0;
+  const [owedBefore, setOwedBefore] = useState(owed);
+  if (owed !== owedBefore) {
+    setOwedBefore(owed);
+    setDiscards(NO_DRAFT);
+  }
 
   const alarm = sevenPending(events) && phase !== 'GAME_OVER';
 
@@ -274,7 +300,8 @@ function GameBody({ session }: { session: ActiveSession }) {
   const previewed =
     targets.find((x) => x.id === preview?.target.id && x.piece === preview.target.piece) ?? null;
   const pick = (target: Target | null, tile: string | null) => {
-    if (preview?.sent === true) return;
+    if (preview?.sent === true || covered) return;
+    setBuying(false);
     setPreview(target === null ? null : { target, sent: false });
     // A tap beside a preview only takes it away; a second tap on a tile closes its card.
     setTapped(target !== null || preview !== null || tile === tapped ? null : tile);
@@ -303,6 +330,8 @@ function GameBody({ session }: { session: ActiveSession }) {
     setNote(null);
     setPreview(null);
     setTapped(null);
+    setBuying(false);
+    if (id === 'cards') setCardsForm(NO_CARDS);
     setPanel(id);
   };
   const closePanel = () => {
@@ -313,12 +342,12 @@ function GameBody({ session }: { session: ActiveSession }) {
     open('player')();
   };
   const openTrade = (resource: Resource | null, seat: SeatId | null = null) => {
-    setTradeFrom(resource);
-    setTradeWith(seat);
+    setTradeForm(newTrade(view, resource, seat));
     open('trade')();
   };
   const buyCard = () => {
     closePanel();
+    setBuying(false);
     void once({ type: 'BUY_DEV_CARD' });
   };
 
@@ -376,18 +405,176 @@ function GameBody({ session }: { session: ActiveSession }) {
       : null;
   const refusal = note?.kind === 'error' ? note.text : null;
   const timer = <TurnTimer clock={clock} />;
+  const messages = (
+    <>
+      {rolling || discardWait || offerToMe !== null
+        ? null
+        : news.map((e, i) => (
+            <p
+              key={`${e.version}-${i}`}
+              className={`bubble pop ${isMyTrade(e, view) ? 'bubble-done' : ''}`}
+              role="status"
+              data-testid="news"
+            >
+              {isMyTrade(e, view) ? <Art name="check" size={18} /> : null}
+              {newsText(e, view)}
+            </p>
+          ))}
+      {note === null || offerToMe !== null ? null : (
+        <p
+          className="bubble"
+          role={note.kind === 'error' ? 'alert' : 'status'}
+          data-testid="message"
+        >
+          {note.text}
+        </p>
+      )}
+    </>
+  );
+  const justRolled = show?.kind === 'roll' && !rolling && phase === 'MAIN';
+  const roll = () => {
+    void once({ type: 'ROLL_DICE' });
+  };
+  const endTurn = () => {
+    setPreview(null);
+    run({ type: 'END_TURN' });
+  };
+  const results = (className: string) => (
+    <Button
+      variant="primary"
+      className={className}
+      onClick={() => {
+        setEnding('won');
+      }}
+    >
+      {t('end.results')}
+    </Button>
+  );
+  /** The question about the previewed piece, the same in both layouts. */
+  const ask =
+    previewed !== null && preview?.sent === false && dialog === null
+      ? {
+          label: t(
+            paying && previewed.piece !== 'robber'
+              ? `build.do.${previewed.piece}`
+              : `place.${previewed.piece === 'city' ? 'settlement' : previewed.piece}`,
+          ),
+          about: previewed.piece === 'robber' ? robberText(view, previewed.id) : undefined,
+          cost: paying && previewed.piece !== 'robber' ? COSTS[previewed.piece] : null,
+          onConfirm: () => {
+            place(previewed);
+          },
+          onCancel: () => {
+            setPreview(null);
+          },
+        }
+      : null;
+  const trading =
+    tradeForm === null
+      ? null
+      : {
+          view,
+          hints,
+          run: trade,
+          form: tradeForm,
+          onForm: (change: Partial<TradeForm>) => {
+            setTradeForm((f) => (f === null ? null : { ...f, ...change }));
+          },
+          error: refusal,
+        };
+  const discarding = {
+    view,
+    hints,
+    run,
+    chosen: discards,
+    onChoose: (r: Resource, n: number) => {
+      setDiscards((c) => ({ ...c, [r]: n }));
+    },
+  };
+  const cards = {
+    view,
+    hints,
+    rolling,
+    notNow,
+    form: cardsForm,
+    onForm: (change: Partial<CardsForm>) => {
+      setCardsForm((f) => ({ ...f, ...change }));
+    },
+    onBuy: buyCard,
+    onPlay: (action: Action) => {
+      closePanel();
+      void once(action);
+    },
+    onClose: closePanel,
+  };
+  /** What stands at the bottom of the upright screen. */
+  const footId =
+    dialog === 'discard' || dialog === 'steal' || dialog === 'trade' || dialog === 'cards'
+      ? dialog
+      : offerToMe !== null
+        ? 'offer'
+        : ask !== null
+          ? 'ask'
+          : hints.canRoll
+            ? 'roll'
+            : hints.myTurn
+              ? buying
+                ? 'buy'
+                : 'turn'
+              : 'wait';
+  const footOf = () => {
+    if (footId === 'discard') return <DiscardSheet {...discarding} />;
+    if (footId === 'steal') return <StealSheet view={view} hints={hints} run={run} />;
+    if (footId === 'trade' && trading !== null)
+      return <TradeSheet {...trading} onClose={closePanel} />;
+    if (footId === 'cards') return <CardsSheet {...cards} />;
+    if (footId === 'offer' && offerToMe !== null && me !== null)
+      return <OfferSheet view={view} offer={offerToMe} me={me} run={trade} error={refusal} />;
+    return (
+      <TurnDock
+        view={view}
+        hints={hints}
+        events={events}
+        rolling={rolling}
+        justRolled={justRolled}
+        coming={inTheAir(show, landed, view.forSeat)}
+        cardsComing={show?.kind === 'bought' && landed === 0 ? 1 : 0}
+        notNow={notNow}
+        instead={ask !== null ? <AskBar {...ask} /> : over ? results('up-main text-xl') : null}
+        extra={
+          discardWait && dialog === null ? (
+            <div className="flex justify-end" data-board-avoid="">
+              <DiscardWait view={view} events={events} />
+            </div>
+          ) : null
+        }
+        accepted={myOffer === null ? null : accepted}
+        buying={buying}
+        onBuying={(open) => {
+          setTapped(null);
+          setBuying(open);
+        }}
+        onBuy={buyCard}
+        onTrade={openTrade}
+        onCards={open('cards')}
+        onLog={open('log')}
+        onRoll={roll}
+        onEnd={endTurn}
+        onUnavailable={hint}
+      />
+    );
+  };
 
   return (
-    <main className="game sea" data-testid="game" data-show={show?.kind ?? 'none'}>
+    <main
+      className={`game sea ${upright ? 'upright' : ''}`}
+      style={upright ? { ['--foot' as string]: `${foot}px` } : undefined}
+      data-testid="game"
+      data-show={show?.kind ?? 'none'}
+    >
       <TerrainDefs />
       <h1 className="sr-only">{t('game.title')}</h1>
-      <div className="turn-phone h-full flex-col items-center justify-center gap-4 p-8 text-center text-cream-50">
-        <Art name="turnPhone" size={120} />
-        <p className="font-display text-2xl">{t('turnPhone.title')}</p>
-        <p>{t('turnPhone.help')}</p>
-      </div>
-
-      <div className="game-play absolute inset-0">
+      <div className="absolute inset-0">
         {flat || no3D ? (
           <FlatSurface>
             <Board
@@ -407,6 +594,7 @@ function GameBody({ session }: { session: ActiveSession }) {
             chosen={previewed}
             lit={lit}
             alarm={alarm}
+            room={upright ? foot : null}
             onPick={pick}
             onFail={() => {
               setNo3D(true);
@@ -414,175 +602,162 @@ function GameBody({ session }: { session: ActiveSession }) {
           />
         )}
 
-        <div className="ui-scale pointer-events-none absolute inset-0 *:pointer-events-auto">
-          <div className="absolute top-(--safe-t) bottom-(--safe-b) left-(--safe-l) flex flex-col justify-between">
-            <button
-              type="button"
-              className="btn btn-round size-12"
-              aria-label={t('menu.title')}
-              data-board-avoid=""
-              onClick={open('menu')}
-            >
-              <Art name="menu" size={28} />
-            </button>
-            <ResourceTokens
-              view={view}
-              coming={inTheAir(show, landed, view.forSeat)}
-              tradeReason={notNow}
-              onTrade={openTrade}
-              onUnavailable={hint}
-            />
-            <div className="relative flex">
-              <CardStack
-                view={view}
-                coming={show?.kind === 'bought' && landed === 0 ? 1 : 0}
-                glow={!rolling && hints.playableCards.length > 0}
-                onOpen={open('cards')}
-              />
-              {canAct && dialog === null && preview === null ? (
-                <BuyCard view={view} hints={hints} onBuy={buyCard} onUnavailable={hint} />
-              ) : null}
-            </div>
-          </div>
-
-          <div
-            className="absolute top-[calc(var(--safe-t)+4px)] left-[calc(var(--safe-l)+56px)] flex items-center gap-2"
-            data-board-avoid=""
-          >
-            <button
-              type="button"
-              className="pill relative h-10 gap-1 px-2 after:absolute after:-inset-1.5"
-              data-testid="my-points"
-              onClick={open('players')}
-            >
-              <Art name="star" size={18} />
-              <span className="sr-only">{t('hud.myPoints')}</span>
-              <span className="tabular-nums">{view.me?.totalVp ?? 0}</span>
-            </button>
-            {timer}
-          </div>
-
-          <div className="absolute top-(--safe-t) right-(--safe-r)">
-            <OpponentPills
+        {upright ? (
+          <>
+            <TopStrip
               view={view}
               offline={paused}
               gains={arrived(show, landed)}
               coming={underway(show, landed)}
+              timer={timer}
+              messages={messages}
               onOpen={openPlayer}
+              onMenu={open('menu')}
+              onPoints={open('players')}
             />
-          </div>
-
-          {/* From the bottom up: the buttons or what stands in for them, whose move it is, and passing messages. */}
-          <div
-            className="hud-side pointer-events-none!"
-            data-card={offerToMe !== null}
-            data-asking={(previewed !== null && preview?.sent === false) || tileCard !== null}
-          >
-            {rolling || discardWait || offerToMe !== null
-              ? null
-              : news.map((e, i) => (
-                  <p
-                    key={`${e.version}-${i}`}
-                    className={`bubble pop ${isMyTrade(e, view) ? 'bubble-done' : ''}`}
-                    role="status"
-                    data-testid="news"
-                  >
-                    {isMyTrade(e, view) ? <Art name="check" size={18} /> : null}
-                    {newsText(e, view)}
-                  </p>
-                ))}
-            {note === null || offerToMe !== null ? null : (
-              <p
-                className="bubble"
-                role={note.kind === 'error' ? 'alert' : 'status'}
-                data-testid="message"
-              >
-                {note.text}
-              </p>
-            )}
-            <TurnRibbon
-              view={view}
-              hints={hints}
-              rolling={rolling}
-              justRolled={show?.kind === 'roll' && !rolling && phase === 'MAIN'}
-            />
-            {offerToMe !== null && me !== null ? (
-              <OfferCard view={view} offer={offerToMe} me={me} run={trade} error={refusal} />
-            ) : discardWait && dialog === null ? (
-              <DiscardWait view={view} events={events} />
-            ) : over && dialog === null ? (
-              <div data-board-avoid="" data-testid="actions">
-                <Button
-                  variant="primary"
-                  className="h-16 w-28 text-lg"
-                  onClick={() => {
-                    setEnding('won');
-                  }}
-                >
-                  {t('end.results')}
-                </Button>
-              </div>
-            ) : (
-              <div
-                className={`flex items-end gap-1.5 ${dialog !== null || phase === 'SETUP' || over ? 'invisible' : ''}`}
+            <Foot id={footId} onHeight={setFoot}>
+              {footOf()}
+            </Foot>
+          </>
+        ) : (
+          <div className="ui-scale pointer-events-none absolute inset-0 *:pointer-events-auto">
+            <div className="absolute top-(--safe-t) bottom-(--safe-b) left-(--safe-l) flex flex-col justify-between">
+              <button
+                type="button"
+                className="btn btn-round size-12"
+                aria-label={t('menu.title')}
                 data-board-avoid=""
-                data-testid="actions"
+                onClick={open('menu')}
               >
-                <Button
-                  round
-                  className="relative"
-                  disabledReason={notNow}
-                  onUnavailable={hint}
-                  onClick={() => {
-                    openTrade(null);
-                  }}
+                <Art name="menu" size={28} />
+              </button>
+              <ResourceTokens
+                view={view}
+                coming={inTheAir(show, landed, view.forSeat)}
+                tradeReason={notNow}
+                onTrade={openTrade}
+                onUnavailable={hint}
+              />
+              <div className="relative flex">
+                <CardStack
+                  view={view}
+                  coming={show?.kind === 'bought' && landed === 0 ? 1 : 0}
+                  glow={!rolling && hints.playableCards.length > 0}
+                  onOpen={open('cards')}
+                />
+                {canAct && dialog === null && preview === null ? (
+                  <BuyCard
+                    view={view}
+                    hints={hints}
+                    asking={buying}
+                    onAsk={setBuying}
+                    onBuy={buyCard}
+                    onUnavailable={hint}
+                  />
+                ) : null}
+              </div>
+            </div>
+
+            <div
+              className="absolute top-[calc(var(--safe-t)+4px)] left-[calc(var(--safe-l)+56px)] flex items-center gap-2"
+              data-board-avoid=""
+            >
+              <button
+                type="button"
+                className="pill relative h-10 gap-1 px-2 after:absolute after:-inset-1.5"
+                data-testid="my-points"
+                onClick={open('players')}
+              >
+                <Art name="star" size={18} />
+                <span className="sr-only">{t('hud.myPoints')}</span>
+                <span className="tabular-nums">{view.me?.totalVp ?? 0}</span>
+              </button>
+              {timer}
+            </div>
+
+            <div className="absolute top-(--safe-t) right-(--safe-r)">
+              <OpponentPills
+                view={view}
+                offline={paused}
+                gains={arrived(show, landed)}
+                coming={underway(show, landed)}
+                onOpen={openPlayer}
+              />
+            </div>
+
+            {/* From the bottom up: the buttons or what stands in for them, whose move it is, and passing messages. */}
+            <div
+              className="hud-side pointer-events-none!"
+              data-card={offerToMe !== null}
+              data-asking={(previewed !== null && preview?.sent === false) || tileCard !== null}
+            >
+              {messages}
+              <TurnRibbon view={view} hints={hints} rolling={rolling} justRolled={justRolled} />
+              {offerToMe !== null && me !== null ? (
+                <OfferCard view={view} offer={offerToMe} me={me} run={trade} error={refusal} />
+              ) : discardWait && dialog === null ? (
+                <DiscardWait view={view} events={events} />
+              ) : over && dialog === null ? (
+                <div data-board-avoid="" data-testid="actions">
+                  {results('h-16 w-28 text-lg')}
+                </div>
+              ) : (
+                <div
+                  className={`flex items-end gap-1.5 ${dialog !== null || phase === 'SETUP' || over ? 'invisible' : ''}`}
+                  data-board-avoid=""
+                  data-testid="actions"
                 >
-                  <Art name="trade" size={28} />
-                  {t('bar.trade')}
-                  {myOffer === null ? null : (
-                    <span className="delta absolute -top-2 -right-1" data-testid="offer-out">
-                      <span className="sr-only">{t('trade.offerOut', { n: accepted })}</span>
-                      <span aria-hidden="true">{accepted === 0 ? '...' : accepted}</span>
-                    </span>
-                  )}
-                </Button>
-                {hints.canRoll ? (
                   <Button
-                    variant="primary"
-                    className="h-16 w-24 flex-col gap-0 text-base"
-                    onClick={() => {
-                      void once({ type: 'ROLL_DICE' });
-                    }}
-                  >
-                    <span className="flex">
-                      <Die value={5} size={24} turn={-8} />
-                      <Die value={3} size={24} turn={8} />
-                    </span>
-                    {t('act.roll')}
-                  </Button>
-                ) : (
-                  <Button
-                    variant="primary"
-                    className="h-16 w-24 text-lg"
-                    disabledReason={
-                      !hints.canEndTurn || rolling ? (notNow ?? t('act.need.turn')) : undefined
-                    }
+                    round
+                    className="relative"
+                    disabledReason={notNow}
                     onUnavailable={hint}
                     onClick={() => {
-                      setPreview(null);
-                      run({ type: 'END_TURN' });
+                      openTrade(null);
                     }}
                   >
-                    {t('act.endTurn')}
+                    <Art name="trade" size={28} />
+                    {t('bar.trade')}
+                    {myOffer === null ? null : (
+                      <span className="delta absolute -top-2 -right-1" data-testid="offer-out">
+                        <span className="sr-only">{t('trade.offerOut', { n: accepted })}</span>
+                        <span aria-hidden="true">{accepted === 0 ? '...' : accepted}</span>
+                      </span>
+                    )}
                   </Button>
-                )}
-              </div>
-            )}
+                  {hints.canRoll ? (
+                    <Button
+                      variant="primary"
+                      className="h-16 w-24 flex-col gap-0 text-base"
+                      onClick={roll}
+                    >
+                      <span className="flex">
+                        <Die value={5} size={24} turn={-8} />
+                        <Die value={3} size={24} turn={8} />
+                      </span>
+                      {t('act.roll')}
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="primary"
+                      className="h-16 w-24 text-lg"
+                      disabledReason={
+                        !hints.canEndTurn || rolling ? (notNow ?? t('act.need.turn')) : undefined
+                      }
+                      onUnavailable={hint}
+                      onClick={endTurn}
+                    >
+                      {t('act.endTurn')}
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
-      <div className="game-play">
+      <div>
         {alarm ? <SevenEdge /> : null}
         {show !== null && show.dice !== null && !flying ? (
           <DiceRoll
@@ -628,7 +803,7 @@ function GameBody({ session }: { session: ActiveSession }) {
       </div>
 
       {tileCard === null ? null : (
-        <div className="game-play">
+        <div>
           <TileCard
             key={tileCard}
             view={view}
@@ -639,26 +814,8 @@ function GameBody({ session }: { session: ActiveSession }) {
           />
         </div>
       )}
-      {previewed !== null && preview?.sent === false && dialog === null ? (
-        <div className="game-play">
-          <PlaceCallout
-            key={previewed.id}
-            robber={previewed.piece === 'robber'}
-            label={t(
-              paying && previewed.piece !== 'robber'
-                ? `build.do.${previewed.piece}`
-                : `place.${previewed.piece === 'city' ? 'settlement' : previewed.piece}`,
-            )}
-            about={previewed.piece === 'robber' ? robberText(view, previewed.id) : undefined}
-            cost={paying && previewed.piece !== 'robber' ? COSTS[previewed.piece] : null}
-            onConfirm={() => {
-              place(previewed);
-            }}
-            onCancel={() => {
-              setPreview(null);
-            }}
-          />
-        </div>
+      {ask !== null && previewed !== null && !upright ? (
+        <PlaceCallout key={previewed.id} robber={previewed.piece === 'robber'} {...ask} />
       ) : null}
 
       {dialog === 'menu' ? (
@@ -819,12 +976,12 @@ function GameBody({ session }: { session: ActiveSession }) {
           }}
         />
       ) : null}
-      {dialog === 'discard' ? (
+      {dialog === 'discard' && !upright ? (
         <Dialog game title={t('discard.title')} corner={timer}>
-          <DiscardPanel view={view} hints={hints} run={run} />
+          <DiscardPanel {...discarding} />
         </Dialog>
       ) : null}
-      {dialog === 'steal' ? (
+      {dialog === 'steal' && !upright ? (
         <Dialog game title={t('steal.title')} corner={timer}>
           <StealPanel view={view} hints={hints} run={run} />
         </Dialog>
@@ -834,32 +991,12 @@ function GameBody({ session }: { session: ActiveSession }) {
           <CostsPanel view={view} hints={hints} />
         </Dialog>
       ) : null}
-      {dialog === 'trade' ? (
+      {dialog === 'trade' && trading !== null && !upright ? (
         <Dialog game wide title={t('trade.title')} corner={timer} onClose={closePanel}>
-          <TradePanel
-            view={view}
-            hints={hints}
-            run={trade}
-            start={tradeFrom}
-            only={tradeWith}
-            error={refusal}
-          />
+          <TradePanel {...trading} />
         </Dialog>
       ) : null}
-      {dialog === 'cards' ? (
-        <CardsDialog
-          view={view}
-          hints={hints}
-          rolling={rolling}
-          notNow={notNow}
-          onBuy={buyCard}
-          onPlay={(action) => {
-            closePanel();
-            void once(action);
-          }}
-          onClose={closePanel}
-        />
-      ) : null}
+      {dialog === 'cards' && !upright ? <CardsDialog {...cards} /> : null}
     </main>
   );
 }

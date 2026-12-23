@@ -512,22 +512,6 @@ const PICTURES = {
       strokeLinejoin="round"
     />
   ),
-  turnPhone: (
-    <g fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-      <rect
-        x="6"
-        y="6"
-        width="16"
-        height="28"
-        rx="3.5"
-        strokeWidth="2.4"
-        strokeDasharray="3 4"
-        opacity="0.7"
-      />
-      <rect x="14" y="26" width="30" height="17" rx="3.5" strokeWidth="3" fill="#0e5557" />
-      <path d="M28 8c7 0 11 4 11 11M34.5 15.500l4.5 4.5 4.5-4.5" strokeWidth="3" />
-    </g>
-  ),
 } satisfies Record<string, ReactNode>;
 
 export type ArtName = keyof typeof PICTURES;

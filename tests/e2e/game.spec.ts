@@ -116,13 +116,10 @@ async function startGame(browser: Browser, options: Options = {}) {
   await host.getByRole('button', { name: 'Start the game' }).click();
   await expect(host.getByTestId('game')).toBeVisible();
   await expect(guest.getByTestId('game')).toBeVisible({ timeout: 15_000 });
-  // Held upright, the game asks for the phone to be turned and shows nothing else.
+  // The game can be played upright too (upright.spec.ts); these tests hold the phone sideways.
   for (const p of [host, guest]) {
-    await expect(p.getByText('Turn your phone sideways')).toBeVisible();
-    await expect(p.getByTestId('board')).toBeHidden();
-    await p.setViewportSize(options.size ?? LANDSCAPE);
-    await expect(p.getByText('Turn your phone sideways')).toBeHidden();
     await expect(p.getByTestId('board')).toBeVisible();
+    await p.setViewportSize(options.size ?? LANDSCAPE);
   }
   await expect(host.getByTestId('board')).toHaveAttribute('data-ready', 'true', {
     timeout: 30_000,

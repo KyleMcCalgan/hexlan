@@ -106,3 +106,20 @@ export function playedText(played: NonNullable<Show['played']>, view: GameView):
   }
   return t('dev.told.played', { name, card: t(`dev.${card}`) });
 }
+
+/** What a player has chosen among their cards. The game screen keeps it, so turning the phone does not lose it. */
+export interface CardsForm {
+  /** The kind and state of the card that is read or about to be played. */
+  chosen: string | null;
+  /** The card that asks for resources before it is played. */
+  asking: 'year_of_plenty' | 'monopoly' | null;
+  plenty: Readonly<Record<Resource, number>>;
+  monopoly: Resource | null;
+}
+
+export const NO_CARDS: CardsForm = {
+  chosen: null,
+  asking: null,
+  plenty: { brick: 0, lumber: 0, wool: 0, grain: 0, ore: 0 },
+  monopoly: null,
+};

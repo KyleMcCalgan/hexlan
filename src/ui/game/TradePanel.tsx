@@ -1,5 +1,5 @@
-import { useId, useState, type ReactNode } from 'react';
-import type { Action, GameHints, GameView, Resource, SeatId } from '@/engine';
+import { useId, type ReactNode } from 'react';
+import type { Action, GameHints, GameView, Resource } from '@/engine';
 import { t } from '@/i18n';
 import { baseBankRate } from '@/session';
 import { Art } from '../art';
@@ -8,57 +8,39 @@ import { Button } from '../components/Button';
 import { RESOURCE_LIST, bundleText, colourIndex, resourceName, seatName } from './format';
 import { Swap } from './OfferCard';
 import {
-  NO_DRAFT,
   addOne,
   bankProblem,
   cannotAdd,
   draftOf,
   givenIn,
   offerProblem,
+  pickFor,
   putBack,
-  startSide,
   wantedIn,
-  type Draft,
   type Side,
+  type TradeForm,
 } from './trade';
 
 interface TradePanelProps {
   view: GameView;
   hints: GameHints;
   run: (action: Action) => void;
-  /** The resource whose token was tapped to come here: it is already part of the trade. */
-  start?: Resource | null;
-  /** The player whose page was open: the offer goes to them alone, until others are added. */
-  only?: SeatId | null;
+  /** What has been chosen so far. */
+  form: TradeForm;
+  onForm: (change: Partial<TradeForm>) => void;
   /** Why the host refused the last try. */
   error: string | null;
 }
 
-type Tab = 'players' | 'bank';
-const TABS: Tab[] = ['players', 'bank'];
+const TABS: TradeForm['tab'][] = ['players', 'bank'];
 
 /** For the player whose turn it is: offers to the others, and trades with the bank. */
-export function TradePanel({
-  view,
-  hints,
-  run,
-  start = null,
-  only = null,
-  error,
-}: TradePanelProps) {
+export function TradePanel({ view, hints, run, form, onForm, error }: TradePanelProps) {
   const bankOnly = view.config.tradeMode === 'bankOnly';
-  const [tab, setTab] = useState<Tab>(bankOnly ? 'bank' : 'players');
-  const side = start === null || view.me === undefined ? null : startSide(view.me.hand, start);
-  const [draft, setDraft] = useState<Draft>(
-    start === null || side === null ? NO_DRAFT : addOne(NO_DRAFT, side, start),
-  );
-  const [left, setLeft] = useState<readonly SeatId[]>(
-    only === null ? [] : view.seatOrder.filter((s) => s !== only),
-  );
-  const [give, setGive] = useState<Resource | null>(side === 'give' ? start : null);
-  const [take, setTake] = useState<Resource | null>(side === 'get' ? start : null);
-  /** Why the last tap did nothing. */
-  const [refused, setRefused] = useState<string | null>(null);
+  const { tab, draft, left, give, take, refused } = form;
+  const setRefused = (reason: string | null) => {
+    onForm({ refused: reason });
+  };
   const name = useId();
 
   const me = hints.seat;
@@ -86,19 +68,10 @@ export function TradePanel({
 
   const add = (side: Side, r: Resource) => {
     const why = cannotAdd(draft, side, r, hand, view.config.supplies.bank);
-    setRefused(why);
-    if (why === null) setDraft(addOne(draft, side, r));
+    onForm(why === null ? { refused: null, draft: addOne(draft, side, r) } : { refused: why });
   };
   const pick = (side: Side, r: Resource) => {
-    setRefused(null);
-    // The same resource on both sides is no trade: the newer choice wins.
-    if (side === 'give') {
-      setGive(r);
-      if (take === r) setTake(null);
-    } else {
-      setTake(r);
-      if (give === r) setGive(null);
-    }
+    onForm({ refused: null, ...pickFor(form, side, r) });
   };
 
   return (
@@ -114,8 +87,7 @@ export function TradePanel({
                   name={`${name}-tab`}
                   checked={tab === id}
                   onChange={() => {
-                    setTab(id);
-                    setRefused(null);
+                    onForm({ tab: id, refused: null });
                   }}
                 />
                 {t(`trade.tab.${id}`)}
@@ -228,8 +200,7 @@ export function TradePanel({
                     className="w-full p-0 text-xl"
                     aria-label={t('pick.remove', { resource: resourceName(r) })}
                     onClick={() => {
-                      setRefused(null);
-                      setDraft(putBack(draft, r));
+                      onForm({ refused: null, draft: putBack(draft, r) });
                     }}
                   >
                     <span aria-hidden="true">−</span>
@@ -262,8 +233,10 @@ export function TradePanel({
                     type="checkbox"
                     checked={!left.includes(s)}
                     onChange={() => {
-                      setRefused(null);
-                      setLeft(left.includes(s) ? left.filter((x) => x !== s) : [...left, s]);
+                      onForm({
+                        refused: null,
+                        left: left.includes(s) ? left.filter((x) => x !== s) : [...left, s],
+                      });
                     }}
                   />
                   <SeatBadge seat={colourIndex(view.seats[s]?.colour ?? 'c1')} size={22} />
@@ -346,8 +319,10 @@ export function TradePanel({
               className="w-36 px-2"
               onClick={() => {
                 // Back to the offer as it was, so it can be changed and sent again.
-                setDraft(draftOf(mine.give, mine.want));
-                setLeft(others.filter((s) => !mine.to.includes(s)));
+                onForm({
+                  draft: draftOf(mine.give, mine.want),
+                  left: others.filter((s) => !mine.to.includes(s)),
+                });
                 run({ type: 'CANCEL_TRADE', tradeId: mine.id });
               }}
             >

@@ -6,12 +6,25 @@ import { twoFingerMove } from './gesture';
 
 /** How steeply the default view looks down (90 would be straight down). */
 const ELEVATION = THREE.MathUtils.degToRad(58);
+/** Held upright the width is what limits the board: a steeper look keeps the corners of the tiles apart (D-087). */
+const UPRIGHT_ELEVATION = THREE.MathUtils.degToRad(68);
+/** Extra room around the controls on an upright screen, where they stand close to the board. */
+const UPRIGHT_CLEARANCE = 5;
+/** How long the view takes to glide to a new default. */
+const GLIDE_MS = 280;
 /** The camera looks at a point this high above the sea. */
 const TARGET_HEIGHT = 0.5;
 /** Closest view: the same on every board, so a tile can be made as large on a big one. */
 const MIN_DISTANCE = STANDARD_RADIUS * 0.9;
 /** Points beside or behind the camera are treated as if they were this far in front of it. */
 const NEAREST = 0.05;
+
+/** A view of the board: where the camera is, what it looks at and how far the picture is shifted on the screen. */
+interface Pose {
+  position: THREE.Vector3;
+  target: THREE.Vector3;
+  shift: ScreenPoint;
+}
 
 /**
  * Perspective camera that works like a map (D-065). One finger moves the board; two fingers pinch to zoom, twist
@@ -28,6 +41,10 @@ export class BoardCamera {
   /** The wheel moves the camera at once, between two frames; the next frame has to know. */
   private changed = false;
   private shift = { x: 0, y: 0 };
+  /** The surface at the last look. */
+  private size = { x: 0, y: 0 };
+  /** How far away a person may zoom out. */
+  private farthest = 0;
   private middle = new THREE.Vector3(0, TARGET_HEIGHT, 0);
   private radius = STANDARD_RADIUS;
   private readonly scratch = new THREE.Vector3();
@@ -35,6 +52,7 @@ export class BoardCamera {
   private readonly ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -TARGET_HEIGHT);
   /** Fingers on the surface, in pixels from its top left, and where the first two were at the last frame. */
   private readonly fingers = new Map<number, ScreenPoint>();
+  private glide: { from: Pose; to: Pose; since: number } | null = null;
   private lastPair: [ScreenPoint, ScreenPoint] | null = null;
   private readonly listening = new AbortController();
 
@@ -65,6 +83,7 @@ export class BoardCamera {
     });
     this.controls.addEventListener('start', () => {
       this.interacting = true;
+      this.glide = null; // a finger on the board takes over
     });
   }
 
@@ -74,8 +93,9 @@ export class BoardCamera {
     this.radius = radius;
     this.controls.cursor.copy(this.middle);
     this.controls.maxTargetRadius = radius;
-    this.controls.maxDistance = Math.max(radius, STANDARD_RADIUS) * 12;
-    this.camera.far = Math.max(200, this.controls.maxDistance * 1.5);
+    this.farthest = Math.max(radius, STANDARD_RADIUS) * 12;
+    this.controls.maxDistance = this.farthest;
+    this.camera.far = Math.max(200, this.farthest * 3);
     this.camera.updateProjectionMatrix();
   }
 
@@ -104,35 +124,123 @@ export class BoardCamera {
     width: number,
     height: number,
     obstacles: readonly ScreenRect[],
+    glide = false,
   ): void {
+    const upright = width < height;
+    this.size = { x: width, y: height };
+    const before = this.pose();
+    this.glide = null;
     this.interacting = false;
     this.moved = false;
     this.camera.clearViewOffset();
     this.camera.aspect = width / height;
     let distance = (20 * this.radius) / STANDARD_RADIUS;
     let fit = { scale: 1, dx: 0, dy: 0 };
-    // Perspective is not quite proportional to distance, so a few rounds settle it.
-    for (let round = 0; round < 4; round += 1) {
-      this.place(distance);
+    // Perspective is not quite proportional to distance, so a few rounds settle it. An upright screen leaves less
+    // room to spare, so there the last round must fit as it is, also when that takes more distance than a person may
+    // zoom out to.
+    const rounds = upright ? 14 : 4;
+    if (upright) this.controls.maxDistance = Infinity;
+    for (let round = 0; round < rounds; round += 1) {
+      this.place(distance, upright ? UPRIGHT_ELEVATION : ELEVATION);
       const points = outline.map((p) => this.project(p.x, p.y, p.z, width, height));
-      fit = fitPoints(points, width, height, obstacles);
-      if (round < 3) distance /= fit.scale;
+      fit = upright
+        ? fitPoints(points, width, height, obstacles, undefined, UPRIGHT_CLEARANCE)
+        : fitPoints(points, width, height, obstacles);
+      if (upright && fit.scale >= 1 && fit.scale < 1.04) break;
+      if (round < rounds - 1) distance /= fit.scale * (upright && round > 2 ? 0.985 : 1);
     }
+    this.controls.maxDistance = Math.max(this.farthest, upright ? distance : 0);
     this.shift = { x: -fit.dx, y: -fit.dy };
+    this.show(width, height);
+    if (!glide) return;
+    this.glide = { from: before, to: this.pose(), since: performance.now() };
+    this.follow(before, width, height);
+  }
+
+  private pose(): Pose {
+    return {
+      position: this.camera.position.clone(),
+      target: this.controls.target.clone(),
+      shift: { ...this.shift },
+    };
+  }
+
+  private show(width: number, height: number): void {
     this.camera.setViewOffset(width, height, this.shift.x, this.shift.y, width, height);
     this.controls.update();
     this.camera.updateMatrixWorld();
   }
 
+  private follow({ position, target, shift }: Pose, width: number, height: number): void {
+    this.camera.position.copy(position);
+    this.controls.target.copy(target);
+    this.shift = { ...shift };
+    this.show(width, height);
+  }
+
+  /** One frame of the way to a new default view. */
+  private gliding(): boolean {
+    if (this.glide === null) return false;
+    const { from, to, since } = this.glide;
+    const k = Math.min(1, (performance.now() - since) / GLIDE_MS);
+    const eased = 1 - (1 - k) ** 3;
+    const { lerp } = THREE.MathUtils;
+    const { clientWidth, clientHeight } = this.surface;
+    this.follow(
+      {
+        position: from.position.clone().lerp(to.position, eased),
+        target: from.target.clone().lerp(to.target, eased),
+        shift: {
+          x: lerp(from.shift.x, to.shift.x, eased),
+          y: lerp(from.shift.y, to.shift.y, eased),
+        },
+      },
+      clientWidth,
+      clientHeight,
+    );
+    if (k === 1) this.glide = null;
+    return true;
+  }
+
   /** Keeps the person's own view when only the shape of the surface changes. */
   resize(width: number, height: number): void {
+    const { x: before, y: beforeHeight } = this.size;
+    this.size = { x: width, y: height };
+    if (before > 0 && before < beforeHeight !== width < height) {
+      this.turnTo(width, height, { width: before, height: beforeHeight });
+      return;
+    }
     this.camera.aspect = width / height;
     this.camera.setViewOffset(width, height, this.shift.x, this.shift.y, width, height);
+  }
+
+  /** The phone was turned: the same spot stays in the middle and the tiles keep their size. */
+  private turnTo(width: number, height: number, old: { width: number; height: number }): void {
+    const middle = this.groundAt({ x: old.width / 2, y: old.height / 2 }, old.width, old.height);
+    this.shift = { x: 0, y: 0 };
+    this.camera.aspect = width / height;
+    // The angle of view is measured from top to bottom, so on a higher screen the same distance shows larger tiles.
+    const { target } = this.controls;
+    const away = this.camera.position
+      .clone()
+      .sub(target)
+      .multiplyScalar(height / old.height);
+    this.controls.maxDistance = Math.max(this.controls.maxDistance, away.length());
+    this.camera.position.copy(target).add(away);
+    this.show(width, height);
+    const now = this.groundAt({ x: width / 2, y: height / 2 }, width, height);
+    if (middle === null || now === null) return;
+    const slide = middle.sub(now);
+    target.add(slide);
+    this.camera.position.add(slide);
+    this.show(width, height);
   }
 
   /** Returns true while the view is still moving. */
   update(): boolean {
     this.followFingers();
+    if (this.gliding()) this.changed = true;
     const moving = this.controls.update() || this.changed;
     this.changed = false;
     this.keepDepth();
@@ -189,6 +297,7 @@ export class BoardCamera {
     const before = this.lastPair;
     this.lastPair = [a, b];
     if (before === null) return;
+    this.glide = null;
     const move = twoFingerMove(before, [a, b]);
     if (move.zoom === 1 && move.twist === 0 && move.dx === 0 && move.dy === 0) return;
 
@@ -228,13 +337,13 @@ export class BoardCamera {
     return this.ray.ray.intersectPlane(this.ground, new THREE.Vector3());
   }
 
-  private place(distance: number): void {
+  private place(distance: number, elevation: number): void {
     const { x, y, z } = this.middle;
     this.controls.target.copy(this.middle);
     this.camera.position.set(
       x,
-      y + distance * Math.sin(ELEVATION),
-      z + distance * Math.cos(ELEVATION),
+      y + distance * Math.sin(elevation),
+      z + distance * Math.cos(elevation),
     );
     this.camera.updateProjectionMatrix();
     this.controls.update();

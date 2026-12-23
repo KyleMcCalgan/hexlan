@@ -87,9 +87,11 @@ export function fitPoints(
   width: number,
   height: number,
   obstacles: readonly ScreenRect[],
-  margin = Math.max(6, height * 0.015),
+  margin = Math.max(6, Math.min(width, height) * 0.015),
+  /** Extra room around the obstacles: what stands on the board sticks out above the points. */
+  clearance = 0,
 ): Fit {
-  const blocked = obstacles.map((o) => grow(o, margin));
+  const blocked = obstacles.map((o) => grow(o, margin + clearance));
   let low = 0.05;
   let high = 6;
   let spots: ScreenPoint[] = [];

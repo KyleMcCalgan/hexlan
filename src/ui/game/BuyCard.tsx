@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import type { GameHints, GameView } from '@/engine';
 import { t } from '@/i18n';
 import { COSTS } from '@/session';
@@ -10,27 +10,31 @@ import { AskCard } from './PlaceCallout';
 export function BuyCard({
   view,
   hints,
+  asking,
+  onAsk,
   onBuy,
   onUnavailable,
 }: {
   view: GameView;
   hints: GameHints;
+  /** The question is open. */
+  asking: boolean;
+  onAsk: (asking: boolean) => void;
   onBuy: () => void;
   onUnavailable: (reason: string) => void;
 }) {
-  const [asking, setAsking] = useState(false);
   const reason = whyNot(view, hints, 'devCard');
   const open = asking && reason === undefined;
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setAsking(false);
+      if (e.key === 'Escape') onAsk(false);
     };
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
     };
-  }, [open]);
+  }, [open, onAsk]);
   return (
     <>
       <Button
@@ -41,7 +45,7 @@ export function BuyCard({
         disabledReason={reason}
         onUnavailable={onUnavailable}
         onClick={() => {
-          setAsking(!open);
+          onAsk(!open);
         }}
       >
         <span aria-hidden="true">+</span>
@@ -55,11 +59,11 @@ export function BuyCard({
             label={t('build.do.devCard')}
             cost={COSTS.devCard}
             onConfirm={() => {
-              setAsking(false);
+              onAsk(false);
               onBuy();
             }}
             onCancel={() => {
-              setAsking(false);
+              onAsk(false);
             }}
           />
         </div>

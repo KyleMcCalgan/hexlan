@@ -281,9 +281,10 @@ export const en = {
   'rules.done': 'Done',
   'rules.unavailable': 'No lobby to show.',
 
-  'turnPhone.title': 'Turn your phone sideways',
-  'turnPhone.help':
-    'The game is played in landscape. If the screen does not turn, switch off the rotation lock.',
+  // The game held upright (D-087).
+  'upright.tapSpot': 'Tap a ring on the board.',
+  'upright.tapTile': 'Tap the tile to block.',
+  'upright.lastNews': 'Last event. Open the log:',
 
   'hud.yourTurn': 'Your turn',
   'hud.yourMove': 'Your move',

@@ -1,0 +1,280 @@
+/*
+ * The game on a phone held upright (D-087, layout-and-navigation.md). The hand has one place at the bottom; what it
+ * is about stands above it and the buttons that answer it below. Only colours and shapes from tokens.css and kit.css.
+ */
+@layer components {
+  .up-top {
+    position: absolute;
+    z-index: 1;
+    top: var(--safe-t);
+    right: var(--safe-r);
+    left: var(--safe-l);
+    pointer-events: none;
+  }
+  .up-top button {
+    pointer-events: auto;
+  }
+  .up-players {
+    display: flex;
+    gap: 6px;
+  }
+  .up-players > li {
+    min-width: 0;
+    flex: 1;
+  }
+  .up-player {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 36px;
+    gap: 4px;
+    padding: 0 8px 0 5px;
+    font-size: var(--text-sm);
+  }
+  .up-player::after {
+    position: absolute;
+    inset: -4px 0 -14px;
+    content: '';
+  }
+  .up-players .quick-stats {
+    margin-inline: 6px;
+    padding-inline: 4px;
+  }
+  .up-players .quick-stats li {
+    padding: 0;
+  }
+  /* One opponent: a single wide pill with the numbers inside it. */
+  .up-players[data-n='1'] .up-player {
+    height: 40px;
+    padding: 0 9px 0 5px;
+    font-size: var(--text-base);
+  }
+  .up-players[data-n='1'] .up-gap {
+    width: 142px;
+    flex-shrink: 0;
+  }
+  .up-players[data-n='1'] .quick-stats {
+    position: absolute;
+    z-index: 2;
+    top: 8px;
+    right: 58px;
+    width: 138px;
+    height: 24px;
+    align-items: center;
+    margin: 0;
+    padding: 0 8px;
+    border: 0;
+    border-radius: var(--radius-full);
+    box-shadow: none;
+    font-size: var(--text-sm);
+    pointer-events: none;
+  }
+  .up-players[data-n='3'] {
+    gap: 5px;
+  }
+  .up-players[data-n='3'] .quick-stats {
+    margin-inline: 3px;
+    padding-inline: 3px;
+  }
+  .up-players[data-n='3'] .quick-stats li {
+    gap: 0;
+  }
+  .up-gain {
+    position: absolute;
+    z-index: 3;
+    top: 24px;
+    right: 4px;
+  }
+  .up-corners {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-top: 8px;
+  }
+  .up-messages {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    text-align: center;
+  }
+
+  .up-foot {
+    position: absolute;
+    z-index: 1;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    pointer-events: none;
+  }
+  .up-dock {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 0 var(--safe-r) var(--safe-b) var(--safe-l);
+    outline: none;
+  }
+  .up-dock > * {
+    pointer-events: auto;
+  }
+  .up-dock > .turn-ribbon {
+    width: 100%;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .up-dock > .turn-ribbon > :nth-child(1):nth-last-child(1) {
+    margin-inline: auto;
+  }
+
+  .up-hand {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .up-hand .pill {
+    width: 100%;
+    height: 44px;
+    justify-content: space-between;
+    padding: 0 5px 0 6px;
+  }
+  .up-hand .up-given {
+    border-color: var(--color-berry-300);
+    box-shadow: 0 0 0 2px var(--color-berry-500);
+  }
+  .up-badge {
+    position: absolute;
+    z-index: 1;
+    top: -10px;
+    right: -2px;
+    pointer-events: none;
+  }
+  .up-under {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--text-xs);
+    font-weight: 900;
+    line-height: 15px;
+  }
+
+  .up-actions {
+    display: flex;
+    height: 64px;
+    align-items: center;
+    gap: 8px;
+  }
+  .up-actions > span:has(> :is(.up-main, .grow)) {
+    min-width: 0;
+    flex: 1;
+  }
+  .up-actions > span > :is(.up-main, .grow) {
+    width: 100%;
+    height: 58px;
+  }
+  .up-actions > button:has([data-card-stack]) {
+    flex-shrink: 0;
+  }
+  .up-plus {
+    width: 48px;
+    padding: 0;
+    border-radius: var(--radius-full);
+    font-size: 26px;
+  }
+  .up-ask {
+    display: flex;
+    width: 100%;
+    height: 64px;
+    align-items: center;
+    gap: 6px;
+    padding: 0 6px;
+    background: linear-gradient(var(--color-cream-50), var(--color-cream-100));
+    box-shadow: 0 3px 8px rgb(0 0 0 / 0.35);
+    color: var(--color-ink-900);
+  }
+  .up-ask .btn {
+    height: 52px;
+    padding: 0;
+  }
+  .up-news {
+    display: flex;
+    min-width: 0;
+    min-height: 52px;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--text-base);
+    line-height: 1.2;
+    text-align: left;
+  }
+  .up-hint {
+    width: 100%;
+    color: var(--color-cream-50);
+    font-weight: 800;
+    text-align: center;
+    text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
+  }
+
+  .up-sheet {
+    padding-top: 22px;
+    border-top: 3px solid var(--color-pine-600);
+    border-radius: 22px 22px 0 0;
+    background: var(--color-cream-100);
+    box-shadow:
+      0 0 0 2px var(--color-pine-900),
+      0 -6px 20px rgb(0 0 0 / 0.35);
+    color: var(--color-ink-900);
+    pointer-events: auto;
+  }
+  .up-title {
+    position: absolute;
+    top: -19px;
+    right: 52px;
+    left: 52px;
+    display: flex;
+    justify-content: center;
+  }
+  .up-close {
+    position: absolute;
+    top: -22px;
+    right: 6px;
+    width: 48px;
+    padding: 0;
+    border-radius: var(--radius-full);
+  }
+
+  @media (min-height: 760px) {
+    .up-dock {
+      gap: 9px;
+    }
+    .up-hand .pill {
+      height: 48px;
+    }
+    .up-actions {
+      height: 68px;
+    }
+    .up-actions > span > :is(.up-main, .grow) {
+      height: 62px;
+    }
+  }
+
+  /* The same question as in use-upright.ts: windows use the whole width, there is no rail beside them. */
+  @media (orientation: portrait) and (max-width: 599px) {
+    .dialog-game {
+      left: var(--safe-l);
+      width: min(var(--dialog-width, 440px), calc(100vw - var(--safe-l) - var(--safe-r) - 8px));
+    }
+    .flat-board {
+      inset: calc(var(--safe-t) + 116px) var(--safe-r) calc(var(--foot, 170px) + 8px) var(--safe-l);
+    }
+    .board-surface ~ .btn.ui-scale {
+      right: var(--safe-r);
+      bottom: calc(var(--foot, 170px) + 6px);
+      left: auto;
+    }
+  }
+}

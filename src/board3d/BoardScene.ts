@@ -345,6 +345,14 @@ export class BoardScene {
     this.dirty = true;
   }
 
+  /** Call when the controls around the board have changed. A view the person chose is kept. */
+  reframe(): void {
+    if (this.outline.length === 0 || this.cameraRig.moved) return;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.cameraRig.frame(this.outline, this.width, this.height, this.obstacles(), !calm);
+    this.dirty = true;
+  }
+
   start(): void {
     const loop = () => {
       this.frameId = requestAnimationFrame(loop);

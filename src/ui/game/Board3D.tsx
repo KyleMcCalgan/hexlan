@@ -28,6 +28,8 @@ interface Board3DProps {
   lit: readonly LitTile[];
   /** A 7 has been rolled: light runs around the island. */
   alarm: boolean;
+  /** Height taken at the bottom of an upright screen: the board is framed anew when it changes. Null sideways. */
+  room?: number | null;
   /** The spot that was tapped, or else the tile. Both are null for a tap on the sea. */
   onPick: (target: Target | null, tile: string | null) => void;
   /** The picture cannot be drawn here: no WebGL, a failed download or a lost graphics context. */
@@ -46,7 +48,16 @@ const SLIP = 10;
  * it, so they work with a keyboard and a screen reader. A tap anywhere goes to the nearest spot, and a drag or a
  * pinch moves the camera instead.
  */
-export function Board3D({ view, targets, chosen, lit, alarm, onPick, onFail }: Board3DProps) {
+export function Board3D({
+  view,
+  targets,
+  chosen,
+  lit,
+  alarm,
+  room = null,
+  onPick,
+  onFail,
+}: Board3DProps) {
   const surface = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
   const tiles = useRef<SVGGElement>(null);
@@ -183,6 +194,10 @@ export function Board3D({ view, targets, chosen, lit, alarm, onPick, onFail }: B
   useLayoutEffect(() => {
     place.current();
   }, [ready, targets, lit, alarm]);
+
+  useEffect(() => {
+    if (ready && room !== null) sceneRef.current?.reframe();
+  }, [ready, room]);
 
   const press = useRef({ x: 0, y: 0, fingers: 0, dragged: false });
   const kinds = Object.values(view.pieces.buildings).map((b) => b.kind);

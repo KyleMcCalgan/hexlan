@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import type { Action, GameHints, GameView, Resource } from '@/engine';
 import { t } from '@/i18n';
 import { COSTS } from '@/session';
@@ -13,18 +13,23 @@ import {
   plentyCount,
   plentyTake,
   ruleText,
+  NO_CARDS,
   type CardGroup,
+  type CardsForm,
   type PlayedType,
 } from './dev-cards';
 import { RESOURCE_LIST, bundleText, resourceName } from './format';
 
-interface CardsDialogProps {
+export interface CardsDialogProps {
   view: GameView;
   hints: GameHints;
   /** The dice are still moving: nothing may be played, and nothing may give the result away. */
   rolling: boolean;
   /** Why nothing can be bought at this moment, whatever the player holds. */
   notNow: string | undefined;
+  /** What has been chosen so far. */
+  form: CardsForm;
+  onForm: (change: Partial<CardsForm>) => void;
   onBuy: () => void;
   onPlay: (action: Action) => void;
   onClose: () => void;
@@ -32,32 +37,54 @@ interface CardsDialogProps {
 
 /** The development cards in hand: a tap chooses one, and one button plays it. Two kinds ask for resources first. */
 export function CardsDialog(props: CardsDialogProps) {
-  const { view, hints, rolling, onPlay, onClose } = props;
-  const [chosen, setChosen] = useState<string | null>(null);
-  const [asking, setAsking] = useState<'year_of_plenty' | 'monopoly' | null>(null);
+  const { view, hints, rolling, form, onForm, onPlay, onClose } = props;
+  const { chosen, asking } = form;
   // Another turn or a lost connection takes the question away again.
   const card = asking !== null && !rolling && hints.playableCards.includes(asking) ? asking : null;
   const back = () => {
-    setAsking(null);
+    onForm({ ...NO_CARDS, chosen });
   };
   const play = (type: PlayedType) => {
     if (type === 'knight') onPlay({ type: 'PLAY_KNIGHT' });
     else if (type === 'road_building') onPlay({ type: 'PLAY_ROAD_BUILDING' });
-    else setAsking(type);
+    else onForm({ asking: type });
   };
   // The key opens a new dialog for each step, so a screen reader hears its title and the focus starts there.
   if (card === null)
     return (
       <Dialog key="list" game wide title={t('dev.title')} onClose={onClose}>
-        <CardList {...props} chosen={chosen} onChoose={setChosen} onAsk={play} />
+        <CardList
+          {...props}
+          chosen={chosen}
+          onChoose={(key) => {
+            onForm({ chosen: key });
+          }}
+          onAsk={play}
+        />
       </Dialog>
     );
   return (
     <Dialog key={card} game wide title={t(`dev.${card}`)} onClose={onClose}>
       {card === 'monopoly' ? (
-        <MonopolyPicker view={view} onPlay={onPlay} onBack={back} />
+        <MonopolyPicker
+          view={view}
+          chosen={form.monopoly}
+          onChoose={(monopoly) => {
+            onForm({ monopoly });
+          }}
+          onPlay={onPlay}
+          onBack={back}
+        />
       ) : (
-        <PlentyPicker view={view} onPlay={onPlay} onBack={back} />
+        <PlentyPicker
+          view={view}
+          chosen={form.plenty}
+          onChoose={(plenty) => {
+            onForm({ plenty });
+          }}
+          onPlay={onPlay}
+          onBack={back}
+        />
       )}
     </Dialog>
   );
@@ -177,18 +204,19 @@ function CardList({
   );
 }
 
-const NONE: Record<Resource, number> = { brick: 0, lumber: 0, wool: 0, grain: 0, ore: 0 };
-
 function PlentyPicker({
   view,
+  chosen,
+  onChoose,
   onPlay,
   onBack,
 }: {
   view: GameView;
+  chosen: CardsForm['plenty'];
+  onChoose: (chosen: CardsForm['plenty']) => void;
   onPlay: (action: Action) => void;
   onBack: () => void;
 }) {
-  const [chosen, setChosen] = useState(NONE);
   const count = plentyCount(view.bankCounts);
   const total = RESOURCE_LIST.reduce((n, r) => n + chosen[r], 0);
   const take = total === count ? plentyTake(chosen) : null;
@@ -207,7 +235,7 @@ function PlentyPicker({
         full={total >= count ? t('discard.enough') : undefined}
         empty={t('dev.bankEmpty')}
         onChange={(r, n) => {
-          setChosen((c) => ({ ...c, [r]: n }));
+          onChoose({ ...chosen, [r]: n });
         }}
       />
       <Answer
@@ -230,14 +258,17 @@ function PlentyPicker({
 
 function MonopolyPicker({
   view,
+  chosen,
+  onChoose,
   onPlay,
   onBack,
 }: {
   view: GameView;
+  chosen: Resource | null;
+  onChoose: (resource: Resource) => void;
   onPlay: (action: Action) => void;
   onBack: () => void;
 }) {
-  const [chosen, setChosen] = useState<Resource | null>(null);
   const name = useId();
   return (
     <div className="flex flex-col gap-2.5" data-testid="monopoly">
@@ -251,7 +282,7 @@ function MonopolyPicker({
               name={name}
               checked={chosen === r}
               onChange={() => {
-                setChosen(r);
+                onChoose(r);
               }}
             />
             {t(`resource.${r}`)}

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import type { Action, GameEvent, GameHints, GameView, Resource, SeatId } from '@/engine';
 import { t } from '@/i18n';
 import { Art } from '../art';
@@ -11,17 +10,13 @@ interface DiscardPanelProps {
   view: GameView;
   hints: GameHints;
   run: (action: Action) => void;
+  /** The cards chosen so far. The game screen keeps them, so turning the phone does not lose them. */
+  chosen: Readonly<Record<Resource, number>>;
+  onChoose: (resource: Resource, n: number) => void;
 }
 
 /** Shown to a seat that must discard after a 7. */
-export function DiscardPanel({ view, hints, run }: DiscardPanelProps) {
-  const [chosen, setChosen] = useState<Record<Resource, number>>({
-    brick: 0,
-    lumber: 0,
-    wool: 0,
-    grain: 0,
-    ore: 0,
-  });
+export function DiscardPanel({ view, hints, run, chosen, onChoose }: DiscardPanelProps) {
   const hand = view.me?.hand;
   const owed = hints.discardOwed;
   if (owed === 0 || hand === undefined) return null;
@@ -38,9 +33,7 @@ export function DiscardPanel({ view, hints, run }: DiscardPanelProps) {
         have={hand}
         chosen={chosen}
         full={total >= owed ? t('discard.enough') : undefined}
-        onChange={(r, n) => {
-          setChosen((c) => ({ ...c, [r]: n }));
-        }}
+        onChange={onChoose}
       />
       <div className="self-center">
         <Button

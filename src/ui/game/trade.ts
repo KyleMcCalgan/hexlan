@@ -55,6 +55,43 @@ export const putBack = (draft: Draft, r: Resource): Draft => ({
 /** The side a resource starts on when a trade is begun by tapping it: cards you hold are given, others wanted. */
 export const startSide = (hand: Draft, r: Resource): Side => (hand[r] > 0 ? 'give' : 'get');
 
+/** Everything a player has chosen while putting a trade together. The game screen keeps it, so turning the phone does not. */
+export interface TradeForm {
+  tab: 'players' | 'bank';
+  draft: Draft;
+  /** The players the offer does not go to. */
+  left: readonly SeatId[];
+  /** For the bank: the kind that is given and the kind that is taken. */
+  give: Resource | null;
+  take: Resource | null;
+  /** Why the last tap did nothing. */
+  refused: string | null;
+}
+
+/** A new trade. It may start with the resource that was tapped, or go to one player only. */
+export function newTrade(view: GameView, start: Resource | null, only: SeatId | null): TradeForm {
+  const side = start === null || view.me === undefined ? null : startSide(view.me.hand, start);
+  return {
+    tab: view.config.tradeMode === 'bankOnly' ? 'bank' : 'players',
+    draft: start === null || side === null ? NO_DRAFT : addOne(NO_DRAFT, side, start),
+    left: only === null ? [] : view.seatOrder.filter((s) => s !== only),
+    give: side === 'give' ? start : null,
+    take: side === 'get' ? start : null,
+    refused: null,
+  };
+}
+
+/** A kind chosen for the bank. The same kind on both sides is no trade: the newer choice wins. */
+export function pickFor(
+  form: TradeForm,
+  side: Side,
+  r: Resource,
+): Pick<TradeForm, 'give' | 'take'> {
+  return side === 'give'
+    ? { give: r, take: form.take === r ? null : form.take }
+    : { take: r, give: form.give === r ? null : form.give };
+}
+
 /** Why this offer cannot be sent yet, or null. */
 export function offerProblem(draft: Draft, hand: Draft, to: readonly SeatId[]): string | null {
   if (Object.keys(givenIn(draft)).length === 0) return t('trade.need.give');

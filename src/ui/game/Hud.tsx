@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { GameHints, GameView, Resource, SeatId } from '@/engine';
 import { t } from '@/i18n';
 import { Art, Die, type ArtName } from '../art';
 import { SeatBadge } from '../board/SeatMarker';
 import { RESOURCE_LIST, colourIndex } from './format';
 import { ribbonText, rolledText, rollingText } from './turn-text';
+import { useDelta } from './use-delta';
 
-// The fixed parts of the landscape game screen. `data-board-avoid` marks what the 3D board must stay clear of.
+// The fixed parts of the game screen held sideways; some serve the upright one too (src/ui/upright). `data-board-avoid` marks what the 3D board must stay clear of.
 
 /** Whose move it is and the last roll, just above the buttons: beside the board, not over it (D-070). */
 export function TurnRibbon({
@@ -63,17 +64,20 @@ export function TurnRibbon({
 type Seat = NonNullable<GameView['seats'][SeatId]>;
 
 /** Cards, development cards, knights and road of one player. Gold marks who holds the award for it. */
-function QuickStats({
+export function QuickStats({
   view,
   id,
   seat,
   coming,
+  size = 16,
 }: {
   view: GameView;
   id: SeatId;
   seat: Seat;
   /** Cards still on their way: in the hand already, but not shown yet. */
   coming: number;
+  /** Of the pictures, in pixels. */
+  size?: number;
 }) {
   const cards = Math.max(0, seat.handCount - coming);
   const { longestRoad, largestArmy } = view.awards;
@@ -97,7 +101,7 @@ function QuickStats({
     <ul className="quick-stats" data-testid={`stats-${id}`}>
       {stats.map(([art, text, n, award]) => (
         <li key={art} className={award ? 'quick-award' : ''}>
-          <Art name={art} size={16} />
+          <Art name={art} size={size} />
           <span className="sr-only">{text}</span>
           <span aria-hidden="true">{n}</span>
         </li>
@@ -190,24 +194,6 @@ export function OpponentPills({
       </button>
     </div>
   );
-}
-
-const DELTA_MS = 1800;
-
-/** By how much a number changed lately: changes that follow each other quickly are added up. */
-function useDelta(value: number): { delta: number; change: number } {
-  const [state, setState] = useState({ value, base: value, change: 0 });
-  if (state.value !== value) setState({ ...state, value, change: state.change + 1 });
-  useEffect(() => {
-    if (state.change === 0) return;
-    const timer = window.setTimeout(() => {
-      setState((s) => ({ ...s, base: s.value }));
-    }, DELTA_MS);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [state.change]);
-  return { delta: value - state.base, change: state.change };
 }
 
 function ResourceToken({
