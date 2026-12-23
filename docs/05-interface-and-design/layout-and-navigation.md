@@ -34,6 +34,8 @@ flowchart LR
     Pause --> Home
 ```
 
+**Added with D-084:** My maps (from Home) and the map editor (from My maps and from picking a map in the rules); see [map-editor](../06-application-features/map-editor.md). Both work while a lobby is open.
+
 Back-button rules: from Home it exits (Android) or does nothing (iOS PWA); from a sheet it closes the sheet; from Game it opens the Pause sheet (never leaves the game directly); from Lobby it asks to leave.
 
 **Orientation (D-059, DECIDED):** menus, lobby and pairing are portrait; the game is landscape on phones first. The portrait game layout below is kept for later.
