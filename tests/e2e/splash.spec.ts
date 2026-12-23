@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { startGame } from './support/game';
 
 /** The splash screen (PF-06, D-088). What the phone itself shows before the page is beyond a browser test. */
 test.beforeEach(async ({ request }) => {
@@ -123,4 +124,17 @@ test('it gives way at once when a game was left a short while ago', async ({ pag
   // It may show for the moment the storage takes to open, or not at all.
   const ms = Number((await again.locator('html').getAttribute('data-splash-ms')) ?? '0');
   expect(ms).toBeLessThan(1200);
+});
+
+test('it never flashes when the app was put aside in the middle of a game', async ({ browser }) => {
+  const { host: ana } = await startGame(browser);
+  const again = await ana.context().newPage();
+  await timeSplash(again);
+  // The page goes as a phone throws one away: hidden first.
+  await ana.close({ runBeforeUnload: true });
+  await again.goto('./');
+  await expect(host(again)).toBeVisible();
+  await expect(again.locator('html')).not.toHaveAttribute('data-splash-ms');
+  await expect(splash(again)).toHaveCount(0);
+  await again.context().close();
 });

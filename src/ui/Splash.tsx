@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BRAND } from '@/brand';
 import { useResumeStore, useScreenStore, useSessionStore } from '@/stores';
+import { leftGameAt, watchLeavingGame } from './splash/left-game';
 import { shouldShowSplash } from './splash/should-show';
 import { SplashArt } from './splash/SplashArt';
 
@@ -26,17 +27,21 @@ function markShown(): void {
   }
 }
 
+const wallClock = (): number => useSessionStore.getState().deps?.wallClock() ?? Date.now();
+
 function showNow(before: boolean): boolean {
-  const { rejoin, deps } = useSessionStore.getState();
+  const { rejoin } = useSessionStore.getState();
+  const left = leftGameAt();
   return shouldShowSplash({
     screen: useScreenStore.getState().screen,
     shownBefore: before,
     discarded: 'wasDiscarded' in document && document.wasDiscarded === true,
     leftAt: [
+      ...(left === null ? [] : [left]),
       ...useResumeStore.getState().unfinished.map((game) => game.savedAt),
       ...(rejoin === null ? [] : [rejoin.savedAt]),
     ],
-    now: deps?.wallClock() ?? Date.now(),
+    now: wallClock(),
   });
 }
 
@@ -49,6 +54,7 @@ export function Splash() {
 
   useEffect(() => {
     markShown();
+    return watchLeavingGame(wallClock);
   }, []);
 
   useEffect(() => {
