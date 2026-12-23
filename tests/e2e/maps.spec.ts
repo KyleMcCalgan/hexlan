@@ -219,6 +219,38 @@ test('finds, names, tags, copies and removes maps', async ({ page }) => {
   await expect(page.getByTestId('map-editor')).toBeVisible();
 });
 
+test('a saved map leads straight to a lobby, where another one is two taps away', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await openAs(page, 'Ana', stored);
+  await page.getByRole('button', { name: 'My maps' }).click();
+  await card(page, 'Two bays').click();
+  await page.getByRole('button', { name: 'Play this map' }).click();
+  await expect(page.getByRole('heading', { name: 'Lobby' })).toBeVisible();
+  const map = page.getByTestId('lobby-map');
+  await expect(map).toHaveText('Two bays');
+  await look(page, 'lobby-map');
+
+  await map.click();
+  const picker = page.getByTestId('map-picker');
+  await look(page, 'lobby-picker');
+  await card(page, 'Snake').click();
+  await expect(picker).toHaveCount(0);
+  await expect(map).toHaveText('Snake');
+  await map.click();
+  await picker.getByRole('button', { name: 'Standard island, random' }).click();
+  await expect(map).toHaveText('Standard island, random');
+  await page.getByRole('button', { name: 'Close the lobby' }).click();
+
+  // Nobody can host without a name.
+  await page.getByLabel('Your name').fill('');
+  await page.getByRole('button', { name: 'My maps' }).click();
+  await card(page, 'Two bays').click();
+  await page.getByRole('button', { name: 'Play this map' }).click({ force: true });
+  await expect(page.getByText('Enter a name first.')).toBeVisible();
+});
+
 /** Host and guest in a lobby where the host has picked "Two bays" among their maps. */
 async function lobbyOnMap(browser: Browser, quick: boolean) {
   test.skip(test.info().project.name !== 'chromium', 'two-context WebRTC pairing is Chromium-only');
@@ -256,7 +288,7 @@ async function lobbyOnMap(browser: Browser, quick: boolean) {
     await look(host, 'rules-host');
   }
   await host.getByRole('button', { name: 'Done' }).click();
-  await expect(host.getByTestId('rules-summary')).toContainText('Map: Two bays');
+  await expect(host.getByTestId('lobby-map')).toHaveText('Two bays');
 
   const paste = async (page: Page, id: string, text: string) => {
     const box = page.getByTestId(id);
@@ -267,7 +299,7 @@ async function lobbyOnMap(browser: Browser, quick: boolean) {
   await guest.getByRole('button', { name: 'Join a game' }).click();
   await paste(guest, 'offer-input', await host.getByTestId('code-text').inputValue());
   await paste(host, 'answer-input', await guest.getByTestId('code-text').inputValue());
-  await expect(guest.getByTestId('rules-summary')).toContainText('Map: Two bays', {
+  await expect(guest.getByTestId('lobby-map')).toHaveText('Two bays', {
     timeout: 30_000,
   });
   const start = async () => {
@@ -315,8 +347,7 @@ test('the host picks a map, both see it, and the guest saves it from the menu', 
     await card(host, name).click();
     if (name === 'Snake') await look(host, 'details-lobby');
     await host.getByRole('button', { name: 'Play this map' }).click();
-    for (const p of [host, guest])
-      await expect(p.getByTestId('rules-summary')).toContainText(`Map: ${name}`);
+    for (const p of [host, guest]) await expect(p.getByTestId('lobby-map')).toHaveText(name);
   }
 
   await start();

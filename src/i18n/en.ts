@@ -94,7 +94,9 @@ export const en = {
 
   'lobby.title': 'Lobby',
   'lobby.rulesSummary': '{players} players, {target} points to win',
-  'lobby.rulesMap': 'Map: {name}',
+  'lobby.map': 'Map',
+  'lobby.map.random': 'Standard island, random',
+  'lobby.map.beginner': 'Beginner island',
   'lobby.seats': 'Seats',
   'lobby.state.empty': 'Empty',
   'lobby.state.reserved': 'Waiting for a player',

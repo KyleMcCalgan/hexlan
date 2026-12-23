@@ -86,7 +86,7 @@ test('a drawn map is played, kept by the other player, and resumed', async ({ br
   await guest.getByLabel('Your name').fill('Ben');
   await guest.getByRole('button', { name: 'Join a game' }).click();
   await pair(host, guest);
-  await expect(guest.getByTestId('rules-summary')).toContainText('Twins', { timeout: 30_000 });
+  await expect(guest.getByTestId('lobby-map')).toHaveText('Twins', { timeout: 30_000 });
 
   // Played.
   for (const p of pages) await p.getByRole('checkbox', { name: 'Ready' }).click();

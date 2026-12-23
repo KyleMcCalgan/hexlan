@@ -34,11 +34,11 @@ Land in several pieces and lakes are allowed. **Nobody can cross between islands
 
 ## My maps (`MapsScreen`, `src/ui/maps/`)
 
-Opened from Home. Cards with a picture, size, tags, how often the map was played, and a star. Search, tags (a map must have all that are lit), favourites, and three orders. In the details, name and tags are stored as they are typed; Edit, Copy, Remove (with Undo). While hosting a lobby there is **Play this map**.
+Opened from Home. Cards with a picture, size, tags, how often the map was played, and a star. Search, tags (a map must have all that are lit), favourites, and three orders. In the details, name and tags are stored as they are typed; Edit, Copy, Remove (with Undo). **Play this map** picks the map for the open lobby, or opens a lobby on it when there is no game (D-085).
 
 ## Playing
 
-The host picks a map under Board layout in the rules, and all players see its picture and name in the lobby. The map and its supplies travel with the rules, so the others need nothing.
+The lobby has a **Map** row with the picture and name of the map, seen by all players. The host taps it to pick a map or the standard island (D-085); Board layout in the rules does the same. The map and its supplies travel with the rules, so the others need nothing.
 
 **Keeping the map of a game:** every player has **Save this map** in the menu during the game and on the winner screen. It says when the map is there already, which goes by the shape. A copy is the player's own: changing it does not change the other one. When a map with the same id but another shape is there, both stay.
 

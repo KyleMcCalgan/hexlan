@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { ColourId, SeatId } from '@/engine';
 import { t } from '@/i18n';
 import type { LobbySeat, LobbyState, StartBlocker } from '@/protocol';
+import type { SessionError } from '@/session';
 import { useProfileStore, useScreenStore, useSessionStore, type ActiveSession } from '@/stores';
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
@@ -14,7 +15,7 @@ import { colourIndex } from '../game/format';
 import { SamePlayerChoice, SamePlayerNotice } from '../leaderboard/SamePlayer';
 import { useObservable } from '../hooks/use-observable';
 import { usePairing } from '../hooks/use-pairing';
-import { MapThumb } from '../maps/MapThumb';
+import { LobbyMap } from '../maps/LobbyMap';
 import { PairingSheet } from './PairingSheet';
 
 const COLOURS: ColourId[] = ['c1', 'c2', 'c3', 'c4'];
@@ -52,6 +53,9 @@ function blockerText(lobby: LobbyState, b: StartBlocker): string {
       return t('blocker.NOT_OPEN');
   }
 }
+
+const refusal = (error: SessionError): string =>
+  error.code === 'REFUSED' ? error.reason : error.code;
 
 function LobbyView({ session }: { session: ActiveSession }) {
   const navigate = useScreenStore((s) => s.navigate);
@@ -139,7 +143,6 @@ function LobbyView({ session }: { session: ActiveSession }) {
   // The first free seat is where the next player goes, so that row is the "Add a player" button.
   const nextFree = isHost && !started ? lobby.seats.find((s) => s.state === 'empty') : undefined;
   const allTaken = lobby.seats.every(isTaken);
-  const { map } = lobby.config.board;
 
   return (
     <MenuPage title={t('lobby.title')}>
@@ -227,6 +230,18 @@ function LobbyView({ session }: { session: ActiveSession }) {
 
       {!started ? (
         <>
+          <LobbyMap
+            board={lobby.config.board}
+            onChange={
+              session.role === 'host'
+                ? (board) => {
+                    void session.updateConfig({ board }).then((r) => {
+                      setMessage(r.ok ? null : t('maps.playFailed', { reason: refusal(r.error) }));
+                    });
+                  }
+                : null
+            }
+          />
           <button
             type="button"
             className="card-row seat"
@@ -243,14 +258,8 @@ function LobbyView({ session }: { session: ActiveSession }) {
                   players: lobby.config.playerCount,
                   target: lobby.config.victoryTarget,
                 })}
-                {map === undefined ? null : (
-                  <span className="block font-bold [overflow-wrap:anywhere]">
-                    {t('lobby.rulesMap', { name: map.name })}
-                  </span>
-                )}
               </span>
             </span>
-            {map === undefined ? null : <MapThumb shape={map} className="thumb-row" />}
             <Art name="chevron" size={18} />
           </button>
           {session.role === 'host' ? (
@@ -264,10 +273,7 @@ function LobbyView({ session }: { session: ActiveSession }) {
                 aria-describedby={blocked === undefined ? undefined : 'start-blockers'}
                 onClick={() => {
                   void session.start().then((r) => {
-                    if (!r.ok) {
-                      const reason = r.error.code === 'REFUSED' ? r.error.reason : r.error.code;
-                      setMessage(t('lobby.startFailed', { reason }));
-                    }
+                    if (!r.ok) setMessage(t('lobby.startFailed', { reason: refusal(r.error) }));
                   });
                 }}
               >

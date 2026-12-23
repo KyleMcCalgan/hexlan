@@ -22,7 +22,9 @@ export function MapsScreen() {
   const [removed, setRemoved] = useState<{ name: string; undo: () => void } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const entry = maps.find((m) => m.id === open?.id);
-  const host = session?.role === 'host' && session.status.get() === 'lobby' ? session : null;
+  const playerName = useSessionStore((s) => s.playerName).trim();
+  // Without a game, playing a map opens a lobby on it; in somebody else's game it is not this player's choice.
+  const canPlay = session === null || (session.role === 'host' && session.status.get() === 'lobby');
 
   useEffect(() => {
     // Home may have been scrolled down to the button.
@@ -34,8 +36,16 @@ export function MapsScreen() {
     setError(null);
   };
   const play = async (map: GameMap) => {
-    const r = await host?.updateConfig({ board: { map } });
-    if (r === undefined) return;
+    if (session === null) {
+      const made = useSessionStore.getState().createHost(playerName);
+      if (!made.ok) {
+        setError(t('home.hostFailed', { reason: made.error.code }));
+        return;
+      }
+    }
+    const host = useSessionStore.getState().session;
+    if (host?.role !== 'host') return;
+    const r = await host.updateConfig({ board: { map } });
     if (r.ok) navigate('lobby');
     else
       setError(
@@ -99,12 +109,13 @@ export function MapsScreen() {
           isCopy={open.isCopy}
           error={error}
           onPlay={
-            host === null
-              ? null
-              : () => {
+            canPlay
+              ? () => {
                   void play(entry.map);
                 }
+              : null
           }
+          needName={session === null && playerName === ''}
           onCopy={() => {
             const names = maps.map((m) => m.map.name);
             const name = copyName(entry.map.name, names, MAP_LIMITS.nameLength);

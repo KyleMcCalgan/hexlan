@@ -17,6 +17,7 @@ export function MapDetails({
   isCopy,
   error,
   onPlay,
+  needName,
   onCopy,
   onRemove,
   onClose,
@@ -26,8 +27,10 @@ export function MapDetails({
   /** It was made a moment ago, from the map that was open before. */
   isCopy: boolean;
   error: string | null;
-  /** Null unless this player is choosing the rules of a game. */
+  /** Null while this player is in a game that they cannot change. */
   onPlay: (() => void) | null;
+  /** Nobody can host without a name. */
+  needName: boolean;
   onCopy: () => void;
   onRemove: () => void;
   onClose: () => void;
@@ -67,7 +70,12 @@ export function MapDetails({
             </p>
           )}
           {onPlay === null ? null : (
-            <Button variant="primary" large onClick={onPlay}>
+            <Button
+              variant="primary"
+              large
+              disabledReason={needName ? t('home.nameNeeded') : undefined}
+              onClick={onPlay}
+            >
               <Art name="play" size={20} />
               {t('maps.play')}
             </Button>
