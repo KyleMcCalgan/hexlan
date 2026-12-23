@@ -14,8 +14,11 @@ export const CLASSIC_PAINT: Readonly<Record<ColourId, string>> = {
   c4: '#f1ede0',
 };
 
-/** Two players' paints must be at least this far apart, in OKLab. Set by looking at houses and roads on the board. */
-export const PAINT_LIMIT = 0.12;
+/**
+ * Two players' paints must be at least this far apart, in OKLab. Set by looking at houses and roads on the board: with
+ * their shaded roofs, a red and a dark red 0.144 apart are easily mixed up. The classic red and pink (0.162) must pass.
+ */
+export const PAINT_LIMIT = 0.16;
 
 type Lab = readonly [number, number, number];
 

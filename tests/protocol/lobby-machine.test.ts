@@ -215,18 +215,18 @@ describe('setProfile', () => {
       const open = must(openPairing(newLobby(), 's0')).host;
       return must(join(open, { ...hello('Bo'), paint }, token(1))).host.lobby.seats[1];
     };
-    expect(asks('#7a3fc0')).toMatchObject({ colour: 'c2', paint: '#7a3fc0' });
+    expect(asks('#8a2fb0')).toMatchObject({ colour: 'c2', paint: '#8a2fb0' });
     const near = asks(CLASSIC_PAINT.c1)?.paint ?? '';
     expect(isPaintFree(near, [CLASSIC_PAINT.c1])).toBe(true);
     expect(paintDistance(near, CLASSIC_PAINT.c1)).toBeLessThan(PAINT_LIMIT + 0.03);
   });
 
   it('lets a seat change its own name and colour, and the host change anyone', () => {
-    const a = must(setProfile(two(), 's1', 's1', { name: 'Bobby', paint: '#7a3fc0' }));
+    const a = must(setProfile(two(), 's1', 's1', { name: 'Bobby', paint: '#8a2fb0' }));
     expect(a.host.lobby.seats[1]).toMatchObject({
       name: 'Bobby',
       colour: 'c2',
-      paint: '#7a3fc0',
+      paint: '#8a2fb0',
     });
     const b = must(setProfile(two(), 's0', 's1', { name: 'Renamed' }));
     expect(b.host.lobby.seats[1]?.name).toBe('Renamed');
