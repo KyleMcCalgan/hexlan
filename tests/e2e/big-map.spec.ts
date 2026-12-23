@@ -253,6 +253,40 @@ test('islands and lakes on both boards', async ({ browser }, info) => {
   }
 });
 
+test('upright, a long map is turned on the flat board and a first tap on its tiny tiles comes closer', async ({
+  browser,
+}, info) => {
+  test.skip(info.project.name !== 'chromium', 'two-context WebRTC pairing is Chromium-only');
+  test.setTimeout(150_000);
+  const { host, close } = await resumed(browser, 'strip');
+  await host.setViewportSize(PORTRAIT);
+  await host.getByRole('button', { name: 'Menu' }).click();
+  await host.getByRole('button', { name: 'Flat board' }).click();
+  const flat = host.locator('[data-renderer="flat"]');
+  await expect(flat).toHaveAttribute('data-turned', 'true');
+  const tile = flat.locator('[data-hex] polygon').first();
+  const wide = async () => (await tile.boundingBox())?.width ?? 0;
+  await host.waitForTimeout(600);
+  const before = await wide();
+  expect(before).toBeLessThan(56);
+
+  // The first tap only comes closer; the second one chooses.
+  const spot = async () => {
+    const box = await host.getByTestId('target-edge').first().boundingBox();
+    if (box === null) throw new Error('no spot');
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const first = await spot();
+  await host.mouse.click(first.x, first.y);
+  await expect.poll(wide).toBeGreaterThan(before * 1.3);
+  await expect(host.getByTestId('callout')).toHaveCount(0);
+  await host.waitForTimeout(600);
+  await shot(host, 'flat-near', [[390, 844]]);
+  await host.getByTestId('target-edge').first().click({ force: true });
+  await expect(host.getByTestId('callout')).toBeVisible();
+  await close();
+});
+
 test('the host sets the supplies, and the target follows them', async ({ page }) => {
   test.setTimeout(90_000);
   await page.setViewportSize(PORTRAIT);

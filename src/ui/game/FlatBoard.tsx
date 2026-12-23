@@ -22,8 +22,8 @@ interface FlatBoardProps {
 export function FlatBoard({ room, ...board }: FlatBoardProps) {
   return (
     <div className="contents" data-upright={room !== null}>
-      <FlatSurface>
-        <Board {...board} />
+      <FlatSurface view={board.view} targets={board.targets} room={room}>
+        {(turned) => <Board {...board} turned={turned} />}
       </FlatSurface>
     </div>
   );

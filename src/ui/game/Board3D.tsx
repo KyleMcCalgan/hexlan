@@ -17,6 +17,7 @@ import { LitHex, type LitTile } from './LitHex';
 import { ResetView } from './ResetView';
 import { CoastLight } from './SevenAlarm';
 import { nearestSpot, tileAt, type Target } from './targets';
+import { CLOSE, TINY } from './tiny-tiles';
 import { usePlaced } from './use-placed';
 import { watchContext } from './watch-context';
 
@@ -41,10 +42,6 @@ interface Board3DProps {
 const STANDARD_TILES = 19;
 /** A finger covers about this much (CSS pixels). */
 const REACH = 44;
-/** Upright, tiles of a drawn map smaller than this are too close together for a finger: a first tap flies closer (D-087). */
-const TINY = 28;
-/** The size of a tile after that. */
-const CLOSE = 42;
 /** Moving further than this turns a tap into a drag. */
 const SLIP = 10;
 

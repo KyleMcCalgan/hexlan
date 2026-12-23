@@ -46,12 +46,14 @@ try {
   const page = await browser.newPage();
   page.on('pageerror', (e) => console.error(e.message));
   await page.goto(new URL('tools/tile-pictures/index.html', server.resolvedUrls.local[0]).href);
-  await page.waitForFunction(() => document.title === 'ready', null, { timeout: 60_000 });
+  await page.waitForFunction(() => globalThis.document.title === 'ready', null, {
+    timeout: 60_000,
+  });
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   let total = 0;
   for (const { name, order } of orders) {
-    const url = await page.evaluate((o) => window.shoot(o), order);
+    const url = await page.evaluate((o) => globalThis.shoot(o), order);
     const bytes = Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
     writeFileSync(`${out}${name}.webp`, bytes);
     total += bytes.length;
