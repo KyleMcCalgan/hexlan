@@ -13,6 +13,7 @@ import { ResumeCard, useHasUnfinished } from '../components/ResumeCard';
 import { OfflineBadge } from '../components/StatusBadge';
 import { UpdateChip } from '../components/UpdateChip';
 import { LeaderboardButton } from '../leaderboard/LeaderboardButton';
+import { MapsButton } from '../maps/MapsButton';
 
 interface HomeScreenProps {
   onApplyUpdate: () => void;
@@ -60,6 +61,7 @@ export function HomeScreen({ onApplyUpdate }: HomeScreenProps) {
           >
             {t('home.returnButton')}
           </Button>
+          <MapsButton />
         </MenuCard>
       )}
       <div className="menu-foot flex flex-col items-center gap-3">
@@ -190,6 +192,7 @@ function StartCard() {
         {t('home.joinButton')}
       </Button>
       <LeaderboardButton />
+      <MapsButton />
       {error === null ? null : (
         <p role="alert" className="menu-notice">
           {error}

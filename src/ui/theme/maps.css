@@ -1,0 +1,292 @@
+/* The collection of maps (D-084). Shapes and shading from kit.css, colours from tokens.css. */
+@layer components {
+  /* The picture of a map */
+  .thumb {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border-radius: 10px;
+    background: linear-gradient(var(--color-ocean-400), var(--color-ocean-600));
+    stroke-linejoin: round;
+  }
+  .thumb-example {
+    width: 160px;
+  }
+  .thumb-row {
+    width: 72px;
+    flex: none;
+  }
+  .thumb-shallow {
+    fill: none;
+    stroke: var(--color-sea-300);
+    stroke-opacity: 0.45;
+    stroke-width: 13px;
+  }
+  .thumb-sand {
+    fill: var(--color-ink-700);
+    stroke: var(--color-terrain-desert);
+    stroke-width: 6px;
+  }
+  .thumb-land {
+    fill: var(--color-leaf-300);
+    stroke: var(--color-leaf-700);
+    stroke-width: 0.8px;
+  }
+  .thumb-land:nth-of-type(4) {
+    fill: color-mix(in srgb, var(--color-leaf-300) 75%, var(--color-leaf-500));
+  }
+  .thumb-land:nth-of-type(5) {
+    fill: color-mix(in srgb, var(--color-leaf-300) 78%, var(--color-gold-300));
+  }
+  .thumb-dock {
+    fill: none;
+    stroke: var(--color-gold-700);
+    stroke-width: 1.4px;
+  }
+  .thumb-harbour {
+    fill: var(--color-cream-50);
+    stroke: var(--color-pine-900);
+    stroke-width: 1.2px;
+  }
+
+  /* The collection */
+  .map-wide {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .map-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 132px;
+    gap: 8px;
+  }
+  .map-filters .field {
+    padding: 6px 12px;
+    font-size: var(--text-base);
+  }
+  .map-chips {
+    display: flex;
+    grid-column: 1 / -1;
+    gap: 8px;
+    margin: -4px;
+    padding: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .map-chip {
+    display: inline-flex;
+    min-width: 44px;
+    max-width: 100%;
+    min-height: 44px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 4px 14px;
+    border: 2px solid var(--color-cream-300);
+    border-radius: var(--radius-full);
+    background: var(--color-cream-50);
+    font-weight: 800;
+    line-height: 1.1;
+  }
+  .map-chip[aria-pressed='true'] {
+    border-color: var(--color-gold-700);
+    background: linear-gradient(var(--color-gold-300), var(--color-gold-500));
+  }
+  .map-chip[aria-pressed='false'] > svg,
+  .map-star[aria-pressed='false'] > svg {
+    filter: grayscale(1);
+    opacity: 0.55;
+  }
+  .map-chip-large {
+    min-height: 48px;
+    border-radius: var(--radius-2xl);
+  }
+  .map-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
+  }
+  .map-card {
+    position: relative;
+    display: flex;
+    min-width: 0;
+  }
+  .map-card > .card-row {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    flex-direction: column;
+    padding: 5px;
+    text-align: left;
+  }
+  .map-card > [data-chosen='true'] {
+    border-color: var(--color-gold-700);
+    background: linear-gradient(var(--color-gold-300), var(--color-gold-500));
+    box-shadow: 0 0 0 2px var(--color-gold-700);
+  }
+  .map-card-text {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 4px 3px;
+  }
+  .map-name {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-weight: 900;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  .map-facts {
+    display: block;
+    min-width: 0;
+    font-size: var(--text-xs);
+    font-weight: 600;
+  }
+  .map-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    margin-top: 2px;
+  }
+  .map-tag {
+    max-width: 100%;
+    padding: 0 7px;
+    overflow: hidden;
+    border-radius: var(--radius-full);
+    background: var(--color-cream-200);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .map-star {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    display: flex;
+    width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5));
+  }
+  .map-star:focus-visible {
+    border-radius: var(--radius-full);
+  }
+  /* Always in reach, however many maps there are. */
+  .map-foot {
+    position: sticky;
+    z-index: 1;
+    bottom: 0;
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: 10px;
+    margin: 0 -4px -10px;
+    padding: 8px 4px max(10px, env(safe-area-inset-bottom));
+    background: var(--color-cream-100);
+  }
+  .map-row {
+    display: flex;
+    width: 100%;
+    min-height: 62px;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px 6px 6px;
+    text-align: left;
+  }
+
+  /* One map */
+  .map-details,
+  .map-side {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .map-side > .map-facts {
+    font-size: var(--text-sm);
+  }
+  .map-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .map-actions > * {
+    width: 100%;
+  }
+
+  /* In a game: the map is in the collection */
+  .map-kept {
+    display: flex;
+    min-height: 48px;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: var(--color-leaf-700);
+    font-weight: 800;
+    line-height: 1.1;
+  }
+
+  @media (min-width: 560px) {
+    .menu-card:has(.map-wide) {
+      max-width: 860px;
+    }
+    .dialog:has(.map-wide) {
+      --dialog-width: 680px;
+    }
+    .map-filters {
+      grid-template-columns: minmax(0, 1fr) 150px;
+    }
+    .map-details {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+      align-items: start;
+      gap: 16px;
+    }
+  }
+
+  /* The winner screen has no height to spare: beside the ribbon, where there is room for it. */
+  .won-map {
+    display: flex;
+    justify-content: center;
+  }
+  @media (min-width: 600px) {
+    .won-map {
+      position: absolute;
+      z-index: 3;
+      top: -20px;
+      left: -12px;
+      width: 112px;
+    }
+    .won-map .btn,
+    .won-map .map-kept {
+      width: 112px;
+      min-height: 48px;
+      padding: 4px 10px;
+      font-size: var(--text-sm);
+    }
+    .won-map .map-kept {
+      border: 2px solid var(--color-pine-600);
+      border-radius: var(--radius-2xl);
+      background: var(--color-cream-50);
+    }
+    .dialog:has(.won-map) .dialog-title {
+      right: 106px;
+      left: 106px;
+    }
+  }
+}
+
+/* Outside the layer, like the button heights it changes. */
+@media (max-height: 480px) {
+  .map-foot .btn.min-h-14 {
+    min-height: 48px;
+  }
+}
