@@ -17,6 +17,8 @@ export { HostSession } from './host-session';
 export type { HostSessionOptions, PairingHandle, PairingPhase } from './host-session';
 export { createLocalTable } from './local-table';
 export type { LocalTable, LocalTableOptions } from './local-table';
+export { listSavedGames, loadSavedGame, removeSavedGame } from './saved-game';
+export type { SaveProblem, SavedGameInfo } from './saved-game';
 export { inspectPairingText } from './pairing-check';
 export type { PairingTextCheck } from './pairing-check';
 export { Store } from './observable';

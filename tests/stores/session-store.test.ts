@@ -119,7 +119,7 @@ describe('rejoin record', () => {
     expect(t.host.status.get()).toBe('playing');
   });
 
-  it('is forgotten when the player leaves on purpose', async () => {
+  it('stays when the player leaves on purpose, or the host closes: the game has no result yet', async () => {
     const { presetConfig } = await import('../../src/engine');
     const { newTable } = await import('../kit/session-kit');
     const t = await newTable({ config: presetConfig('standard', 2) });
@@ -138,6 +138,6 @@ describe('rejoin record', () => {
     t.network.flush();
     expect(useSessionStore.getState().rejoin).not.toBeNull();
     await client.leave();
-    expect(useSessionStore.getState().rejoin).toBeNull();
+    expect(useSessionStore.getState().rejoin).toMatchObject({ seat: 's1', hostName: 'Host' });
   });
 });

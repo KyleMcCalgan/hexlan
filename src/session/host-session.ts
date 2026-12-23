@@ -74,9 +74,12 @@ import {
   type HostPairing,
   type SignalingLink,
 } from '../transport';
+import type { AppStorage } from '../persistence';
 import type { SessionDeps } from './deps';
+import { GameSaver } from './game-saver';
 import { startExchange, type HistoryExchange } from './history-exchange';
 import { Store, type Observable } from './observable';
+import { SAVE_FORMAT_VERSION, otherSlot, type SavedGame, type Slot } from './saved-game';
 import type {
   ActionOutcome,
   CloseReason,
@@ -143,11 +146,14 @@ export interface HostSessionOptions {
   /** This player's own id (D-081). */
   playerId?: SecretId;
   config?: GameConfig;
+  /** Where the game is saved while it is played (D-082). Without it the game lives as long as the app. */
+  saves?: SavesGetter;
 }
+type SavesGetter = () => AppStorage['saves'] | null;
 
 /**
  * The host: the authoritative lobby (and, from S1-M5, game) on this device. The host plays seat s0
- * through the same lobby code path as every remote seat. Only the host will ever save a game.
+ * through the same lobby code path as every remote seat. Only the host saves the game.
  */
 export class HostSession implements GameSession, HostControls {
   readonly role = 'host' as const;
@@ -170,7 +176,10 @@ export class HostSession implements GameSession, HostControls {
   private engine: GameState | null = null;
   /** The running totals for the summary. They name hidden cards, so nobody is sent them before the end. */
   private stats: StatsLog | null = null;
-  private startedAt = 0;
+  /** Time played, pauses not counted: what is behind us, and since when it runs on (null: it stands still). */
+  private playedMs = 0;
+  private playingSince: number | null = null;
+  private saver: GameSaver | null = null;
   /** Names this game for ever: in saves and in the players' histories. */
   private gameId: SecretId | null = null;
   private turnClock: HostClock | null = null;
@@ -196,6 +205,7 @@ export class HostSession implements GameSession, HostControls {
   private constructor(
     private readonly deps: SessionDeps,
     initial: HostLobby,
+    private readonly saves: SavesGetter = () => null,
   ) {
     this.host = initial;
     this.lobby.set(initial.lobby);
@@ -216,7 +226,49 @@ export class HostSession implements GameSession, HostControls {
       config: options.config ?? presetConfig('twoPlayer'),
     });
     if (!created.ok) return { ok: false, error: { code: 'REFUSED', reason: created.error.code } };
-    return { ok: true, session: new HostSession(deps, created.host) };
+    return { ok: true, session: new HostSession(deps, created.host, options.saves) };
+  }
+
+  /**
+   * Goes on with a saved game (D-082). It starts paused with every other seat away. The session id and the seat
+   * tokens are the old ones, so each player comes back the same way as after a lost connection.
+   */
+  static resume(
+    deps: SessionDeps,
+    saved: { game: SavedGame; slot: Slot },
+    saves?: SavesGetter,
+  ): HostSession {
+    const { lobby, tokens, state, stats, gameId, playedMs, turnLeftMs } = saved.game;
+    const session = new HostSession(
+      deps,
+      {
+        tokens,
+        lobby: {
+          ...lobby,
+          status: 'started',
+          pairing: { open: false },
+          seats: lobby.seats.map((s) => ({
+            ...s,
+            state: s.isHost ? 'connected' : 'disconnected',
+          })),
+        },
+      },
+      saves,
+    );
+    session.engine = state;
+    session.stats = stats;
+    session.gameId = gameId;
+    session.playedMs = playedMs;
+    session.turnClock = clockAfter(null, state, [], deps.now());
+    if (session.turnClock !== null)
+      session.frozenMs = Math.max(RESUME_MIN_MS, turnLeftMs ?? session.turnClock.totalMs);
+    session.saver = session.newSaver(gameId, otherSlot(saved.slot));
+    for (const s of lobby.seats) if (!s.isHost) session.absent.add(s.seat);
+    session.publishView(projectFor(state, lobby.hostSeat));
+    session.pausedSeats.set([...session.absent]);
+    session.status.set('paused');
+    session.updateHealth();
+    return session;
   }
 
   // --- lobby intents (the host's own seat) -----------------------------------------------------
@@ -441,10 +493,11 @@ export class HostSession implements GameSession, HostControls {
 
   async leave(): Promise<void> {
     if (this.status.get() === 'closed') return;
+    const saved = this.saveNow();
     const r = closeLobby(this.host, 's0');
     if (r.ok) this.route(outgoingFor(this.host, r.effects));
     this.shutdown({ kind: 'left' });
-    return Promise.resolve();
+    await saved;
   }
 
   private shutdown(reason: CloseReason): void {
@@ -695,8 +748,10 @@ export class HostSession implements GameSession, HostControls {
     const engine = createGame(plan.config, plan.seed, players);
     this.engine = engine;
     this.stats = startStats(engine);
-    this.startedAt = this.deps.now();
+    this.playingSince = this.deps.now();
     this.gameId = this.deps.randomSecretId();
+    this.saver = this.newSaver(this.gameId, 'A');
+    this.saver.changed();
     this.publishView(projectFor(engine, this.host.lobby.hostSeat));
     for (const c of this.conns) if (c.seat !== null) this.sendSnapshot(c, c.seat);
     this.moveClock(engine, []);
@@ -741,6 +796,56 @@ export class HostSession implements GameSession, HostControls {
     }
     if (state.winner !== null) this.endGame(state);
     this.moveClock(state, events);
+    this.saver?.changed();
+  }
+
+  // --- saving (D-082) ------------------------------------------------------------------------------
+
+  /**
+   * Writes the game now instead of a moment later: before a pause, on leaving, and when the app may be about to be
+   * closed. Resolves when it is written, or could not be; it never fails.
+   */
+  saveNow(): Promise<void> {
+    // The time that is left has changed even when nothing else has.
+    if (this.status.get() === 'playing') this.saver?.changed();
+    return this.saver?.flush() ?? Promise.resolve();
+  }
+
+  private newSaver(gameId: SecretId, slot: Slot): GameSaver {
+    return new GameSaver({
+      gameId,
+      slot,
+      saves: this.saves,
+      game: () => this.savedGame(gameId),
+      timers: this.deps.timers,
+      now: () => this.deps.now(),
+      wallClock: () => this.deps.wallClock(),
+    });
+  }
+
+  private savedGame(gameId: SecretId): SavedGame {
+    if (this.engine === null || this.stats === null) throw new Error('no game');
+    const left =
+      this.turnClock === null
+        ? null
+        : (this.frozenMs ?? Math.max(0, this.turnClock.endsAt - this.deps.now()));
+    return {
+      formatVersion: SAVE_FORMAT_VERSION,
+      rulesVersion: RULES_VERSION,
+      appVersion: this.deps.appVersion,
+      gameId,
+      lobby: this.host.lobby,
+      tokens: this.host.tokens,
+      state: this.engine,
+      stats: this.stats,
+      playedMs: Math.round(this.played()),
+      turnLeftMs: left === null ? null : Math.round(left),
+    };
+  }
+
+  private played(): number {
+    const running = this.playingSince === null ? 0 : this.deps.now() - this.playingSince;
+    return this.playedMs + Math.max(0, running);
   }
 
   // --- the turn timer ----------------------------------------------------------------------------
@@ -818,7 +923,7 @@ export class HostSession implements GameSession, HostControls {
   private endGame(state: GameState): void {
     if (this.summary.get() === null && this.stats !== null && this.gameId !== null) {
       const stats = finishStats(this.stats, state);
-      const durationMs = Math.max(0, Math.round(this.deps.now() - this.startedAt));
+      const durationMs = Math.round(this.played());
       const playerIds: Partial<Record<SeatId, SecretId>> = {};
       for (const s of this.host.lobby.seats)
         if (s.playerId !== undefined) playerIds[s.seat] = s.playerId;
@@ -834,6 +939,7 @@ export class HostSession implements GameSession, HostControls {
       for (const c of this.conns) if (c.seat !== null && !c.closed) this.sendSummary(c);
     }
     this.status.set('ended');
+    void this.saver?.discard();
   }
 
   private sendSummary(conn: Conn): void {
@@ -914,7 +1020,11 @@ export class HostSession implements GameSession, HostControls {
     this.answered.set(seat, seen);
   }
 
-  /** A returning client says HELLO with its seat token on a rejoin pairing. */
+  /**
+   * A returning client says HELLO on a rejoin pairing. Its seat token proves whose seat it is. A phone that has none
+   * any more must be the player's own (same player id); a guest has no id, and there the host's scan of that phone
+   * decides (D-082). A token that is wrong is always refused.
+   */
   private onRejoinHello(conn: Conn, hello: Extract<MessageBody, { t: 'HELLO' }>['d']): boolean {
     const pairing = this.pairing;
     if (pairing?.conn !== conn || this.engine === null) return false;
@@ -925,11 +1035,16 @@ export class HostSession implements GameSession, HostControls {
     };
     if (!isCompatible(PROTOCOL_VERSION, hello.protocolVersion)) return refuse('VERSION_MISMATCH');
     if (hello.rulesVersion !== RULES_VERSION) return refuse('RULES_MISMATCH');
-    if (hello.sessionId !== this.host.lobby.sessionId) return refuse('SESSION_MISMATCH');
+    const forgot = hello.seatToken === undefined;
+    if (hello.sessionId !== this.host.lobby.sessionId && !(forgot && hello.sessionId === undefined))
+      return refuse('SESSION_MISMATCH');
     const seat = pairing.seat;
     const token = this.host.tokens[seat];
-    if (!this.absent.has(seat) || token === undefined || hello.seatToken !== token)
-      return refuse('BAD_TOKEN');
+    const owner = this.host.lobby.seats.find((s) => s.seat === seat)?.playerId;
+    const known = forgot
+      ? owner === undefined || hello.playerId === owner
+      : hello.seatToken === token;
+    if (!this.absent.has(seat) || token === undefined || !known) return refuse('BAD_TOKEN');
     conn.seat = seat;
     if (conn.helloTimer !== null) this.deps.timers.clearTimeout(conn.helloTimer);
     conn.helloTimer = null;
@@ -945,6 +1060,7 @@ export class HostSession implements GameSession, HostControls {
         snapshot: projectFor(this.engine, seat),
       },
     });
+    this.applyPresence(seat, 'connected');
     // The snapshot does not say who is who.
     this.send(conn, { t: 'LOBBY_UPDATE', d: { lobby: this.host.lobby } });
     this.syncPause(conn);
@@ -967,10 +1083,14 @@ export class HostSession implements GameSession, HostControls {
     this.pausedSeats.set(seats);
     if (this.status.get() === 'ended') return;
     if (seats.length > 0) {
+      void this.saveNow();
+      this.playedMs = this.played();
+      this.playingSince = null;
       this.status.set('paused');
       this.freezeClock();
       this.route([{ to: 'all', body: { t: 'PAUSE', d: { reason: 'seat_offline', seats } } }]);
     } else if (this.status.get() === 'paused') {
+      this.playingSince = this.deps.now();
       this.status.set('playing');
       this.route([{ to: 'all', body: { t: 'RESUME', d: { reason: 'seat_back' } } }]);
       this.thawClock();

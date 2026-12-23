@@ -9,6 +9,7 @@ import { SoundButton } from '../components/SoundButton';
 import { Dialog } from '../components/Dialog';
 import { InstallGuide } from '../components/InstallGuide';
 import { MenuCard } from '../components/MenuPage';
+import { ResumeCard, useHasUnfinished } from '../components/ResumeCard';
 import { OfflineBadge } from '../components/StatusBadge';
 import { UpdateChip } from '../components/UpdateChip';
 import { LeaderboardButton } from '../leaderboard/LeaderboardButton';
@@ -44,7 +45,10 @@ export function HomeScreen({ onApplyUpdate }: HomeScreenProps) {
       <Logo />
       <UpdateChip onApply={onApplyUpdate} />
       {session === null ? (
-        <StartCard />
+        <>
+          <ResumeCard />
+          <StartCard />
+        </>
       ) : (
         <MenuCard title={<h2 className="ribbon">{t('home.sessionTitle')}</h2>}>
           <Button
@@ -123,18 +127,20 @@ function Logo() {
   );
 }
 
-/** The name, and what to do with it: host, join, or go back into a game that was cut off. */
+/** The name, and what to do with it: host or join. */
 function StartCard() {
   const navigate = useScreenStore((s) => s.navigate);
   const playerName = useSessionStore((s) => s.playerName);
   const setPlayerName = useSessionStore((s) => s.setPlayerName);
   const createHost = useSessionStore((s) => s.createHost);
-  const rejoin = useSessionStore((s) => s.rejoin);
+  const setRejoining = useSessionStore((s) => s.setRejoining);
+  const unfinished = useHasUnfinished();
   const [error, setError] = useState<string | null>(null);
 
   const name = playerName.trim();
   const needName = name === '' ? t('home.nameNeeded') : undefined;
   const join = () => {
+    setRejoining(false);
     navigate('join');
   };
 
@@ -163,14 +169,9 @@ function StartCard() {
           {t('home.nameHint')}
         </p>
       </div>
-      {/* One gold button only: rejoining comes first while there is a game to go back to. */}
-      {rejoin === null ? null : (
-        <Button variant="primary" large onClick={join}>
-          {t('rejoin.button')}
-        </Button>
-      )}
+      {/* One gold button only: going on comes first while there is a game to go back to. */}
       <Button
-        variant={rejoin === null ? 'primary' : 'secondary'}
+        variant={unfinished ? 'secondary' : 'primary'}
         large
         disabledReason={needName}
         onClick={() => {

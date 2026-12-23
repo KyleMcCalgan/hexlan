@@ -37,6 +37,8 @@ Rules for evolving stored data (settings, saves, rejoin records, database layout
 
 ## Rules-version changes
 
+> **As built (D-082):** a save from another `RULES_VERSION` is refused with a message, not converted. The text below is the older plan.
+
 When `RULES_VERSION` increases, existing saves still **resume by state**. The save is marked "created on rules vN" and `replay` verification is skipped. The UI shows a small notice on first resume. If a rule change would make an old in-progress game illegal (for example a stricter invariant), the migration must repair the state or the save is flagged "cannot resume" and offered for export.
 
 ## Settings

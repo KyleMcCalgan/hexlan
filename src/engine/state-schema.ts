@@ -1,0 +1,62 @@
+import { z } from 'zod';
+import { gameConfigSchema } from './config';
+import { colourIdSchema, devCardTypeSchema, seatIdSchema } from './ids';
+import { checkInvariants } from './invariants';
+import { gameViewSchema } from './schemas';
+import type { GameState } from './types';
+
+/**
+ * The whole authoritative state as it comes back from storage (docs/08-storage-and-data/saved-game-format.md).
+ * It holds every secret of the game, so it is never part of a message. What a view shows too has the view's shape.
+ */
+const n = z.number().int().min(0).max(100_000);
+const word = z.number().int().min(0).max(0xffffffff);
+const view = gameViewSchema.shape;
+const devCards = z.array(devCardTypeSchema).max(25);
+
+const seatStateSchema = z.strictObject({
+  id: seatIdSchema,
+  name: z.string().max(80),
+  colour: colourIdSchema,
+  hand: view.bankCounts,
+  devCards: z
+    .array(z.strictObject({ type: devCardTypeSchema, boughtOnTurn: n, played: z.boolean() }))
+    .max(25),
+  playedKnights: n,
+  remaining: z.strictObject({ roads: n, settlements: n, cities: n }),
+  longestRoadLength: n,
+});
+
+export const gameStateSchema: z.ZodType<GameState> = z
+  .strictObject({
+    schema: z.literal(1),
+    rulesVersion: z.number().int().positive(),
+    config: gameConfigSchema,
+    seed: z.string().max(64),
+    rng: z.strictObject({ s: z.tuple([word, word, word, word]) }),
+    stateVersion: n,
+    board: view.board,
+    robberHex: view.robberHex,
+    seats: z.partialRecord(seatIdSchema, seatStateSchema),
+    seatOrder: view.seatOrder,
+    bank: view.bankCounts,
+    devDeck: devCards,
+    devDiscard: devCards,
+    turn: view.turn,
+    pieces: view.pieces,
+    awards: view.awards,
+    pendingTrade: view.pendingTrade,
+    winner: view.winner,
+  })
+  .superRefine((s, ctx) => {
+    const seated = Object.entries(s.seats);
+    const sound =
+      seated.length === s.seatOrder.length &&
+      new Set(s.seatOrder).size === s.seatOrder.length &&
+      s.seatOrder.length === s.config.playerCount &&
+      s.seatOrder.every((id) => s.seats[id]?.id === id) &&
+      s.seatOrder.includes(s.turn.activeSeat);
+    // The invariants look every seat up, so they come second.
+    const wrong = sound ? checkInvariants(s) : ['seats'];
+    if (wrong.length > 0) ctx.addIssue({ code: 'custom', message: wrong.join('; ') });
+  });

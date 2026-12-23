@@ -1,17 +1,17 @@
 import { create } from 'zustand';
-import type { SecretId, SeatId } from '../engine';
-import type { AppStorage } from '../persistence';
-import { ClientSession, HostSession, type SessionDeps, type SessionError } from '../session';
+import type { SecretId } from '../engine';
+import type { AppStorage, RejoinEntry } from '../persistence';
+import {
+  ClientSession,
+  HostSession,
+  inspectPairingText,
+  type SessionDeps,
+  type SessionError,
+} from '../session';
 import { useProfileStore } from './profile-store';
+import { newestRejoin, rememberSeat } from './rejoin';
 
 export type ActiveSession = HostSession | ClientSession;
-
-/** What a client needs to take its seat back after a drop. Memory only until persistence exists. */
-export interface RejoinRecord {
-  sessionId: string;
-  seat: SeatId;
-  seatToken: SecretId;
-}
 
 interface SessionState {
   deps: SessionDeps | null;
@@ -20,10 +20,18 @@ interface SessionState {
   session: ActiveSession | null;
   /** The name typed on the home screen, kept for the next host or join. */
   playerName: string;
-  /** Set while a client has a game it can rejoin. */
-  rejoin: RejoinRecord | null;
+  /** The seat this device can go back to in somebody else's game (D-082). */
+  rejoin: RejoinEntry | null;
+  /** The join screen is for that seat, not for a new game. */
+  rejoining: boolean;
+  /** Done when the session that was left has written its game. */
+  leaving: Promise<void>;
   setDeps: (deps: SessionDeps) => void;
   setStorage: (storage: AppStorage) => void;
+  setRejoining: (rejoining: boolean) => void;
+  keepSeat: (entry: RejoinEntry) => Promise<void>;
+  /** Forgets a seat; an older one may take its place. */
+  forgetSeat: (sessionId: string) => Promise<void>;
   setPlayerName: (name: string) => void;
   /** Creates a host session. Replaces nothing: the caller must have discarded the old one. */
   createHost: (name: string) => { ok: true } | { ok: false; error: SessionError };
@@ -67,11 +75,39 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   session: null,
   playerName: '',
   rejoin: null,
+  rejoining: false,
+  leaving: Promise.resolve(),
   setDeps: (deps) => {
     set({ deps });
   },
   setStorage: (storage) => {
     set({ storage });
+    void newestRejoin(storage, get().deps?.wallClock() ?? 0)
+      .then((rejoin) => {
+        if (get().rejoin === null) set({ rejoin });
+      })
+      .catch(() => undefined);
+  },
+  setRejoining: (rejoining) => {
+    set({ rejoining });
+  },
+  keepSeat: async (entry) => {
+    set({ rejoin: entry });
+    // Without storage the seat is remembered until the app closes.
+    await get()
+      .storage?.rejoin.put(entry)
+      .catch(() => undefined);
+  },
+  forgetSeat: async (sessionId) => {
+    const { storage, deps } = get();
+    if (get().rejoin?.sessionId === sessionId) set({ rejoin: null });
+    try {
+      await storage?.rejoin.remove(sessionId);
+      const older = await newestRejoin(storage, deps?.wallClock() ?? 0);
+      if (get().rejoin === null) set({ rejoin: older });
+    } catch {
+      // It goes when it is too old.
+    }
   },
   setPlayerName: (playerName) => {
     set({ playerName });
@@ -79,7 +115,11 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   createHost: (name) => {
     const { deps } = get();
     if (deps === null) return { ok: false, error: NO_DEPS };
-    const created = HostSession.create(deps, { hostName: name, ...ownId() });
+    const created = HostSession.create(deps, {
+      hostName: name,
+      ...ownId(),
+      saves: () => get().storage?.saves ?? null,
+    });
     if (!created.ok) return created;
     set({ session: created.session, playerName: name });
     wearColour(created.session);
@@ -88,11 +128,13 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   join: async (offerText, name, options) => {
     const { deps, rejoin } = get();
     if (deps === null) return { ok: false, error: NO_DEPS };
+    // A host with an open lobby is not waiting for the old seat: there this is an ordinary join.
+    const offer = inspectPairingText(offerText, 'offer');
     const joined = await ClientSession.join(deps, {
       offerText,
       name,
       ...ownId(),
-      ...(options?.rejoin === true && rejoin !== null
+      ...(options?.rejoin === true && rejoin !== null && offer.ok && offer.rejoin
         ? { rejoin: { sessionId: rejoin.sessionId, seatToken: rejoin.seatToken } }
         : {}),
     });
@@ -100,23 +142,16 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     const session = joined.session;
     set({ session, playerName: name });
     wearColour(session);
-    // Remember the seat while a game runs; forget it when the player chose to leave or was removed.
-    session.status.subscribe((status) => {
-      if (status === 'playing' || status === 'paused') {
-        const record = session.rejoinRecord;
-        if (record !== null) set({ rejoin: record });
-      } else if (status === 'closed') {
-        const kind = session.closeReason.get()?.kind;
-        if (kind === 'left' || kind === 'kicked' || kind === 'host_closed') set({ rejoin: null });
-      } else if (status === 'ended') {
-        set({ rejoin: null });
-      }
-    });
+    rememberSeat(
+      session,
+      () => deps.wallClock(),
+      (entry) => void get().keepSeat(entry),
+      (sessionId) => void get().forgetSeat(sessionId),
+    );
     return { ok: true };
   },
   discard: () => {
     const { session } = get();
-    if (session !== null && session.status.get() !== 'closed') void session.leave();
-    set({ session: null });
+    set({ session: null, leaving: session?.leave() ?? Promise.resolve() });
   },
 }));

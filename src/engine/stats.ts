@@ -77,13 +77,14 @@ export const gameStatsSchema = z.strictObject({
 });
 export type GameStats = z.infer<typeof gameStatsSchema>;
 
-/** The running totals. Only the host holds one. Plain JSON, so it could be saved with a game. */
-export interface StatsLog {
-  stats: GameStats;
+/** The running totals. Only the host holds one. Plain JSON: it is saved with the game. */
+export const statsLogSchema = z.strictObject({
+  stats: gameStatsSchema,
   /** Who put the robber where it stands, and what made it move last. */
-  robberBy: SeatId | null;
-  robberCause: 'seven' | 'knight';
-}
+  robberBy: seatIdSchema.nullable(),
+  robberCause: z.enum(['seven', 'knight']),
+});
+export type StatsLog = z.infer<typeof statsLogSchema>;
 
 function emptySeat(): SeatStats {
   return {

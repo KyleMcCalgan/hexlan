@@ -9,11 +9,13 @@ interface PausePanelProps {
   paused: readonly SeatId[];
   /** Set on the host: starts a rejoin pairing for a missing seat. */
   onReconnect: ((seat: SeatId) => void) | null;
+  /** Why the last code could not be made. */
+  error: string | null;
   onMenu: () => void;
 }
 
 /** Somebody is gone: the host can bring them back, the others can only wait. */
-export function PausePanel({ view, paused, onReconnect, onMenu }: PausePanelProps) {
+export function PausePanel({ view, paused, error, onReconnect, onMenu }: PausePanelProps) {
   const mine = view.forSeat !== 'public' && paused.includes(view.forSeat);
   return (
     <div data-testid="pause" className="flex flex-col items-center gap-3 text-center">
@@ -30,6 +32,11 @@ export function PausePanel({ view, paused, onReconnect, onMenu }: PausePanelProp
       </p>
       <span className="spinner" aria-hidden="true" />
       {mine ? <p>{t('pause.me')}</p> : null}
+      {error === null ? null : (
+        <p role="alert" className="font-bold text-bad">
+          {error}
+        </p>
+      )}
       <p className="text-sm">{t(onReconnect === null ? 'pause.clientHelp' : 'pause.hostHelp')}</p>
       <div className="flex flex-wrap justify-center gap-2">
         {onReconnect === null
@@ -54,10 +61,13 @@ export function PausePanel({ view, paused, onReconnect, onMenu }: PausePanelProp
 /** This phone has lost the game: why, the way back in if there is one, and the way out. */
 export function ClosedPanel({
   message,
+  saved,
   onRejoin,
   onHome,
 }: {
   message: string;
+  /** The host closed the game and can go on with it later. */
+  saved: boolean;
   onRejoin: (() => void) | null;
   onHome: () => void;
 }) {
@@ -66,7 +76,9 @@ export function ClosedPanel({
       <p role="alert" className="text-lg font-bold">
         {message}
       </p>
-      {onRejoin === null ? null : <p className="text-sm">{t('closed.rejoinHelp')}</p>}
+      {onRejoin === null ? null : (
+        <p className="text-sm">{t(saved ? 'resume.saved' : 'closed.rejoinHelp')}</p>
+      )}
       <div className="flex flex-wrap justify-center gap-2">
         {onRejoin === null ? null : (
           <Button variant="primary" large onClick={onRejoin}>

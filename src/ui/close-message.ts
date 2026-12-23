@@ -7,6 +7,8 @@ export function closeMessage(reason: CloseReason): string {
     case 'rejected':
       if (reason.code === 'VERSION_MISMATCH' || reason.code === 'RULES_MISMATCH')
         return t('closed.version');
+      if (reason.code === 'SESSION_MISMATCH') return t('resume.otherGame');
+      if (reason.code === 'BAD_TOKEN') return t('resume.otherSeat');
       return t('closed.rejected', { reason: reason.code });
     case 'bad_pairing':
       return t('closed.bad_pairing', { reason: reason.detail });

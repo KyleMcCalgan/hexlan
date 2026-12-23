@@ -6,7 +6,7 @@ An offline-first, cross-platform, local multiplayer hex-island trading and build
 
 ## Status
 
-**Playable, in playtesting (2026-12-22).** A full game for 2 to 4 players works from pairing to the winner screen. It runs as a web app at https://kylemccalgan.github.io/hexlan/ and can be installed from there. Every phone in a game needs the same version.
+**Playable, in playtesting (2026-12-23).** A full game for 2 to 4 players works from pairing to the winner screen. It runs as a web app at https://kylemccalgan.github.io/hexlan/ and can be installed from there. Every phone in a game needs the same version.
 
 | Item | State |
 |---|---|
@@ -14,7 +14,7 @@ An offline-first, cross-platform, local multiplayer hex-island trading and build
 | Interface with the 3D board | Built (seven stages and two rounds of feedback), being playtested by the owner |
 | Networking on phones | Tried informally, no recorded device tests yet, so not called proven |
 | Android APK | Not started |
-| Saving a game | Not started: a game is lost when the host closes the app |
+| Saving a game | Built: an unfinished game can be resumed after either app was closed. Not yet tried on phones |
 
 Details: [slice-s1-handoff](docs/12-project-management/slice-s1-handoff.md) and [milestone-tracker](docs/12-project-management/milestone-tracker.md).
 

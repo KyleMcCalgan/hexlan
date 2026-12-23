@@ -14,6 +14,18 @@ import { syncScreenWithHistory } from './history';
 import { openDeviceStorage } from './storage';
 import { collectVersionInfo } from './versions';
 
+/** A phone closes an app in the background without a word, so the host writes its game whenever it is hidden. */
+function saveOnHide(): void {
+  const save = () => {
+    const { session } = useSessionStore.getState();
+    if (session?.role === 'host') void session.saveNow();
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') save();
+  });
+  window.addEventListener('pagehide', save);
+}
+
 /** Creates the platform and wires its events into the stores. Returns the update action. */
 export function bootstrap(): { applyUpdate: () => void } {
   const platform = createPlatform();
@@ -42,6 +54,7 @@ export function bootstrap(): { applyUpdate: () => void } {
   recordFinishedGames();
   // Who plays here and their finished games (D-081). The app does not wait for it.
   void openDeviceStorage().then((storage) => connectDevice(storage, () => deps.randomSecretId()));
+  saveOnHide();
   useCapabilitiesStore.getState().setScanner(platform.scanner);
   useSoundStore.getState().setService(platform.sound);
   // Keep the screen on while a session exists (REQ: app-lifecycle-and-keep-awake).

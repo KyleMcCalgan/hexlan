@@ -893,7 +893,7 @@ test('tells about a player and a tile, and says so when the host closes the game
   // The host ends it for everybody: the guest is told over the board, and can go home.
   await host.getByRole('button', { name: 'Menu' }).click();
   await host.getByRole('button', { name: 'Close the game' }).click();
-  await expect(host.getByTestId('leave')).toContainText('for everybody');
+  await expect(host.getByTestId('leave')).toContainText('It is saved');
   await host.getByTestId('leave').getByRole('button', { name: 'Close the game' }).click();
   await expect(guest.getByTestId('closed')).toContainText('The host closed the game.', {
     timeout: 15_000,

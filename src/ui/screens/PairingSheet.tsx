@@ -14,6 +14,8 @@ import { useObservable } from '../hooks/use-observable';
 
 interface PairingSheetProps {
   handle: PairingHandle;
+  /** The player who is called back into a running game. Left out for a new player. */
+  who?: string;
   onClose: () => void;
   onRetry: () => void;
 }
@@ -34,7 +36,7 @@ function submitError(result: { ok: false; error: { code: string; reason?: string
 
 /** Host side of pairing: show the offer, take the joining phone's answer, and close
  * by itself when they have joined. Also opens during a landscape game. */
-export function PairingSheet({ handle, onClose, onRetry }: PairingSheetProps) {
+export function PairingSheet({ handle, who, onClose, onRetry }: PairingSheetProps) {
   const phase = useObservable(handle.phase);
   const failure = useObservable(handle.failure);
   const camera = useCapabilitiesStore((s) => s.scanner?.available === true);
@@ -66,13 +68,19 @@ export function PairingSheet({ handle, onClose, onRetry }: PairingSheetProps) {
   );
 
   return (
-    <MenuPage title={t('pair.title')} wide={phase === 'offer_ready'} testId="pairing-sheet">
+    <MenuPage
+      title={who === undefined ? t('pair.title') : t('resume.callTitle', { name: who })}
+      wide={phase === 'offer_ready'}
+      testId="pairing-sheet"
+    >
       {phase === 'offer_ready' ? (
         <div className="pair">
           <section className="pair-step">
             <h2 className="text-center text-xl">{t('pair.step1')}</h2>
             <QrDisplay text={handle.offerText} label={t('pair.qrLabel')} />
-            <p className="text-center text-sm">{t('pair.step1Help')}</p>
+            <p className="text-center text-sm">
+              {t(who === undefined ? 'pair.step1Help' : 'resume.callHelp')}
+            </p>
           </section>
           <section className="pair-step">
             <h2 className="text-center text-xl">{t('pair.step2')}</h2>

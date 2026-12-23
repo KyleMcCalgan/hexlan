@@ -285,7 +285,8 @@ export const en = {
   'leave.title': 'Leave the game?',
   'leave.titleHost': 'Close the game?',
   'leave.help': 'The others have to wait until you come back.',
-  'leave.helpHost': 'This ends the game for everybody. It is not saved.',
+  'leave.helpHost':
+    'The game stops for everybody. It is saved: you can resume it from the home screen.',
   'leave.stay': 'Keep playing',
   'menu.soundOn': 'Sound: on',
   'menu.soundOff': 'Sound: off',
@@ -609,7 +610,7 @@ export const en = {
 
   'rejoin.button': 'Rejoin your game',
   'rejoin.title': 'Rejoin your game',
-  'rejoin.help': 'Ask the host to tap Reconnect for you, then scan their code or paste its text.',
+  'rejoin.help': 'Ask the host to resume the game or to tap Reconnect, then scan their code.',
   'rejoin.lost': 'You were disconnected from the game.',
 
   'event.GAME_STARTED': 'The game began.',
@@ -706,6 +707,33 @@ export const en = {
   'leaderboard.emptyHelp': 'Every game you finish with somebody counts here, on both phones.',
   'leaderboard.notKept':
     'This browser does not keep your games. Use the installed app, and no private window.',
+
+  // Unfinished games (D-082)
+  'resume.title': 'Unfinished game',
+  'resume.button': 'Resume',
+  'resume.when': 'Played {when}',
+  'resume.now': 'just now',
+  'resume.seat': 'Your seat in a game',
+  'resume.seatWith': 'Your game with {name}',
+  'resume.points': 'Points: {n}',
+  'resume.turn': 'Turn {turn}, played {when}',
+  'resume.opening': 'Opening, played {when}',
+  'resume.older': 'Older games ({n})',
+  'resume.throwAway': 'Throw away',
+  'resume.thrown': 'Thrown away.',
+  'resume.undo': 'Undo',
+  'resume.old':
+    'This game was started with another version of the app. It cannot go on with this one.',
+  'resume.damaged': 'This saved game is damaged and cannot be read.',
+  'resume.missing': 'This game is no longer on this device.',
+  'resume.callTitle': 'Call {name} back',
+  'resume.callHelp':
+    'On the other phone, tap "Rejoin your game" or "Join a game". Tap the code to make it bigger.',
+  'resume.callFailed': 'Could not make the code ({reason}).',
+  'resume.saved': "The game is saved on the host's phone. Rejoin when they have resumed it.",
+  'resume.otherGame':
+    'The host has another game open. Ask them to resume yours, or try again to join the one they have open.',
+  'resume.otherSeat': 'That code was not for your seat. Ask the host to call you back.',
 
   'stepper.decrease': 'Decrease',
   'stepper.increase': 'Increase',

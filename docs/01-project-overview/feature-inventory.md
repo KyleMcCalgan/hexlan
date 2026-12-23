@@ -16,7 +16,7 @@ Every feature with its release scope, delivery phase and documentation home. Use
 | Create game, lobby, colours, names, ready | v1.0 | 4, 5 | [lobby-and-player-setup](../06-application-features/lobby-and-player-setup.md) |
 | QR pairing (offer/answer scans) | v1.0 | 2, 5 | [qr-connection-flow](../04-networking/qr-connection-flow.md) |
 | Text-paste pairing fallback | v1.0 (and dev tool) | 2 | [signalling](../04-networking/signalling.md) |
-| Rejoin after disconnect | v1.0 | 5 | [disconnection-and-reconnection](../04-networking/disconnection-and-reconnection.md) |
+| Rejoin after disconnect | v1.0; the seat outlives the app (D-082); not yet tried on a device | 5 | [disconnection-and-reconnection](../04-networking/disconnection-and-reconnection.md) |
 | Seeded board generation, harbours | v1.0 | 3 | [board-generation](../03-game-engine/board-generation.md) |
 | Setup placement (snake order) | v1.0 | 3, 4 | [setup-phase](../03-game-engine/setup-phase.md) |
 | Dice, production, bank limits | v1.0 | 3, 4 | [dice-and-turns](../03-game-engine/dice-and-turns.md), [resource-system](../03-game-engine/resource-system.md) |
@@ -29,11 +29,12 @@ Every feature with its release scope, delivery phase and documentation home. Use
 | Own harbour rates, preset Busy harbours | Built (D-080); not yet tried on a device | | [configurable-rules](../03-game-engine/configurable-rules.md) |
 | 3 and 4 player games | v1.0 | 3 | [rules-reference](../03-game-engine/rules-reference.md) |
 | 2 player games | v1.0 flagged *experimental* until validated; the default of a new lobby (D-080) | 3, 6 | [two-player-rules](../03-game-engine/two-player-rules.md) |
-| Hot-seat (pass and play, one device) | v1.0 | 4 | [session-abstraction](../02-architecture/session-abstraction.md) |
+| Hot-seat (pass and play, one device) | Cut (D-051) | | [session-abstraction](../02-architecture/session-abstraction.md) |
 | Activity log, dice history, end summary | v1.0 | 4 | [game-history-and-summary](../06-application-features/game-history-and-summary.md) |
 | Profile on the device: name, colour, random player id | Built (D-081); not yet tried on a device | | [main-menu-and-settings](../06-application-features/main-menu-and-settings.md) |
 | Leaderboard over all finished games | Built (D-081); not yet tried on a device | | [game-history-and-summary](../06-application-features/game-history-and-summary.md) |
-| Multiple saved games, export, import | v1.0 | 4, 5 | [saved-games](../06-application-features/saved-games.md) |
+| Save and resume an unfinished game | Built (D-082); not yet tried on a device | 5 | [saved-games](../06-application-features/saved-games.md) |
+| Multiple saved games, export, import | v1.0; up to five unfinished games are kept, export and import are not built | 4, 5 | [saved-games](../06-application-features/saved-games.md) |
 | In-app rules reference and tooltips | v1.0 | 4 | [tutorial-and-help](../06-application-features/tutorial-and-help.md) |
 | Interactive tutorial | Later (OPEN) | | [tutorial-and-help](../06-application-features/tutorial-and-help.md) |
 | Sound effects | Built (D-077); not yet tried on a device | 6 | [interaction-and-animation](../05-interface-and-design/interaction-and-animation.md) |
