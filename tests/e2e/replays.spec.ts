@@ -32,7 +32,7 @@ async function toReplays(page: Page): Promise<void> {
 }
 
 const look = async (page: Page, name: 'Cards' | 'List') => {
-  await page.getByTestId('replays').getByText(name, { exact: true }).click();
+  await page.getByRole('radio', { name }).click();
   await expect(page.getByRole('radio', { name })).toBeChecked();
 };
 

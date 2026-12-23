@@ -43,8 +43,8 @@ async function panelsShow(page: Page, game: PlayedGame, position: number): Promi
     const h = seat.hand;
     expect(counts).toEqual([h.brick, h.lumber, h.wool, h.grain, h.ore]);
     const held = seat.devCards.filter((c) => !c.played).length;
-    const text = (await panel.locator('.watch-cards').textContent()) ?? '';
-    const shown = [...text.matchAll(/\d+(?= )/g)].reduce((sum, [n]) => sum + Number(n), 0);
+    const text = (await panel.locator('.watch-cards > span').first().textContent()) ?? '';
+    const shown = [...text.matchAll(/×(\d+)/g)].reduce((sum, [, n]) => sum + Number(n), 0);
     expect(shown).toBe(held);
   }
 }
@@ -285,7 +285,6 @@ test('a long game follows the bar while it is dragged', async ({ page }) => {
     type: 'drag',
     description: `${end} moves, ${Date.now() - from} ms, frame median ${of(0.5)}, 95% ${of(0.95)}, worst ${of(1)}`,
   });
-  process.stdout.write(`drag: ${test.info().annotations.at(-1)?.description ?? ''}\n`);
 });
 
 test('says when a replay cannot be read, and leads back', async ({ page }) => {

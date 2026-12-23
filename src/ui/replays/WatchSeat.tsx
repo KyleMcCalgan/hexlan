@@ -3,7 +3,8 @@ import { t } from '@/i18n';
 import { Art } from '../art';
 import { SeatBadge } from '../board/SeatMarker';
 import { RESOURCE_LIST, colourIndex, seatName } from '../game/format';
-import { cardsText } from './watch-model';
+import { CARD_ART } from '../game/DevCard';
+import { cardsText, heldCards } from './watch-model';
 
 /** The five kinds of resource a player holds, and what the step shown has changed. */
 export function WatchHand({
@@ -55,6 +56,7 @@ export function WatchSeat({
   const open = table.open[id];
   if (seat === undefined || open === undefined) return null;
   const { longestRoad, largestArmy } = view.awards;
+  const held = heldCards(open.cards);
   return (
     <button
       type="button"
@@ -85,7 +87,15 @@ export function WatchSeat({
         <span className="watch-points">{open.points}</span>
       </span>
       <WatchHand hand={open.hand} changes={changes} />
-      <span className="watch-cards">{cardsText(open.cards)}</span>
+      <span className="watch-cards">
+        <span className={held.length === 0 ? undefined : 'sr-only'}>{cardsText(open.cards)}</span>
+        {held.map(([type, n]) => (
+          <span key={type} className="watch-card" aria-hidden="true">
+            <Art name={CARD_ART[type]} size={15} />
+            {n}
+          </span>
+        ))}
+      </span>
     </button>
   );
 }

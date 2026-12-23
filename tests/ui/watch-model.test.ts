@@ -189,7 +189,7 @@ describe('what a player holds', () => {
       ['knight', 2],
       ['victory_point', 1],
     ]);
-    expect(cardsText([...cards])).toBe('2 Knight, 1 Victory Point');
+    expect(cardsText([...cards])).toBe('Knight ×2, Victory Point ×1');
     expect(cardsText([cards[1]])).toBe('No development cards');
   });
 
