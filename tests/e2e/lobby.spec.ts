@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { inRules, pickStyle } from './support/rules';
+import { pair } from './support/two-players';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -231,7 +232,7 @@ test('lobby, pairing, rules and join screens fit a 360 x 640 phone and pass an a
   const tallEnough = async (): Promise<void> => {
     const small = await page
       .locator(
-        'button:visible, summary:visible, .ready-mine:visible, .tile:visible, .switch-row:visible, input[type=text]:visible',
+        'button:visible, summary:visible, .ready-mine:visible, .tile:visible, .swatch:visible, .paint-any:visible, .switch-row:visible, input[type=text]:visible',
       )
       .evaluateAll((nodes) =>
         nodes
@@ -484,4 +485,140 @@ test('the switches answer a tap on the switch itself, and points to win go from 
   );
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByTestId('rules-summary')).toHaveText('2 players, 3 points to win');
+});
+
+/** Ana hosts and Ben joins, both on a small phone. */
+async function anaAndBen(host: Page, guest: Page): Promise<void> {
+  await host.goto('./');
+  await host.getByLabel('Your name').fill('Ana');
+  await host.getByRole('button', { name: 'Host a game' }).click();
+  await host.getByRole('button', { name: 'Add a player' }).click();
+  await guest.goto('./');
+  await guest.getByLabel('Your name').fill('Ben');
+  await guest.getByRole('button', { name: 'Join a game' }).click();
+  await pair(host, guest);
+  await expect(guest.getByTestId('seat-s1')).toContainText('Ben', { timeout: 30_000 });
+  await expect(host.getByTestId('seat-s1')).toContainText('Ben', { timeout: 30_000 });
+}
+
+test('any colour can be picked, and one too close to another player has a way out', async ({
+  browser,
+}, info) => {
+  test.skip(info.project.name !== 'chromium', PAIRING_SKIP);
+  const options = { viewport: { width: 360, height: 640 } };
+  const hostCtx = await browser.newContext(options);
+  const guestCtx = await browser.newContext(options);
+  const host = await hostCtx.newPage();
+  const guest = await guestCtx.newPage();
+  await anaAndBen(host, guest);
+
+  // A ready-made colour: one tap, and the other phone sees it.
+  await guest.getByTestId('seat-s1').getByRole('button').click();
+  const dialog = guest.getByTestId('seat-dialog');
+  await expect(dialog.getByRole('radio', { name: 'Blue (Ana)' })).toBeDisabled();
+  await dialog.getByRole('radio', { name: 'Teal' }).click(); // ticked once the host agrees
+  await expect(host.getByTestId('seat-s1')).toContainText('Teal');
+
+  // Any colour: drag in the square to Ana's blue.
+  await dialog.getByRole('button', { name: 'Any colour' }).click();
+  const square = dialog.getByRole('slider', { name: 'Strength and brightness' });
+  await expect(square).toBeFocused();
+  await dialog.getByRole('slider', { name: 'Hue' }).fill('222');
+  const box = await square.boundingBox();
+  if (box === null) throw new Error('no square');
+  await guest.mouse.move(box.x + 20, box.y + 20);
+  await guest.mouse.down();
+  await guest.mouse.move(box.x + box.width * 0.78, box.y + box.height * 0.15, { steps: 5 });
+  await guest.mouse.up();
+  await expect(dialog.getByRole('status')).toHaveText("Too close to Ana's colour.");
+  await expect(
+    dialog.getByTestId('paint-blocked').locator('rect:not(.hatch-veil)'),
+  ).not.toHaveCount(0);
+  const use = dialog.getByRole('button', { name: 'Use this colour' });
+  await expect(use).toHaveAttribute('aria-disabled', 'true');
+  const scan = await new AxeBuilder({ page: guest }).analyze();
+  expect(scan.violations.map((v) => `${v.id}: ${v.nodes[0]?.html ?? ''}`)).toEqual([]);
+  await use.click({ force: true });
+  await expect(host.getByTestId('seat-s1')).toContainText('Teal');
+  await dialog.getByRole('button', { name: 'Use the nearest free one' }).click();
+  await expect(dialog.getByRole('status')).not.toContainText('Too close');
+
+  // The arrow keys move the colour too.
+  const before = Number(await square.getAttribute('aria-valuenow'));
+  await square.press('ArrowLeft');
+  await expect(square).toHaveAttribute('aria-valuenow', String(before - 2));
+  // Black is free here; hard to see is only a warning.
+  await square.press('End');
+  await dialog.getByRole('slider', { name: 'Hue' }).fill('101');
+  await square.press('Home');
+  for (let n = 0; n < 5; n += 1) await square.press('PageDown');
+  await dialog.getByRole('button', { name: 'Back' }).click();
+  await expect(dialog.getByRole('button', { name: 'Any colour' })).toBeFocused();
+  await expect(host.getByTestId('seat-s1')).toContainText('Teal'); // nothing was sent
+
+  await dialog.getByRole('button', { name: 'Any colour' }).click();
+  await dialog.getByRole('slider', { name: 'Hue' }).fill('96');
+  await expect(dialog.getByRole('status')).not.toContainText('Too close');
+  await use.click();
+  await expect(dialog.getByRole('button', { name: 'Any colour' })).toBeVisible();
+  await expect(dialog.locator('input[type=radio]:checked')).toHaveCount(0);
+  const chosen = await dialog.locator('.paint-current').innerText();
+  expect(chosen).toContain('close to');
+  await expect(host.getByTestId('seat-s1')).toContainText(chosen);
+
+  // The joining phone remembers it for its next lobby.
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await guest.getByRole('button', { name: 'Leave' }).click();
+  await guest.reload();
+  await guest.getByRole('button', { name: 'Host a game' }).click();
+  await expect(guest.getByTestId('seat-s0')).toContainText(chosen);
+  await hostCtx.close();
+  await guestCtx.close();
+});
+
+test('two players want the same colour: the first one keeps it and the other is told', async ({
+  browser,
+}, info) => {
+  test.skip(info.project.name !== 'chromium', PAIRING_SKIP);
+  const hostCtx = await browser.newContext();
+  const guestCtx = await browser.newContext();
+  const host = await hostCtx.newPage();
+  const guest = await guestCtx.newPage();
+  // Holds back what the guest sends, so that its choice reaches the host after the host's own.
+  // As plain text: the four shapes of `send` cannot be written out in one typed function.
+  await guest.addInitScript({
+    content: `(() => {
+      const send = RTCDataChannel.prototype.send;
+      const held = [];
+      let holding = false;
+      RTCDataChannel.prototype.send = function (data) {
+        if (holding) held.push(() => send.call(this, data));
+        else send.call(this, data);
+      };
+      window.hold = (on) => {
+        holding = on;
+        if (!on) for (const go of held.splice(0)) go();
+      };
+    })()`,
+  });
+  const hold = (on: boolean) =>
+    guest.evaluate((v) => {
+      (Reflect.get(window, 'hold') as (on: boolean) => void)(v);
+    }, on);
+  await anaAndBen(host, guest);
+
+  await guest.getByTestId('seat-s1').getByRole('button').click();
+  await host.getByTestId('seat-s0').getByRole('button').click();
+  await hold(true);
+  await guest.getByRole('radio', { name: 'Teal' }).click();
+  await host.getByRole('radio', { name: 'Teal' }).check();
+  await expect(guest.getByRole('radio', { name: 'Teal (Ana)' })).toBeDisabled();
+  await hold(false);
+  await expect(guest.getByRole('alert')).toHaveText('Somebody else was first with that colour.');
+  await guest.getByTestId('seat-dialog').getByRole('button', { name: 'Close' }).click();
+  await expect(guest.getByRole('alert')).toHaveCount(0);
+  await expect(guest.getByTestId('seat-s0')).toContainText('Teal');
+  await expect(guest.getByTestId('seat-s1')).toContainText('Red');
+  await hostCtx.close();
+  await guestCtx.close();
 });
