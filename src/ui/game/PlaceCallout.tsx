@@ -5,7 +5,7 @@ import { t } from '@/i18n';
 import { Art } from '../art';
 import { Button } from '../components/Button';
 import { controls } from './board-controls';
-import { isClear, placeCallout } from './callout';
+import { dockCallout, isClear, placeCallout } from './callout';
 import { RESOURCE_LIST, bundleText } from './format';
 
 interface PlaceCalloutProps {
@@ -63,6 +63,15 @@ const plus = (p: ScreenPoint, by: ScreenPoint, k: number): ScreenPoint => ({
   y: p.y + by.y * k,
 });
 
+/** What the upright screen leaves free between the strip at the top and the part at the bottom. */
+function clearBand(origin: DOMRect) {
+  const edge = (selector: string) => document.querySelector(selector)?.getBoundingClientRect();
+  return {
+    top: (edge('.up-top')?.bottom ?? origin.top) - origin.top + 4,
+    bottom: (edge('.up-foot')?.top ?? origin.bottom) - origin.top - 4,
+  };
+}
+
 /** The chosen spot, on either board. */
 const chosenSpot = () => document.querySelector<HTMLElement | SVGElement>('[data-chosen="true"]');
 
@@ -75,6 +84,7 @@ export function Callout({
   find,
   tile,
   tail: pointed,
+  docked: atEdge = false,
   onCancel,
   children,
 }: {
@@ -84,6 +94,8 @@ export function Callout({
   tile: boolean;
   /** Draw a pointer to the spot. */
   tail: boolean;
+  /** On an upright phone: under the strip or above the bottom part, away from the spot (dockCallout). */
+  docked?: boolean;
   onCancel: () => void;
   children: ReactNode;
 }) {
@@ -108,10 +120,26 @@ export function Callout({
         y: spot.top + spot.height / 2 - origin.top,
       };
       const size = { width: box.offsetWidth, height: box.offsetHeight };
-      const now = [at.x, at.y, size.width, size.height, origin.width, origin.height].join();
+      const band = atEdge ? clearBand(origin) : null;
+      const now = [at.x, at.y, spot.height, size.width, size.height, origin.width, origin.height]
+        .concat(band === null ? [] : [band.top, band.bottom])
+        .join();
       if (now === last) return;
       last = now;
       const screen = { width: origin.width, height: origin.height };
+      if (band !== null) {
+        const tileRect = {
+          left: spot.left - origin.left,
+          top: spot.top - origin.top,
+          right: spot.right - origin.left,
+          bottom: spot.bottom - origin.top,
+        };
+        const dock = dockCallout(tileRect, size, screen, band);
+        box.style.visibility = 'visible';
+        box.style.transform = `translate(${dock.x}px, ${dock.y}px)`;
+        line.setAttribute('points', '');
+        return;
+      }
       const obstacles = controls(root);
       // The robber stands up above its tile.
       const gap = tile ? spot.height * 0.5 + 40 : undefined;
@@ -145,7 +173,7 @@ export function Callout({
     return () => {
       cancelAnimationFrame(frame);
     };
-  }, [find, tile, pointed]);
+  }, [find, tile, pointed, atEdge]);
 
   // With a keyboard the next key press should answer the question; with a finger nothing should look chosen.
   useEffect(() => {

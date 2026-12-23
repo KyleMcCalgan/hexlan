@@ -45,29 +45,32 @@ export function Scoreboard({
   const hidden = view.forSeat === 'public' ? 0 : (pointsOf(view, view.forSeat).cards ?? 0);
   return (
     <>
-      <table className="score-table" data-testid="players">
-        <thead>
-          <tr>
-            <th scope="col">{t('score.player')}</th>
+      {/* The roles say what CSS takes away from a table that is laid out as a grid (upright-info.css). */}
+      <table className="score-table" role="table" data-testid="players">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" scope="col">
+              {t('score.player')}
+            </th>
             {COLUMNS.map(([id, art]) => (
-              <th key={id} scope="col">
+              <th key={id} role="columnheader" scope="col">
                 <Art name={art} size={20} className="mx-auto" />
                 {t(`score.${id}`)}
               </th>
             ))}
-            <th scope="col">
+            <th role="columnheader" scope="col">
               <Art name="star" size={20} className="mx-auto" />
               {t('score.total')}
             </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {view.seatOrder.map((id) => {
             const p = pointsOf(view, id);
             const active = view.turn.activeSeat === id && view.turn.phase !== 'GAME_OVER';
             return (
-              <tr key={id} data-testid={`player-${id}`} data-active={active}>
-                <th scope="row">
+              <tr key={id} role="row" data-testid={`player-${id}`} data-active={active}>
+                <th role="rowheader" scope="row">
                   <button
                     type="button"
                     className="score-name"
@@ -87,7 +90,7 @@ export function Scoreboard({
                   </button>
                 </th>
                 {COLUMNS.map(([column]) => (
-                  <td key={column}>
+                  <td key={column} role="cell">
                     {p[column] ?? (
                       <>
                         <span aria-hidden="true">?</span>
@@ -96,7 +99,9 @@ export function Scoreboard({
                     )}
                   </td>
                 ))}
-                <td className="score-total">{p.total}</td>
+                <td role="cell" className="score-total">
+                  {p.total}
+                </td>
               </tr>
             );
           })}

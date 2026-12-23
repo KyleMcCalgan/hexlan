@@ -3,6 +3,7 @@ import { t } from '@/i18n';
 import { Art } from '../art';
 import { NumberToken } from '../board/NumberToken';
 import { Button } from '../components/Button';
+import { useUpright } from '../hooks/use-upright';
 import { Callout } from './PlaceCallout';
 import { SeatLabel } from './SeatLabel';
 import { tileInfo } from './tile-info';
@@ -19,14 +20,15 @@ export function TileCard({
   hex: string;
   onClose: () => void;
 }) {
+  const upright = useUpright();
   const info = tileInfo(view, hex);
   if (info === null) return null;
   const { resource, token, owners } = info;
   return (
-    <Callout find={tappedTile} tile tail onCancel={onClose}>
+    <Callout find={tappedTile} tile tail docked={upright} onCancel={onClose}>
       <section
         aria-label={t('tile.title')}
-        className="callout ui-scale w-56"
+        className={`callout ui-scale ${upright ? 'w-72' : 'w-56'}`}
         data-testid="tile-info"
       >
         <div className="flex items-center gap-1.5">

@@ -1,1 +1,224 @@
 /* Windows, moving cards and dice on the upright game screen (D-087). */
+@layer components {
+  /* The same question as in use-upright.ts. */
+  @media (orientation: portrait) and (max-width: 599px) {
+    /*
+     * A window that the player opened stands at the bottom, under the thumb. One that comes by itself (paused,
+     * closed, the winner) stays in the middle, so a second tap meant for the game does not land on it.
+     */
+    .upright > .dialog:has(.dialog-close):not(.dialog-gold, .dialog-full) {
+      margin-bottom: 0;
+    }
+
+    /* The menu: the way back into the game comes last, the way out just above it. */
+    .upright [data-testid='menu'] .dialog-body {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-content: start;
+    }
+    .upright [data-testid='menu'] :is(.menu-grid, .contents) {
+      display: contents;
+    }
+    .upright [data-testid='menu'] .menu-grid:first-child > :first-child {
+      order: 2;
+      grid-column: 1 / -1;
+    }
+    .upright [data-testid='menu'] .dialog-body > :last-child > :last-child,
+    .upright [data-testid='menu'] .dialog-body > .contents + span {
+      order: 1;
+      grid-column: 1 / -1;
+    }
+    /* Without a drawn map there are seven small buttons: the last takes the whole row. */
+    .upright [data-testid='menu'] .dialog-body:has(> .contents) .menu-grid > :last-child {
+      grid-column: 1 / -1;
+    }
+
+    .upright
+      :is([data-testid='leave'] .dialog-body, [data-testid='pause'], [data-testid='closed'])
+      > div:last-child {
+      display: flex;
+      align-self: stretch;
+    }
+    .upright
+      :is([data-testid='leave'] .dialog-body, [data-testid='pause'], [data-testid='closed'])
+      > div:last-child
+      > * {
+      flex: 1 1 130px;
+    }
+    .upright [data-testid='player'] > div:last-child > span {
+      width: 100%;
+    }
+
+    /*
+     * The scoreboard: a name over its five numbers, so that no column falls off a narrow phone. The whole of a
+     * player's row is the button that opens their page.
+     */
+    .upright .score-table,
+    .upright .score-table :is(thead, tbody) {
+      display: block;
+    }
+    .upright .score-table tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) repeat(4, minmax(0, 1fr));
+    }
+    .upright .score-table thead th:first-child {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .upright .score-table thead th {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-inline: 0;
+    }
+    .upright .score-table tbody tr {
+      border-bottom: 1px solid var(--color-cream-300);
+    }
+    .upright .score-table tbody :is(th, td) {
+      border: 0;
+    }
+    .upright .score-table tbody th {
+      grid-area: 1 / 1 / 3 / -1;
+    }
+    .upright .score-table tbody td {
+      display: flex;
+      grid-row: 2;
+      align-items: center;
+      justify-content: center;
+      padding: 0 0 2px;
+      background: none;
+      line-height: 24px;
+      pointer-events: none;
+    }
+    .upright .score-table tbody td:nth-of-type(1) {
+      grid-column: 1;
+    }
+    .upright .score-table tbody td:nth-of-type(2) {
+      grid-column: 2;
+    }
+    .upright .score-table tbody td:nth-of-type(3) {
+      grid-column: 3;
+    }
+    .upright .score-table tbody td:nth-of-type(4) {
+      grid-column: 4;
+    }
+    .upright .score-table tbody td:nth-of-type(5) {
+      grid-column: 5;
+    }
+    .upright .score-table [data-active='true'] {
+      background: var(--color-gold-300);
+    }
+    .upright .score-name {
+      max-width: none;
+      min-height: 50px;
+      align-items: flex-start;
+      padding-top: 3px;
+    }
+
+    /* The dice and the cards are shown over the board: between the strip and what stands at the bottom. */
+    .upright .roll-result,
+    .upright .shown {
+      top: calc((var(--safe-t) + 100px + 100dvh - var(--foot, 170px)) / 2);
+    }
+    .upright .shown {
+      right: 0;
+      left: 0;
+      width: fit-content;
+      max-width: calc(100% - 24px);
+      margin-inline: auto;
+      text-align: center;
+      transform: translateY(-50%);
+    }
+    /* Down to the small dice at the left above the hand. */
+    .upright .roll-leaving {
+      transform: translate(
+          calc(var(--safe-l) + 34px - 50vw - 50%),
+          calc((100dvh - var(--foot, 170px) - var(--safe-t) - 100px) / 2 + 16px - 50%)
+        )
+        scale(0.2);
+    }
+
+    .upright .callout-box {
+      top: 0;
+      right: auto;
+      bottom: auto;
+      left: 0;
+    }
+
+    /* The summary: its pages hang at the bottom, under the thumb. */
+    .upright > .dialog-full[open] {
+      flex-direction: column-reverse;
+    }
+  }
+
+  /* A short window, such as with the browser's address bar in sight. */
+  @media (orientation: portrait) and (max-width: 599px) and (max-height: 600px) {
+    .upright .dialog-full :is(.race-plot, .dice-chart) {
+      min-height: 160px;
+    }
+    .upright .dialog-full .dice-chart > li {
+      padding-top: 12px;
+    }
+    .upright .dialog-full .recap-row {
+      min-height: 0;
+      padding-block: 3px;
+    }
+    .upright .dialog-full .recap-rows {
+      gap: 4px;
+    }
+    .upright .dialog-full .recap-who > .tile {
+      min-height: 44px;
+    }
+  }
+}
+
+/* Outside the layer: the list is laid out with utility classes, which this has to beat. */
+@media (orientation: portrait) and (max-width: 599px) {
+  /* Who still has to discard: two beside each other, so the board keeps its size. */
+  .upright .discard-wait ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .upright .discard-wait li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 6px;
+    line-height: 1.15;
+  }
+  .upright .discard-wait li > :first-child {
+    grid-area: 1 / 1 / 3 / 2;
+    align-self: center;
+  }
+  .upright .discard-wait li > span {
+    grid-column: 2;
+  }
+  .upright .discard-wait li > .text-leaf-500 {
+    grid-area: 1 / 3 / 3 / 4;
+    align-self: center;
+  }
+
+  /* The winner and the final scores: long names take a second line and are not cut off. */
+  .upright :is(.won-scores, .dialog-gold .award-ribbon) .truncate {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.15;
+  }
+  .upright .dialog-gold .dialog-title {
+    right: 36px;
+    left: 4px;
+  }
+  .upright .dialog-gold .award-ribbon {
+    padding-inline: 10px;
+    font-size: var(--text-lg);
+    line-height: 1.1;
+    text-align: center;
+    white-space: normal;
+  }
+  .upright .dialog-gold .dialog-body {
+    padding-top: 22px;
+  }
+}
