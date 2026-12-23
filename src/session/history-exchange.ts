@@ -57,8 +57,8 @@ function pack(records: readonly GameRecord[]): GameRecord[][] {
 
 /**
  * Brings the histories of two connected phones together: each says which of their common games it has and sends the
- * other what is missing, with the replays of a few (D-096). The other side is not trusted: only games in which both took part are sent or accepted, and
- * the work is bounded. Nothing that goes wrong here reaches the game.
+ * other what is missing, with the replays of a few (D-096). The other side is not trusted: only games in which both
+ * took part are sent or accepted, and the work is bounded. Nothing that goes wrong here reaches the game.
  */
 export class HistoryExchange {
   private readonly mine: Promise<GameRecord[]>;

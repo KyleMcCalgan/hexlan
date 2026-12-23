@@ -702,20 +702,10 @@ describe('the parts', () => {
       state,
       log: { players: log.setup.players, moves: log.moves },
     };
-    const time = <T>(run: () => T): [T, number] => {
-      const from = performance.now();
-      const out = run();
-      return [out, performance.now() - from];
-    };
-    const [packed, packing] = time(() => packSave(save, 'A', 1));
-    const [bare, without] = time(() => packSave({ ...save, log: undefined }, 'A', 1));
-    const [, unpacking] = time(() => unpackSave(packed));
+    const packed = packSave(save, 'A', 1);
+    const bare = packSave({ ...save, log: undefined }, 'A', 1);
+    expect(unpackSave(packed).ok).toBe(true);
     expect(packed.payload.length).toBeLessThan(2_000_000);
     expect(bare.payload.length + MAX_LOG_BYTES).toBeLessThan(2_000_000);
-    process.stdout.write(
-      `${String(log.moves.length)} moves: ${String(carried.sizes.length)} parts, largest ${String(Math.max(...carried.sizes))} B, ` +
-        `first ${String(carried.sizes[0])} B, save ${String(packed.payload.length)} chars (${String(bare.payload.length)} without), ` +
-        `pack ${packing.toFixed(1)} ms (${without.toFixed(1)} without), unpack ${unpacking.toFixed(1)} ms\n`,
-    );
   }, 120_000);
 });
