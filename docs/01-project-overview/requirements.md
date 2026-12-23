@@ -83,6 +83,7 @@ Functional and non-functional requirements for v1.0. Rules detail lives in [03-g
 | REQ-UI-12 | Optional sound effects with a volume slider that goes down to silent, and a soft tick when a player's time is short; no music in v1.0. | COULD | DECIDED (D-077, D-092, D-093) | H11.1 | 6 |
 | REQ-UI-13 | A first-run tutorial or guided hints. | COULD | OPEN | H11.1 | 6 |
 | REQ-UI-14 | Respect `prefers-reduced-motion`; all animation can be shortened or disabled. | SHOULD | RECOMMENDED | | 4 |
+| REQ-UI-15 | Finished games can be watched again move by move, with everybody's cards open; the list can be browsed, named, kept and deleted. | COULD | DECIDED (D-089, D-098) | Owner | |
 
 ## REQ-PERS: Persistence
 
@@ -96,6 +97,7 @@ Functional and non-functional requirements for v1.0. Rules detail lives in [03-g
 | REQ-PERS-06 | Saves can be exported and imported as files. | SHOULD | RECOMMENDED | F-16 | 5 |
 | REQ-PERS-07 | The app requests persistent storage and warns when it is not granted. | SHOULD | RECOMMENDED | F-16 | 1 |
 | REQ-PERS-08 | Clients keep a rejoin record (session, seat token, host label) per session. | MUST | RECOMMENDED | H7.3 | 5 |
+| REQ-PERS-09 | Every finished game is kept as a replay on every player's phone, up to a number the player chooses; it stays watchable after a change of the rules. | COULD | DECIDED (D-089, D-096, D-097) | Owner | |
 
 ## REQ-SEC: Security and privacy
 
@@ -103,7 +105,7 @@ Functional and non-functional requirements for v1.0. Rules detail lives in [03-g
 |---|---|---|---|---|---|
 | REQ-SEC-01 | All inbound messages are validated for structure, size, sender identity, sequence and phase before reaching the engine. | MUST | DECIDED | H9 | 5 |
 | REQ-SEC-02 | Seat tokens are random 128-bit values; offers are one-time and expire. | MUST | RECOMMENDED | F-23 | 2, 5 |
-| REQ-SEC-03 | Clients never receive deck order, RNG state or other seats' hands. | MUST | RECOMMENDED | F-11 | 3 |
+| REQ-SEC-03 | Clients never receive deck order, RNG state or other seats' hands while a game is played; after the end they get all moves for the replay (D-096). | MUST | RECOMMENDED | F-11 | 3 |
 | REQ-SEC-04 | No analytics, telemetry or third-party calls. No personal data other than a local display name. | MUST | RECOMMENDED | G-5 | all |
 | REQ-SEC-05 | Content Security Policy that blocks remote scripts. | SHOULD | RECOMMENDED | | 1 |
 

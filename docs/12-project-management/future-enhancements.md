@@ -23,7 +23,7 @@ Ideas that are deliberately **not** in v1.0, why, and what would need to change.
 | FE-11 | **Spectators** (read-only seat) | Scope; projection needs a "public" view | Public projection exists; UI and lobby | [game-state](../03-game-engine/game-state.md) |
 | FE-12 | **Statistics and achievements** (local) | Scope | Persistence schema | [persistence-overview](../08-storage-and-data/persistence-overview.md) |
 | FE-13 | **Chat and emotes** | Moderation, scope, validation surface | Protocol messages, UI | [message-protocol](../04-networking/message-protocol.md) |
-| FE-14 | **Replay viewer** (asked for by the owner: now [PF-07](playtest-feedback.md#pf-07-replays)) | Event log exists, no UI | UI and storage | [game-history-and-summary](../06-application-features/game-history-and-summary.md) |
+| FE-14 | **Replay viewer** | Built (D-096 to D-098) | | [replays](../06-application-features/replays.md) |
 | FE-15 | **Play Store release** | Cost and policy; APK only for v1.0 | Developer account, policy compliance | ADR-008 |
 | FE-16 | **Auto-update check** in the APK | Network contact; privacy | Optional setting; GitHub Releases API | Q-21 |
 | FE-17 | **Alternative local transports** (Bluetooth, Wi-Fi Direct via native plugin) | Platform-specific; WebRTC is the shared path | Native plugins; iOS limits | |

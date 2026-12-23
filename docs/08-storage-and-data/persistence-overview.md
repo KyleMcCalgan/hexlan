@@ -20,7 +20,8 @@ Settings, profile, saved games, rejoin records, diagnostics. No server storage e
 - **Finished games:** every phone in a game stores the same `GameRecord` (`src/engine/record.ts`) when somebody wins, by `gameId`. A game that is already there is never replaced. Unfinished games are not stored here.
 - **Filling gaps:** two connected phones send each other the finished games the other does not have ([message-protocol](../04-networking/message-protocol.md)). A phone whose storage was emptied starts with a **new** player id until the host of the next game says who it is; then its id, its games with that host and the score come back ([session-and-identity](../04-networking/session-and-identity.md#a-phone-that-has-lost-its-data-d-083)).
 - **Drawn maps** (D-084) are kept in `maps` by `src/stores/map-store.ts`, at most about 1 KB each. They are only on this phone; another player gets a copy through a game ([map-editor](../06-application-features/map-editor.md)).
-- **Without storage** (a private window, or a browser that refuses) everything works until the app closes; the leaderboard says so.
+- **Replays** (D-096) are kept by `src/stores/replay-store.ts`, 25 at first and any number kept for good ([replays](../06-application-features/replays.md)). When the phone has no room, old ones make place for the new one. The data is written before the entry in the list, and half a replay left by an app that was closed in between is tidied away at the next start.
+- **Without storage** (a private window, or a browser that refuses) everything works until the app closes; the leaderboard and the replays page say so.
 
 The sections below are the original plan; where they differ, this one is right.
 
@@ -76,7 +77,7 @@ Multiple tabs of the web build could open the same database. Use `idb` `blocked`
 
 A client's seat is stored when the game starts and stays when the connection is lost, when the host closes the game and when the player leaves. It goes when somebody has won, when the player throws it away, or after 30 days.
 
-Not built: a settings store, diagnostics, a quota warning, quarantine and "Delete all data".
+Not built: a general settings store (`settings` holds only the choices about replays), diagnostics, a quota warning, quarantine and "Delete all data".
 
 ## Privacy
 

@@ -36,6 +36,8 @@ flowchart LR
 
 **Added with D-084:** My maps (from Home) and the map editor (from My maps and from picking a map in the rules); see [map-editor](../06-application-features/map-editor.md). Both work while a lobby is open.
 
+**Added with D-098:** Replays (from Home) and watching a game (from Replays); see [replays](../06-application-features/replays.md).
+
 ## Rules page (D-086)
 
 `RulesScreen`, with its parts in `src/ui/rules/`. Everything is in sight at once on 360 x 640 and 844 x 390.
@@ -120,6 +122,8 @@ As built (D-087), in `src/ui/upright/`. Used while the window is upright and nar
 | Game | As above |
 | Pause sheet | Resume, Rules, Settings, Save and quit (host), Leave (client), Diagnostics |
 | Leaderboard | Wins against each set of opponents, streaks, totals, last games ([game-history-and-summary](../06-application-features/game-history-and-summary.md), D-081) |
+| Replays | Past games as cards or a list, their settings, names, keeping and deleting ([replays](../06-application-features/replays.md), D-098) |
+| Watching a replay | The board with everybody's cards open; players on top and controls at the bottom upright, players left and right sideways (D-098) |
 | Summary | Winner, scores, hidden VP reveal, dice histogram, timeline, play again |
 
 ## Notifications within the app

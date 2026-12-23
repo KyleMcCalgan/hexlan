@@ -86,7 +86,7 @@ Round-trip; golden fixtures for every format version stored in `tests/fixtures/s
 
 ```ts
 interface SavedGame {
-  formatVersion: 1;
+  formatVersion: 2;              // 1 before D-096: without `log`
   rulesVersion: number;
   appVersion: string;            // for a bug report only
   gameId: string;                // the same in the record of the finished game
@@ -96,16 +96,19 @@ interface SavedGame {
   stats: StatsLog;               // the running totals for the summary
   playedMs: number;              // time played, pauses not counted
   turnLeftMs: number | null;     // what was left of the turn timer
+  log?: { players: SeatSetup[]; moves: [SeatId, Action][] };  // the moves so far, for the replay (D-096)
 }
 ```
 
-It is stored as JSON text in a `StoredSave { key, gameId, savedAt, stateVersion, payload, hash }`, where `hash` is the engine's hash of the text. A save is about 6 to 12 KB. It contains all hands and all seat tokens, so **it never leaves the host's device**.
+It is stored as JSON text in a `StoredSave { key, gameId, savedAt, stateVersion, payload, hash }`, where `hash` is the engine's hash of the text. A save is about 6 to 12 KB, and since D-096 about 60 bytes more for every move played. It contains all hands and all seat tokens, so **it never leaves the host's device**.
 
 On load: the hash, then both versions, then the strict schema, which also runs `checkInvariants` and checks that seats, tokens and state belong together, and that nobody has won.
 
-**Another `rulesVersion` or `formatVersion` is refused** with a message on the card. The plan was to go on by state. We refuse because the rules would change in the middle of a game and the strict schema of the rule options may no longer fit. If a later version should carry old games over, it needs a migration and a test for that step. So an update with new rules ends the unfinished games: finish them first.
+**Format 1 still opens** (D-096): it has no moves, so that game is played on as usual and gets no replay at the end.
 
-Left out for now, because nothing uses it: the action log (and with it replay checks), a name for the save, export and import files, compression, `createdAt`, and the list of past events. After a resume the log on the screen therefore starts empty.
+**Another `rulesVersion`, or a `formatVersion` this app does not know, is refused** with a message on the card. The plan was to go on by state. We refuse because the rules would change in the middle of a game and the strict schema of the rule options may no longer fit. If a later version should carry old games over, it needs a migration and a test for that step. So an update with new rules ends the unfinished games: finish them first.
+
+Left out for now, because nothing uses it: a name for the save, export and import files, compression, `createdAt`, and the list of past events. After a resume the log on the screen therefore starts empty.
 
 ## Related Documents
 

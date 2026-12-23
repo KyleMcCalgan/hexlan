@@ -33,6 +33,7 @@ Every feature with its release scope, delivery phase and documentation home. Use
 | Activity log, dice history, end summary | v1.0 | 4 | [game-history-and-summary](../06-application-features/game-history-and-summary.md) |
 | Profile on the device: name, colour, random player id | Built (D-081); not yet tried on a device | | [main-menu-and-settings](../06-application-features/main-menu-and-settings.md) |
 | Leaderboard over all finished games | Built (D-081); not yet tried on a device | | [game-history-and-summary](../06-application-features/game-history-and-summary.md) |
+| Replays of finished games, kept on every player's phone | Built (D-096 to D-098); not yet tried on a device | | [replays](../06-application-features/replays.md) |
 | Save and resume an unfinished game | Built (D-082); not yet tried on a device | 5 | [saved-games](../06-application-features/saved-games.md) |
 | Multiple saved games, export, import | v1.0; up to five unfinished games are kept, export and import are not built | 4, 5 | [saved-games](../06-application-features/saved-games.md) |
 | In-app rules reference and tooltips | v1.0 | 4 | [tutorial-and-help](../06-application-features/tutorial-and-help.md) |

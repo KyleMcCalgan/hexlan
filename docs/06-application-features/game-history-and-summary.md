@@ -76,13 +76,9 @@ Shown to everyone when the engine emits `GAME_WON`:
 
 Statistics are derived from the **action log and events**, not from live counters, which keeps the engine small (a stats module in `src/engine/replay` computes them).
 
-## Saved game record
+## Replays
 
-The host can save a **finished game record**: seed, config, seats, action log, final summary. It is replayable (see [saved-games](saved-games.md)) and small (a few KB). Records are local only; there is no sharing service. A record can be exported as a file.
-
-## Replay (COULD, post-v1.0)
-
-Because the engine is deterministic and the log is complete, a replay viewer is straightforward later: step through actions, show each seat's view or the full state. v1.0 includes only the engine support (`replay`) and the summary.
+Built (D-096 to D-098): finished games can be watched again, see [replays](replays.md).
 
 ## Edge cases
 

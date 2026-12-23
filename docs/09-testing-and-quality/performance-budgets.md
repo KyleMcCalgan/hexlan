@@ -18,6 +18,8 @@ With the 3D board and the landscape game screen (2026-12-22, `build:web`): first
 
 With the playtest round of 2026-12-23 (D-090 to D-095, `build:web`): precache 3,037 KiB of 3,072. Before it was 3,033: the pictures of the flat board (122 KB) came in, but the two 512 px icons (155 KB) are no longer stored: only the phone's installer uses them, and it is online then. The budget did not have to be raised.
 
+With replays (D-096 to D-098, `build:web`): first-load JS 243 KB gzip of 250 (248 before), CSS 21 KB, precache 3,057 KiB of 3,072. The replay screens, the map editor and the design preview are fetched when they are opened first (`src/ui/screens/on-demand.tsx`); they are stored for offline use like the rest. The 192 px icon and Apple's are no longer precached, for the same reason as the 512 px ones. Dragging the bar through a game of 2,904 moves on a desktop computer: half of the frames within 33 ms with the 3D board drawn without a graphics card, 17 ms with the flat one.
+
 ## Budgets
 
 ### Size and load
