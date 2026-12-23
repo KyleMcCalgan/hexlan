@@ -146,7 +146,7 @@ test('without maps the way to the first one is there', async ({ page }) => {
   await expect(page.getByTestId('no-maps')).toBeVisible();
   await look(page, 'empty');
   await page.getByRole('button', { name: 'Draw a map' }).click();
-  await expect(page.getByRole('heading', { name: 'Map editor' })).toBeVisible();
+  await expect(page.getByTestId('map-editor')).toBeVisible();
 });
 
 test('finds, names, tags, copies and removes maps', async ({ page }) => {
@@ -216,7 +216,7 @@ test('finds, names, tags, copies and removes maps', async ({ page }) => {
   await expect(card(page, 'Three bays').last()).not.toContainText('quick game');
   await card(page, 'Pebble').click();
   await details.getByRole('button', { name: 'Edit' }).click();
-  await expect(page.getByRole('heading', { name: 'Map editor' })).toBeVisible();
+  await expect(page.getByTestId('map-editor')).toBeVisible();
 });
 
 /** Host and guest in a lobby where the host has picked "Two bays" among their maps. */

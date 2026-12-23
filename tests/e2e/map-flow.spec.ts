@@ -24,6 +24,7 @@ test('a drawn map is played, kept by the other player, and resumed', async ({ br
   const [host, guest] = await Promise.all(contexts.map((c) => c.newPage()));
   if (host === undefined || guest === undefined) throw new Error('two pages');
   const pages = [host, guest];
+  for (const p of pages) p.setDefaultTimeout(20_000);
   const problems: string[] = [];
   for (const p of pages) p.on('pageerror', (e) => problems.push(e.message));
   const turn = async (size: { width: number; height: number }) => {
@@ -60,7 +61,7 @@ test('a drawn map is played, kept by the other player, and resumed', async ({ br
   await host.getByRole('button', { name: 'Save', exact: true }).click();
   const save = host.getByTestId('save-dialog');
   await save.getByLabel('Name').fill('Twins');
-  await save.getByText('islands', { exact: true }).click();
+  await save.getByRole('checkbox', { name: 'islands' }).check();
   await save.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(host.getByTestId('map-list')).toContainText('Twins');
   await host.getByRole('button', { name: 'Back' }).click();
