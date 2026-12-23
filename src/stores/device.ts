@@ -1,6 +1,6 @@
 import type { SeatId, SecretId } from '../engine';
 import type { AppStorage, Profile } from '../persistence';
-import type { HostSession } from '../session';
+import { CLASSIC_PAINT, type HostSession } from '../session';
 import { useHistoryStore } from './history-store';
 import { useProfileStore } from './profile-store';
 import { useSessionStore } from './session-store';
@@ -24,16 +24,18 @@ export async function connectDevice(storage: AppStorage, newId: () => SecretId):
     // What the player has done while this was loading is newer.
     if (useSessionStore.getState().playerName === '')
       useSessionStore.getState().setPlayerName(saved.name);
-    if (profile.colour === null && saved.colour !== null) profile.setColour(saved.colour);
+    const paint = saved.paint ?? (saved.colour === null ? null : CLASSIC_PAINT[saved.colour]);
+    if (profile.paint === null && paint !== null) profile.setPaint(paint);
   }
   profile.setPlayerId(saved?.playerId ?? newId());
 
   const save = () => {
-    const { playerId, colour } = useProfileStore.getState();
+    const { playerId, paint } = useProfileStore.getState();
     // Nothing is written over a profile that could not be read.
     if (playerId === null || !readable) return;
     const name = useSessionStore.getState().playerName.slice(0, 80);
-    storage.profile.put({ key: 'me', playerId, name, colour }).catch(() => undefined);
+    const mine = { key: 'me', playerId, name, colour: null } as const;
+    storage.profile.put(paint === null ? mine : { ...mine, paint }).catch(() => undefined);
   };
   save();
   useProfileStore.subscribe(save);

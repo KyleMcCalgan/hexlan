@@ -10,6 +10,7 @@ import {
   type ActiveSession,
 } from '@/stores';
 import { Art, Die } from '../art';
+import { SeatPaints } from '../board/SeatPaints';
 import { TerrainDefs } from '../board/TerrainDefs';
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
@@ -73,7 +74,15 @@ export function GameScreen() {
     if (session === null) navigate('home');
   }, [session, navigate]);
   if (session === null) return null;
-  return <GameBody session={session} />;
+  return <Painted session={session} />;
+}
+
+function Painted({ session }: { session: ActiveSession }) {
+  return (
+    <SeatPaints lobby={useObservable(session.lobby)}>
+      <GameBody session={session} />
+    </SeatPaints>
+  );
 }
 
 type PanelId =

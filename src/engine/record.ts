@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   colourIdSchema,
+  paintSchema,
   secretIdSchema,
   seatIdSchema,
   type ColourId,
@@ -25,6 +26,8 @@ const recordPlayerSchema = z.strictObject({
   playerId: secretIdSchema.nullable(),
   name: z.string().min(1).max(80),
   colour: colourIdSchema,
+  /** The colour of their pieces. Missing in games from before players chose one (D-090). */
+  paint: paintSchema.optional(),
   points: n,
   settlements: n,
   cities: n,
@@ -74,23 +77,26 @@ export interface RecordInput {
   state: GameState;
   stats: GameStats;
   playerIds: Partial<Record<SeatId, SecretId>>;
+  paints?: Partial<Record<SeatId, string>>;
 }
 
 const sum = (list: readonly number[]): number => list.reduce((a, b) => a + b, 0);
 
 /** The record of a game that somebody has won. */
 export function makeRecord(input: RecordInput): GameRecord {
-  const { state, stats, playerIds } = input;
+  const { state, stats, playerIds, paints } = input;
   const { map, ...board } = state.config.board;
   const players = state.seatOrder.map((id): RecordPlayer => {
     const seat = defined(state.seats[id]);
     const s = defined(stats.seats[id]);
     const colour: ColourId = seat.colour;
+    const paint = paints?.[id];
     return {
       seat: id,
       playerId: playerIds[id] ?? null,
       name: seat.name,
       colour,
+      ...(paint === undefined ? {} : { paint }),
       points: s.points.total,
       settlements: s.points.settlements,
       cities: s.points.cities,

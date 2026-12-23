@@ -147,6 +147,8 @@ export interface HostSessionOptions {
   hostName: string;
   /** This player's own id (D-081). */
   playerId?: SecretId;
+  /** The colour this player would like (D-090). */
+  paint?: string;
   config?: GameConfig;
   /** Where the game is saved while it is played (D-082). Without it the game lives as long as the app. */
   saves?: SavesGetter;
@@ -225,6 +227,7 @@ export class HostSession implements GameSession, HostControls {
       sessionId: deps.randomSecretId(),
       hostName: options.hostName,
       hostPlayerId: options.playerId,
+      hostPaint: options.paint,
       config: options.config ?? presetConfig('twoPlayer'),
     });
     if (!created.ok) return { ok: false, error: { code: 'REFUSED', reason: created.error.code } };
@@ -942,8 +945,11 @@ export class HostSession implements GameSession, HostControls {
       const stats = finishStats(this.stats, state);
       const durationMs = Math.round(this.played());
       const playerIds: Partial<Record<SeatId, SecretId>> = {};
-      for (const s of this.host.lobby.seats)
+      const paints: Partial<Record<SeatId, string>> = {};
+      for (const s of this.host.lobby.seats) {
         if (s.playerId !== undefined) playerIds[s.seat] = s.playerId;
+        if (s.paint !== undefined) paints[s.seat] = s.paint;
+      }
       const record = makeRecord({
         gameId: this.gameId,
         finishedAt: this.deps.wallClock(),
@@ -951,6 +957,7 @@ export class HostSession implements GameSession, HostControls {
         state,
         stats,
         playerIds,
+        paints,
       });
       this.summary.set({ stats, durationMs, record });
       for (const c of this.conns) if (c.seat !== null && !c.closed) this.sendSummary(c);

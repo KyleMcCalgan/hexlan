@@ -1,5 +1,6 @@
 import type { GameView } from '@/engine';
 import type { BoardData, Harbour, HexCoord, Piece, Terrain } from '@/board3d';
+import { CLASSIC_PAINTS, type Paints } from '../board/seat-paints';
 import { edgeHexIds, parseHex } from './board-geometry';
 import { colourIndex, harbourRate } from './format';
 import type { Target } from './targets';
@@ -65,42 +66,48 @@ function harbourOf(view: GameView, harbour: GameView['board']['harbours'][number
     : { ...place, ratio, resource: TRADES[harbour.kind] };
 }
 
+/** What a player's pieces look like. */
+function player(view: GameView, paints: Paints, id: keyof GameView['seats']) {
+  const shape = colourIndex(view.seats[id]?.colour ?? 'c1');
+  return { seat: shape - 1, colour: paints[shape - 1] ?? CLASSIC_PAINTS[0] };
+}
+
 /** Everything that stands on the board. `except` leaves out the settlement that a previewed city stands on. */
-export function piecesOf(view: GameView, except: string | null = null): Piece[] {
-  const seat = (id: keyof GameView['seats']) => colourIndex(view.seats[id]?.colour ?? 'c1') - 1;
+export function piecesOf(view: GameView, paints: Paints, except: string | null = null): Piece[] {
+  const of = (id: keyof GameView['seats']) => player(view, paints, id);
   return [
     ...Object.entries(view.pieces.roads).map(([edge, owner]): Piece => ({
       kind: 'road',
-      seat: seat(owner),
+      ...of(owner),
       ...spotOf(edge),
     })),
     ...Object.entries(view.pieces.buildings)
       .filter(([vertex]) => vertex !== except)
       .map(([vertex, b]): Piece => ({
         kind: b.kind === 'city' ? 'town' : 'camp',
-        seat: seat(b.seat),
+        ...of(b.seat),
         ...spotOf(vertex),
       })),
   ];
 }
 
 /** The piece a player is about to place on a spot. */
-export function previewPiece(view: GameView, target: Target): Piece | null {
+export function previewPiece(view: GameView, paints: Paints, target: Target): Piece | null {
   if (target.piece === 'robber' || view.forSeat === 'public') return null;
   return {
     kind: PIECE[target.piece],
-    seat: colourIndex(view.seats[view.forSeat]?.colour ?? 'c1') - 1,
+    ...player(view, paints, view.forSeat),
     ...spotOf(target.id),
   };
 }
 
-export function boardData(view: GameView): BoardData {
+export function boardData(view: GameView, paints: Paints = CLASSIC_PAINTS): BoardData {
   return {
     tiles: Object.entries(view.board.hexes).flatMap(([id, cell]) => {
       const at = parseHex(id);
       return at === null ? [] : [{ ...at, terrain: TERRAIN[cell.terrain], token: cell.token }];
     }),
-    pieces: piecesOf(view),
+    pieces: piecesOf(view, paints),
     harbours: view.board.harbours.map((h) => harbourOf(view, h)),
   };
 }

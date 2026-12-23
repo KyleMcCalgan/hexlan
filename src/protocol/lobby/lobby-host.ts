@@ -133,7 +133,7 @@ export function handleClientMessage(
 
   switch (body.t) {
     case 'SET_PROFILE': {
-      const r = setProfile(host, from, from, { name: body.d.name, colour: body.d.colour });
+      const r = setProfile(host, from, from, { name: body.d.name, paint: body.d.paint });
       if (!r.ok) return refused(host, 'SET_PROFILE', r.error.code);
       return { host: r.host, out: outgoingFor(r.host, r.effects) };
     }

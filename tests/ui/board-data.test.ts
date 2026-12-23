@@ -14,6 +14,7 @@ import {
 import { players } from '../../src/engine/testing/kit';
 import { readFileSync } from 'node:fs';
 import { boardData, piecesOf, previewPiece, spotOf, standsOn } from '../../src/ui/game/board-data';
+import { CLASSIC_PAINTS, type Paints } from '../../src/ui/board/seat-paints';
 import { edgeEnds, vertexPoint } from '../../src/ui/game/board-geometry';
 import { harbourName } from '../../src/ui/game/format';
 import { nearestSpot, targetsFor } from '../../src/ui/game/targets';
@@ -164,6 +165,7 @@ describe('board positions for the 3D renderer match the engine topology', () => 
   it('uses the same player colours on the board and in the controls', () => {
     const css = readFileSync('src/ui/theme/tokens.css', 'utf8');
     SEAT_COLOUR.forEach((colour, i) => {
+      expect(CLASSIC_PAINTS[i]).toBe(`#${colour.toString(16).padStart(6, '0')}`);
       expect(css).toContain(`--color-seat-${i + 1}: #${colour.toString(16).padStart(6, '0')};`);
     });
   });
@@ -201,10 +203,11 @@ describe('building straight on the board', () => {
     const view = await myTurn({ grain: 2, ore: 3 });
     const [city] = targetsFor(view, hintsFromView(view), 'city');
     if (city === undefined) throw new Error('no city spot');
-    const ghost = previewPiece(view, city);
-    expect(ghost).toMatchObject({ kind: 'town', ...spotOf(city.id) });
-    expect(piecesOf(view)).toHaveLength(2);
-    expect(piecesOf(view, city.id).map((p) => p.kind)).toEqual(['road']);
+    const paints: Paints = ['#123456', '#123456', '#123456', '#123456'];
+    const ghost = previewPiece(view, paints, city);
+    expect(ghost).toMatchObject({ kind: 'town', colour: '#123456', ...spotOf(city.id) });
+    expect(piecesOf(view, paints)).toHaveLength(2);
+    expect(piecesOf(view, paints, city.id).map((p) => p.kind)).toEqual(['road']);
   });
 });
 

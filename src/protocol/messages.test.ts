@@ -116,7 +116,7 @@ const EXAMPLES: { from: 'client' | 'host'; body: MessageBody }[] = [
     body: { t: 'LOBBY_REJECT', d: { request: 'SET_PROFILE', code: 'COLOUR_TAKEN' } },
   },
   { from: 'client', body: { t: 'SET_PROFILE', d: { name: 'Bo' } } },
-  { from: 'client', body: { t: 'SET_PROFILE', d: { colour: 'c2' } } },
+  { from: 'client', body: { t: 'SET_PROFILE', d: { paint: '#20a060' } } },
   { from: 'client', body: { t: 'SET_READY', d: { ready: true, configVersion: 3 } } },
   {
     from: 'host',

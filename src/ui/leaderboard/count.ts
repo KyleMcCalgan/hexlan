@@ -1,13 +1,15 @@
 import type { ColourId, GameRecord, SecretId } from '@/engine';
+import { paintOf } from '@/session';
 
 // Counts the leaderboard from the finished games (D-081), without React, so it can be tested.
 
 /** One player over all games of a rivalry. */
 export interface Tally {
   id: SecretId;
-  /** The name and colour of their latest game. */
+  /** The name, shape and colour of their latest game. */
   name: string;
   colour: ColourId;
+  paint: string;
   wins: number;
   averagePoints: number;
   bestPoints: number;
@@ -83,6 +85,7 @@ function tally(games: readonly GameRecord[], id: SecretId, name: string): Tally 
     id,
     name,
     colour: played[0]?.colour ?? 'c1',
+    paint: paintOf(played[0] ?? { colour: 'c1' }),
     wins: games.filter((g) => winnerId(g) === id).length,
     averagePoints: tenth(total((p) => p.points) / Math.max(1, played.length)),
     bestPoints: Math.max(0, ...played.map((p) => p.points)),

@@ -1,6 +1,5 @@
 import type {
   Action,
-  ColourId,
   GameConfig,
   GameConfigPatch,
   GameEvent,
@@ -79,7 +78,8 @@ export interface TurnClock {
 
 export interface ProfilePatch {
   name?: string;
-  colour?: ColourId;
+  /** `#rrggbb` */
+  paint?: string;
 }
 
 export interface GameSession {
@@ -120,7 +120,7 @@ export interface GameSession {
 
 /** The host-only lobby controls. A client session has none of these. */
 export interface HostControls {
-  /** Rename or recolour any seat. */
+  /** Rename or repaint any seat. */
   setSeatProfile(seat: SeatId, patch: ProfilePatch): Promise<SessionResult>;
   /** Says that the player in a seat is somebody from earlier games, whose phone has lost its id (D-083). */
   linkPlayer(seat: SeatId, playerId: SecretId): SessionResult;

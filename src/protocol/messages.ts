@@ -1,13 +1,13 @@
 import { z } from 'zod';
 import {
   actionSchema,
-  colourIdSchema,
   eventSchema,
   gameConfigSchema,
   gameDynSchema,
   gameRecordSchema,
   gameStatsSchema,
   gameViewSchema,
+  paintSchema,
   rejectReasonSchema,
   secretIdSchema,
   seatIdSchema,
@@ -81,6 +81,8 @@ const data = {
     seatToken: secretIdSchema.optional(),
     /** The player's own id, the same in every game. It names a player for the leaderboard; it proves nothing. */
     playerId: secretIdSchema.optional(),
+    /** The colour this player would like; the host gives the nearest free one (D-090). */
+    paint: paintSchema.optional(),
   }),
   WELCOME: z
     .strictObject({
@@ -104,8 +106,8 @@ const data = {
     code: lobbyRejectCodeSchema,
   }),
   SET_PROFILE: z
-    .strictObject({ name: nameSchema.optional(), colour: colourIdSchema.optional() })
-    .refine((d) => d.name !== undefined || d.colour !== undefined, { error: 'name or colour' }),
+    .strictObject({ name: nameSchema.optional(), paint: paintSchema.optional() })
+    .refine((d) => d.name !== undefined || d.paint !== undefined, { error: 'name or paint' }),
   SET_READY: z.strictObject({ ready: z.boolean(), configVersion: z.number().int().min(0) }),
   START_GAME: z.strictObject({
     config: gameConfigSchema,

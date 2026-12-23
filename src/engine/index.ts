@@ -6,6 +6,7 @@ export {
   RESOURCES,
   SEAT_IDS,
   colourIdSchema,
+  paintSchema,
   resourceSchema,
   secretIdSchema,
   seatIdSchema,

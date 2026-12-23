@@ -51,25 +51,10 @@ interface SessionState {
 
 const NO_DEPS: SessionError = { code: 'REFUSED', reason: 'NOT_CONFIGURED' };
 
-/** This player's id for a new session (D-081). */
-function ownId(): { playerId?: SecretId } {
-  const { playerId } = useProfileStore.getState();
-  return playerId === null ? {} : { playerId };
-}
-
-/** Asks for the colour this player chose last, once in the lobby and only if nobody has it. */
-function wearColour(session: ActiveSession): void {
-  const { colour } = useProfileStore.getState();
-  if (colour === null) return;
-  let done = false;
-  const ask = () => {
-    if (done || session.status.get() !== 'lobby') return;
-    done = true;
-    if (session.lobby.get()?.seats.some((s) => s.colour === colour) !== false) return;
-    void session.setProfile({ colour });
-  };
-  ask();
-  session.status.subscribe(ask);
+/** This player's id (D-081) and the colour they chose last (D-090), for a new session. */
+function ownProfile(): { playerId?: SecretId; paint?: string } {
+  const { playerId, paint } = useProfileStore.getState();
+  return { ...(playerId === null ? {} : { playerId }), ...(paint === null ? {} : { paint }) };
 }
 
 /** The one place the UI gets its GameSession. `src/app` supplies the real SessionDeps. */
@@ -125,14 +110,13 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     if (deps === null) return { ok: false, error: NO_DEPS };
     const created = HostSession.create(deps, {
       hostName: name,
-      ...ownId(),
+      ...ownProfile(),
       saves: () => get().storage?.saves ?? null,
     });
     if (!created.ok) return created;
     const lobby = created.session.lobby.get();
     const style = lobby === null ? null : matchingPreset(lobby.config);
     set({ session: created.session, playerName: name, style });
-    wearColour(created.session);
     return { ok: true };
   },
   join: async (offerText, name, options) => {
@@ -143,7 +127,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     const joined = await ClientSession.join(deps, {
       offerText,
       name,
-      ...ownId(),
+      ...ownProfile(),
       ...(options?.rejoin === true && rejoin !== null && offer.ok && offer.rejoin
         ? { rejoin: { sessionId: rejoin.sessionId, seatToken: rejoin.seatToken } }
         : {}),
@@ -151,7 +135,6 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     if (!joined.ok) return joined;
     const session = joined.session;
     set({ session, playerName: name });
-    wearColour(session);
     rememberSeat(
       session,
       () => deps.wallClock(),

@@ -95,7 +95,7 @@ function RivalryView({ rivalry }: { rivalry: Rivalry }) {
           {rivalry.players.map((p) => (
             <li key={p.id} className="card-row" data-first={p.wins === most}>
               <span className="flex max-w-full min-w-0 items-center gap-1 font-extrabold">
-                <SeatBadge seat={colourIndex(p.colour)} size={22} />
+                <SeatBadge seat={colourIndex(p.colour)} paint={p.paint} size={22} />
                 <span className="truncate">{p.name}</span>
               </span>
               <span className="tally-wins" aria-hidden="true">
@@ -157,7 +157,7 @@ function StreakView({ rivalry, streak }: { rivalry: Rivalry; streak: Streak }) {
   if (who === undefined) return null;
   return (
     <span className="inline-flex max-w-full items-center gap-1">
-      <SeatBadge seat={colourIndex(who.colour)} size={16} />
+      <SeatBadge seat={colourIndex(who.colour)} paint={who.paint} size={16} />
       <span className="sr-only">{who.name}: </span>
       {streak.wins}
     </span>
@@ -183,7 +183,7 @@ function Totals({ players }: { players: readonly Tally[] }) {
             </th>
             {players.map((p) => (
               <th key={p.id} scope="col">
-                <SeatBadge seat={colourIndex(p.colour)} size={20} />
+                <SeatBadge seat={colourIndex(p.colour)} paint={p.paint} size={20} />
                 <span className="sr-only">{p.name}</span>
               </th>
             ))}
@@ -211,7 +211,9 @@ function GameRow({ game, players }: { game: GameRecord; players: readonly Tally[
     <li className="card-row tally-game">
       <span className="flex min-w-0 grow flex-col">
         <span className="flex min-w-0 items-center gap-1 font-extrabold">
-          {winner === undefined ? null : <SeatBadge seat={colourIndex(winner.colour)} size={18} />}
+          {winner === undefined ? null : (
+            <SeatBadge seat={colourIndex(winner.colour)} paint={winner.paint} size={18} />
+          )}
           <span className="truncate">{t('leaderboard.won', { name: winner?.name ?? '' })}</span>
         </span>
         <span className="text-xs text-ink-700">

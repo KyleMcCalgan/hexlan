@@ -169,7 +169,7 @@ function Players({ game }: { game: SavedGameInfo }) {
     <ul className="card-row px-3 py-2">
       {game.players.map((p) => (
         <li key={p.colour} className="flex min-h-8 items-center gap-2">
-          <SeatBadge seat={colourIndex(p.colour)} size={24} />
+          <SeatBadge seat={colourIndex(p.colour)} paint={p.paint} size={24} />
           <span className="seat-name grow">{p.name}</span>
           <span className="shrink-0 font-bold">{t('resume.points', { n: p.points })}</span>
         </li>

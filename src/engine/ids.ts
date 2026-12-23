@@ -9,10 +9,13 @@ export const SEAT_IDS = ['s0', 's1', 's2', 's3'] as const;
 export type SeatId = (typeof SEAT_IDS)[number];
 export const seatIdSchema = z.enum(SEAT_IDS);
 
-/** Player colours. The UI pairs each with a shape and letter (docs/05-interface-and-design/design-system.md). */
+/** What tells players apart besides their paint: the UI gives each a shape (docs/05-interface-and-design/design-system.md). */
 export const COLOUR_IDS = ['c1', 'c2', 'c3', 'c4'] as const;
 export type ColourId = (typeof COLOUR_IDS)[number];
 export const colourIdSchema = z.enum(COLOUR_IDS);
+
+/** The colour a player has chosen for their pieces, as `#rrggbb` (D-090). No rule looks at it; a finished game keeps it. */
+export const paintSchema = z.string().regex(/^#[0-9a-f]{6}$/, 'bad colour');
 
 /** Internal resource ids; the UI shows Brick, Lumber, Wool, Grain, Ore (D-052). */
 export const RESOURCES = ['brick', 'lumber', 'wool', 'grain', 'ore'] as const;

@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { ColourId, SeatId } from '@/engine';
 import { t } from '@/i18n';
 import type { LobbySeat, LobbyState, StartBlocker } from '@/protocol';
-import type { SessionError } from '@/session';
+import { CLASSIC_PAINT, isPaintFree, paintOf, type SessionError } from '@/session';
 import { useProfileStore, useScreenStore, useSessionStore, type ActiveSession } from '@/stores';
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
@@ -10,6 +10,7 @@ import { MenuPage, Waiting } from '../components/MenuPage';
 import { TileChoice } from '../components/Options';
 import { Art } from '../art';
 import { SeatBadge } from '../board/SeatMarker';
+import { SeatPaints } from '../board/SeatPaints';
 import { closeMessage } from '../close-message';
 import { colourIndex } from '../game/format';
 import { SamePlayerChoice, SamePlayerNotice } from '../leaderboard/SamePlayer';
@@ -27,7 +28,15 @@ export function LobbyScreen() {
     if (session === null) navigate('home');
   }, [session, navigate]);
   if (session === null) return null;
-  return <LobbyView session={session} />;
+  return <Painted session={session} />;
+}
+
+function Painted({ session }: { session: ActiveSession }) {
+  return (
+    <SeatPaints lobby={useObservable(session.lobby)}>
+      <LobbyView session={session} />
+    </SeatPaints>
+  );
 }
 
 function isTaken(seat: LobbySeat): boolean {
@@ -414,7 +423,7 @@ function SeatDialog({
   const [error, setError] = useState<string | null>(null);
   // The player's own name and colour are remembered for the next game (D-081).
   const mine = seat.seat === session.mySeat.get();
-  const change = async (patch: { name?: string; colour?: ColourId }): Promise<boolean> => {
+  const change = async (patch: { name?: string; paint?: string }): Promise<boolean> => {
     const r =
       session.role === 'host'
         ? await session.setSeatProfile(seat.seat, patch)
@@ -473,20 +482,31 @@ function SeatDialog({
       </form>
       <TileChoice
         label={t('lobby.colour')}
-        value={seat.colour}
+        value={seat.colour === null ? null : paintOf({ colour: seat.colour, paint: seat.paint })}
         tileWidth={120}
         tiles={COLOURS.map((c) => {
-          const owner = lobby.seats.find((s) => s.colour === c && s.seat !== seat.seat);
+          const owner = lobby.seats.find(
+            (s) =>
+              s.seat !== seat.seat &&
+              s.paint !== undefined &&
+              !isPaintFree(CLASSIC_PAINT[c], [s.paint]),
+          );
           return {
-            value: c,
+            value: CLASSIC_PAINT[c],
             text: t(`colour.${c}`) + (owner === undefined ? '' : ` (${owner.name})`),
-            icon: <SeatBadge seat={colourIndex(c)} size={28} />,
+            icon: (
+              <SeatBadge
+                seat={colourIndex(seat.colour ?? 'c1')}
+                paint={CLASSIC_PAINT[c]}
+                size={28}
+              />
+            ),
             disabled: owner !== undefined,
           };
         })}
-        onChange={(c) => {
-          void change({ colour: c as ColourId });
-          if (mine) useProfileStore.getState().setColour(c as ColourId);
+        onChange={(paint) => {
+          void change({ paint });
+          if (mine) useProfileStore.getState().setPaint(paint);
         }}
       />
       <SamePlayerChoice session={session} lobby={lobby} seat={seat} onDone={onClose} />

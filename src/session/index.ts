@@ -25,6 +25,15 @@ export {
   topology,
   waysToRoll,
 } from '../engine';
+// The formula that judges players' colours is the host's; the picker shows the same answer beforehand.
+export {
+  CLASSIC_PAINT,
+  PAINT_LIMIT,
+  isPaintFree,
+  nearestFreePaint,
+  paintDistance,
+  paintOf,
+} from '../protocol';
 export { ClientSession } from './client-session';
 export type { JoinOptions } from './client-session';
 export { HostSession } from './host-session';

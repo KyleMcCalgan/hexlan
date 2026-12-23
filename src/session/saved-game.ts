@@ -11,7 +11,7 @@ import {
   type ColourId,
   type SecretId,
 } from '../engine';
-import { isOccupied, lobbyStateSchema } from '../protocol';
+import { isOccupied, lobbyStateSchema, paintOf } from '../protocol';
 import type { AppStorage, StoredSave } from '../persistence';
 
 /**
@@ -150,7 +150,7 @@ export interface SavedGameInfo {
   /** 0 during the opening. */
   turn: number;
   /** The host first. Points as this device's player may know them: hidden cards count only for themselves. */
-  players: { name: string; colour: ColourId; points: number }[];
+  players: { name: string; colour: ColourId; paint: string; points: number }[];
 }
 
 /** The unfinished games on this device, last played first. */
@@ -165,11 +165,13 @@ export async function listSavedGames(saves: Saves): Promise<SavedGameInfo[]> {
       savedAt: best.savedAt,
       problem: null,
       turn: state.turn.turnNumber,
-      players: lobby.seats.flatMap(({ seat, isHost }) => {
+      players: lobby.seats.flatMap(({ seat, isHost, paint }) => {
         const s = state.seats[seat];
         if (s === undefined) return [];
         const points = isHost ? totalVp(state, s) : publicVp(state, s);
-        return [{ name: s.name, colour: s.colour, points }];
+        return [
+          { name: s.name, colour: s.colour, paint: paintOf({ colour: s.colour, paint }), points },
+        ];
       }),
     };
   });

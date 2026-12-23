@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { colourIdSchema, gameConfigSchema, secretIdSchema, seatIdSchema } from '../../engine';
+import {
+  colourIdSchema,
+  gameConfigSchema,
+  paintSchema,
+  secretIdSchema,
+  seatIdSchema,
+} from '../../engine';
 import { MAX_NAME_LENGTH } from '../constants';
 
 /**
@@ -24,7 +30,10 @@ export const lobbySeatSchema = z.strictObject({
   seat: seatIdSchema,
   /** Empty string while the seat is empty or only reserved. */
   name: z.string().max(MAX_NAME_LENGTH * 2),
+  /** The player's shape, given with the seat. */
   colour: colourIdSchema.nullable(),
+  /** The colour of their pieces (D-090). Missing in an empty seat, and in games saved before players chose one. */
+  paint: paintSchema.optional(),
   state: seatStateSchema,
   ready: z.boolean(),
   isHost: z.boolean(),

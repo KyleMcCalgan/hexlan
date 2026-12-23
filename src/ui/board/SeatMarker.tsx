@@ -17,13 +17,24 @@ interface SeatMarkerProps {
   inverse?: boolean;
   /** Cream outline instead of ink, for dark pills and ribbons. */
   onDark?: boolean;
+  /** Another colour than the seat's here and now: lists of earlier games, and a choice of colours. */
+  paint?: string | undefined;
 }
 
 /** Circle, triangle, hexagon and square: the shape half of "colour plus shape" for players. */
-export function SeatMarker({ seat, x, y, r, inverse = false, onDark = false }: SeatMarkerProps) {
+export function SeatMarker({
+  seat,
+  x,
+  y,
+  r,
+  inverse = false,
+  onDark = false,
+  paint,
+}: SeatMarkerProps) {
   const look = {
     className: `${inverse ? 'fill-paper-50' : FILL[seat]} ${onDark ? 'stroke-cream-50' : 'stroke-ink-900'}`,
     strokeWidth: r * 0.2,
+    ...(paint === undefined ? {} : { style: { fill: paint } }),
     strokeLinejoin: 'round' as const,
   };
   const corners = (n: number, radius: number, turn: number) =>
@@ -53,10 +64,12 @@ export function SeatBadge({
   seat,
   size = 24,
   onDark = false,
+  paint,
 }: {
   seat: Seat;
   size?: number;
   onDark?: boolean;
+  paint?: string | undefined;
 }) {
   return (
     <svg
@@ -67,7 +80,7 @@ export function SeatBadge({
       focusable="false"
       className="shrink-0"
     >
-      <SeatMarker seat={seat} x={0} y={0} r={9} onDark={onDark} />
+      <SeatMarker seat={seat} x={0} y={0} r={9} onDark={onDark} paint={paint} />
     </svg>
   );
 }

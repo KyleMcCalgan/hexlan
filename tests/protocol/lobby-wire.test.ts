@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { presetConfig, type SeatId } from '../../src/engine';
 import {
+  CLASSIC_PAINT,
   PROTOCOL_VERSION,
   closePairing,
   confirmStarted,
@@ -194,11 +195,11 @@ describe('lobby over an in-memory wire', () => {
     const net = new Net(newLobby(presetConfig('standard', 3)));
     const a = net.pairClient('Ana');
     const b = net.pairClient('Bo');
-    net.send(a, { t: 'SET_PROFILE', d: { colour: 'c4' } });
-    net.send(b, { t: 'SET_PROFILE', d: { colour: 'c4' } });
+    net.send(a, { t: 'SET_PROFILE', d: { paint: '#20a060' } });
+    net.send(b, { t: 'SET_PROFILE', d: { paint: '#20a060' } });
     expect(b.last('LOBBY_REJECT')?.d).toEqual({ request: 'SET_PROFILE', code: 'COLOUR_TAKEN' });
-    expect(b.last('LOBBY_UPDATE')?.d.lobby.seats[1]?.colour).toBe('c4');
-    expect(net.host.lobby.seats[2]?.colour).toBe('c3');
+    expect(b.last('LOBBY_UPDATE')?.d.lobby.seats[1]?.paint).toBe('#20a060');
+    expect(net.host.lobby.seats[2]?.paint).toBe(CLASSIC_PAINT.c3);
   });
 
   it('a client cannot name another seat: the seat comes from the connection, never the message', () => {

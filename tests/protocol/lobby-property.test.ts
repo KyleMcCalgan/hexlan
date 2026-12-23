@@ -1,7 +1,9 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { COLOUR_IDS, SEAT_IDS, presetConfig, type SeatId } from '../../src/engine';
+import { SEAT_IDS, presetConfig, type SeatId } from '../../src/engine';
 import {
+  CLASSIC_PAINT,
+  isPaintFree,
   cancelStart,
   closePairing,
   confirmStarted,
@@ -26,13 +28,13 @@ import { SEED, hello, newLobby, token } from '../kit/lobby-kit';
 type Cmd =
   | { c: 'open'; actor: SeatId; hint?: SeatId | undefined }
   | { c: 'closePairing' }
-  | { c: 'join'; name: string }
+  | { c: 'join'; name: string; paint?: string | undefined }
   | {
       c: 'profile';
       actor: SeatId;
       target: SeatId;
       name?: string | undefined;
-      colour?: (typeof COLOUR_IDS)[number] | undefined;
+      paint?: string | undefined;
     }
   | { c: 'ready'; seat: SeatId; ready: boolean; stale: boolean }
   | { c: 'config'; actor: SeatId; patch: Record<string, unknown> }
@@ -48,6 +50,10 @@ const nameArb = fc.oneof(
   fc.constantFrom('Ana', 'Bo', 'ana', 'Cy', '  ', '', 'x'.repeat(25), 'Sam', 'sam 2'),
   fc.string({ maxLength: 12 }),
 );
+const paintArb = fc.oneof(
+  fc.constantFrom(...Object.values(CLASSIC_PAINT)),
+  fc.integer({ min: 0, max: 0xffffff }).map((n) => `#${n.toString(16).padStart(6, '0')}`),
+);
 const cmdArb: fc.Arbitrary<Cmd> = fc.oneof(
   {
     weight: 4,
@@ -58,7 +64,14 @@ const cmdArb: fc.Arbitrary<Cmd> = fc.oneof(
     }),
   },
   { weight: 1, arbitrary: fc.constant({ c: 'closePairing' as const }) },
-  { weight: 6, arbitrary: fc.record({ c: fc.constant('join' as const), name: nameArb }) },
+  {
+    weight: 6,
+    arbitrary: fc.record({
+      c: fc.constant('join' as const),
+      name: nameArb,
+      paint: fc.option(paintArb, { nil: undefined }),
+    }),
+  },
   {
     weight: 3,
     arbitrary: fc.record({
@@ -66,7 +79,7 @@ const cmdArb: fc.Arbitrary<Cmd> = fc.oneof(
       actor: seat,
       target: seat,
       name: fc.option(nameArb, { nil: undefined }),
-      colour: fc.option(fc.constantFrom(...COLOUR_IDS), { nil: undefined }),
+      paint: fc.option(paintArb, { nil: undefined }),
     }),
   },
   {
@@ -128,9 +141,9 @@ function run(host: HostLobby, cmd: Cmd): LobbyResult<unknown> {
     case 'closePairing':
       return closePairing(host);
     case 'join':
-      return join(host, hello(cmd.name), token(++tokenCounter));
+      return join(host, { ...hello(cmd.name), paint: cmd.paint }, token(++tokenCounter));
     case 'profile':
-      return setProfile(host, cmd.actor, cmd.target, { name: cmd.name, colour: cmd.colour });
+      return setProfile(host, cmd.actor, cmd.target, { name: cmd.name, paint: cmd.paint });
     case 'ready':
       return setReady(host, cmd.seat, cmd.ready, cmd.stale ? l.configVersion + 1 : l.configVersion);
     case 'config':
@@ -169,6 +182,11 @@ function checkInvariants(host: HostLobby): void {
   const colours = occupied.map((s) => s.colour);
   expect(colours.every((c) => c !== null)).toBe(true);
   expect(new Set(colours).size).toBe(colours.length);
+  // Everybody can be told from everybody else on the board (D-090).
+  const paints = occupied.map((s) => s.paint ?? '');
+  paints.forEach((p, i) => {
+    expect(isPaintFree(p, paints.slice(i + 1))).toBe(true);
+  });
   const names = occupied.map((s) => s.name.toLowerCase());
   expect(new Set(names).size).toBe(names.length);
 
@@ -185,6 +203,7 @@ function checkInvariants(host: HostLobby): void {
       expect(s.ready).toBe(false);
       expect(s.name).toBe('');
       expect(s.colour).toBeNull();
+      expect(s.paint).toBeUndefined();
     }
   }
 

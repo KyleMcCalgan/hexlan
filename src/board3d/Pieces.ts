@@ -10,8 +10,12 @@ import { TILE_HEIGHT } from './TerrainRenderer';
 /** Camps and towns are modelled at a natural size and drawn a little larger so they read on a phone. */
 const PIECE_SCALE = 1.4;
 
-const mat = (c: number) =>
+const mat = (c: THREE.ColorRepresentation) =>
   new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: 0.7 });
+
+/** The piece's own colour, or the classic one of its seat. */
+const colourOf = ({ seat, colour }: Piece): string =>
+  colour ?? `#${(SEAT_COLOUR[seat] ?? 0x888888).toString(16).padStart(6, '0')}`;
 
 type ModelName = 'camp' | 'town' | 'road' | 'port' | 'sign';
 const FILES: Record<ModelName, string> = {
@@ -30,15 +34,15 @@ function hash(...v: number[]): number {
 
 /**
  * Builds pieces and harbours from the `pieces` and `harbour` models, falling back to greybox
- * shapes for any that are missing. Everything of one kind and seat is one InstancedMesh per model mesh, so a
+ * shapes for any that are missing. Everything of one kind and player is one InstancedMesh per model mesh, so a
  * board with dozens of pieces still costs only a handful of draw calls.
  *
- * Seat colour: the model's `Seat_Colour` material is swapped for the seat's, and only the `Finial_<seat>`
+ * Player colour: the model's `Seat_Colour` material is swapped for the piece's colour, and only the `Finial_<seat>`
  * shape is kept, so seats differ by shape as well as colour.
  */
 export class PieceFactory {
   private readonly models = new Map<ModelName, THREE.Group>();
-  private readonly seatMaterials = new Map<number, THREE.MeshStandardMaterial>();
+  private readonly seatMaterials = new Map<string, THREE.MeshStandardMaterial>();
   private readonly scratch = new THREE.Matrix4();
 
   async load(url: ModelUrl): Promise<ModelName[]> {
@@ -56,16 +60,16 @@ export class PieceFactory {
     return [...this.models.keys()];
   }
 
-  private seatMaterial(seat: number): THREE.MeshStandardMaterial {
-    let m = this.seatMaterials.get(seat);
+  private seatMaterial(colour: string): THREE.MeshStandardMaterial {
+    let m = this.seatMaterials.get(colour);
     if (!m) {
       m = new THREE.MeshStandardMaterial({
-        color: SEAT_COLOUR[seat] ?? 0x888888,
+        color: colour,
         roughness: 0.6,
         vertexColors: true,
       });
-      m.name = `Seat_${String(seat)}`;
-      this.seatMaterials.set(seat, m);
+      m.name = `Seat_${colour}`;
+      this.seatMaterials.set(colour, m);
     }
     return m;
   }
@@ -75,7 +79,8 @@ export class PieceFactory {
     parent: THREE.Group,
     name: ModelName,
     matrices: THREE.Matrix4[],
-    seat: number,
+    seat = 0,
+    colour = '',
   ): boolean {
     const model = this.models.get(name);
     if (!model || matrices.length === 0) return model !== undefined;
@@ -85,7 +90,7 @@ export class PieceFactory {
       if (source.name.startsWith('Finial_') && source.name !== `Finial_${String(seat)}`) return;
       const material =
         !Array.isArray(source.material) && source.material.name === 'Seat_Colour'
-          ? this.seatMaterial(seat)
+          ? this.seatMaterial(colour)
           : source.material;
       const instanced = new THREE.InstancedMesh(source.geometry, material, matrices.length);
       instanced.name = `${name}-${String(seat)}/${source.name}`;
@@ -137,13 +142,14 @@ export class PieceFactory {
     // Group camps, towns and roads by kind and seat.
     const groups = new Map<
       string,
-      { kind: Piece['kind']; seat: number; matrices: THREE.Matrix4[] }
+      { kind: Piece['kind']; seat: number; colour: string; matrices: THREE.Matrix4[] }
     >();
     for (const piece of pieces) {
-      const key = `${piece.kind}:${String(piece.seat)}`;
+      const colour = colourOf(piece);
+      const key = `${piece.kind}:${String(piece.seat)}:${colour}`;
       let entry = groups.get(key);
       if (!entry) {
-        entry = { kind: piece.kind, seat: piece.seat, matrices: [] };
+        entry = { kind: piece.kind, seat: piece.seat, colour, matrices: [] };
         groups.set(key, entry);
       }
       const matrix = new THREE.Matrix4();
@@ -169,10 +175,12 @@ export class PieceFactory {
       }
       entry.matrices.push(matrix);
     }
-    for (const { kind, seat, matrices } of groups.values()) {
-      if (!this.addInstanced(group, kind, matrices, seat)) {
+    for (const { kind, seat, colour, matrices } of groups.values()) {
+      if (!this.addInstanced(group, kind, matrices, seat, colour)) {
         // No model for this kind: draw the greybox shapes instead.
-        for (const piece of pieces.filter((p) => p.kind === kind && p.seat === seat))
+        for (const piece of pieces.filter(
+          (p) => p.kind === kind && p.seat === seat && colourOf(p) === colour,
+        ))
           group.add(this.greybox(piece, size));
       }
     }
@@ -195,7 +203,7 @@ export class PieceFactory {
       look.transparent = true;
       look.opacity = 0.9;
       if (look instanceof THREE.MeshStandardMaterial) {
-        look.emissive.set(SEAT_COLOUR[piece.seat] ?? 0x888888);
+        look.emissive.set(colourOf(piece));
         look.emissiveIntensity = 0.3;
       }
       mesh.material = look;
@@ -223,13 +231,11 @@ export class PieceFactory {
       group,
       'port',
       at.map((m) => m.dock),
-      0,
     );
     this.addInstanced(
       group,
       'sign',
       at.map((m) => m.sign),
-      0,
     );
     for (const faces of signFaces(places, yaw)) group.add(faces);
     return group;
@@ -238,7 +244,7 @@ export class PieceFactory {
   // -- greybox fallbacks ---------------------------------------------------------------------------------
   private greybox(piece: Piece, size: number): THREE.Group {
     const g = new THREE.Group();
-    const colour = SEAT_COLOUR[piece.seat] ?? 0x888888;
+    const colour = colourOf(piece);
     if (piece.kind === 'road') {
       const a = cornerToWorld(piece.hex, piece.corner, size);
       const b = cornerToWorld(piece.hex, (piece.corner + 1) % 6, size);

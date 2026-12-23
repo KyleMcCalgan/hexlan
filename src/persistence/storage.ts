@@ -26,7 +26,13 @@ export const profileSchema = z.strictObject({
   playerId: id,
   /** Empty until the player has typed one. */
   name: z.string().max(80),
+  /** The colour chosen before D-090, one of four. Only read, to turn it into a `paint`. */
   colour: z.enum(['c1', 'c2', 'c3', 'c4']).nullable(),
+  /** The colour chosen last, `#rrggbb`. Missing until the player has chosen one. */
+  paint: z
+    .string()
+    .regex(/^#[0-9a-f]{6}$/)
+    .optional(),
 });
 export type Profile = z.infer<typeof profileSchema>;
 

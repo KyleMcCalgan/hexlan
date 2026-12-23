@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { BoardScene } from '@/board3d';
 import type { GameView } from '@/engine';
 import { t } from '@/i18n';
+import { usePaints } from '../board/seat-paints';
 import {
   closedPath,
   coastlines,
@@ -73,9 +74,10 @@ export function Board3D({
   const land = Object.keys(view.board.hexes).join(' ');
   const drawn = view.config.board.map !== undefined;
   const shores = useMemo(() => coastlines(land.split(' '), 1), [land]);
-  const latest = useRef({ view, targets, shores, onFail });
+  const paints = usePaints();
+  const latest = useRef({ view, paints, targets, shores, onFail });
   useLayoutEffect(() => {
-    latest.current = { view, targets, shores, onFail };
+    latest.current = { view, paints, targets, shores, onFail };
   });
 
   /** Moves the buttons and the outlines to where their spots are on the screen now. */
@@ -151,7 +153,7 @@ export function Board3D({
         setMoved(true);
       };
       await Promise.all([
-        made.setBoard(boardData(latest.current.view), bundledModel),
+        made.setBoard(boardData(latest.current.view, latest.current.paints), bundledModel),
         document.fonts.ready,
       ]);
       if (stopped()) return;
@@ -174,8 +176,11 @@ export function Board3D({
 
   // Every update carries a new object; redraw only when something on the board changed.
   const upgraded = chosen?.piece === 'city' ? chosen.id : null;
-  const pieces = useMemo(() => JSON.stringify(piecesOf(view, upgraded)), [view, upgraded]);
-  const preview = chosen === null ? 'null' : JSON.stringify(previewPiece(view, chosen));
+  const pieces = useMemo(
+    () => JSON.stringify(piecesOf(view, paints, upgraded)),
+    [view, paints, upgraded],
+  );
+  const preview = chosen === null ? 'null' : JSON.stringify(previewPiece(view, paints, chosen));
   const placed = usePlaced(view.pieces);
   const dropped = useRef(placed);
   useEffect(() => {

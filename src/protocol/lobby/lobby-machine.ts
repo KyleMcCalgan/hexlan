@@ -15,6 +15,7 @@ import {
 } from '../../engine';
 import { MAX_NAME_LENGTH } from '../constants';
 import { isCompatible, type GoodbyeReason, type RejectCode } from '../messages';
+import { CLASSIC_PAINT, isPaintFree, nearestFreePaint, paintOf } from '../paint';
 import { PROTOCOL_VERSION } from '../version';
 import {
   LOBBY_SCHEMA_VERSION,
@@ -177,6 +178,13 @@ function firstFreeColour(lobby: LobbyState): ColourId | null {
   return COLOUR_IDS.find((c) => !used.has(c)) ?? null;
 }
 
+/** The paints of everybody else who has a seat. */
+function otherPaints(lobby: LobbyState, except: SeatId): string[] {
+  return lobby.seats.flatMap(({ seat, colour, paint }) =>
+    seat === except || colour === null ? [] : [paintOf({ colour, paint })],
+  );
+}
+
 /** Frees a seat: empty, no token, not ready. */
 function freeSeat(host: HostLobby, seat: SeatId): HostLobby {
   const freed = withSeat(host, seat, { ...emptySeat(seat) });
@@ -197,6 +205,8 @@ export interface CreateLobbyInput {
   sessionId: SecretId;
   hostName: string;
   hostPlayerId?: SecretId | undefined;
+  /** The colour the host would like (D-090). */
+  hostPaint?: string | undefined;
   config?: GameConfig;
 }
 
@@ -211,6 +221,7 @@ export function createLobby(input: CreateLobbyInput): LobbyResult {
           seat,
           name,
           colour: COLOUR_IDS[0],
+          paint: input.hostPaint ?? CLASSIC_PAINT[COLOUR_IDS[0]],
           state: 'connected',
           ready: false,
           isHost: true,
@@ -276,6 +287,7 @@ export interface HelloInput {
   name: string;
   sessionId?: SecretId | undefined;
   playerId?: SecretId | undefined;
+  paint?: string | undefined;
 }
 
 /**
@@ -309,6 +321,7 @@ export function join(host: HostLobby, hello: HelloInput, seatToken: SecretId): L
     ...(known ? { playerId: id } : {}),
     name: uniqueName(name, otherNames(lobby, seat)),
     colour,
+    paint: nearestFreePaint(hello.paint ?? CLASSIC_PAINT[colour], otherPaints(lobby, seat)),
     state: 'connected',
     ready: false,
   });
@@ -327,12 +340,13 @@ export function join(host: HostLobby, hello: HelloInput, seatToken: SecretId): L
 
 export interface ProfilePatch {
   name?: string | undefined;
-  colour?: ColourId | undefined;
+  paint?: string | undefined;
 }
 
 /**
- * Changes a seat's name and/or colour. The seat's owner may change their own; the host may change any.
- * The host validates length and uniqueness; a colour change needs the colour to be free.
+ * Changes a seat's name and/or paint. The seat's owner may change their own; the host may change any.
+ * The host validates length and uniqueness; the paint must not be too similar to another
+ * player's (D-090). Choices are judged one after the other, so whoever comes first keeps theirs.
  */
 export function setProfile(
   host: HostLobby,
@@ -352,13 +366,11 @@ export function setProfile(
     if (name === null) return fail('BAD_NAME');
     changes.name = uniqueName(name, otherNames(lobby, target));
   }
-  if (patch.colour !== undefined && patch.colour !== seat.colour) {
-    if (lobby.seats.some((s) => s.seat !== target && s.colour === patch.colour)) {
-      return fail('COLOUR_TAKEN');
-    }
-    changes.colour = patch.colour;
+  if (patch.paint !== undefined && patch.paint !== seat.paint) {
+    if (!isPaintFree(patch.paint, otherPaints(lobby, target))) return fail('COLOUR_TAKEN');
+    changes.paint = patch.paint;
   }
-  if (changes.name === undefined && changes.colour === undefined) return success(host, []);
+  if (changes.name === undefined && changes.paint === undefined) return success(host, []);
   return success(withSeat(host, target, changes), [CHANGED]);
 }
 

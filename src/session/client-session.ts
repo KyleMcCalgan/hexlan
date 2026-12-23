@@ -54,6 +54,8 @@ export interface JoinOptions {
   name: string;
   /** This player's own id (D-081). */
   playerId?: SecretId;
+  /** The colour this player would like (D-090). */
+  paint?: string;
   /** Set to take back a seat in a running game (see `ClientSession.rejoinRecord`). */
   rejoin?: { sessionId: string; seatToken: SecretId };
 }
@@ -114,6 +116,7 @@ export class ClientSession implements GameSession {
     private readonly name: string,
     private readonly rejoin: JoinOptions['rejoin'],
     private readonly playerId: SecretId | undefined,
+    private readonly paint: string | undefined,
   ) {
     this.lastSeen = deps.now();
   }
@@ -131,7 +134,14 @@ export class ClientSession implements GameSession {
     const offer = clientReceiveOffer(parsed.value);
     if (!offer.ok) return { ok: false, error: { code: 'REFUSED', reason: offer.error } };
     const link = deps.createLink();
-    const session = new ClientSession(deps, link, options.name, options.rejoin, options.playerId);
+    const session = new ClientSession(
+      deps,
+      link,
+      options.name,
+      options.rejoin,
+      options.playerId,
+      options.paint,
+    );
     session.watch();
     const answer = await link.acceptOffer(offer.value);
     if (!answer.ok) {
@@ -256,6 +266,7 @@ export class ClientSession implements GameSession {
         protocolVersion: PROTOCOL_VERSION,
         name: this.name,
         ...(this.playerId === undefined ? {} : { playerId: this.playerId }),
+        ...(this.paint === undefined ? {} : { paint: this.paint }),
         ...(this.rejoin ?? {}),
       },
     });

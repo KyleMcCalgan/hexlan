@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { presetConfig } from '../../src/engine';
-import type { GameSession } from '../../src/session';
+import { CLASSIC_PAINT, type GameSession } from '../../src/session';
 import { newTable, type Table } from '../kit/session-kit';
 
 /**
@@ -32,13 +32,13 @@ describe('lobby contract for both session roles', () => {
     async ({ pick }) => {
       const t = await newTable({ players: ['Bo'] });
       const s = pick(t);
-      expect(await s.setProfile({ name: 'Renamed', colour: 'c4' })).toEqual({ ok: true });
+      expect(await s.setProfile({ name: 'Renamed', paint: '#20a060' })).toEqual({ ok: true });
       t.network.flush();
       const seat = s.mySeat.get();
       for (const view of [t.host.lobby.get(), t.clients[0]?.lobby.get()]) {
         expect(view?.seats.find((x) => x.seat === seat)).toMatchObject({
           name: 'Renamed',
-          colour: 'c4',
+          paint: '#20a060',
         });
       }
     },
@@ -47,8 +47,8 @@ describe('lobby contract for both session roles', () => {
   it.each(sides)('$name gets COLOUR_TAKEN when it asks for a colour in use', async ({ pick }) => {
     const t = await newTable({ players: ['Bo'] });
     const s = pick(t);
-    const taken = s.role === 'host' ? 'c2' : 'c1';
-    const r = await s.setProfile({ colour: taken });
+    const taken = s.role === 'host' ? CLASSIC_PAINT.c2 : CLASSIC_PAINT.c1;
+    const r = await s.setProfile({ paint: taken });
     t.network.flush();
     expect(s.lastRejection.get()).toBe('COLOUR_TAKEN');
     if (s.role === 'host') expect(r.ok).toBe(false);

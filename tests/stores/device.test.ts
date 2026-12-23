@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { presetConfig, type GameRecord } from '../../src/engine';
 import { memoryStorage, type AppStorage } from '../../src/persistence';
-import type { GameSummary } from '../../src/session';
+import { CLASSIC_PAINT, PAINT_LIMIT, paintDistance, type GameSummary } from '../../src/session';
 import { gameId, gameRecord, pid } from '../kit/record-kit';
 import { newTable } from '../kit/session-kit';
 import { parsers } from '../kit/storage-kit';
@@ -27,20 +27,24 @@ describe('what the device remembers', () => {
     const first = await openApp();
     await first.connectDevice(storage, newId);
     first.useSessionStore.getState().setPlayerName('Ann');
-    first.useProfileStore.getState().setColour('c3');
+    first.useProfileStore.getState().setPaint('#7a3fc0');
     await settle();
     expect(await storage.profile.get('me')).toEqual({
       key: 'me',
       playerId: pid('n'),
       name: 'Ann',
-      colour: 'c3',
+      colour: null,
+      paint: '#7a3fc0',
     });
 
     const second = await openApp();
     expect(second.useSessionStore.getState().playerName).toBe('');
     await second.connectDevice(storage, () => pid('x'));
     expect(second.useSessionStore.getState().playerName).toBe('Ann');
-    expect(second.useProfileStore.getState()).toMatchObject({ playerId: pid('n'), colour: 'c3' });
+    expect(second.useProfileStore.getState()).toMatchObject({
+      playerId: pid('n'),
+      paint: '#7a3fc0',
+    });
   });
 
   it('keeps a name that was typed while the storage was opening', async () => {
@@ -81,7 +85,9 @@ describe('what the device remembers', () => {
     expect(kept.every((r) => r.winner === 's0')).toBe(true);
   });
 
-  it('plays with the id and the favourite colour, unless somebody has it', async () => {
+  it('plays with the id and the favourite colour, or the nearest one when somebody has it', async () => {
+    const pink = CLASSIC_PAINT.c3;
+    // As it was stored before there were free colours.
     await storage.profile.put({ key: 'me', playerId: pid('m'), name: 'Ann', colour: 'c3' });
     const app = await openApp();
     await app.connectDevice(storage, newId);
@@ -91,7 +97,8 @@ describe('what the device remembers', () => {
     useSessionStore.getState().createHost('Ann');
     expect(useSessionStore.getState().session?.lobby.get()?.seats[0]).toMatchObject({
       playerId: pid('m'),
-      colour: 'c3',
+      colour: 'c1',
+      paint: pink,
     });
 
     const join = async () => {
@@ -106,12 +113,14 @@ describe('what the device remembers', () => {
       return session;
     };
     await join();
-    expect(t.host.lobby.get()?.seats[1]).toMatchObject({ playerId: pid('m'), colour: 'c3' });
+    expect(t.host.lobby.get()?.seats[1]).toMatchObject({ playerId: pid('m'), paint: pink });
     useSessionStore.getState().discard();
     t.network.flush();
-    await t.host.setProfile({ colour: 'c3' });
+    await t.host.setProfile({ paint: pink });
     const guest = await join();
-    expect(t.host.lobby.get()?.seats[1]?.colour).not.toBe('c3');
+    const got = t.host.lobby.get()?.seats[1]?.paint ?? '';
+    expect(paintDistance(got, pink)).toBeGreaterThanOrEqual(PAINT_LIMIT);
+    expect(paintDistance(got, pink)).toBeLessThan(PAINT_LIMIT + 0.03);
     expect(guest.lastRejection.get()).toBeNull();
   });
 

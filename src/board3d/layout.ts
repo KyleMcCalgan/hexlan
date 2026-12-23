@@ -19,6 +19,8 @@ export interface Piece {
   kind: 'camp' | 'town' | 'road';
   /** 0..3 */
   seat: number;
+  /** `#rrggbb`. Without one the piece has the classic colour of its seat. */
+  colour?: string;
   hex: HexCoord;
   /** Corner 0 is N and runs clockwise; a road lies between `corner` and `corner + 1`. */
   corner: number;

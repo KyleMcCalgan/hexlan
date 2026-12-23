@@ -12,7 +12,7 @@ export const TERRAIN_COLOUR: Record<Terrain, { top: number; accent: number }> = 
   barren: { top: 0xdcc285, accent: 0x80786d },
 };
 
-/** Player colours. Pieces also differ by a small finial shape per seat, so colour is never the only cue. */
+/** The colour of a piece that comes without one of its own: the prototype's, and the classic four of the game. */
 export const SEAT_COLOUR = [0x2f62d8, 0xe2502b, 0xd0409a, 0xf1ede0] as const;
 
 /** Plain blue behind the board. */

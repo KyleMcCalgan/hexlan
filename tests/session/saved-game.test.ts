@@ -26,7 +26,7 @@ import {
   spread,
 } from '../../src/engine/testing/kit';
 import { memoryStorage, type AppStorage, type StoredSave } from '../../src/persistence';
-import { createLobby } from '../../src/protocol';
+import { CLASSIC_PAINT, createLobby } from '../../src/protocol';
 import { ClientSession, HostSession, createLocalTable } from '../../src/session';
 import { GameSaver } from '../../src/session/game-saver';
 import {
@@ -208,6 +208,24 @@ describe('the saved game', () => {
     expect(unpackSave(inState((s) => (s.winner = 's0')))).toEqual(damaged);
     expect(unpackSave(repack((raw) => (raw.tokens = {})))).toEqual(damaged);
     expect(unpackSave(repack((raw) => (raw.extra = 1)))).toEqual(damaged);
+  });
+
+  it('opens games from before players chose their colours, with the colour of each shape', async () => {
+    const old = repack((raw) => {
+      for (const seat of (raw.lobby as { seats: Record<string, unknown>[] }).seats)
+        delete seat.paint;
+    });
+    const back = unpackSave(old);
+    if (!back.ok) throw new Error(back.reason);
+    expect(back.game.lobby.seats.every((s) => s.paint === undefined)).toBe(true);
+    const storage = memoryStorage(parsers);
+    await storage.saves.put(old);
+    const [listed] = await listSavedGames(storage.saves);
+    expect(listed?.players.map((p) => p.paint)).toEqual([
+      CLASSIC_PAINT.c1,
+      CLASSIC_PAINT.c2,
+      CLASSIC_PAINT.c3,
+    ]);
   });
 
   it('says that another version wrote it, whatever else has changed since', () => {

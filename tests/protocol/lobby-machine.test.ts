@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { RULES_VERSION, presetConfig } from '../../src/engine';
 import {
+  CLASSIC_PAINT,
+  PAINT_LIMIT,
   PROTOCOL_VERSION,
   cancelStart,
   closeLobby,
@@ -8,6 +10,7 @@ import {
   confirmStarted,
   createLobby,
   isOccupied,
+  isPaintFree,
   join,
   kick,
   leave,
@@ -15,6 +18,7 @@ import {
   lobbyStateSchema,
   normaliseName,
   openPairing,
+  paintDistance,
   setPresence,
   setProfile,
   setReady,
@@ -206,9 +210,24 @@ describe('linkPlayer', () => {
 describe('setProfile', () => {
   const two = () => joinClient(newLobby(), 'Bo', 1).host;
 
+  it('gives a joining player the colour they would like, or the nearest free one', () => {
+    const asks = (paint: string) => {
+      const open = must(openPairing(newLobby(), 's0')).host;
+      return must(join(open, { ...hello('Bo'), paint }, token(1))).host.lobby.seats[1];
+    };
+    expect(asks('#7a3fc0')).toMatchObject({ colour: 'c2', paint: '#7a3fc0' });
+    const near = asks(CLASSIC_PAINT.c1)?.paint ?? '';
+    expect(isPaintFree(near, [CLASSIC_PAINT.c1])).toBe(true);
+    expect(paintDistance(near, CLASSIC_PAINT.c1)).toBeLessThan(PAINT_LIMIT + 0.03);
+  });
+
   it('lets a seat change its own name and colour, and the host change anyone', () => {
-    const a = must(setProfile(two(), 's1', 's1', { name: 'Bobby', colour: 'c3' }));
-    expect(a.host.lobby.seats[1]).toMatchObject({ name: 'Bobby', colour: 'c3' });
+    const a = must(setProfile(two(), 's1', 's1', { name: 'Bobby', paint: '#7a3fc0' }));
+    expect(a.host.lobby.seats[1]).toMatchObject({
+      name: 'Bobby',
+      colour: 'c2',
+      paint: '#7a3fc0',
+    });
     const b = must(setProfile(two(), 's0', 's1', { name: 'Renamed' }));
     expect(b.host.lobby.seats[1]?.name).toBe('Renamed');
   });
@@ -221,9 +240,11 @@ describe('setProfile', () => {
 
   it('rejects a taken colour and a bad name, leaving the lobby unchanged', () => {
     const h = two();
-    expect(codeOf(setProfile(h, 's1', 's1', { colour: 'c1' }))).toBe('COLOUR_TAKEN');
+    expect(codeOf(setProfile(h, 's1', 's1', { paint: CLASSIC_PAINT.c1 }))).toBe('COLOUR_TAKEN');
+    // Not the same, but nobody could tell them apart.
+    expect(codeOf(setProfile(h, 's1', 's1', { paint: '#2050c8' }))).toBe('COLOUR_TAKEN');
     expect(codeOf(setProfile(h, 's1', 's1', { name: '' }))).toBe('BAD_NAME');
-    const same = must(setProfile(h, 's1', 's1', { colour: 'c2' }));
+    const same = must(setProfile(h, 's1', 's1', { paint: CLASSIC_PAINT.c2 }));
     expect(same.effects).toEqual([]);
   });
 
@@ -234,8 +255,8 @@ describe('setProfile', () => {
 
   it('resolves two simultaneous colour picks: the first processed wins', () => {
     let h = fillLobby(newLobby(presetConfig('standard', 3)));
-    h = must(setProfile(h, 's1', 's1', { colour: 'c4' })).host;
-    expect(codeOf(setProfile(h, 's2', 's2', { colour: 'c4' }))).toBe('COLOUR_TAKEN');
+    h = must(setProfile(h, 's1', 's1', { paint: '#20a060' })).host;
+    expect(codeOf(setProfile(h, 's2', 's2', { paint: '#20a868' }))).toBe('COLOUR_TAKEN');
   });
 });
 
