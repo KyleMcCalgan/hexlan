@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { BACKDROP, SAND as BOARD_SAND, SEA, TERRAIN_COLOUR } from '../../src/board3d/palette';
+import { PATTERNS } from '../../src/board3d/GroundPattern';
 import { PAINT_LIMIT, isPaintFree, paintDistance } from '../../src/protocol';
 import { blockedRuns, COLUMNS, ROWS } from '../../src/ui/lobby/blocked';
 import { hexToHsv, hsvToHex } from '../../src/ui/lobby/colour';
-import { isHardToSee, LAND, SAND, WATER } from '../../src/ui/lobby/ground';
+import { isHardToSee, LAND, SEA } from '../../src/ui/lobby/ground';
 import { paintName } from '../../src/ui/lobby/paint-name';
 import { SWATCHES } from '../../src/ui/lobby/swatches';
 
@@ -29,20 +29,13 @@ describe('ready-made colours', () => {
 
 describe('ground colours', () => {
   it('match the board', () => {
-    for (const [terrain, colour] of Object.entries(LAND))
-      expect(colour).toBe(hex(TERRAIN_COLOUR[terrain as keyof typeof LAND].top));
-    expect(WATER).toEqual({
-      shallow: hex(SEA.shallow),
-      deep: hex(SEA.deep),
-      horizon: hex(SEA.horizon),
-      backdrop: hex(BACKDROP),
-    });
-    expect(SAND).toBe(hex(BOARD_SAND));
+    const painted = Object.entries(PATTERNS).map(([terrain, pattern]) => [terrain, pattern.base]);
+    expect(LAND).toMatchObject(Object.fromEntries(painted));
   });
 
   it('warn for a colour like the ground', () => {
     expect(isHardToSee(LAND.fleece)).toBe(true);
-    expect(isHardToSee(WATER.deep)).toBe(true);
+    expect(isHardToSee(SEA)).toBe(true);
   });
 });
 

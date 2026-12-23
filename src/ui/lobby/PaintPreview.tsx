@@ -1,7 +1,7 @@
 import { t } from '@/i18n';
 import { SeatMarker } from '../board/SeatMarker';
 import type { Seat } from '../board/preview-data';
-import { LAND, SAND, WATER } from './ground';
+import { LAND, SAND, SEA } from './ground';
 
 /** A house, a road and the player's shape, standing on `ground`. */
 function Pieces({ seat, paint }: { seat: Seat; paint: string }) {
@@ -23,15 +23,14 @@ export function PaintPreview({ seat, paint }: { seat: Seat; paint: string }) {
   return (
     <div className="paint-preview" role="img" aria-label={t('picker.preview')}>
       <svg viewBox="0 0 100 70" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <rect width="100" height="70" fill={LAND.fleece} />
+        <rect width="100" height="70" fill={LAND.timber} />
         <path d="M60 0 L100 0 L100 70 L44 70 Z" fill={LAND.grain} />
         <path d="M60 0 L44 70" stroke={SAND} strokeWidth="3" />
         <Pieces seat={seat} paint={paint} />
       </svg>
       <svg viewBox="0 0 100 70" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <rect width="100" height="70" fill={WATER.backdrop} />
-        <path d="M0 50 Q50 30 100 46 V70 H0 Z" fill={WATER.deep} />
-        <path d="M0 0 H46 Q30 18 0 22 Z" fill={WATER.shallow} />
+        <rect width="100" height="70" fill={SEA} />
+        <path className="preview-wave" d="M4 12 q5 -5 10 0 t10 0 M66 60 q5 -5 10 0 t10 0" />
         <Pieces seat={seat} paint={paint} />
       </svg>
     </div>

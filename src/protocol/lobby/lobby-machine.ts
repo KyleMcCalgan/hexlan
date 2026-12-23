@@ -185,10 +185,18 @@ function otherPaints(lobby: LobbyState, except: SeatId): string[] {
   );
 }
 
+/** Puts an empty seat in its place: nothing of whoever sat there stays, their colour and player id included. */
+function clearSeat(host: HostLobby, seat: SeatId): HostLobby {
+  const seats = host.lobby.seats.map((s) => (s.seat === seat ? emptySeat(seat) : s));
+  return { ...host, lobby: { ...host.lobby, seats } };
+}
+
 /** Frees a seat: empty, no token, not ready. */
 function freeSeat(host: HostLobby, seat: SeatId): HostLobby {
-  const freed = withSeat(host, seat, { ...emptySeat(seat) });
-  return { lobby: freed.lobby, tokens: withoutToken(host.tokens, seat) };
+  return {
+    lobby: clearSeat(host, seat).lobby,
+    tokens: withoutToken(host.tokens, seat),
+  };
 }
 
 /** A departure during the `starting` step cancels the start (docs: lobby-synchronisation, "Starting the game"). */
@@ -276,7 +284,7 @@ export function closePairing(host: HostLobby): LobbyResult {
   const { lobby } = host;
   if (!lobby.pairing.open) return success(host, []);
   const hint = lobby.pairing.seatHint;
-  const base = hint === undefined ? host : withSeat(host, hint, { ...emptySeat(hint) });
+  const base = hint === undefined ? host : clearSeat(host, hint);
   return success({ ...base, lobby: { ...base.lobby, pairing: { open: false } } }, [CHANGED]);
 }
 

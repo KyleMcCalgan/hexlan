@@ -350,6 +350,9 @@ describe('kick, leave, close', () => {
     const { host } = joinClient(newLobby(), 'Bo', 1);
     const r = must(leave(host, 's1'));
     expect(r.host.lobby.seats[1]?.state).toBe('empty');
+    // Nothing of the player stays behind, or the next one would inherit it.
+    expect(r.host.lobby.seats[1]).not.toHaveProperty('paint');
+    expect(r.host.lobby.seats[1]).not.toHaveProperty('playerId');
     expect(codeOf(leave(r.host, 's1'))).toBe('SEAT_NOT_OCCUPIED');
     expect(codeOf(leave(host, 's0'))).toBe('CANNOT_TARGET_HOST');
   });

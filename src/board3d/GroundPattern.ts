@@ -166,7 +166,7 @@ function plates(
 }
 
 // Kept quiet on purpose (owner request): a few large shapes, close to the ground colour, and no small details.
-const PATTERNS: Partial<Record<Terrain, Pattern>> = {
+export const PATTERNS: Partial<Record<Terrain, Pattern>> = {
   // forest floor: soft patches of moss
   timber: {
     base: '#186d58',
