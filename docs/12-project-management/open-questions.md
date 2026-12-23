@@ -45,6 +45,7 @@ The engine follows the proposed values in [rules-reference](../03-game-engine/ru
 | Q-16 | Show a short **pairing code** on both screens to confirm the right device? | Pairing safety and UX | Yes, 4 digits (was 2 until the first phone test) derived from the pairing id and the fingerprint | P2-M4 | Owner | OPEN |
 | Q-18 | **Second language** after English (which)? | i18n effort and QA | English only for v1.0; i18n structure ready | After G6 | Owner | OPEN |
 | Q-21 | **Automatic update check** for the APK (GitHub Releases) in-app, or manual only? | Network contact, privacy, effort | Manual: the About page links to the release page; optional check is COULD | P6-M2 | Owner | OPEN |
+| Q-31 | **Replays: build the saving of finished games before the screen to watch them** (order of work only)? | Games played before saving starts can never be replayed | No, all of it comes after PF-01 to PF-06 | Before PF-05 | Owner | OPEN |
 
 ## Closed questions
 
@@ -60,6 +61,10 @@ The engine follows the proposed values in [rules-reference](../03-game-engine/ru
 | Q-10 | Dark theme in v1.0 | Light only for now; tokens allow a later dark theme. | [D-045](decision-log.md) |
 | Q-20 | Generative tools for art or audio | Allowed with review: terms recorded per asset, owner approval each time. | [D-046](decision-log.md) |
 | Q-07 | Sound in v1.0 | Fourteen short original effects, on by default, with a switch; no music. | [D-077](decision-log.md) |
+| Q-27 | Own colours: one for a player or separate ones | One colour for everything a player builds. | [D-088](decision-log.md) |
+| Q-28 | Own colours that are hard to tell apart | Too similar to another player's is refused, judged by a formula; first come, first served. | [D-088](decision-log.md) |
+| Q-29 | Length of the splash screen | About 1.5 seconds; a tap skips it. | [D-088](decision-log.md) |
+| Q-30 | Hidden cards in replays | Everybody's cards and points are shown from the first move on. | [D-089](decision-log.md) |
 
 ## Related Documents
 

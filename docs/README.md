@@ -39,6 +39,7 @@ The handoff defined seven labels. This planning pass adds two. Every non-trivial
 | `D-nnn` | Decision | [decision-log](12-project-management/decision-log.md) |
 | `ADR-nnn` | Architecture decision record | [architecture-decisions](02-architecture/architecture-decisions/README.md) |
 | `Q-nn` | Open question | [open-questions](12-project-management/open-questions.md) |
+| `PF-nn` | Playtest feedback | [playtest-feedback](12-project-management/playtest-feedback.md) |
 | `R-nn` | Risk | [risk-register](12-project-management/risk-register.md) |
 | `Pn-Mm` / `Pn-Mm-Tk` | Phase n, milestone m, task k | [phases](12-project-management/phases/phase-0-requirements-and-investigation.md) |
 | `G0`...`G6` | Phase gates | [phase-plan](12-project-management/phase-plan.md) |

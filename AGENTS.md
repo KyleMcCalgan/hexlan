@@ -98,6 +98,7 @@ npm run build:android    # web assets without service worker, then cap sync, the
 - Small decision: add a row to [decision-log](docs/12-project-management/decision-log.md).
 - Architecturally significant decision: new ADR from [templates](docs/10-development-and-workflow/templates.md), linked from the ADR index.
 - Unresolved question: [open-questions](docs/12-project-management/open-questions.md), with a working default.
+- Something the owner noticed or wishes for while playing: [playtest-feedback](docs/12-project-management/playtest-feedback.md). Write it down there; do not start on it unasked.
 - New risk: [risk-register](docs/12-project-management/risk-register.md).
 - Update the **canonical** doc for the topic and link to it from elsewhere. Do not copy the same explanation into several docs.
 

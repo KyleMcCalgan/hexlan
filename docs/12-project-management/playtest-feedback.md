@@ -1,0 +1,167 @@
+# Playtest Feedback
+
+> **Maturity:** Working list v0.1 · **Area:** Project management · **Phases:** S1 · **Last reviewed:** 2026-12-23
+
+## Purpose
+
+The one list of what the owner notices while playing: bugs, changes and wishes, with what we found out about each. **Add new notes here.** Nothing on this list is started until the owner says so.
+
+## How to use this list
+
+- A new note gets the next `PF-nn`, a row in the table and a section below with what was found.
+- **State:** NEW (written down only), DIAGNOSED (cause or approach known), IN PROGRESS, DONE (with its decision id). Never delete a row.
+- When an item is built, its decision goes in the [decision-log](decision-log.md) and the "As built" part of the feature's own doc. This list only links to it.
+- Questions for the owner are in [open-questions](open-questions.md).
+
+## Overview
+
+Sizes compare the items with each other. "Same app needed" means every phone must have the new version before playing together.
+
+| ID | Date | Note | Kind | State | Possible? | Size | Same app needed |
+|---|---|---|---|---|---|---|---|
+| [PF-01](#pf-01-black-tiles) | 2026-12-23 | Tiles were black after reconnecting to a game that had been thrown away and undone | Bug | DIAGNOSED | Yes, cause found | Small | No |
+| [PF-02](#pf-02-volume-slider) | 2026-12-23 | Volume as a slider instead of on and off | Change | DIAGNOSED | Yes | Small | No |
+| [PF-03](#pf-03-ticking-when-time-is-short) | 2026-12-23 | Subtle ticking when time is short on your own turn | Wish | DIAGNOSED | Yes | Small | No |
+| [PF-04](#pf-04-flat-board-in-the-current-style) | 2026-12-23 | Flat board redesigned in the current style; still needed for devices that cannot draw the 3D one | Change | DIAGNOSED | Yes | Large | No |
+| [PF-05](#pf-05-own-player-colours) | 2026-12-23 | Players choose any colour for their pieces before the game, with a colour picker | Wish | DIAGNOSED | Yes | Medium to large | **Yes** |
+| [PF-06](#pf-06-splash-screen) | 2026-12-23 | A splash screen while the app opens | Wish | DIAGNOSED | Yes, with limits | Medium | No |
+| [PF-07](#pf-07-replays) | 2026-12-23 | Replays: keep finished games and step through every move. After the items above | Wish | DIAGNOSED | Yes, for games played from then on | Large | **Yes**, if guests get them too |
+
+**Suggested order:** PF-01 first, because it spoils a running game. Then PF-02 and PF-03 together, as both change the sound code. Then PF-05 before PF-04, so that the new flat board is drawn for free colours from the start. PF-06 can go anywhere. PF-07 comes after all of these (owner); its messages could change together with those of PF-05, so that everybody needs a new app only once.
+
+## PF-01 Black tiles
+
+**Seen:** on an Android phone held upright, in a game against a laptop. The ground of every tile except the desert was black, and so were the harbour signs. Numbers, trees, rocks, houses and roads were normal.
+
+**Cause (reproduced on a desktop browser):** the ground and the signs are painted once on a canvas and kept for every later board (`cache` in `src/board3d/GroundPattern.ts`, `faces` in `src/board3d/Ports.ts`). The browser may keep such a canvas in graphics memory. When it loses its graphics process, which phones can do to an app in the background, the painting is gone, but our code still thinks it has it. The next board then gets an empty picture, which shows as black. The numbers are painted anew for each board and the desert has no painting, so both stay right.
+
+**What set it off:** throwing the game away and undoing it is not the cause. Reconnecting makes a new board, which is when the empty pictures show. What took the graphics memory on that phone is not known.
+
+**Also found:** if it happens while a board is on the screen, the numbers disappear too, which is worse. Closing the app completely and opening it again should bring the pictures back.
+
+**Evidence:** Chromium with a real graphics card, graphics process crashed on purpose.
+
+| Test | Now | With the likely fix |
+|---|---|---|
+| Crash between two boards | Black, exactly as in the owner's screenshot | Normal |
+| Crash while the board is open | Black, and the numbers are gone | Normal |
+| No crash | Normal | Not run |
+
+**Likely fix:** ask the browser to keep these canvases in ordinary memory (`willReadFrequently: true`) in `GroundPattern.ts`, `Ports.ts` and `NumberToken.ts`. Tried in a test copy only, not in the app. Add an automatic test that crashes the graphics process, and check on the phone where it was seen.
+
+## PF-02 Volume slider
+
+**Now:** `SoundButton` switches between on and off, in the home menu and the game menu. `src/platform/sound.ts` sends every sound straight to the speaker.
+
+**Approach:** one volume control that all sounds pass through (a Web Audio gain node), and a slider in the game's style in both places. The far left is silent, so it replaces the switch. Letting go plays a short sound to judge by. The volume is remembered on the device; phones that had sound off start at zero.
+
+**To check on phones:** how it goes together with the phone's own volume and an iPhone's silent switch.
+
+## PF-03 Ticking when time is short
+
+**Now:** the timer turns urgent in the last 5 seconds (`HURRY_S` in `TurnTimer.tsx`), without a sound. Every phone already knows the time left, so no message changes.
+
+**Approach:** one soft tick per second, only on the phone of the player the game is waiting for. It stops when the player is done, the game pauses or building gives time back, and it follows the volume of PF-02.
+
+- In a turn and in the opening: the last 5 seconds.
+- Before the roll the player only has 7 seconds, so 5 seconds of ticking would be nearly all of it. Suggestion: the last 3.
+- Discarding after a 7 has its own time and should tick for whoever still has to discard, also when it is not their turn.
+
+The sound comes from our own script (`tools/make-sounds.py`), with a few versions for the owner to choose by ear, as in D-078.
+
+## PF-04 Flat board in the current style
+
+**Now:** `src/ui/game/Board.tsx` still has the plain look from before the interface rebuild. It is used when the 3D board cannot be drawn, and can be chosen in the menu. Seen in screenshots:
+
+- pale flat tiles with their name in small print instead of a picture of the land;
+- harbours are thin white lines with cut-off words such as "2:1 woo", which run through each other;
+- the robber is a small "R";
+- houses and cities are the player's shape in a circle, so they do not look like buildings, and a city differs only in size;
+- on large maps the names and rates cannot be read, and what D-087 does for them (a quarter turn, a first tap that comes closer) is only on the 3D board.
+
+**Approach:** keep how it works (moving, zooming, tapping, labels for screen readers, dust, lit tiles) and replace what is drawn. Two ways:
+
+| Way | For | Against |
+|---|---|---|
+| **A. Pictures of our own 3D tiles, taken from above (recommended)** | Looks like the same game; nothing new to design; needs no 3D on the device | Some more to download; new pictures whenever a model changes |
+| B. New drawings in the style of the icons | Very small and sharp at every size | A second look to design and keep up |
+
+For way A, mind the size of the download: the app already takes 3,028 KiB of its 3 MB budget ([performance-budgets](../09-testing-and-quality/performance-budgets.md)), so the pictures must be small or the budget must be raised.
+
+In both ways houses, cities and roads are drawn in the app, so that they can take any colour (PF-05). Show the owner a mockup before building. The small map previews use the flat board where 3D is missing, so check them too.
+
+## PF-05 Own player colours
+
+**The models are ready for it.** The 3D pieces are not painted in fixed colours: their coloured part gets the player's colour when the board is built (`seatMaterial` in `src/board3d/Pieces.ts`), so no model has to change.
+
+**What has to change:** everything around them knows exactly four colours.
+
+- `c1` to `c4` stand for the colour **and** the shape (circle, triangle, hexagon, square). They are in the lobby messages, the game state, saved games, finished games and the profile on the device.
+- The four colours are also written down in `src/board3d/palette.ts`, `src/ui/theme/tokens.css` and the parts that use them.
+
+**Approach:** keep `c1` to `c4` as the player's shape and add a free colour beside it, in the lobby. The rules engine never needs to know it. The picker is our own, in the game's style: ready-made colours first, then any colour. The phone remembers the last choice, as it does now.
+
+**Needs the owner's approval** (AGENTS.md section 10): the lobby messages change, so `PROTOCOL_VERSION` goes up and all phones need the same app. The lobby is also part of a saved game, so what happens to games that are unfinished at that moment must be settled before building.
+
+**Decided (D-088):** one colour for all pieces of a player. Two players cannot have colours that are too similar, which a formula judges, and whoever picks first keeps the colour. This matters because the 3D houses have no shape marks (D-061): on that board colour is the only thing that tells players apart.
+
+**The formula (proposed):** the distance between two colours in OKLab, a colour space in which equal distances look about equally different. Our own four colours and some examples:
+
+| Pair | Distance | With a limit of 0.12 |
+|---|---|---|
+| two close blues | 0.05 | refused |
+| green and teal | 0.10 | refused |
+| blue and purple | 0.11 | refused |
+| red and orange | 0.13 | allowed |
+| red and pink, the closest two of today's four | 0.16 | allowed |
+
+The limit of 0.12 is a first value, to be set by looking at houses on the board.
+
+**How it works in the lobby:** the host's app checks every choice in the order it arrives, so two people tapping at the same moment cannot both get a colour. The picker shows which colours are too close to somebody else's and offers the nearest free one. A colour remembered from last time that is taken now becomes the nearest free one. Colours close to the land or the sea only get a warning, unless the owner wants them refused too.
+
+## PF-06 Splash screen
+
+**Possible, in two parts:**
+
+1. **The phone's own start picture**, before our app runs. Android makes one from the app icon and background colour in the manifest, which we already have; its layout cannot be changed. iPhones need a still picture for each screen size, which we do not have yet. Neither can move.
+2. **Our own animated screen**, straight after it: for example the island icon rising from the sea with the name, then giving way to the menu. This is a normal part of the page and can look the way we like.
+
+**Limits:** no sound, because browsers only allow it after a tap. The second part must match the colours of the first, or it flickers.
+
+**Approach:** show it only when the app is really opened, never when coming back to a running game. Use the time to load the 3D board. A tap skips it, and it stays still for people who have turned motion off. It stays about 1.5 seconds (D-088). To check on real phones, installed and in the browser.
+
+## PF-07 Replays
+
+**Asked for:** keep every game ever played, with a cap if they are too large, and step through a game to see each action. A setting says whether games are saved and how many. The newest ones form a sliding window; a game can be kept for good and renamed, which takes it out of the window.
+
+**Decided (D-089):**
+
+- A replay shows everything from the first move on: every player's resource cards, development cards and points, hidden ones too. The point is to see how somebody won and what they decided on the way.
+- Replays are only for finished games. There is no going back while a game is being played.
+- The home screen has a Replays button. Its list is where games are watched, renamed and kept for good.
+
+**What is there already:** the rules engine can rebuild a game exactly from its seed and its moves (`src/engine/replay.ts`). **What is missing:** the app does not keep the moves. So games already finished cannot be replayed, only those played after this is built.
+
+**Size, measured** on six complete games played by random bots, 781 to 1,438 moves each (real games will differ):
+
+| What is stored for a game | Size, compressed |
+|---|---|
+| Only the moves | 3 to 5 KB |
+| The moves and what changed on the table after each | 24 to 32 KB |
+
+Rebuilding a game of 1,400 moves took under 20 ms on a desktop computer. A thousand games of the larger kind are about 30 MB, so space is no reason for a small cap.
+
+**Approach:**
+
+- **Store both kinds.** The moves alone can only be replayed by the same rules, so a later change to the rules would spoil old replays. The stored steps keep working.
+- **Every player gets the replay.** Only the host knows all moves. After the end it can send them to the others; compressed they should fit in one message (the limit is 16 KB). This is a new message, so `PROTOCOL_VERSION` goes up and the owner must approve it.
+- **While a game is played** the host's app only notes the moves, out of sight, and makes the replay when somebody has won. A game that is paused and resumed must keep that list in its unfinished save, or its replay would miss the beginning. That changes the saved-game format, which the owner must approve too.
+- **The screen:** the normal board with the open cards and points of all players, without the buttons of a turn. Forward and back by one action or one turn, play and pause, a bar to jump, and the words of the log for each step.
+- **Settings:** save games or not, and how many: 10, 25, 50 or all, with 25 to start with (proposed). Kept games have a name and do not count. Lowering the number says how many games will go before it removes them.
+- **The leaderboard is separate.** Its small records stay, whatever happens to the replays.
+
+**Limits:** replays are only on the phone, so deleting the app or its data deletes them. Games that nobody has won get no replay. See Q-31.
+
+## Related Documents
+
+[slice-s1-handoff](slice-s1-handoff.md) · [open-questions](open-questions.md) · [decision-log](decision-log.md) · [future-enhancements](future-enhancements.md)
