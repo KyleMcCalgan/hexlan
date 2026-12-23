@@ -1,1 +1,124 @@
-/* splash */
+/*
+ * The opening of the app (PF-06, D-088). The phone first shows its own picture, made from the manifest's
+ * background colour and the icon; this goes on from there: the same blue, the same hexagon in the middle.
+ * Until React has drawn anything the page is that blue too (the content policy forbids an inline style).
+ */
+#root:empty {
+  position: fixed;
+  inset: 0;
+  background: var(--color-ocean-600);
+}
+
+.splash {
+  --box: min(46vmin, 300px);
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+  background: var(--color-ocean-600);
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 300ms linear;
+}
+.splash[data-leaving='true'] {
+  opacity: 0;
+}
+.splash-art {
+  position: absolute;
+  top: calc(50% - var(--box) / 2);
+  left: calc(50% - var(--box) / 2);
+  width: var(--box);
+  height: var(--box);
+}
+.splash-window,
+.splash-layer {
+  position: absolute;
+  inset: 0;
+}
+/* The inside of the frame, a little wide of it: the frame covers the edge. */
+.splash-window {
+  clip-path: polygon(50% 12.5%, 82.8% 31.2%, 82.8% 70%, 50% 88.5%, 17.2% 70%, 17.2% 31.2%);
+}
+.splash-layer > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.splash-island {
+  animation: splash-rise 700ms 100ms cubic-bezier(0.25, 0.7, 0.35, 1) both;
+}
+.splash-wave-far {
+  animation: splash-drift 900ms ease-in-out infinite alternate;
+}
+.splash-wave-near {
+  animation: splash-drift 750ms ease-in-out infinite alternate-reverse;
+}
+/* Out of the flow, so that the hexagon stays in the exact middle. */
+.splash-name {
+  position: absolute;
+  top: calc(50% + var(--box) * 0.47);
+  right: 0;
+  left: 0;
+  margin: 0;
+  color: var(--color-cream-50);
+  font-family: var(--font-display);
+  font-size: calc(var(--box) * 0.27);
+  line-height: 1.2;
+  text-align: center;
+  text-shadow:
+    -2px -2px 0 var(--color-pine-900),
+    2px -2px 0 var(--color-pine-900),
+    -2px 2px 0 var(--color-pine-900),
+    2px 2px 0 var(--color-pine-900),
+    0 -3px 0 var(--color-pine-900),
+    -3px 0 0 var(--color-pine-900),
+    3px 0 0 var(--color-pine-900),
+    0 6px 0 var(--color-pine-900);
+  animation: splash-pop 350ms 600ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+/* The island starts wholly under the water line and overshoots its place a little. */
+@keyframes splash-rise {
+  from {
+    transform: translateY(42%);
+  }
+  75% {
+    transform: translateY(-2.5%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes splash-drift {
+  from {
+    transform: translateX(-3%);
+  }
+  to {
+    transform: translateX(3%);
+  }
+}
+@keyframes splash-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The finished picture stands still and then is simply gone. */
+@media (prefers-reduced-motion: reduce) {
+  .splash,
+  .splash[data-leaving='true'] {
+    opacity: 1;
+    transition: none;
+  }
+  .splash-island,
+  .splash-wave,
+  .splash-name {
+    animation: none;
+  }
+}

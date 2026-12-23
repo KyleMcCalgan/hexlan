@@ -7,7 +7,8 @@ export const BRAND = {
   codename: true,
   /** Stable web-app identity in the manifest (docs/07-platforms-and-distribution/pwa-overview.md). */
   manifestId: 'hexlan',
-  /** Placeholder colours; keep in step with src/app/styles.css. */
+  /** Placeholder colour; keep in step with src/app/styles.css. */
   themeColor: '#1f2a33',
-  backgroundColor: '#f4efe3',
+  /** Behind the phone's own start picture: the blue of the icon and of our splash screen (PF-06). */
+  backgroundColor: '#1268b8',
 } as const;
