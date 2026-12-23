@@ -2,6 +2,7 @@
 // rate. Painted at runtime like the number tokens, so it needs no image or font files.
 import * as THREE from 'three';
 import type { Harbour } from './layout';
+import { paintCanvas } from './paintCanvas';
 
 type Kind = NonNullable<Harbour['resource']> | 'any';
 const PIXELS = 256;
@@ -159,10 +160,7 @@ function face(kind: Kind, ratio: number): THREE.Mesh {
   const key = `${kind}-${ratio}`;
   const known = faces.get(key);
   if (known) return known;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = PIXELS;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('2D canvas unavailable');
+  const { canvas, ctx } = paintCanvas(PIXELS, PIXELS);
   ctx.fillStyle = '#ffeebf';
   ctx.fillRect(0, 0, PIXELS, PIXELS);
   ctx.save();

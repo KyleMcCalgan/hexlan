@@ -3,6 +3,7 @@
 // has modelled ripples and needs none.
 import * as THREE from 'three';
 import type { Terrain } from './layout';
+import { paintCanvas } from './paintCanvas';
 
 const PIXELS = 1024;
 /** Half the width, in tile units, that the texture covers. */
@@ -267,10 +268,7 @@ export function groundPattern(terrain: Terrain): THREE.Mesh | null {
   if (known) return known;
   const pattern = PATTERNS[terrain];
   if (!pattern) return null;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = PIXELS;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
+  const { canvas, ctx } = paintCanvas(PIXELS, PIXELS);
   ctx.fillStyle = pattern.base;
   ctx.fillRect(0, 0, PIXELS, PIXELS);
   ctx.setTransform(PIXELS / 2 / EXTENT, 0, 0, PIXELS / 2 / EXTENT, PIXELS / 2, PIXELS / 2); // draw in tile units

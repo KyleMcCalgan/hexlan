@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { enableShadows, loadModel, type ModelUrl } from './assets';
 import { hexToWorld, pipCount, type BoardTile } from './layout';
+import { paintCanvas } from './paintCanvas';
 import { BRASS } from './palette';
 
 /**
@@ -100,7 +101,7 @@ export function robberSpot(style: TokenStyle, size: number): { height: number; b
 
 /** A face laid over the token under the robber, with the number moved to where the robber does not hide it. */
 export function createRobberFace(value: number, style: 'gold' | 'card', size: number): THREE.Mesh {
-  const { canvas, ctx } = newContext(FACE, FACE);
+  const { canvas, ctx } = paintCanvas(FACE, FACE);
   paintRoundFace(ctx, value, 0, 0, style, true);
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
@@ -175,23 +176,11 @@ function paintFace(
   }
 }
 
-function newContext(
-  width: number,
-  height: number,
-): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('2D canvas unavailable');
-  return { canvas, ctx };
-}
-
 /** Texture for the greybox token's round face. */
 function drawFace(value: number): THREE.CanvasTexture {
   const cached = faceCache.get(value);
   if (cached) return cached;
-  const { canvas, ctx } = newContext(FACE, FACE);
+  const { canvas, ctx } = paintCanvas(FACE, FACE);
   paintFace(ctx, value, 0, 0, false);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -209,7 +198,7 @@ const atlasCell = (value: number) => ({
 });
 
 function createAtlas(style: TokenStyle): THREE.CanvasTexture {
-  const { canvas, ctx } = newContext(FACE * ATLAS_COLS, FACE * ATLAS_ROWS);
+  const { canvas, ctx } = paintCanvas(FACE * ATLAS_COLS, FACE * ATLAS_ROWS);
   ctx.fillStyle = style === 'brass' ? '#17323f' : style === 'card' ? '#ffffff' : '#ffc928';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   for (let value = 2; value <= 12; value += 1) {
