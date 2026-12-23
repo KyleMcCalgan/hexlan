@@ -1,20 +1,22 @@
-import { useId } from 'react';
 import type { Action, GameHints, GameView, Resource } from '@/engine';
 import { t } from '@/i18n';
 import { COSTS } from '@/session';
 import { Art } from '../art';
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
+import { CardChoices } from './CardChoices';
 import { CardPicker } from './CardPicker';
 import { whyNot } from './CostsPanel';
-import { DevCard } from './DevCard';
+import { MonopolyTiles } from './MonopolyTiles';
 import {
+  askedCard,
   cardGroups,
+  groupKey,
+  playAtOnce,
   plentyCount,
   plentyTake,
   ruleText,
   NO_CARDS,
-  type CardGroup,
   type CardsForm,
   type PlayedType,
 } from './dev-cards';
@@ -39,15 +41,14 @@ export interface CardsDialogProps {
 export function CardsDialog(props: CardsDialogProps) {
   const { view, hints, rolling, form, onForm, onPlay, onClose } = props;
   const { chosen, asking } = form;
-  // Another turn or a lost connection takes the question away again.
-  const card = asking !== null && !rolling && hints.playableCards.includes(asking) ? asking : null;
+  const card = askedCard(asking, hints, rolling);
   const back = () => {
     onForm({ ...NO_CARDS, chosen });
   };
   const play = (type: PlayedType) => {
-    if (type === 'knight') onPlay({ type: 'PLAY_KNIGHT' });
-    else if (type === 'road_building') onPlay({ type: 'PLAY_ROAD_BUILDING' });
-    else onForm({ asking: type });
+    const action = playAtOnce(type);
+    if (action !== null) onPlay(action);
+    else if (type === 'year_of_plenty' || type === 'monopoly') onForm({ asking: type });
   };
   // The key opens a new dialog for each step, so a screen reader hears its title and the focus starts there.
   if (card === null)
@@ -90,8 +91,6 @@ export function CardsDialog(props: CardsDialogProps) {
   );
 }
 
-const keyOf = ({ state, type }: CardGroup) => `${state}-${type}`;
-
 function CardList({
   view,
   hints,
@@ -106,11 +105,10 @@ function CardList({
   onChoose: (key: string) => void;
   onAsk: (card: PlayedType) => void;
 }) {
-  const name = useId();
   const groups = cardGroups(view, hints, rolling);
   const reason = notNow ?? whyNot(view, hints, 'devCard');
   // Every card can be chosen to read what it does. A new turn gives a card another state, and it is chosen anew.
-  const card = groups.find((g) => keyOf(g) === chosen);
+  const card = groups.find((g) => groupKey(g) === chosen);
   return (
     <>
       <div className="flex gap-2.5">
@@ -119,39 +117,7 @@ function CardList({
             {t('dev.none')}
           </p>
         ) : (
-          <fieldset
-            className="dev-cards"
-            style={{
-              gridTemplateColumns: `repeat(${Math.min(5, groups.length)}, minmax(0, 104px))`,
-            }}
-            data-testid="dev-cards"
-          >
-            <legend className="sr-only">{t('dev.title')}</legend>
-            {groups.map((group) => {
-              const { type, state, count, note } = group;
-              return (
-                <label key={keyOf(group)} data-state={state}>
-                  <input
-                    type="radio"
-                    name={name}
-                    checked={group === card}
-                    onChange={() => {
-                      onChoose(keyOf(group));
-                    }}
-                  />
-                  <DevCard type={type} />
-                  {count === 1 ? null : (
-                    <span className="count dev-card-count">
-                      <span aria-hidden="true">{`×${count}`}</span>
-                      <span className="sr-only">{t('dev.count', { n: count })}</span>
-                    </span>
-                  )}
-                  {state === 'new' ? <Art name="lock" size={24} className="dev-card-lock" /> : null}
-                  <span className="dev-card-note">{note}</span>
-                </label>
-              );
-            })}
-          </fieldset>
+          <CardChoices groups={groups} chosen={card} width={104} onChoose={onChoose} />
         )}
         <div className="flex w-26 shrink-0 flex-col items-center gap-1.5 text-center text-xs font-extrabold">
           <Button
@@ -269,30 +235,10 @@ function MonopolyPicker({
   onPlay: (action: Action) => void;
   onBack: () => void;
 }) {
-  const name = useId();
   return (
     <div className="flex flex-col gap-2.5" data-testid="monopoly">
       <p className="text-center font-bold">{ruleText('monopoly', view)}</p>
-      <fieldset className="grid grid-cols-5 gap-1.5">
-        <legend className="sr-only">{t('dev.monopoly')}</legend>
-        {RESOURCE_LIST.map((r) => (
-          <label key={r} className="tile min-h-20 flex-col gap-0.5 px-1 text-sm">
-            <input
-              type="radio"
-              name={name}
-              checked={chosen === r}
-              onChange={() => {
-                onChoose(r);
-              }}
-            />
-            {t(`resource.${r}`)}
-            <Art name={r} size={42} />
-            <span className="tile-tick" aria-hidden="true">
-              <Art name="check" size={12} />
-            </span>
-          </label>
-        ))}
-      </fieldset>
+      <MonopolyTiles chosen={chosen} onChoose={onChoose} />
       <Answer
         confirm={
           chosen === null ? t('dev.confirm') : t('dev.takeAll', { resource: resourceName(chosen) })
