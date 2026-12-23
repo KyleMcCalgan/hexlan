@@ -212,11 +212,8 @@
     text-align: left;
   }
   .up-hint {
-    width: 100%;
-    color: var(--color-cream-50);
-    font-weight: 800;
-    text-align: center;
-    text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
+    margin-inline: auto;
+    font-size: var(--text-base);
   }
 
   .up-sheet {

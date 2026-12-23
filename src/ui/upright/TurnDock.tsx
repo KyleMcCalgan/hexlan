@@ -88,9 +88,10 @@ function Actions(props: TurnDockProps) {
         }}
       />
     );
-  if (hints.myTurn && phase === 'SETUP') return <p className="up-hint">{t('upright.tapSpot')}</p>;
+  if (hints.myTurn && phase === 'SETUP')
+    return <p className="bubble up-hint">{t('upright.tapSpot')}</p>;
   if (hints.robberHexes.length > 0 && !rolling)
-    return <p className="up-hint">{t('upright.tapTile')}</p>;
+    return <p className="bubble up-hint">{t('upright.tapTile')}</p>;
   const stack = (
     <CardStack
       view={view}
