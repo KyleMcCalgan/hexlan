@@ -131,7 +131,10 @@ test('it never flashes when the app was put aside in the middle of a game', asyn
   const again = await ana.context().newPage();
   await timeSplash(again);
   // The page goes as a phone throws one away: hidden first.
+  // `close` with this option does not wait for the page to be gone, so wait for that too.
+  const gone = ana.waitForEvent('close');
   await ana.close({ runBeforeUnload: true });
+  await gone;
   await again.goto('./');
   await expect(host(again)).toBeVisible();
   await expect(again.locator('html')).not.toHaveAttribute('data-splash-ms');
