@@ -84,6 +84,11 @@ export class BoardScene {
   private falling: { pieces: Piece[]; parts: THREE.Group[]; since: number } | null = null;
   private dust: Dust | null = null;
   private dirty = true;
+  /** The side the numbers and signs face, in radians about the board. */
+  private facing = 0;
+  private standing: Piece[] = [];
+  private previewed: Piece | null = null;
+  private robberAt: HexCoord | null = null;
   private boardTurn = 0;
   private robberTurn = 0;
   private disposed = false;
@@ -160,11 +165,8 @@ export class BoardScene {
       const board = new THREE.Group();
       board.name = 'board';
       board.add(this.terrain.buildBoard(data.tiles));
-      board.add(this.tokens.build(data.tiles, SIZE, TILE_HEIGHT));
-      const harbours = this.pieces.build([], data.harbours, SIZE);
-      harbours.name = 'harbours';
-      board.add(harbours);
       this.scene.add(board);
+      this.addSigns(board, data);
       this.outline = this.outlineOf(data);
       const extent = extentOf(data.tiles, SIZE);
       this.placeSun(extent);
@@ -183,10 +185,41 @@ export class BoardScene {
   private removeBoard(): void {
     const old = this.scene.getObjectByName('board');
     if (old === undefined) return;
+    this.removeSigns(old);
     release(old, false);
-    const faces = old.getObjectByName('token-faces');
-    if (faces) release(faces, true); // the only part of a board that is made for it alone
     old.removeFromParent();
+  }
+
+  /** The numbers and the harbours: they are painted to be read from one side. */
+  private addSigns(board: THREE.Object3D, data: BoardData): void {
+    board.add(this.tokens.build(data.tiles, SIZE, TILE_HEIGHT, this.facing));
+    const harbours = this.pieces.build([], data.harbours, SIZE, this.facing);
+    harbours.name = 'harbours';
+    board.add(harbours);
+  }
+
+  private removeSigns(board: THREE.Object3D): void {
+    for (const name of ['tokens', 'harbours']) {
+      const old = board.getObjectByName(name);
+      if (old === undefined) continue;
+      release(old, false);
+      const faces = old.getObjectByName('token-faces');
+      if (faces) release(faces, true); // the only part of a board that is made for it alone
+      old.removeFromParent();
+    }
+  }
+
+  /** Turns numbers, signs, houses and the robber towards the default view when that looks from another side. */
+  private face(): void {
+    if (this.facing === this.cameraRig.yaw) return;
+    this.facing = this.cameraRig.yaw;
+    const board = this.scene.getObjectByName('board');
+    if (board === undefined || this.data === null) return;
+    this.removeSigns(board);
+    this.addSigns(board, this.data);
+    this.setPieces(this.standing);
+    this.setPreview(this.previewed);
+    void this.setRobber(this.robberAt);
   }
 
   /** Puts the sun over the middle of the board and fits its shadows around the outline. */
@@ -214,6 +247,7 @@ export class BoardScene {
 
   /** Replaces the roads, houses and cities. Those in `dropped` fall into place. */
   setPieces(pieces: Piece[], dropped: Piece[] = []): void {
+    this.standing = pieces;
     const old = this.scene.getObjectByName('pieces');
     if (old) {
       release(old, false);
@@ -222,9 +256,9 @@ export class BoardScene {
     const same = (a: Piece, b: Piece) =>
       a.kind === b.kind && a.corner === b.corner && a.hex.q === b.hex.q && a.hex.r === b.hex.r;
     const still = pieces.filter((p) => !dropped.some((d) => same(d, p)));
-    const group = this.pieces.build(still, [], SIZE);
+    const group = this.pieces.build(still, [], SIZE, this.facing);
     const parts = dropped.map((piece) => {
-      const part = this.pieces.build([piece], [], SIZE);
+      const part = this.pieces.build([piece], [], SIZE, this.facing);
       const at = pieceToWorld(piece, SIZE);
       part.userData = { x: at.x, z: at.z };
       group.add(part);
@@ -274,22 +308,26 @@ export class BoardScene {
 
   /** Shows a piece that is not placed yet, see-through, or takes it away with null. */
   setPreview(piece: Piece | null): void {
+    this.previewed = piece;
     const old = this.scene.getObjectByName('preview');
     if (old) {
       this.pieces.disposeGhost(old);
       old.removeFromParent();
     }
-    if (piece) this.scene.add(this.pieces.buildGhost(piece, SIZE));
+    if (piece) this.scene.add(this.pieces.buildGhost(piece, SIZE, this.facing));
     if (old || piece) this.invalidate();
   }
 
   /** Puts the robber on a tile, or takes it off the board with null. */
   async setRobber(hex: HexCoord | null): Promise<void> {
+    this.robberAt = hex;
     const turn = (this.robberTurn += 1);
     const tile = hex && this.data?.tiles.find((t) => t.q === hex.q && t.r === hex.r);
     const token =
       tile && tile.token !== null ? { value: tile.token, style: this.tokenStyle } : null;
-    const next = tile ? await this.pieces.buildRobber(this.modelUrl, tile, SIZE, token) : null;
+    const next = tile
+      ? await this.pieces.buildRobber(this.modelUrl, tile, SIZE, token, this.facing)
+      : null;
     if (turn !== this.robberTurn || this.disposed) return; // it moved again while the model loaded
     const old = this.scene.getObjectByName('robber');
     if (old) {
@@ -339,17 +377,30 @@ export class BoardScene {
     this.invalidate();
   }
 
-  resetCamera(): void {
+  /** Back to the default view. `glide` moves there instead of jumping. */
+  resetCamera(glide = false): void {
     if (this.outline.length === 0) return; // no board yet
-    this.cameraRig.frame(this.outline, this.width, this.height, this.obstacles());
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.cameraRig.frame(this.outline, this.width, this.height, this.obstacles(), glide && !calm);
+    this.face();
     this.dirty = true;
   }
 
   /** Call when the controls around the board have changed. A view the person chose is kept. */
   reframe(): void {
-    if (this.outline.length === 0 || this.cameraRig.moved) return;
+    if (!this.cameraRig.moved) this.resetCamera(true);
+  }
+
+  /** Glides closer to a point of the board, until a tile has this size on the screen. */
+  flyTo(point: { x: number; z: number }, size: number): void {
+    // The middle of the room between the controls at the top and those at the bottom.
+    const middle = this.height / 2;
+    const rects = this.obstacles();
+    const top = Math.max(0, ...rects.filter((r) => r.bottom < middle).map((r) => r.bottom));
+    const bottom = Math.min(this.height, ...rects.filter((r) => r.top > middle).map((r) => r.top));
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.cameraRig.frame(this.outline, this.width, this.height, this.obstacles(), !calm);
+    const centre = { x: this.width / 2, y: (top + bottom) / 2 };
+    this.cameraRig.flyTo(point, size / SIZE, centre, this.width, this.height, !calm);
     this.dirty = true;
   }
 

@@ -274,7 +274,8 @@ export class TokenRenderer {
   }
 
   /** `y` is the height of the tile centre, `radius` the token size relative to a tile of size `size`. */
-  build(tiles: BoardTile[], size: number, y: number): THREE.Group {
+  /** `yaw` turns every number about its own middle, to face a view from another side. */
+  build(tiles: BoardTile[], size: number, y: number, yaw = 0): THREE.Group {
     const group = new THREE.Group();
     group.name = 'tokens';
     const radius = size * TOKEN_RADIUS[this.style];
@@ -285,13 +286,14 @@ export class TokenRenderer {
         const p = hexToWorld(tile, size);
         const token = createNumberToken(tile.token ?? 0, radius);
         token.position.set(p.x, y + 0.01, p.z + size * 0.02);
+        token.rotation.y = yaw;
         group.add(token);
       }
       return group;
     }
     const place = new THREE.Matrix4();
     const scale = new THREE.Vector3(radius, radius, radius);
-    const none = new THREE.Quaternion();
+    const facing = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
     const at = new THREE.Vector3();
 
     const rims = new THREE.InstancedMesh(rim.geometry, rim.material, withToken.length);
@@ -301,7 +303,7 @@ export class TokenRenderer {
       const p = hexToWorld(tile, size);
       rims.setMatrixAt(
         i,
-        place.compose(at.set(p.x, y + LIFT, p.z), none, scale).multiply(rim.matrixWorld),
+        place.compose(at.set(p.x, y + LIFT, p.z), facing, scale).multiply(rim.matrixWorld),
       );
     });
     group.add(rims);
@@ -325,7 +327,7 @@ export class TokenRenderer {
     const v = new THREE.Vector3();
     withToken.forEach((tile, t) => {
       const p = hexToWorld(tile, size);
-      const m = place.compose(at.set(p.x, y + LIFT, p.z), none, scale).multiply(face.matrixWorld);
+      const m = place.compose(at.set(p.x, y + LIFT, p.z), facing, scale).multiply(face.matrixWorld);
       const { col, row } = atlasCell(tile.token ?? 2);
       for (let i = 0; i < count; i += 1) {
         const o = t * count + i;

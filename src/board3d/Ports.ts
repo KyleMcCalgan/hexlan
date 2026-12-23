@@ -216,24 +216,29 @@ export function portPlace(
 }
 
 /** Matrices for the dock, which turns with the edge, and the sign, which always faces the reader. */
-export function portMatrices({ x, z, angle }: PortPlace): {
+export function portMatrices(
+  { x, z, angle }: PortPlace,
+  yaw = 0,
+): {
   dock: THREE.Matrix4;
   sign: THREE.Matrix4;
 } {
   const dock = new THREE.Matrix4().makeRotationY(-angle).setPosition(x, 0, z);
   const sign = new THREE.Matrix4()
-    .makeScale(SIGN_RADIUS, SIGN_RADIUS, SIGN_RADIUS)
+    .makeRotationY(yaw)
+    .scale(new THREE.Vector3(SIGN_RADIUS, SIGN_RADIUS, SIGN_RADIUS))
     .setPosition(x + Math.cos(angle) * SIGN_OUT, DOCK_TOP, z + Math.sin(angle) * SIGN_OUT);
   return { dock, sign };
 }
 
 /** The painted faces of all signs: one mesh for each picture and rate, however many ports there are. */
-export function signFaces(places: readonly PortPlace[]): THREE.InstancedMesh[] {
+export function signFaces(places: readonly PortPlace[], yaw = 0): THREE.InstancedMesh[] {
   const groups = new Map<THREE.Mesh, PortPlace[]>();
   for (const place of places) {
     const mesh = face(place.resource ?? 'any', place.ratio);
     groups.set(mesh, [...(groups.get(mesh) ?? []), place]);
   }
+  const facing = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
   return [...groups].map(([mesh, list]) => {
     const all = new THREE.InstancedMesh(mesh.geometry, mesh.material, list.length);
     const at = new THREE.Vector3();
@@ -241,7 +246,10 @@ export function signFaces(places: readonly PortPlace[]): THREE.InstancedMesh[] {
     list.forEach((place, i) => {
       at.setFromMatrixPosition(portMatrices(place).sign);
       at.y += SIGN_RADIUS * FACE_HEIGHT + 0.001;
-      all.setMatrixAt(i, new THREE.Matrix4().compose(at, mesh.quaternion, one));
+      all.setMatrixAt(
+        i,
+        new THREE.Matrix4().compose(at, facing.clone().multiply(mesh.quaternion), one),
+      );
     });
     all.name = mesh.name;
     all.receiveShadow = true;

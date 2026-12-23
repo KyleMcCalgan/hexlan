@@ -108,6 +108,7 @@ export class PieceFactory {
     hex: HexCoord,
     size: number,
     token: { value: number; style: TokenStyle } | null,
+    yaw = 0,
   ): Promise<THREE.Group | null> {
     const model = await loadModel(url('pieces/robber.glb'));
     if (!model) return null;
@@ -118,6 +119,7 @@ export class PieceFactory {
     robber.add(figure);
     const p = hexToWorld(hex, size);
     robber.position.set(p.x, TILE_HEIGHT, p.z);
+    robber.rotation.y = yaw;
     if (token) {
       const { height, back } = robberSpot(token.style, size);
       figure.position.set(0, height, -back);
@@ -126,7 +128,8 @@ export class PieceFactory {
     return robber;
   }
 
-  build(pieces: Piece[], harbours: Harbour[], size: number): THREE.Group {
+  /** `yaw`: from which side the board is seen, so doors and signs face the camera. */
+  build(pieces: Piece[], harbours: Harbour[], size: number, yaw = 0): THREE.Group {
     const group = new THREE.Group();
     group.name = 'pieces';
     const up = new THREE.Vector3(0, 1, 0);
@@ -157,10 +160,10 @@ export class PieceFactory {
         const at = cornerToWorld(piece.hex, piece.corner, size);
         const jitter = (hash(piece.hex.q, piece.hex.r, piece.corner, piece.seat) - 0.5) * 0.5;
         // The camp's door is on +X and the town's door on +Z: both are turned to roughly face the camera.
-        const yaw = (piece.kind === 'camp' ? -Math.PI / 2 : 0) + jitter;
+        const door = (piece.kind === 'camp' ? -Math.PI / 2 : 0) + jitter + yaw;
         matrix.compose(
           new THREE.Vector3(at.x, TILE_HEIGHT, at.z),
-          new THREE.Quaternion().setFromAxisAngle(up, yaw),
+          new THREE.Quaternion().setFromAxisAngle(up, door),
           new THREE.Vector3(PIECE_SCALE, PIECE_SCALE, PIECE_SCALE),
         );
       }
@@ -174,14 +177,15 @@ export class PieceFactory {
       }
     }
     if (this.models.has('port') && this.models.has('sign')) {
-      group.add(this.buildPorts(harbours.map((h) => portPlace(h, hexToWorld(h.hex, size), size))));
+      const places = harbours.map((h) => portPlace(h, hexToWorld(h.hex, size), size));
+      group.add(this.buildPorts(places, yaw));
     } else for (const harbour of harbours) group.add(this.greyHarbour(harbour, size));
     return group;
   }
 
   /** One piece in its seat's colour, glowing and see-through: a preview. */
-  buildGhost(piece: Piece, size: number): THREE.Group {
-    const ghost = this.build([piece], [], size);
+  buildGhost(piece: Piece, size: number, yaw = 0): THREE.Group {
+    const ghost = this.build([piece], [], size, yaw);
     ghost.name = 'preview';
     ghost.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
@@ -211,10 +215,10 @@ export class PieceFactory {
   }
 
   /** Docks with a sign, one per place. All of it is instanced; signs with the same picture and rate share one mesh. */
-  buildPorts(places: PortPlace[]): THREE.Group {
+  buildPorts(places: PortPlace[], yaw = 0): THREE.Group {
     const group = new THREE.Group();
     group.name = 'ports';
-    const at = places.map(portMatrices);
+    const at = places.map((place) => portMatrices(place, yaw));
     this.addInstanced(
       group,
       'port',
@@ -227,7 +231,7 @@ export class PieceFactory {
       at.map((m) => m.sign),
       0,
     );
-    for (const faces of signFaces(places)) group.add(faces);
+    for (const faces of signFaces(places, yaw)) group.add(faces);
     return group;
   }
 

@@ -40,6 +40,10 @@ interface Board3DProps {
 const STANDARD_TILES = 19;
 /** A finger covers about this much (CSS pixels). */
 const REACH = 44;
+/** Upright, tiles of a drawn map smaller than this are too close together for a finger: a first tap flies closer (D-087). */
+const TINY = 28;
+/** The size of a tile after that. */
+const CLOSE = 42;
 /** Moving further than this turns a tap into a drag. */
 const SLIP = 10;
 
@@ -67,6 +71,7 @@ export function Board3D({
   const [ready, setReady] = useState(false);
   const [moved, setMoved] = useState(false);
   const land = Object.keys(view.board.hexes).join(' ');
+  const drawn = view.config.board.map !== undefined;
   const shores = useMemo(() => coastlines(land.split(' '), 1), [land]);
   const latest = useRef({ view, targets, shores, onFail });
   useLayoutEffect(() => {
@@ -136,6 +141,7 @@ export function Board3D({
       if (stopped()) return;
       scene = new BoardScene(canvas, { background: null, surface: host });
       const made = scene;
+      made.cameraRig.mayTurn = latest.current.view.config.board.map !== undefined;
       const big = Object.keys(latest.current.view.board.hexes).length > STANDARD_TILES;
       made.obstacles = () => [...controls(host), ...(big ? buyCorner(host) : [])];
       made.onDraw = () => {
@@ -247,6 +253,12 @@ export function Board3D({
             return { id, at: scene.project(p.x, p.y) };
           });
           const tile = tileAt(tap, tiles, scene.tileSize());
+          if (room !== null && drawn && scene.tileSize() < TINY) {
+            const near = nearestSpot(tap, spots, REACH)?.target.ends[0];
+            const centre = tile === null ? near : hexPoint(tile.id, 1);
+            if (centre !== undefined) scene.flyTo({ x: centre.x, z: centre.y }, CLOSE);
+            return;
+          }
           // On the number itself a tap asks about the tile, unless the tiles are what can be chosen.
           const aboutTile = tile?.onNumber === true && !targets.some((x) => x.kind === 'hex');
           const spot = aboutTile ? null : nearestSpot(tap, spots, REACH);
@@ -291,7 +303,7 @@ export function Board3D({
       {moved ? (
         <ResetView
           onReset={() => {
-            sceneRef.current?.resetCamera();
+            sceneRef.current?.resetCamera(room !== null);
             setMoved(false);
           }}
         />

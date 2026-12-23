@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { STANDARD_RADIUS, type Extent } from './extent';
-import { fitPoints, type ScreenPoint, type ScreenRect } from './framing';
+import { fitPoints, type Fit, type ScreenPoint, type ScreenRect } from './framing';
 import { twoFingerMove } from './gesture';
 
 /** How steeply the default view looks down (90 would be straight down). */
@@ -10,6 +10,8 @@ const ELEVATION = THREE.MathUtils.degToRad(58);
 const UPRIGHT_ELEVATION = THREE.MathUtils.degToRad(68);
 /** Extra room around the controls on an upright screen, where they stand close to the board. */
 const UPRIGHT_CLEARANCE = 5;
+/** A long board is shown a quarter turned on an upright screen when that makes it this much larger (D-087). */
+const TURN_GAIN = 1.15;
 /** How long the view takes to glide to a new default. */
 const GLIDE_MS = 280;
 /** The camera looks at a point this high above the sea. */
@@ -41,6 +43,12 @@ export class BoardCamera {
   /** The wheel moves the camera at once, between two frames; the next frame has to know. */
   private changed = false;
   private shift = { x: 0, y: 0 };
+  /** A drawn map may be shown a quarter turned; the standard island never is. */
+  mayTurn = false;
+  /** How far the default view is turned about the board, in radians. */
+  yaw = 0;
+  /** Whether this board is better turned on an upright screen; decided once, so opening a sheet cannot turn it. */
+  private quarter: boolean | null = null;
   /** The surface at the last look. */
   private size = { x: 0, y: 0 };
   /** How far away a person may zoom out. */
@@ -89,6 +97,7 @@ export class BoardCamera {
 
   /** How far the board reaches: it decides how far the view can move and zoom out. */
   setExtent({ x, z, radius }: Extent): void {
+    this.quarter = null;
     this.middle.set(x, TARGET_HEIGHT, z);
     this.radius = radius;
     this.controls.cursor.copy(this.middle);
@@ -134,15 +143,38 @@ export class BoardCamera {
     this.moved = false;
     this.camera.clearViewOffset();
     this.camera.aspect = width / height;
-    let distance = (20 * this.radius) / STANDARD_RADIUS;
-    let fit = { scale: 1, dx: 0, dy: 0 };
-    // Perspective is not quite proportional to distance, so a few rounds settle it. An upright screen leaves less
-    // room to spare, so there the last round must fit as it is, also when that takes more distance than a person may
-    // zoom out to.
-    const rounds = upright ? 14 : 4;
     if (upright) this.controls.maxDistance = Infinity;
+    const at = (yaw: number) => this.settle(outline, width, height, obstacles, yaw);
+    if (upright && this.quarter === null)
+      this.quarter = this.mayTurn && at(0).distance > at(Math.PI / 2).distance * TURN_GAIN;
+    this.yaw = upright && this.quarter === true ? Math.PI / 2 : 0;
+    const { distance, fit } = at(this.yaw);
+    this.controls.maxDistance = Math.max(this.farthest, upright ? distance : 0);
+    this.shift = { x: -fit.dx, y: -fit.dy };
+    this.show(width, height);
+    if (!glide) return;
+    this.glide = { from: before, to: this.pose(), since: performance.now() };
+    this.follow(before, width, height);
+  }
+
+  /**
+   * The nearest place from which the outline fits. Perspective is not quite proportional to distance, so a few rounds
+   * settle it. An upright screen leaves less room to spare, so there the last round must fit as it is, also when that
+   * takes more distance than a person may zoom out to.
+   */
+  private settle(
+    outline: readonly THREE.Vector3[],
+    width: number,
+    height: number,
+    obstacles: readonly ScreenRect[],
+    yaw: number,
+  ): { distance: number; fit: Fit } {
+    const upright = width < height;
+    const rounds = upright ? 14 : 4;
+    let distance = (20 * this.radius) / STANDARD_RADIUS;
+    let fit: Fit = { scale: 1, dx: 0, dy: 0 };
     for (let round = 0; round < rounds; round += 1) {
-      this.place(distance, upright ? UPRIGHT_ELEVATION : ELEVATION);
+      this.place(distance, upright ? UPRIGHT_ELEVATION : ELEVATION, yaw);
       const points = outline.map((p) => this.project(p.x, p.y, p.z, width, height));
       fit = upright
         ? fitPoints(points, width, height, obstacles, undefined, UPRIGHT_CLEARANCE)
@@ -150,12 +182,32 @@ export class BoardCamera {
       if (upright && fit.scale >= 1 && fit.scale < 1.04) break;
       if (round < rounds - 1) distance /= fit.scale * (upright && round > 2 ? 0.985 : 1);
     }
-    this.controls.maxDistance = Math.max(this.farthest, upright ? distance : 0);
-    this.shift = { x: -fit.dx, y: -fit.dy };
+    return { distance, fit };
+  }
+
+  /** Glides closer until a length of 1 has `unit` pixels, with a point of the board at `centre` on the screen. */
+  flyTo(
+    point: { x: number; z: number },
+    unit: number,
+    centre: ScreenPoint,
+    width: number,
+    height: number,
+    glide: boolean,
+  ): void {
+    const before = this.pose();
+    const { target } = this.controls;
+    const away = this.camera.position.clone().sub(target);
+    away.multiplyScalar(this.unit(TARGET_HEIGHT, height) / unit);
+    target.set(point.x, TARGET_HEIGHT, point.z);
+    this.camera.position.copy(target).add(away);
+    this.shift = { x: width / 2 - centre.x, y: height / 2 - centre.y };
     this.show(width, height);
-    if (!glide) return;
-    this.glide = { from: before, to: this.pose(), since: performance.now() };
-    this.follow(before, width, height);
+    this.changed = true;
+    this.glide = glide ? { from: before, to: this.pose(), since: performance.now() } : null;
+    if (glide) this.follow(before, width, height);
+    if (this.moved) return;
+    this.moved = true;
+    this.onMoved?.();
   }
 
   private pose(): Pose {
@@ -337,13 +389,13 @@ export class BoardCamera {
     return this.ray.ray.intersectPlane(this.ground, new THREE.Vector3());
   }
 
-  private place(distance: number, elevation: number): void {
+  private place(distance: number, elevation: number, yaw: number): void {
     const { x, y, z } = this.middle;
     this.controls.target.copy(this.middle);
     this.camera.position.set(
-      x,
+      x + distance * Math.cos(elevation) * Math.sin(yaw),
       y + distance * Math.sin(elevation),
-      z + distance * Math.cos(elevation),
+      z + distance * Math.cos(elevation) * Math.cos(yaw),
     );
     this.camera.updateProjectionMatrix();
     this.controls.update();
