@@ -4,6 +4,8 @@
 
 > **Superseded in part by [D-051](../12-project-management/decision-log.md):** there are no hot-seat saves; only the host saves a network game.
 
+> **Built differently in places, see [As built](#as-built-d-082) (D-082).** The rest of this page is the original plan.
+
 ## Purpose
 
 The user-facing behaviour of saving, listing, resuming, exporting and importing games (REQ-PERS-02 to REQ-PERS-06). Data formats are in [saved-game-format](../08-storage-and-data/saved-game-format.md).
@@ -58,6 +60,18 @@ If persistent storage is not granted (iOS), the saved games screen shows a notic
 | Rules version differs after an app update | Replay compatibility check; if the engine changed outcomes, warn: "This game was started on rules version N" and resume with the **state** (not replay), flagging that replay verification is unavailable |
 | Storage full | Block autosave with an error; offer to delete finished games |
 | Resume while a game is running | Not offered |
+
+## As built (D-082)
+
+- **A game somebody quits has no result and can be resumed.** Saving is automatic; there is nothing to tap.
+- **Home** shows a card "Unfinished game" above the name: the players with their points, the turn, when it was last played, and one gold button. The host has **Resume**, the others have **Rejoin your game**, which needs no name. Older games are folded away below. Points of other players leave out their hidden cards.
+- **Throw away** asks nothing, but can be undone until the player leaves the screen.
+- **Resume** with one missing player goes straight to the code for them; otherwise to the paused game with a Reconnect button for each.
+- The host's leave dialog says that the game is saved. The other players are told that they can rejoin when the host has resumed it.
+- A game from an app with other rules, or a damaged one, is shown with the reason and can only be thrown away.
+- Only the seat played last is offered to a client. Older ones follow when it is gone, and "Join a game" works for any of them.
+
+Not built: names, snapshots, export, import, sizes, the storage warning. The limit is 5 unfinished games per device, not 20.
 
 ## Testing and Validation
 

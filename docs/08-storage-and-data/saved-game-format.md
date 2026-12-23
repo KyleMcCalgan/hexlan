@@ -2,6 +2,8 @@
 
 > **Maturity:** Planning baseline v0.1 · **Area:** Storage · **Phases:** 3, 5 · **Last reviewed:** 2026-12-20
 
+> **Built differently in places, see [As built](#as-built-d-082) (D-082).** The rest of this page is the original plan.
+
 ## Purpose
 
 The on-disk and export format of a saved game. It is a compatibility contract (REQ-PERS-05); changing it requires a `formatVersion` bump and a migration.
@@ -77,6 +79,33 @@ A save includes every player's hidden cards and the full RNG state; anyone holdi
 ## Testing and Validation
 
 Round-trip; golden fixtures for every format version stored in `tests/fixtures/saves/`; import fuzzing; replay equals state for simulated games; export/import across platforms.
+
+## As built (D-082)
+
+`src/session/saved-game.ts` holds the format and `src/engine/state-schema.ts` the strict schema of `GameState`. Tests: `tests/session/saved-game.test.ts`, with a property test that saves and loads random games at many points and compares them with the same games played without a stop.
+
+```ts
+interface SavedGame {
+  formatVersion: 1;
+  rulesVersion: number;
+  appVersion: string;            // for a bug report only
+  gameId: string;                // the same in the record of the finished game
+  lobby: LobbyState;             // session id, seats with names, colours and player ids, rules
+  tokens: { [seat]: string };    // every client's seat token
+  state: GameState;              // everything, with the deck and the dice to come
+  stats: StatsLog;               // the running totals for the summary
+  playedMs: number;              // time played, pauses not counted
+  turnLeftMs: number | null;     // what was left of the turn timer
+}
+```
+
+It is stored as JSON text in a `StoredSave { key, gameId, savedAt, stateVersion, payload, hash }`, where `hash` is the engine's hash of the text. A save is about 6 to 12 KB. It contains all hands and all seat tokens, so **it never leaves the host's device**.
+
+On load: the hash, then both versions, then the strict schema, which also runs `checkInvariants` and checks that seats, tokens and state belong together, and that nobody has won.
+
+**Another `rulesVersion` or `formatVersion` is refused** with a message on the card. The plan was to go on by state. We refuse because the rules would change in the middle of a game and the strict schema of the rule options may no longer fit. If a later version should carry old games over, it needs a migration and a test for that step. So an update with new rules ends the unfinished games: finish them first.
+
+Left out for now, because nothing uses it: the action log (and with it replay checks), a name for the save, export and import files, compression, `createdAt`, and the list of past events. After a resume the log on the screen therefore starts empty.
 
 ## Related Documents
 

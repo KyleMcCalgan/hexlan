@@ -2,6 +2,8 @@
 
 > **Maturity:** Planning baseline v0.1 · **Area:** Networking · **Phases:** 2, 5 · **Last reviewed:** 2026-12-20
 
+> **Built differently in places, see [As built](#as-built-d-082) (D-082).** The rest of this page is the original plan.
+
 ## Purpose
 
 Define what identifies a game session, a seat and a returning player, so that rejoin works and nobody can take over another player's seat.
@@ -50,6 +52,23 @@ stateDiagram-v2
 ## Host identity
 
 The host has no token: a host that restarts from a save creates a **new `sessionId`** and a new set of **seat tokens** (all clients must re-pair). The host save stores which seat belonged to which *name and colour*, and the lobby after resume lets players **claim their seats by name**, with the host confirming each claim ([host-lifecycle](host-lifecycle.md), [game-recovery](../08-storage-and-data/game-recovery.md)). Old rejoin records on clients become invalid and are removed after a `BAD_TOKEN`/`SESSION_MISMATCH`.
+
+## As built (D-082)
+
+- A host that resumes a saved game keeps the **same `sessionId` and seat tokens**. Tokens are not rotated.
+- On the pairing the host opened for one missing seat, `HELLO` is judged like this:
+
+| `HELLO` carries | Answer |
+|---|---|
+| The right session id and seat token | In |
+| A wrong token | `BAD_TOKEN`, also with the right player id |
+| Another session id | `SESSION_MISMATCH` |
+| No token, and the seat's `playerId` | In: the player's own phone, whose storage lost the seat |
+| No token, and the seat belongs to a guest without a player id | In: the host has chosen that phone by scanning it |
+| No token, and another `playerId` or none on a seat that has one | `BAD_TOKEN` |
+
+- Player ids are shown to everybody in the lobby and prove nothing ([threat-model](../11-security-and-reliability/threat-model.md)). They only count together with the host's own scan of that phone.
+- Not built: take-over of a seat that still looks connected, the abuse limit, and claiming a seat by name. **A player with a player id who has lost all storage, or opens the app in another browser, cannot take the seat back.**
 
 ## Display names and colours
 

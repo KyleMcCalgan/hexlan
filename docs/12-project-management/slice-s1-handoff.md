@@ -10,7 +10,7 @@ Where slice S1 stands and what a fresh session must know to carry on without re-
 
 The game is playable from pairing to the winner screen and live at https://kylemccalgan.github.io/hexlan/. Work is paused: the owner playtests and comes back with changes to features, ease of use and looks. `main` is the only branch, everything is merged, and `PROTOCOL_VERSION` is 4, so all phones need the same version.
 
-**When work resumes:** start with the owner's playtest notes. Record each round as one decision-log row, as D-074 and D-075 do, and update the "As built" part of the feature's doc. After that, still open: recorded device tests, saving, the Android APK (see "Still to do").
+**When work resumes:** start with the owner's playtest notes. Record each round as one decision-log row, as D-074 and D-075 do, and update the "As built" part of the feature's doc. After that, still open: recorded device tests, the Android APK (see "Still to do").
 
 **What the owner has asked for so far, and what should stay true:** few taps and no confirmation questions while playing; things happen by themselves where they can; every screen looks like the rest of the game and is easy on a phone held sideways; thorough statistics at the end.
 
@@ -55,9 +55,9 @@ Two people on two phones can create a lobby, join it, set the rules and options,
 
 - **Pairing UI gaps (S1-M4):** both sides now hold the camera while their code is generated (F-03), but not afterwards until pairing succeeds, as webrtc-architecture asks; the host does not switch to the scanner by itself after 8 s (both the scan button and the paste box are on one screen); no pre-flight checks (Wi-Fi, battery); the camera permission prompt comes when the scan button is tapped. The `.wasm` scanner path, the native `BarcodeDetector` path and `getUserMedia` are untested on any device or in CI (no camera there). The name is remembered only until the app closes (no persistence yet).
 - **WebKit pairing finding (S1-M4):** in Playwright's WebKit on Linux CI, two browser contexts paired by pasted text did not open the data channel within 30 s, while the single-page loopback passes and Chromium passes both. The cause was not investigated (R-02, mDNS-hidden candidates, is the likely suspect), so the two-context e2e tests run in Chromium only. A real iPhone Safari result is what decides.
-- **In-game reconnect:** the session layer pauses on a dropped seat and takes it back with a fresh pairing and its seat token (built and tested in memory, S1-M5). The UI has the Reconnect button (host) and a Rejoin entry (client) since S1-M6. Still missing: a rejoin record that survives an app restart (needs persistence).
+- **In-game reconnect:** the session layer pauses on a dropped seat and takes it back with a fresh pairing and its seat token (built and tested in memory, S1-M5). The UI has the Reconnect button (host) and a Rejoin entry (client) since S1-M6. Since D-082 the seat survives a closed app, and Reconnect holds the camera while the code is made, as the lobby does. No recorded device test yet. A player with a player id who has lost all storage cannot take the seat back ([session-and-identity](../04-networking/session-and-identity.md#as-built-d-082)).
 - **Deflated-SDP fallback** (fflate) and base45 text are not built; `PeerLink` refuses an SDP the compact codec cannot carry.
-- **Saving:** only the host saves; persistence (IndexedDB) is not started. The host's autosave and resume lobby are Phase 5/6 items in the docs; decide in S1 whether the slice needs them (a game lost when the host app dies is acceptable for the first device test, and should be said so).
+- **Saving (D-082):** the host saves by itself and can resume; see [game-recovery](../08-storage-and-data/game-recovery.md#as-built-d-082). Missing: export and import, a warning when saving fails or the browser may delete the data, and carrying unfinished games over an update that changes the rules (they are refused).
 - **Camera permission** is needed for real IPs instead of mDNS names while pairing ([ice-and-connectivity](../04-networking/ice-and-connectivity.md)); the text fallback exists.
 
 ## Conventions that bit

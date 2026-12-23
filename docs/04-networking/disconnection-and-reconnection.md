@@ -68,7 +68,9 @@ Host migration (a client taking over live) is DEFERRED because it requires givin
 
 ## Implementation status (S1-M5)
 
-In-memory tests only. Built: a seat whose connection closes or goes silent for 15 s pauses the game (`PAUSE` to the others, actions refused with `GAME_PAUSED`); the host starts a rejoin offer for that seat (`HostSession.reconnectSeat`); the returning client says HELLO with the session id and its seat token, gets a `WELCOME` with its snapshot, and `RESUME` follows when nobody is missing. A wrong token or session id is refused (`BAD_TOKEN`, `SESSION_MISMATCH`). Not built: the rejoin record outliving the app (it lives in memory only, no persistence yet), host autosave and resume, "claim the seat by name", skipping a missing seat.
+In-memory tests only. Built: a seat whose connection closes or goes silent for 15 s pauses the game (`PAUSE` to the others, actions refused with `GAME_PAUSED`); the host starts a rejoin offer for that seat (`HostSession.reconnectSeat`); the returning client says HELLO with the session id and its seat token, gets a `WELCOME` with its snapshot, and `RESUME` follows when nobody is missing. A wrong token or session id is refused (`BAD_TOKEN`, `SESSION_MISMATCH`). Not built: "claim the seat by name", skipping a missing seat.
+
+**Since D-082:** a client's seat is stored on the device, so Home offers "Rejoin your game" after the app was closed. It is also kept when the host closes the game or the player leaves, because the host can resume it. The host saves and resumes its game ([game-recovery](../08-storage-and-data/game-recovery.md#as-built-d-082)). The ordinary "Join a game" works for a paused or resumed game too ([who may take a seat](session-and-identity.md#as-built-d-082)). A refused rejoin says why, and trying again then takes the next code as an ordinary join. Tapping Reconnect now holds the camera open while the code is made, like "Add a player" ([ice-and-connectivity](ice-and-connectivity.md)); before, the code could contain only hidden `.local` addresses. All of this is tested in memory and between two windows of desktop Chromium, **not on phones**.
 
 ## User-facing messaging
 

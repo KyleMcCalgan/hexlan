@@ -2,7 +2,7 @@ import type { GameConfig, SecretId } from '../engine';
 import { MemoryLinkHub, MemoryNetwork } from '../transport';
 import { ClientSession } from './client-session';
 import type { SessionDeps } from './deps';
-import { HostSession } from './host-session';
+import { HostSession, type HostSessionOptions } from './host-session';
 
 /**
  * An in-process table for tests and bots: a HostSession and N ClientSessions connected through the
@@ -25,6 +25,7 @@ export interface LocalTableOptions {
   players?: string[];
   /** The players' own ids: the host's first, then one per remote player. */
   playerIds?: SecretId[];
+  saves?: HostSessionOptions['saves'];
 }
 
 /** Creates the table and joins every named player, flushing the network after each step. */
@@ -36,6 +37,7 @@ export async function createLocalTable(options: LocalTableOptions): Promise<Loca
     hostName: options.hostName ?? 'Host',
     ...(options.playerIds?.[0] === undefined ? {} : { playerId: options.playerIds[0] }),
     ...(options.config === undefined ? {} : { config: options.config }),
+    ...(options.saves === undefined ? {} : { saves: options.saves }),
   });
   if (!created.ok) throw new Error(`host failed: ${created.error.code}`);
   const host = created.session;

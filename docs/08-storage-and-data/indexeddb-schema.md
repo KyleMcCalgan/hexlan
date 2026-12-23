@@ -2,6 +2,8 @@
 
 > **Maturity:** Planning baseline v0.1 · **Area:** Storage · **Phases:** 1, 4, 5 · **Last reviewed:** 2026-12-20
 
+> **Built smaller (D-082):** version 1 has four stores: `profile` (key `key`), `records` (`gameId`), `saves` (`key`, `<gameId>:A` or `:B`) and `rejoin` (`sessionId`), without indexes and without `saveIndex`. The types are in `src/persistence/storage.ts`; see [persistence-overview](persistence-overview.md#as-built-d-082). The rest of this page is the original plan.
+
 ## Purpose
 
 The exact object stores, keys and indexes. Changes here require a database version bump and a migration.

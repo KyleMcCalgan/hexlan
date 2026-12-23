@@ -2,6 +2,8 @@
 
 > **Maturity:** Planning baseline v0.1 · **Area:** Networking · **Phases:** 5 · **Last reviewed:** 2026-12-20
 
+> **Built differently in places, see [As built](#as-built-d-082) (D-082).** The rest of this page is the original plan.
+
 ## Purpose
 
 Describe what the host device does from creating a game to ending or resuming it, and the extra care a host needs.
@@ -63,6 +65,10 @@ A simple FIFO queue per host: each inbound message is validated ([message-valida
 3. Clients pair (QR), and each **claims a seat by name**; the host confirms.
 4. When every seat is claimed and connected, the host presses **Continue**; `STATE` is sent to all and the game proceeds from the saved version, **emitting a `GAME_RESUMED` event**.
 5. The saved PRNG state continues, so subsequent dice are what they would have been.
+
+## As built (D-082)
+
+Resuming skips the lobby: Home shows the unfinished game, one tap opens it paused with the old session id, and the host calls each player back with Reconnect. Closing the game sends `GOODBYE{host_closed}` and keeps the save; there is no separate "Save and quit". There is no `GAME_RESUMED` event. Details: [game-recovery](../08-storage-and-data/game-recovery.md#as-built-d-082).
 
 ## Ending
 

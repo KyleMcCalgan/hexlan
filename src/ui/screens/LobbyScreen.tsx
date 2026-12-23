@@ -1,14 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { ColourId, SeatId } from '@/engine';
 import { t } from '@/i18n';
 import type { LobbySeat, LobbyState, StartBlocker } from '@/protocol';
-import type { PairingHandle } from '@/session';
-import {
-  useCapabilitiesStore,
-  useScreenStore,
-  useSessionStore,
-  type ActiveSession,
-} from '@/stores';
+import { useScreenStore, useSessionStore, type ActiveSession } from '@/stores';
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
 import { MenuPage, Waiting } from '../components/MenuPage';
@@ -18,6 +12,7 @@ import { SeatBadge } from '../board/SeatMarker';
 import { closeMessage } from '../close-message';
 import { colourIndex } from '../game/format';
 import { useObservable } from '../hooks/use-observable';
+import { usePairing } from '../hooks/use-pairing';
 import { PairingSheet } from './PairingSheet';
 
 const COLOURS: ColourId[] = ['c1', 'c2', 'c3', 'c4'];
@@ -66,47 +61,22 @@ function LobbyView({ session }: { session: ActiveSession }) {
   const closeReason = useObservable(session.closeReason);
   const rejection = useObservable(session.lastRejection);
   const plan = useObservable(session.startPlan);
-  const [pairing, setPairing] = useState<PairingHandle | null>(null);
+  const pairing = usePairing();
   useEffect(() => {
     if (status === 'playing' || status === 'paused' || status === 'ended') navigate('game');
   }, [status, navigate]);
   const [message, setMessage] = useState<string | null>(null);
-  const [preparing, setPreparing] = useState(false);
   const [editing, setEditing] = useState<SeatId | null>(null);
-  const scanner = useCapabilitiesStore((s) => s.scanner);
-  const mounted = useRef(true);
-  const openHandle = useRef<PairingHandle | null>(null);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-      // A pairing whose screen is gone would block "Add player" until it expired.
-      openHandle.current?.cancel();
-    };
-  }, []);
 
   const addPlayer = async () => {
     if (session.role !== 'host') return;
     setMessage(null);
-    setPairing(null);
-    setPreparing(true);
-    const release = await scanner?.hold();
-    try {
-      const next = await session.addPlayer();
-      if (!next.ok) {
-        const reason = next.error.code === 'REFUSED' ? next.error.reason : next.error.code;
+    await pairing.open(
+      () => session.addPlayer(),
+      (reason) => {
         setMessage(t('lobby.addFailed', { reason }));
-      } else if (!mounted.current) next.handle.cancel();
-      else {
-        openHandle.current = next.handle;
-        setPairing(next.handle);
-      }
-    } catch (e) {
-      setMessage(t('lobby.addFailed', { reason: e instanceof Error ? e.message : String(e) }));
-    } finally {
-      release?.();
-      setPreparing(false);
-    }
+      },
+    );
   };
 
   const goHome = () => {
@@ -136,7 +106,7 @@ function LobbyView({ session }: { session: ActiveSession }) {
     );
   }
 
-  if (preparing) {
+  if (pairing.preparing) {
     return (
       <MenuPage title={t('pair.title')}>
         <Waiting>{t('pair.preparing')}</Waiting>
@@ -144,13 +114,11 @@ function LobbyView({ session }: { session: ActiveSession }) {
     );
   }
 
-  if (pairing !== null && session.role === 'host') {
+  if (pairing.handle !== null && session.role === 'host') {
     return (
       <PairingSheet
-        handle={pairing}
-        onClose={() => {
-          setPairing(null);
-        }}
+        handle={pairing.handle}
+        onClose={pairing.close}
         onRetry={() => {
           void addPlayer();
         }}

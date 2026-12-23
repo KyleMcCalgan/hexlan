@@ -38,6 +38,7 @@ export { hashValue as hashState } from './hash';
 export { replay } from './replay';
 export type { LoggedAction, ReplayResult } from './replay';
 export { checkInvariants } from './invariants';
+export { gameStateSchema } from './state-schema';
 export { REJECT_REASONS, rejectReasonSchema } from './reject';
 export type { RejectReason } from './reject';
 export {
@@ -62,7 +63,14 @@ export type {
   PublicSeat,
 } from './schemas';
 export { totalVp, publicVp } from './scoring';
-export { finishStats, gameStatsSchema, recordStats, startStats, waysToRoll } from './stats';
+export {
+  finishStats,
+  gameStatsSchema,
+  recordStats,
+  startStats,
+  statsLogSchema,
+  waysToRoll,
+} from './stats';
 export type { GameStats, SeatStats, StatsLog } from './stats';
 export { RECORD_SCHEMA_VERSION, gameRecordSchema, makeRecord } from './record';
 export type { GameRecord, RecordInput, RecordPlayer } from './record';

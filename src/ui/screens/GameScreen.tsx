@@ -1,12 +1,19 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Action, Resource, SeatId } from '@/engine';
 import { t } from '@/i18n';
-import { COSTS, type PairingHandle } from '@/session';
-import { useScreenStore, useSessionStore, useSoundStore, type ActiveSession } from '@/stores';
+import { COSTS } from '@/session';
+import {
+  useResumeStore,
+  useScreenStore,
+  useSessionStore,
+  useSoundStore,
+  type ActiveSession,
+} from '@/stores';
 import { Art, Die } from '../art';
 import { TerrainDefs } from '../board/TerrainDefs';
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
+import { MenuPage, Waiting } from '../components/MenuPage';
 import { SoundButton } from '../components/SoundButton';
 import { closeMessage } from '../close-message';
 import { Board } from '../game/Board';
@@ -44,6 +51,7 @@ import { robberText, rolledText } from '../game/turn-text';
 import { isMyTrade, newsText } from '../game/trade';
 import { useShow } from '../game/use-show';
 import { useObservable } from '../hooks/use-observable';
+import { usePairing } from '../hooks/use-pairing';
 import { PairingSheet } from './PairingSheet';
 
 export function GameScreen() {
@@ -80,6 +88,8 @@ function GameBody({ session }: { session: ActiveSession }) {
   const navigate = useScreenStore((s) => s.navigate);
   const discard = useSessionStore((s) => s.discard);
   const rejoin = useSessionStore((s) => s.rejoin);
+  const setRejoining = useSessionStore((s) => s.setRejoining);
+  const takeCallBack = useResumeStore((s) => s.takeCallBack);
   const view = useObservable(session.game);
   const hints = useObservable(session.hints);
   const events = useObservable(session.events);
@@ -96,7 +106,7 @@ function GameBody({ session }: { session: ActiveSession }) {
   const [asked, setAsked] = useState(false);
   const [flat, setFlat] = useState(false);
   const [no3D, setNo3D] = useState(false);
-  const [pairing, setPairing] = useState<PairingHandle | null>(null);
+  const { handle: calling, preparing, open: openPairing, close: closePairing } = usePairing();
   const [panel, setPanel] = useState<PanelId | null>(null);
   /** The resource whose token opened the trade dialog. */
   const [tradeFrom, setTradeFrom] = useState<Resource | null>(null);
@@ -116,6 +126,25 @@ function GameBody({ session }: { session: ActiveSession }) {
       window.clearTimeout(timer);
     };
   }, [note]);
+  /** The host makes a code for a player who is away. */
+  const callBack = useCallback(
+    (seat: SeatId) => {
+      if (session.role !== 'host') return;
+      void openPairing(
+        () => session.reconnectSeat(seat),
+        (reason) => {
+          setNote({ kind: 'error', text: t('resume.callFailed', { reason }) });
+        },
+      );
+    },
+    [session, openPairing],
+  );
+  // After a resume with one player missing, their code is the next thing anybody needs.
+  useEffect(() => {
+    if (!takeCallBack()) return;
+    const [seat, ...others] = session.pausedSeats.get();
+    if (seat !== undefined && others.length === 0) callBack(seat);
+  }, [session, takeCallBack, callBack]);
   const { show, revealed, rolling, flying, landed, news, skip } = useShow(events, view);
   useSounds(events, view, show, landed);
   // Hooks come before the early returns below, so the placing mode is worked out here.
@@ -168,10 +197,12 @@ function GameBody({ session }: { session: ActiveSession }) {
         rejoin !== null && session.role === 'client'
           ? () => {
               discard();
+              setRejoining(true);
               navigate('join');
             }
           : null
       }
+      saved={closeReason?.kind === 'host_closed'}
       onHome={goHome}
     />
   );
@@ -192,19 +223,21 @@ function GameBody({ session }: { session: ActiveSession }) {
     );
   }
 
-  if (pairing !== null && session.role === 'host') {
-    const retry = async () => {
-      const next = await session.reconnectSeat(pairing.seat);
-      setPairing(next.ok ? next.handle : null);
-    };
+  if (preparing) {
+    return (
+      <MenuPage title={t('game.title')}>
+        <Waiting>{t('pair.preparing')}</Waiting>
+      </MenuPage>
+    );
+  }
+  if (calling !== null) {
     return (
       <PairingSheet
-        handle={pairing}
-        onClose={() => {
-          setPairing(null);
-        }}
+        handle={calling}
+        who={seatName(view, calling.seat)}
+        onClose={closePairing}
         onRetry={() => {
-          void retry();
+          callBack(calling.seat);
         }}
       />
     );
@@ -307,7 +340,6 @@ function GameBody({ session }: { session: ActiveSession }) {
     for (const f of show.flights)
       if (f.seat === view.forSeat && f.resource !== null)
         received[f.resource] = (received[f.resource] ?? 0) + 1;
-  const hostCtl = session.role === 'host' ? session : null;
 
   // One dialog at a time. What the player opened comes first, so the menu can be reached while the game is paused.
   const infoPanel = INFO.has(panel) ? panel : null;
@@ -742,23 +774,17 @@ function GameBody({ session }: { session: ActiveSession }) {
             view={view}
             paused={paused}
             onMenu={open('menu')}
-            onReconnect={
-              hostCtl === null
-                ? null
-                : (seat) => {
-                    void hostCtl.reconnectSeat(seat).then((r) => {
-                      if (r.ok) setPairing(r.handle);
-                      else setNote({ kind: 'error', text: reasonText('NOT_PLAYING') });
-                    });
-                  }
-            }
+            error={refusal}
+            onReconnect={session.role === 'host' ? callBack : null}
           />
         </Dialog>
       ) : null}
       {dialog === 'closed' ? (
         <Dialog
           title={t(
-            rejoin !== null && session.role === 'client' ? 'closed.title' : 'closed.titleOver',
+            rejoin !== null && closeReason?.kind !== 'host_closed'
+              ? 'closed.title'
+              : 'closed.titleOver',
           )}
         >
           {closed}

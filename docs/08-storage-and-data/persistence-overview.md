@@ -2,6 +2,8 @@
 
 > **Maturity:** Planning baseline v0.1 · **Area:** Storage · **Phases:** 1, 4, 5 · **Last reviewed:** 2026-12-20
 
+> **Built differently in places, see [As built](#as-built-d-082) (D-082).** The rest of this page is the original plan.
+
 ## Purpose
 
 What is stored on a device, where, how reliably, and how we cope with the storage being less durable than we would like.
@@ -55,6 +57,14 @@ Typical use is tiny (under 5 MB for dozens of games). `navigator.storage.estimat
 ## Concurrency
 
 Multiple tabs of the web build could open the same database. Use `idb` `blocked`/`versionchange` handlers; a second tab shows "The app is open in another window". The Capacitor build has one WebView.
+
+## As built (D-082)
+
+`src/persistence/storage.ts` opens one database with the collections `profile`, `records`, `saves` and `rejoin`, and checks every entry when it is read; an entry that is not valid is skipped and left in place. The app starts without waiting for it and works without it: then a game lives as long as the app. The host writes `saves` ([game-recovery](game-recovery.md#as-built-d-082)). Clients write `rejoin`: `{ sessionId, seat, seatToken, hostName, savedAt }`.
+
+A client's seat is stored when the game starts and stays when the connection is lost, when the host closes the game and when the player leaves. It goes when somebody has won, when the player throws it away, or after 30 days.
+
+Not built: a settings store, diagnostics, a quota warning, quarantine and "Delete all data".
 
 ## Privacy
 

@@ -19,7 +19,8 @@ export function JoinScreen() {
   const session = useSessionStore((s) => s.session);
   const playerName = useSessionStore((s) => s.playerName);
   const join = useSessionStore((s) => s.join);
-  const rejoin = useSessionStore((s) => s.rejoin);
+  const rejoin = useSessionStore((s) => (s.rejoining ? s.rejoin : null));
+  const setRejoining = useSessionStore((s) => s.setRejoining);
   const discard = useSessionStore((s) => s.discard);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -56,7 +57,11 @@ export function JoinScreen() {
           discard();
           navigate('home');
         }}
-        onRetry={discard}
+        onRetry={() => {
+          // The host knows better which game is open: the next code is taken as it comes.
+          if (client.closeReason.get()?.kind === 'rejected') setRejoining(false);
+          discard();
+        }}
       />
     );
   }

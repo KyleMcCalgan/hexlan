@@ -1,0 +1,194 @@
+import { z } from 'zod';
+import {
+  RULES_VERSION,
+  gameStateSchema,
+  hashState,
+  secretIdSchema,
+  seatIdSchema,
+  statsLogSchema,
+  totalVp,
+  publicVp,
+  type ColourId,
+  type SecretId,
+} from '../engine';
+import { isOccupied, lobbyStateSchema } from '../protocol';
+import type { AppStorage, StoredSave } from '../persistence';
+
+/**
+ * An unfinished game on the host's device (docs/08-storage-and-data/saved-game-format.md, D-082). It holds all hands,
+ * the deck, the dice to come and every seat token: it is never sent to anybody.
+ */
+export const SAVE_FORMAT_VERSION = 1;
+/** Older unfinished games go when a new one is saved. */
+export const MAX_UNFINISHED = 5;
+
+const ms = z.number().int().min(0);
+
+const savedGameSchema = z
+  .strictObject({
+    formatVersion: z.literal(SAVE_FORMAT_VERSION),
+    rulesVersion: z.literal(RULES_VERSION),
+    /** For a bug report only. */
+    appVersion: z.string().max(32),
+    gameId: secretIdSchema,
+    /** Session id, seats with names, colours and player ids, and the rules. */
+    lobby: lobbyStateSchema,
+    tokens: z.partialRecord(seatIdSchema, secretIdSchema),
+    state: gameStateSchema,
+    stats: statsLogSchema,
+    /** Time played so far, pauses not counted. */
+    playedMs: ms,
+    /** What the player had left of their time; null without the turn timer. */
+    turnLeftMs: ms.nullable(),
+  })
+  .refine((g) => g.state.winner === null, { error: 'the game is over' })
+  .refine(
+    (g) =>
+      g.state.rulesVersion === g.rulesVersion &&
+      g.lobby.seats.length === g.state.seatOrder.length &&
+      g.lobby.seats.every(
+        (s) =>
+          isOccupied(s) &&
+          g.state.seats[s.seat] !== undefined &&
+          (s.isHost ? s.seat === g.lobby.hostSeat : g.tokens[s.seat] !== undefined),
+      ),
+    { error: 'seats and state do not belong together' },
+  );
+export type SavedGame = z.infer<typeof savedGameSchema>;
+
+export type Slot = 'A' | 'B';
+type Saves = AppStorage['saves'];
+
+export const slotKey = (gameId: SecretId, slot: Slot): string => `${gameId}:${slot}`;
+export const otherSlot = (slot: Slot): Slot => (slot === 'A' ? 'B' : 'A');
+
+export function packSave(game: SavedGame, slot: Slot, savedAt: number): StoredSave {
+  const payload = JSON.stringify(game);
+  return {
+    key: slotKey(game.gameId, slot),
+    gameId: game.gameId,
+    savedAt: Math.max(0, Math.round(savedAt)),
+    stateVersion: game.state.stateVersion,
+    payload,
+    hash: hashState(payload),
+  };
+}
+
+/** `old`: another version of the app wrote it. `damaged`: it is not what was written. */
+export type SaveProblem = 'old' | 'damaged' | 'missing';
+type Unpacked = { ok: true; game: SavedGame } | { ok: false; reason: SaveProblem };
+
+const versionsSchema = z.object({ formatVersion: z.number(), rulesVersion: z.number() });
+
+export function unpackSave(save: StoredSave): Unpacked {
+  const damaged = { ok: false, reason: 'damaged' } as const;
+  if (hashState(save.payload) !== save.hash) return damaged;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(save.payload);
+  } catch {
+    return damaged;
+  }
+  const versions = versionsSchema.safeParse(raw);
+  if (!versions.success) return damaged;
+  // Other rules would change what the players had agreed on in the middle of their game.
+  if (
+    versions.data.formatVersion !== SAVE_FORMAT_VERSION ||
+    versions.data.rulesVersion !== RULES_VERSION
+  )
+    return { ok: false, reason: 'old' };
+  const game = savedGameSchema.safeParse(raw);
+  return game.success && game.data.gameId === save.gameId ? { ok: true, game: game.data } : damaged;
+}
+
+/** Newest first. The version counts every action of a game; the clock of a phone can be set back. */
+const newestFirst = (a: StoredSave, b: StoredSave): number =>
+  b.stateVersion - a.stateVersion || b.savedAt - a.savedAt;
+
+export type LoadedSave =
+  { ok: true; game: SavedGame; slot: Slot; savedAt: number } | { ok: false; reason: SaveProblem };
+
+/** The newest slot that is intact. */
+function bestOf(slots: readonly StoredSave[]): LoadedSave {
+  let problem: SaveProblem = 'missing';
+  for (const save of [...slots].sort(newestFirst)) {
+    const r = unpackSave(save);
+    if (r.ok)
+      return {
+        ...r,
+        slot: save.key === slotKey(save.gameId, 'A') ? 'A' : 'B',
+        savedAt: save.savedAt,
+      };
+    if (problem !== 'old') problem = r.reason;
+  }
+  return { ok: false, reason: problem };
+}
+
+const lastSaved = (slots: readonly StoredSave[]): number =>
+  Math.max(...slots.map((s) => s.savedAt));
+
+function byGame(all: readonly StoredSave[]): Map<SecretId, StoredSave[]> {
+  const games = new Map<SecretId, StoredSave[]>();
+  for (const save of all) games.set(save.gameId, [...(games.get(save.gameId) ?? []), save]);
+  return games;
+}
+
+export async function loadSavedGame(saves: Saves, gameId: SecretId): Promise<LoadedSave> {
+  const slots = await Promise.all([
+    saves.get(slotKey(gameId, 'A')),
+    saves.get(slotKey(gameId, 'B')),
+  ]);
+  return bestOf(slots.filter((s) => s !== null));
+}
+
+/** What a list shows of an unfinished game. */
+export interface SavedGameInfo {
+  gameId: SecretId;
+  savedAt: number;
+  /** Null when it can go on. */
+  problem: SaveProblem | null;
+  /** 0 during the opening. */
+  turn: number;
+  /** The host first. Points as this device's player may know them: hidden cards count only for themselves. */
+  players: { name: string; colour: ColourId; points: number }[];
+}
+
+/** The unfinished games on this device, last played first. */
+export async function listSavedGames(saves: Saves): Promise<SavedGameInfo[]> {
+  const list = [...byGame(await saves.all())].map(([gameId, slots]): SavedGameInfo => {
+    const best = bestOf(slots);
+    if (!best.ok)
+      return { gameId, savedAt: lastSaved(slots), problem: best.reason, turn: 0, players: [] };
+    const { state, lobby } = best.game;
+    return {
+      gameId,
+      savedAt: best.savedAt,
+      problem: null,
+      turn: state.turn.turnNumber,
+      players: lobby.seats.flatMap(({ seat, isHost }) => {
+        const s = state.seats[seat];
+        if (s === undefined) return [];
+        const points = isHost ? totalVp(state, s) : publicVp(state, s);
+        return [{ name: s.name, colour: s.colour, points }];
+      }),
+    };
+  });
+  return list.sort((a, b) => b.savedAt - a.savedAt);
+}
+
+/** Takes both slots of a game out and returns them, so that a slip of the finger can be undone. */
+export async function removeSavedGame(saves: Saves, gameId: SecretId): Promise<StoredSave[]> {
+  const slots = (await saves.all()).filter((s) => s.gameId === gameId);
+  await saves.remove(slotKey(gameId, 'A'), slotKey(gameId, 'B'));
+  return slots;
+}
+
+/** Keeps the game being played and the newest others. */
+export async function pruneSavedGames(saves: Saves, playing: SecretId): Promise<void> {
+  const others = [...byGame(await saves.all())]
+    .filter(([gameId]) => gameId !== playing)
+    .sort(([, a], [, b]) => lastSaved(b) - lastSaved(a));
+  const old = others.slice(MAX_UNFINISHED - 1).map(([gameId]) => gameId);
+  if (old.length > 0)
+    await saves.remove(...old.flatMap((id) => [slotKey(id, 'A'), slotKey(id, 'B')]));
+}

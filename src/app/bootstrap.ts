@@ -1,3 +1,5 @@
+import { gameRecordSchema } from '@/engine';
+import { openStorage } from '@/persistence';
 import { createPlatform } from '@/platform';
 import {
   useAppInfoStore,
@@ -9,6 +11,18 @@ import {
 import { createSessionDeps } from './session-deps';
 import { syncScreenWithHistory } from './history';
 import { collectVersionInfo } from './versions';
+
+/** A phone closes an app in the background without a word, so the host writes its game whenever it is hidden. */
+function saveOnHide(): void {
+  const save = () => {
+    const { session } = useSessionStore.getState();
+    if (session?.role === 'host') void session.saveNow();
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') save();
+  });
+  window.addEventListener('pagehide', save);
+}
 
 /** Creates the platform and wires its events into the stores. Returns the update action. */
 export function bootstrap(): { applyUpdate: () => void } {
@@ -34,6 +48,13 @@ export function bootstrap(): { applyUpdate: () => void } {
   })();
 
   useSessionStore.getState().setDeps(createSessionDeps(__APP_VERSION__));
+  // The app starts at once; what the device remembers follows a moment later.
+  void openStorage({ record: (value) => gameRecordSchema.safeParse(value).data ?? null }).then(
+    (storage) => {
+      useSessionStore.getState().setStorage(storage);
+    },
+  );
+  saveOnHide();
   useCapabilitiesStore.getState().setScanner(platform.scanner);
   useSoundStore.getState().setService(platform.sound);
   // Keep the screen on while a session exists (REQ: app-lifecycle-and-keep-awake).
