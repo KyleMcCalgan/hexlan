@@ -25,6 +25,9 @@ test.beforeEach(async ({ request }) => {
   await request.get(`http://localhost:${process.env.E2E_PORT ?? '4173'}/__switch/v1`);
 });
 
+/** A tap this soon after the buttons changed is taken for the second half of a double tap (Foot.tsx). */
+const DOUBLE_TAP_MS = 450;
+
 const SMALL_UPRIGHT = { width: 360, height: 640 };
 
 const upright = (page: Page) => page.locator('.up-foot');
@@ -148,11 +151,13 @@ test('a seven upright on the smallest phone: discard, robber and steal', async (
   let me = host;
   for (let turn = 0; turn < 60; turn += 1) {
     me = await whoRolls(host, guest);
+    await me.waitForTimeout(DOUBLE_TAP_MS);
     await turnIsMine(me).click();
-    const roll = me.getByTestId('last-roll');
-    await expect(roll).toBeAttached();
-    if ((await roll.textContent())?.endsWith('= 7') === true) break;
-    await rested(me);
+    // On a seven the sheet for discarding takes the place of the small dice.
+    const discard = me.getByTestId('discard');
+    await expect(me.getByTestId('last-roll').or(discard).first()).toBeAttached();
+    await expect(me.getByTestId('game')).toHaveAttribute('data-show', 'none', { timeout: 10_000 });
+    if ((await discard.count()) > 0) break;
     await me.getByRole('button', { name: 'End turn' }).click();
   }
   const other = me === host ? guest : host;

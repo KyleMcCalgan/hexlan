@@ -41,6 +41,8 @@ export function TopStrip({
           const seat = view.seats[id];
           if (seat === undefined) return null;
           const away = offline.includes(id);
+          // A long name in a narrow pill: two smaller lines say more than its first three letters.
+          const wraps = seat.name.length > (others.length === 3 ? 5 : 10) && !one;
           const stats = (
             <QuickStats
               view={view}
@@ -61,7 +63,9 @@ export function TopStrip({
                 }}
               >
                 <SeatBadge seat={colourIndex(seat.colour)} size={one ? 28 : 22} onDark />
-                <span className="min-w-0 grow truncate text-left">{seat.name}</span>
+                <span className={`min-w-0 grow text-left ${wraps ? 'up-long-name' : 'truncate'}`}>
+                  {seat.name}
+                </span>
                 {away ? <span className="sr-only">{t('players.offline')}</span> : null}
                 {one ? <span className="up-gap" /> : null}
                 <Art name="star" size={one ? 18 : 14} />

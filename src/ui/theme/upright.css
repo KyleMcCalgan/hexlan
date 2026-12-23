@@ -36,6 +36,16 @@
     inset: -4px 0 -14px;
     content: '';
   }
+  .up-long-name {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 11px;
+    line-height: 12px;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
   .up-players .quick-stats {
     margin-inline: 6px;
     padding-inline: 4px;
@@ -230,8 +240,8 @@
   .up-title {
     position: absolute;
     top: -19px;
-    right: 52px;
-    left: 52px;
+    right: 58px;
+    left: 58px;
     display: flex;
     justify-content: center;
   }

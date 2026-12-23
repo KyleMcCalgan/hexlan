@@ -85,7 +85,8 @@ function Token({
   const face = (
     <>
       <Art name={resource} size={28} />
-      <span className="count" aria-hidden={onTap === undefined || undefined}>
+      {/* The label says the number too, in words. */}
+      <span className="count" aria-hidden="true">
         {held - taken}
       </span>
     </>
