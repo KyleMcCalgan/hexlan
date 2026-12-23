@@ -1,4 +1,4 @@
-import type { GameEvent, GameView, Resource, SeatId } from '@/engine';
+import type { GameEvent, GameHints, GameView, Resource, SeatId, TradeOffer } from '@/engine';
 import { t } from '@/i18n';
 import { RESOURCE_LIST, bundleText, eventText, resourceName, seatName } from './format';
 
@@ -116,6 +116,68 @@ export function bankProblem(
     });
   if (take === null) return t('trade.need.get');
   return bank[take] < 1 ? t('trade.bankEmpty', { resource: resourceName(take) }) : null;
+}
+
+/** A card added to a side of the offer, or why it was not. */
+export function added(
+  draft: Draft,
+  side: Side,
+  r: Resource,
+  hand: Draft,
+  max: number,
+): Partial<TradeForm> {
+  const why = cannotAdd(draft, side, r, hand, max);
+  return why === null ? { refused: null, draft: addOne(draft, side, r) } : { refused: why };
+}
+
+/** A tap on a player: the offer goes to them, or no longer does. */
+export const toggled = (left: readonly SeatId[], seat: SeatId): Partial<TradeForm> => ({
+  refused: null,
+  left: left.includes(seat) ? left.filter((s) => s !== seat) : [...left, seat],
+});
+
+/** The form as the offer that is out was made, so it can be changed and sent again. */
+export const reopened = (
+  offer: TradeOffer,
+  others: readonly SeatId[],
+): Pick<TradeForm, 'draft' | 'left'> => ({
+  draft: draftOf(offer.give, offer.want),
+  left: others.filter((s) => !offer.to.includes(s)),
+});
+
+/**
+ * Where a trade stands, the same for both ways of holding the phone. Null for somebody who cannot trade.
+ * `message` always says something: what is still missing, why the last tap did nothing, or that all is ready.
+ */
+export function tradeState(
+  view: GameView,
+  hints: GameHints,
+  form: TradeForm,
+  error: string | null,
+) {
+  const me = hints.seat;
+  const hand = view.me?.hand;
+  if (me === null || hand === undefined) return null;
+  const { tab, draft, left, give, take, refused } = form;
+  const others = view.seatOrder.filter((s) => s !== me);
+  const to = others.filter((s) => !left.includes(s));
+  const mine = view.pendingTrade?.from === me ? view.pendingTrade : null;
+  const answers = mine === null ? [] : mine.to.map((s) => mine.responses[s]);
+  const nobody = answers.length > 0 && answers.every((a) => a === 'decline');
+  const problem =
+    tab === 'bank'
+      ? bankProblem(give, take, hints.bankRates, hand, view.bankCounts)
+      : mine === null
+        ? offerProblem(draft, hand, to)
+        : null;
+  const message =
+    error ??
+    refused ??
+    problem ??
+    (tab === 'bank' || mine === null
+      ? t('trade.ready')
+      : t(nobody ? 'trade.nobody' : 'trade.waiting'));
+  return { hand, others, to, mine, nobody, problem, message };
 }
 
 /** The cards of an offer this hand cannot pay: "1 ore". Null when it can. */

@@ -4,7 +4,8 @@ import { Art } from '../art';
 import { SeatBadge } from '../board/SeatMarker';
 import { Button } from '../components/Button';
 import { CardPicker } from './CardPicker';
-import { RESOURCE_LIST, colourIndex, seatName } from './format';
+import { chosenTotal, discardOf } from './discard';
+import { colourIndex, seatName } from './format';
 
 interface DiscardPanelProps {
   view: GameView;
@@ -20,7 +21,7 @@ export function DiscardPanel({ view, hints, run, chosen, onChoose }: DiscardPane
   const hand = view.me?.hand;
   const owed = hints.discardOwed;
   if (owed === 0 || hand === undefined) return null;
-  const total = RESOURCE_LIST.reduce((n, r) => n + chosen[r], 0);
+  const total = chosenTotal(chosen);
   return (
     <div data-testid="discard" className="flex flex-col gap-2">
       <div className="flex items-center justify-between">
@@ -42,12 +43,7 @@ export function DiscardPanel({ view, hints, run, chosen, onChoose }: DiscardPane
           disabledReason={total === owed ? undefined : t('discard.need', { count: owed })}
           onUnavailable={() => undefined}
           onClick={() => {
-            run({
-              type: 'DISCARD',
-              cards: Object.fromEntries(
-                RESOURCE_LIST.filter((r) => chosen[r] > 0).map((r) => [r, chosen[r]]),
-              ),
-            });
+            run(discardOf(chosen));
           }}
         >
           {t('discard.confirm')}

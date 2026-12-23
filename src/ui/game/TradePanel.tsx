@@ -5,17 +5,18 @@ import { baseBankRate } from '@/session';
 import { Art } from '../art';
 import { SeatBadge } from '../board/SeatMarker';
 import { Button } from '../components/Button';
+import { AnswerMark } from './AnswerMark';
 import { RESOURCE_LIST, bundleText, colourIndex, resourceName, seatName } from './format';
 import { Swap } from './OfferCard';
 import {
-  addOne,
-  bankProblem,
+  added,
   cannotAdd,
-  draftOf,
   givenIn,
-  offerProblem,
   pickFor,
   putBack,
+  reopened,
+  toggled,
+  tradeState,
   wantedIn,
   type Side,
   type TradeForm,
@@ -43,32 +44,12 @@ export function TradePanel({ view, hints, run, form, onForm, error }: TradePanel
   };
   const name = useId();
 
-  const me = hints.seat;
-  const hand = view.me?.hand;
-  if (me === null || hand === undefined) return null;
-  const others = view.seatOrder.filter((s) => s !== me);
-  const to = others.filter((s) => !left.includes(s));
-  const mine = view.pendingTrade?.from === me ? view.pendingTrade : null;
-  const answers = mine === null ? [] : mine.to.map((s) => mine.responses[s]);
-  const nobody = answers.length > 0 && answers.every((a) => a === 'decline');
-
-  const problem =
-    tab === 'bank'
-      ? bankProblem(give, take, hints.bankRates, hand, view.bankCounts)
-      : mine === null
-        ? offerProblem(draft, hand, to)
-        : null;
-  const message =
-    error ??
-    refused ??
-    problem ??
-    (tab === 'bank' || mine === null
-      ? t('trade.ready')
-      : t(nobody ? 'trade.nobody' : 'trade.waiting'));
+  const state = tradeState(view, hints, form, error);
+  if (state === null) return null;
+  const { hand, others, to, mine, nobody, problem, message } = state;
 
   const add = (side: Side, r: Resource) => {
-    const why = cannotAdd(draft, side, r, hand, view.config.supplies.bank);
-    onForm(why === null ? { refused: null, draft: addOne(draft, side, r) } : { refused: why });
+    onForm(added(draft, side, r, hand, view.config.supplies.bank));
   };
   const pick = (side: Side, r: Resource) => {
     onForm({ refused: null, ...pickFor(form, side, r) });
@@ -233,10 +214,7 @@ export function TradePanel({ view, hints, run, form, onForm, error }: TradePanel
                     type="checkbox"
                     checked={!left.includes(s)}
                     onChange={() => {
-                      onForm({
-                        refused: null,
-                        left: left.includes(s) ? left.filter((x) => x !== s) : [...left, s],
-                      });
+                      onForm(toggled(left, s));
                     }}
                   />
                   <SeatBadge seat={colourIndex(view.seats[s]?.colour ?? 'c1')} size={22} />
@@ -270,26 +248,7 @@ export function TradePanel({ view, hints, run, form, onForm, error }: TradePanel
                 <li key={s} className="card-row flex min-h-13 items-center gap-2 px-2">
                   <SeatBadge seat={colourIndex(view.seats[s]?.colour ?? 'c1')} size={26} />
                   <span className="min-w-0 grow basis-0 truncate font-extrabold">{who}</span>
-                  <span
-                    role="status"
-                    className="flex shrink-0 items-center gap-1 text-sm font-bold"
-                  >
-                    <span className="sr-only">{who}</span>
-                    {answer === undefined ? (
-                      <span className="spinner size-5" aria-hidden="true" />
-                    ) : answer === 'accept' ? (
-                      <Art name="check" size={20} className="text-leaf-500" />
-                    ) : (
-                      <Art name="cross" size={18} className="text-berry-500" />
-                    )}
-                    {t(
-                      answer === undefined
-                        ? 'trade.pending'
-                        : answer === 'accept'
-                          ? 'trade.accepted'
-                          : 'trade.declined',
-                    )}
-                  </span>
+                  <AnswerMark who={who} answer={answer} />
                   {answer === 'accept' ? (
                     <Button
                       variant="confirm"
@@ -319,10 +278,7 @@ export function TradePanel({ view, hints, run, form, onForm, error }: TradePanel
               className="w-36 px-2"
               onClick={() => {
                 // Back to the offer as it was, so it can be changed and sent again.
-                onForm({
-                  draft: draftOf(mine.give, mine.want),
-                  left: others.filter((s) => !mine.to.includes(s)),
-                });
+                onForm(reopened(mine, others));
                 run({ type: 'CANCEL_TRADE', tradeId: mine.id });
               }}
             >

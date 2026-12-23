@@ -1,4 +1,4 @@
-import type { DevCardType, GameHints, GameView, Resource } from '@/engine';
+import type { Action, DevCardType, GameHints, GameView, Resource } from '@/engine';
 import { t } from '@/i18n';
 import { RESOURCE_LIST, bundleText, resourceName, seatName } from './format';
 import type { Show } from './show';
@@ -52,6 +52,23 @@ export function cardGroups(view: GameView, hints: GameHints, rolling: boolean): 
       });
   }
   return [...groups.values()].sort((a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state));
+}
+
+export const groupKey = ({ state, type }: CardGroup) => `${state}-${type}`;
+
+/** The action that plays a card at once; null for the cards that ask for resources first. */
+export function playAtOnce(type: PlayedType): Action | null {
+  if (type === 'knight') return { type: 'PLAY_KNIGHT' };
+  return type === 'road_building' ? { type: 'PLAY_ROAD_BUILDING' } : null;
+}
+
+/** The card whose question is open. Another turn or a lost connection takes the question away again. */
+export function askedCard(
+  asking: CardsForm['asking'],
+  hints: GameHints,
+  rolling: boolean,
+): CardsForm['asking'] {
+  return asking !== null && !rolling && hints.playableCards.includes(asking) ? asking : null;
 }
 
 /** How many cards Year of Plenty gives: two, or what is left when the bank is as good as empty. */

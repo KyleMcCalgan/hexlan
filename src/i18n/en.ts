@@ -285,6 +285,13 @@ export const en = {
   'upright.tapSpot': 'Tap a ring on the board.',
   'upright.tapTile': 'Tap the tile to block.',
   'upright.lastNews': 'Last event. Open the log:',
+  'upright.tapCards': 'Tap cards in your hand',
+  'upright.fromHand': 'from your hand',
+  'upright.giveMore': 'Give one more {resource} (now {n}), {left} left',
+  'upright.discardToken': 'Choose one {resource} ({n} chosen, {left} left)',
+  'upright.inHand': '{resource}: {n}',
+  'upright.chosen': '{label}. Chosen.',
+  'upright.stealWho': 'Who do you take a card from?',
 
   'hud.yourTurn': 'Your turn',
   'hud.yourMove': 'Your move',

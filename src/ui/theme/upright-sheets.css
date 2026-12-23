@@ -1,1 +1,180 @@
 /* The sheets of the upright game: trade, offers, discarding, stealing and development cards (D-087). */
+@layer components {
+  /* The close button reaches a little into the sheet: what stands first keeps clear of it. */
+  .up-sheet .up-close + * {
+    margin-top: 6px;
+  }
+  .up-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .up-line {
+    display: flex;
+    min-height: 20px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 4px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  /* Two lines of room, so a longer message does not move anything. */
+  .up-status {
+    display: flex;
+    height: 32px;
+    min-width: 0;
+    align-items: center;
+    justify-content: flex-end;
+    font-size: var(--text-sm);
+    font-weight: 800;
+    line-height: 16px;
+    text-align: right;
+  }
+  .up-stack > .up-status {
+    justify-content: center;
+    text-align: center;
+  }
+
+  .up-five {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .pick-tile.up-get {
+    min-height: 50px;
+  }
+  .pick-tile.up-bank {
+    min-height: 60px;
+    gap: 0;
+  }
+  .up-left {
+    font-size: var(--text-xs);
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    line-height: 14px;
+  }
+  .up-get input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .up-get:has(:focus-visible) {
+    outline: 3px solid var(--color-ink-900);
+    outline-offset: 2px;
+  }
+  .up-minus-row {
+    min-height: 40px;
+  }
+  .up-minus-row > span {
+    min-width: 0;
+  }
+  .up-minus-row .up-minus {
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    min-height: 40px;
+    padding: 0;
+    font-size: 22px;
+  }
+  .up-minus-note {
+    display: flex;
+    height: 40px;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--text-xs);
+    font-weight: 800;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  /* The buttons of a sheet share the row equally. */
+  .up-row {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+  }
+  .up-sheet .up-actions > span:has(> .grow),
+  .up-row > span {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+  .up-sheet .up-actions .btn.grow {
+    width: 100%;
+    height: 58px;
+    padding-inline: 6px;
+  }
+  .up-to {
+    display: flex;
+    min-width: 0;
+    flex: 1.35;
+    gap: 6px;
+  }
+  .up-to > .tile {
+    min-height: 58px;
+  }
+
+  .up-cards {
+    display: flex;
+    max-height: 42dvh;
+    justify-content: center;
+    overflow-y: auto;
+    padding-top: 5px;
+  }
+  .up-cards .dev-card-note {
+    min-height: 30px;
+  }
+  /* A second row of cards: smaller pictures, so both fit. */
+  .up-cards[data-many='true'] .dev-card-picture {
+    height: 36px;
+  }
+  .up-cards[data-many='true'] .dev-card-count {
+    top: 52px;
+  }
+  .up-cards[data-many='true'] .dev-card-lock {
+    top: 48px;
+  }
+  .up-no-cards {
+    display: flex;
+    min-height: 80px;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    text-align: center;
+  }
+  .up-rule {
+    display: flex;
+    min-height: 36px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+    font-size: var(--text-sm);
+    font-weight: 800;
+    line-height: 1.25;
+    text-align: center;
+  }
+  .up-buy-info {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 4px;
+    font-size: var(--text-xs);
+    font-weight: 800;
+    line-height: 16px;
+  }
+
+  @media (min-height: 760px) {
+    .up-stack {
+      gap: 9px;
+    }
+    .up-sheet .up-actions .btn.grow {
+      height: 62px;
+    }
+  }
+}
