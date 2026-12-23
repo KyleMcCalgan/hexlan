@@ -298,6 +298,8 @@ test('the flat board moves under one finger and grows under two, and the page do
   await expect(page.getByTestId('callout')).toHaveCount(0);
   expect(await pieceCount(page)).toBe(0);
   await reset.click();
+  // The board glides back; a tap before that would meet something else.
+  await expect.poll(async () => Math.abs((await rect()).width - start.width)).toBeLessThan(0.5);
   await page.getByTestId('target-vertex').nth(20).tap({ force: true });
   await page.getByTestId('callout').getByRole('button', { name: TICK }).click();
   await expect.poll(() => pieceCount(page), { timeout: 15_000 }).toBe(1);
