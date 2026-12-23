@@ -333,8 +333,6 @@ export const en = {
   'leave.helpHost':
     'The game stops for everybody. It is saved: you can resume it from the home screen.',
   'leave.stay': 'Keep playing',
-  'menu.soundOn': 'Sound: on',
-  'menu.soundOff': 'Sound: off',
   'menu.volume': 'Volume',
   'menu.volumeAt': '{n} percent',
   'menu.volumeOff': 'Off',
