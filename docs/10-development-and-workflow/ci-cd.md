@@ -19,7 +19,7 @@ Specify GitHub Actions workflows for checking, building, deploying and releasing
 
 ## Status (P1-M2)
 
-Implemented: `ci.yml` (one `verify` job: lint, typecheck, format check, tests, banned terms, docs check, licence report, advisory `npm audit`, PWA build with the Pages base path, `dist` artefact), `deploy-pages.yml` (written, **not enabled**), Dependabot for npm and Actions. Added in P1-M3: `e2e.yml` (Playwright on Chromium and WebKit; offline, install, update and sub-path tests) and source-map removal in `deploy-pages.yml` (its offline smoke test was removed by D-058). `ci.yml` also runs `check:contrast`. Not yet: the debug-APK job (needs the P1-M4 `android/` project), coverage, bundle-size check, e2e, nightly, release workflows. Actions are pinned by commit SHA with the version in a comment.
+Implemented: `ci.yml` (one `verify` job: lint, typecheck, format check, tests, banned terms, docs check, licence report, advisory `npm audit`, PWA build with the Pages base path, `dist` artefact), `deploy-pages.yml` (written, **not enabled**), Dependabot for npm and Actions. Added in P1-M3: `e2e.yml` (Playwright on Chromium and WebKit, one job for each since the replay tests made a single job reach its 20-minute limit; offline, install, update and sub-path tests) and source-map removal in `deploy-pages.yml` (its offline smoke test was removed by D-058). `ci.yml` also runs `check:contrast`. Not yet: the debug-APK job (needs the P1-M4 `android/` project), coverage, bundle-size check, e2e, nightly, release workflows. Actions are pinned by commit SHA with the version in a comment.
 
 ## Pipeline sketch
 
