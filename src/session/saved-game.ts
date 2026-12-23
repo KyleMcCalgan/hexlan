@@ -1,8 +1,11 @@
 import { z } from 'zod';
 import {
+  MAX_MOVES,
   RULES_VERSION,
   gameStateSchema,
   hashState,
+  moveSchema,
+  replaySetupSchema,
   secretIdSchema,
   seatIdSchema,
   statsLogSchema,
@@ -18,7 +21,9 @@ import type { AppStorage, StoredSave } from '../persistence';
  * An unfinished game on the host's device (docs/08-storage-and-data/saved-game-format.md, D-082). It holds all hands,
  * the deck, the dice to come and every seat token: it is never sent to anybody.
  */
-export const SAVE_FORMAT_VERSION = 1;
+export const SAVE_FORMAT_VERSION = 2;
+/** 1 had no `log`: such a game goes on as before, and there is no replay of it. */
+const READABLE_VERSIONS: readonly number[] = [1, SAVE_FORMAT_VERSION];
 /** Older unfinished games go when a new one is saved. */
 export const MAX_UNFINISHED = 5;
 
@@ -26,7 +31,7 @@ const ms = z.number().int().min(0);
 
 const savedGameSchema = z
   .strictObject({
-    formatVersion: z.literal(SAVE_FORMAT_VERSION),
+    formatVersion: z.union([z.literal(1), z.literal(SAVE_FORMAT_VERSION)]),
     rulesVersion: z.literal(RULES_VERSION),
     /** For a bug report only. */
     appVersion: z.string().max(32),
@@ -36,6 +41,14 @@ const savedGameSchema = z
     tokens: z.partialRecord(seatIdSchema, secretIdSchema),
     state: gameStateSchema,
     stats: statsLogSchema,
+    /** The moves so far, for the replay (D-096); seed and rules are in the state. A bad one costs only the replay. */
+    log: z
+      .strictObject({
+        players: replaySetupSchema.shape.players,
+        moves: z.array(moveSchema).max(MAX_MOVES),
+      })
+      .optional()
+      .catch(undefined),
     /** Time played so far, pauses not counted. */
     playedMs: ms,
     /** What the player had left of their time; null without the turn timer. */
@@ -93,7 +106,7 @@ export function unpackSave(save: StoredSave): Unpacked {
   if (!versions.success) return damaged;
   // Other rules would change what the players had agreed on in the middle of their game.
   if (
-    versions.data.formatVersion !== SAVE_FORMAT_VERSION ||
+    !READABLE_VERSIONS.includes(versions.data.formatVersion) ||
     versions.data.rulesVersion !== RULES_VERSION
   )
     return { ok: false, reason: 'old' };
