@@ -11,7 +11,7 @@ Specify caching, update flow and offline guarantees for the web build, with the 
 | Aspect | Decision |
 |---|---|
 | Plugin | `vite-plugin-pwa` (Workbox `generateSW`), `registerType: 'prompt'` |
-| Precache | All build output: HTML, JS, CSS, fonts, icons, SVG assets, **the QR decoder `.wasm`**, sounds. Nothing is fetched from a CDN at runtime |
+| Precache | All build output: HTML, JS, CSS, fonts, icons, SVG assets, **the QR decoder `.wasm`**, sounds, pictures of the flat board. Left out: `icon-512.png` and `icon-maskable-512.png`, which only the phone's installer reads (D-094). Nothing is fetched from a CDN at runtime |
 | Runtime caching | None needed; the app makes no network requests during play |
 | Navigation | Navigate fallback to `index.html` for the base path (single document app) |
 | Cache cleanup | `cleanupOutdatedCaches: true`; a new version's precache replaces the old after activation |

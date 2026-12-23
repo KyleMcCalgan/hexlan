@@ -11,10 +11,11 @@ List every asset the app needs, how each is made and tracked, and the technical 
 | Group | Items | Format | Source | Phase |
 |---|---|---|---|---|
 | App icons | Master mark, PWA icons (192/512/maskable), Apple touch (180), Android adaptive icon, favicon | PNG master → PNG | AI-generated for the owner, see the register (D-076) | 4/6 |
-| Splash | Android splash, iOS splash (optional) | PNG generated | Original | 6 |
+| Splash | The app's own splash screen (D-095); Android splash, iOS start images (optional, not made) | SVG in code; PNG generated | Original | 6 |
 | Terrain patterns | 6 SVG patterns | SVG | Original | 4 |
-| Board elements | Number token style, harbour pier and ratio badges, robber glyph | SVG | Original | 4 |
-| Pieces | Road, settlement, city × 4 player silhouettes | SVG symbols | Original | 4 |
+| Board elements | Number tokens and harbour signs | SVG | Original | 4 |
+| Flat board pictures | 6 tiles in two sets, 12 docks, the robber (D-094) | WebP | Taken from our own 3D models by `tools/make-tile-pictures.mjs` | 4 |
+| Pieces | Road, settlement, city, in any colour | SVG | Original | 4 |
 | Resource icons | 5 + back-of-card | SVG | Original | 4 |
 | Development card art | 5 card faces + back | SVG | Original (simple, typographic) | 4/6 |
 | UI icons | about 30 (build, trade, cards, settings, camera, QR, wifi, host, ...) | SVG | Original or permissive icon set with recorded licence | 4 |

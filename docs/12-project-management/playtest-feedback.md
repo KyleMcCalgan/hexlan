@@ -22,12 +22,14 @@ Sizes compare the items with each other. "Same app needed" means every phone mus
 | [PF-01](#pf-01-black-tiles) | 2026-12-23 | Tiles were black after reconnecting to a game that had been thrown away and undone | Bug | DONE (D-091), to check on the phone | Yes, cause found | Small | No |
 | [PF-02](#pf-02-volume-slider) | 2026-12-23 | Volume as a slider instead of on and off | Change | DONE (D-092), to try on phones | Yes | Small | No |
 | [PF-03](#pf-03-ticking-when-time-is-short) | 2026-12-23 | Subtle ticking when time is short on your own turn | Wish | DONE (D-093), to hear on phones | Yes | Small | No |
-| [PF-04](#pf-04-flat-board-in-the-current-style) | 2026-12-23 | Flat board redesigned in the current style; still needed for devices that cannot draw the 3D one | Change | DIAGNOSED | Yes | Large | No |
+| [PF-04](#pf-04-flat-board-in-the-current-style) | 2026-12-23 | Flat board redesigned in the current style; still needed for devices that cannot draw the 3D one | Change | DONE (D-094), to try on phones | Yes | Large | No |
 | [PF-05](#pf-05-own-player-colours) | 2026-12-23 | Players choose any colour for their pieces before the game, with a colour picker | Wish | DONE (D-090), to try on phones | Yes | Medium to large | **Yes** |
-| [PF-06](#pf-06-splash-screen) | 2026-12-23 | A splash screen while the app opens | Wish | DIAGNOSED | Yes, with limits | Medium | No |
+| [PF-06](#pf-06-splash-screen) | 2026-12-23 | A splash screen while the app opens | Wish | DONE (D-095), to try on phones | Yes, with limits | Medium | No |
 | [PF-07](#pf-07-replays) | 2026-12-23 | Replays: keep finished games and step through every move. After the items above | Wish | DIAGNOSED | Yes, for games played from then on | Large | **Yes**, if guests get them too |
 
-**Suggested order:** PF-01 first, because it spoils a running game. Then PF-02 and PF-03 together, as both change the sound code. Then PF-05 before PF-04, so that the new flat board is drawn for free colours from the start. PF-06 can go anywhere. PF-07 comes after all of these (owner); its messages could change together with those of PF-05, so that everybody needs a new app only once.
+**PF-01 to PF-06 were built on 2026-12-23 (D-090 to D-095).** Only PF-07 is left; its message and save changes still need the owner's approval.
+
+**The order suggested before:** PF-01 first, because it spoils a running game. Then PF-02 and PF-03 together, as both change the sound code. Then PF-05 before PF-04, so that the new flat board is drawn for free colours from the start. PF-06 can go anywhere. PF-07 comes after all of these (owner); its messages could change together with those of PF-05, so that everybody needs a new app only once.
 
 ## PF-01 Black tiles
 
@@ -76,6 +78,8 @@ Sizes compare the items with each other. "Same app needed" means every phone mus
 The sound comes from our own script (`tools/make-sounds.py`), with a few versions for the owner to choose by ear, as in D-078.
 
 ## PF-04 Flat board in the current style
+
+**Built (D-094)** in way A: see [board-rendering](../05-interface-and-design/board-rendering.md#layers-back-to-front-d-094). The download stayed about as large as before, because two large icons no longer have to be stored on the phone. The owner chose to see pictures at the end instead of a mockup before.
 
 **Now:** `src/ui/game/Board.tsx` still has the plain look from before the interface rebuild. It is used when the 3D board cannot be drawn, and can be chosen in the menu. Seen in screenshots:
 
@@ -128,6 +132,8 @@ The limit of 0.12 is a first value, to be set by looking at houses on the board.
 **How it works in the lobby:** the host's app checks every choice in the order it arrives, so two people tapping at the same moment cannot both get a colour. The picker shows which colours are too close to somebody else's and offers the nearest free one. A colour remembered from last time that is taken now becomes the nearest free one. Colours close to the land or the sea only get a warning, unless the owner wants them refused too.
 
 ## PF-06 Splash screen
+
+**Built (D-095):** see [main-menu-and-settings](../06-application-features/main-menu-and-settings.md). iPhones have no start pictures of their own yet, so they show a plain start screen first. **To judge on a phone:** the phone's own start picture already has the mountain; ours starts with the sea and lets it rise, which may look like a blink.
 
 **Possible, in two parts:**
 

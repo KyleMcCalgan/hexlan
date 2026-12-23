@@ -8,7 +8,7 @@ Decide how the hex board is drawn and hit-tested, and how it scales across phone
 
 ## The 3D board (DECIDED, D-063)
 
-The game draws its board in 3D ([ADR-011](../02-architecture/architecture-decisions/adr-011-3d-board-in-the-app.md)); **the SVG board described in the rest of this file is now the fallback** and a menu choice. Not tested on a phone yet.
+The game draws its board in 3D ([ADR-011](../02-architecture/architecture-decisions/adr-011-3d-board-in-the-app.md)); **the flat SVG board described in the rest of this file is for devices that cannot draw it**, and a menu choice. Not tested on a phone yet.
 
 | Topic | How it works |
 |---|---|
@@ -24,7 +24,7 @@ The game draws its board in 3D ([ADR-011](../02-architecture/architecture-decisi
 | Tapping | Legal spots are HTML buttons kept over the picture, small and see-through until pointed at. A tap goes to the nearest one within 44 px; more than 10 px of movement or a second finger is not a tap |
 | Preview | The chosen piece is drawn see-through in the player's colour, on both boards; a city preview replaces the settlement under it. A road's touch area covers its middle part, so a tap at its end means the corner. The card with tick and cross finds the spot by `data-chosen` (`PlaceCallout.tsx`): on screens up to 480 px high it stays at the right above the buttons, on larger ones beside the spot (`callout.ts`) (D-066) |
 | New roads, houses and cities | Fall onto their edge or corner, squash and spring back (`drop.ts`; `.plop` in `show.css` on the flat board). `use-placed.ts` decides what is new, so nothing drops when a board first appears or a preview is cancelled (D-070). A small ring of dust shoots out when they land and is gone after half a second (`Dust.ts`, `.puff`; D-071). Roads do the same since D-078 |
-| Flat board | Moves with one finger or the mouse and zooms with two fingers or the wheel (`FlatSurface.tsx`, `flat-view.ts`); it does not turn (D-070) |
+| Flat board | Looks like the 3D board since D-094, see below. Moves with one finger or the mouse and zooms with two fingers or the wheel (`FlatSurface.tsx`, `flat-view.ts`); it does not turn (D-070) |
 | Lit tiles | An SVG over the picture draws the outline of tiles (`LitHex.tsx`), moved with the camera: the ones that paid out, the robber's, and the ones that can be chosen. They are cut out around houses. Flying cards start from these outlines, on both boards (D-067) |
 | Small screens | At 640 x 360 neighbouring corners are closer together than 48 px, so touch areas overlap and the nearest spot wins; zooming in separates them |
 | Painted textures (D-091) | Ground, harbour signs and numbers are painted on canvases that are kept for later boards. **Make every such canvas with `src/board3d/paintCanvas.ts`**: it keeps the picture in ordinary memory. Kept on the graphics card, it is lost when the browser's graphics process dies, and the tiles turn black. `tests/e2e/graphics-loss.spec.ts` crashes that process on purpose; it needs a real graphics card and skips without one |
@@ -55,42 +55,27 @@ corner k (0..5, starting at N, clockwise): angle = -90deg + 60deg * k
 
 Vertices and edges are positioned from the corner geometry of any hex that owns them using the canonical IDs in [board-representation](../03-game-engine/board-representation.md). The renderer computes positions once per board and caches them.
 
-The view box is fitted to the bounding box of the board plus a ring of sea for harbours; a single `<g>` receives the pan/zoom transform.
+The view box is the bounding box of the land and the harbours; one element around the SVG gets the pan and zoom transform.
 
-## Layers (back to front)
+## Layers (back to front, D-094)
 
-1. Sea background and wave pattern.
-2. Land hexes: fill, terrain pattern, thin border.
-3. Harbours: small piers linking the edge and ratio badge.
-4. Number tokens.
-5. Roads.
-6. Settlements and cities.
-7. Robber.
-8. **Highlight layer:** legal spots, previews, last-action ping.
-9. **Hit layer:** transparent, large hit shapes for hexes, vertices and edges.
+1. Shallow water and a strip of sand around the land.
+2. Tiles: pictures of our own 3D tiles, back to front, so that trees stand in front of what lies behind them.
+3. Number tokens, drawn as cream cards with dots.
+4. Harbours: a picture of the dock for each of the twelve directions, with the sign drawn on it.
+5. Lit tiles, then roads, houses and cities, then the robber.
+6. The spots that can be tapped, and the preview.
 
-Pieces and tokens are `<use>` references to symbols defined once in `<defs>`.
+**The pictures** are 25 small WebP files, about 122 KB, in `src/ui/board/pictures/`: six tiles in two sets (as they stand, and for a board shown a quarter turned), twelve docks and the robber. They are taken from the models by `node tools/make-tile-pictures.mjs`. **Run it by hand whenever a model in `src/board3d/models` or a painted ground changes**; a build never does. It draws in software, so it gives the same files again.
+
+**Houses, cities and roads** are SVG (`src/ui/board/PieceShapes.tsx`), shaded from one colour, so they take any player's colour (D-090). The colour picker shows them too.
+
+**Framing** follows the 3D board: as large as fits between the elements marked `data-board-avoid` (`flat-geometry.ts`), a long drawn map a quarter turned when the phone is upright, and a first tap that comes closer when tiles are tiny (`tiny-tiles.ts` holds the limits for both boards). Where two harbours face the same small water, their docks move towards their own shore until the signs are apart.
 
 ## Hit testing
 
-- Vertex hit shape: circle radius about 0.28 `s` (at least 22 CSS px on screen at the default zoom), edges: a thick transparent line along the edge (at least 22 px wide), hexes: the polygon.
-- Priority when overlapping: vertex > edge > hex, but only for types that are currently **legal targets** (so a tap near an illegal vertex falls through to a legal edge).
-- Hit shapes are rendered only for current legal targets in the active selection mode, which both speeds hit testing and reduces mis-taps.
-- Each shape carries `data-id` with the canonical ID.
-
-## Scaling and legibility
-
-| Screen width | Hex size `s` (default fit) | Token font |
-|---|---|---|
-| 360 px | about 34 px | 14 px bold |
-| 414 px | about 38 px | 16 px bold |
-| tablet | up to 60 px | 20 px |
-
-At the default fit, tokens and harbour ratios stay readable; pieces are drawn at a minimum of 22 px. Zoom range 0.6x to 3x with the transform clamped so the board cannot be lost off screen; a **Recentre** button is always available.
-
-## Terrain and tokens
-
-Patterns defined in `<pattern>` elements per terrain; colour comes from tokens ([design-system](design-system.md)). Number tokens display the number and **pips** (dots 1 to 5) as the usual probability cue. Red numbers use heavier weight in addition to colour.
+- Only spots that are legal now are drawn. A tap on or near one counts for the nearest spot within 22 px; a tap on a tile's number means the tile.
+- Each spot is a button with a label, reached with Tab and pressed with Enter, and carries `data-spot` with the canonical id.
 
 ## Accessibility of the board
 

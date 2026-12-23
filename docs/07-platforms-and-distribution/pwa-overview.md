@@ -19,7 +19,8 @@ REQ-DIST-01, -02, -05, -06, -07, -08.
 | `scope` | `./` | Same base path |
 | `display` | `standalone` | Full screen without browser chrome |
 | `orientation` | `any` (portrait preferred in UI) | iOS ignores orientation locking |
-| `background_color`, `theme_color` | paper tone / ink | Avoid white flash on launch |
+| `background_color` | `#1268b8`, the blue of the icon | The phone's own start picture is this colour with the icon; our splash screen goes on from it (D-095) |
+| `theme_color` | ink | |
 | `icons` | 192, 512 PNG plus maskable 512 | Generated from one master picture ([application-icons](../13-assets-and-branding/application-icons.md)) |
 | `id` | stable string | Keeps identity across `start_url` changes |
 

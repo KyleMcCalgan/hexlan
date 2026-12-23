@@ -16,6 +16,8 @@ After the first design pass: JS 77 KB gzip against a 250 KB budget, CSS 4.6 KB a
 
 With the 3D board and the landscape game screen (2026-12-22, `build:web`): first-load JS 163 KB gzip, CSS 7.2 KB, 3D board chunk 178 KB gzip (loaded when a game starts), 13 models 159 KB, precache 2,454 KiB (32 entries). All within budget; nothing measured on a phone.
 
+With the playtest round of 2026-12-23 (D-090 to D-095, `build:web`): precache 3,037 KiB of 3,072. Before it was 3,033: the pictures of the flat board (122 KB) came in, but the two 512 px icons (155 KB) are no longer stored: only the phone's installer uses them, and it is online then. The budget did not have to be raised.
+
 ## Budgets
 
 ### Size and load
@@ -28,7 +30,7 @@ With the 3D board and the landscape game screen (2026-12-22, `build:web`): first
 | QR decoder WASM | ≤ 450 KB (lazy, cached) | Loaded when pairing starts; precached |
 | CSS (gzip) | ≤ 30 KB | |
 | Fonts | ≤ 150 KB total (subsetted, woff2) | |
-| Total precache | ≤ 3 MB | Includes icons, sounds (≤ 100 KB), help images |
+| Total precache | ≤ 3 MB | Includes icons, sounds (≤ 100 KB), flat board pictures (≤ 150 KB), help images; not the 512 px icons |
 | APK size | ≤ 20 MB | |
 | Cold start to interactive (installed, mid-range Android) | ≤ 2.5 s | |
 | Cold start (older iPhone) | ≤ 3.5 s | |
