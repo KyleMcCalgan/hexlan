@@ -16,9 +16,8 @@ import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
 import { MenuPage, Waiting } from '../components/MenuPage';
 import { KeepMap } from '../maps/KeepMap';
-import { SoundButton } from '../components/SoundButton';
+import { VolumeSlider } from '../components/VolumeSlider';
 import { closeMessage } from '../close-message';
-import { Board } from '../game/Board';
 import { Board3D } from '../game/Board3D';
 import { BoardList } from '../game/BoardList';
 import { BuyCard } from '../game/BuyCard';
@@ -27,7 +26,7 @@ import { CostsPanel } from '../game/CostsPanel';
 import { DiceRoll } from '../game/DiceRoll';
 import { DiscardPanel, DiscardWait } from '../game/DiscardPanel';
 import { EventLog } from '../game/EventLog';
-import { FlatSurface } from '../game/FlatSurface';
+import { FlatBoard } from '../game/FlatBoard';
 import { Flights } from '../game/Flights';
 import type { LitTile } from '../game/LitHex';
 import { CardStack, OpponentPills, ResourceTokens, TurnRibbon } from '../game/Hud';
@@ -46,6 +45,7 @@ import { OfferCard } from '../game/OfferCard';
 import { TradePanel } from '../game/TradePanel';
 import { TurnTimer } from '../game/TurnTimer';
 import { useSounds } from '../game/use-sounds';
+import { useTicking } from '../game/use-ticking';
 import { bundleText, reasonText, seatName } from '../game/format';
 import { arrived, inTheAir, underway, sevenPending } from '../game/show';
 import { targetsFor, type PlaceMode, type Target } from '../game/targets';
@@ -173,6 +173,7 @@ function GameBody({ session }: { session: ActiveSession }) {
   }, [session, takeCallBack, callBack]);
   const { show, revealed, rolling, flying, landed, news, skip } = useShow(events, view);
   useSounds(events, view, show, landed);
+  useTicking(clock, view, hints);
   // Hooks come before the early returns below, so the placing mode is worked out here.
   const phase = view?.turn.phase;
   const auto: PlaceMode =
@@ -585,16 +586,15 @@ function GameBody({ session }: { session: ActiveSession }) {
       <h1 className="sr-only">{t('game.title')}</h1>
       <div className="absolute inset-0">
         {flat || no3D ? (
-          <FlatSurface>
-            <Board
-              view={view}
-              targets={targets}
-              chosen={previewed}
-              lit={lit}
-              alarm={alarm}
-              onPick={pick}
-            />
-          </FlatSurface>
+          <FlatBoard
+            view={view}
+            targets={targets}
+            chosen={previewed}
+            lit={lit}
+            alarm={alarm}
+            room={upright ? foot : null}
+            onPick={pick}
+          />
         ) : (
           <Board3D
             key={view.seed}
@@ -868,7 +868,7 @@ function GameBody({ session }: { session: ActiveSession }) {
               <Art name="tiles" size={22} />
               {t(flat || no3D ? 'menu.board3D' : 'menu.boardFlat')}
             </Button>
-            <SoundButton />
+            <VolumeSlider />
           </div>
           {/* Beside the way out, so that a drawn map does not make the menu higher than a small phone. */}
           <div className={drawn === undefined ? 'contents' : 'menu-grid'}>

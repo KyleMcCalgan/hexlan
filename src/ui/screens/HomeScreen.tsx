@@ -5,13 +5,13 @@ import { useScreenStore, useSessionStore, useStatusStore } from '@/stores';
 import { Art, Die } from '../art';
 import { Backdrop, Sprig } from '../art/Scenery';
 import { Button } from '../components/Button';
-import { SoundButton } from '../components/SoundButton';
 import { Dialog } from '../components/Dialog';
 import { InstallGuide } from '../components/InstallGuide';
 import { MenuCard } from '../components/MenuPage';
 import { ResumeCard, useHasUnfinished } from '../components/ResumeCard';
 import { OfflineBadge } from '../components/StatusBadge';
 import { UpdateChip } from '../components/UpdateChip';
+import { VolumeSlider } from '../components/VolumeSlider';
 import { LeaderboardButton } from '../leaderboard/LeaderboardButton';
 import { MapsButton } from '../maps/MapsButton';
 
@@ -78,7 +78,7 @@ export function HomeScreen({ onApplyUpdate }: HomeScreenProps) {
       </div>
       {open === 'menu' ? (
         <Dialog title={t('menu.title')} onClose={close}>
-          <SoundButton />
+          <VolumeSlider />
           <Button
             onClick={() => {
               navigate('about');

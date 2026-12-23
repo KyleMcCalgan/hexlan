@@ -10,14 +10,24 @@ import { MapEditorScreen } from './screens/MapEditorScreen';
 import { MapsScreen } from './screens/MapsScreen';
 import { RulesScreen } from './screens/RulesScreen';
 import { VersionScreen } from './screens/VersionScreen';
+import { Splash } from './Splash';
 
 interface AppShellProps {
   onApplyUpdate: () => void;
 }
 
-/** Renders the current screen of the state machine. */
+/** The current screen of the state machine, under the splash screen while the app opens. */
 export function AppShell({ onApplyUpdate }: AppShellProps) {
   useTapSounds();
+  return (
+    <>
+      <CurrentScreen onApplyUpdate={onApplyUpdate} />
+      <Splash />
+    </>
+  );
+}
+
+function CurrentScreen({ onApplyUpdate }: AppShellProps) {
   const screen = useScreenStore((s) => s.screen);
   const hasSession = useSessionStore((s) => s.session !== null);
   // The browser back button must not strand an active session on the home screen with no way back

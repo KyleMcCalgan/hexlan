@@ -335,6 +335,9 @@ export const en = {
   'leave.stay': 'Keep playing',
   'menu.soundOn': 'Sound: on',
   'menu.soundOff': 'Sound: off',
+  'menu.volume': 'Volume',
+  'menu.volumeAt': '{n} percent',
+  'menu.volumeOff': 'Off',
   'menu.no3D': 'This device cannot show the 3D board.',
 
   'build.title': 'What things cost',
