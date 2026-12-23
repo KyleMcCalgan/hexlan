@@ -29,7 +29,7 @@ Action bar **Trade** (active player, main phase) opens a sheet with two tabs: **
 ## Bank / harbour tab
 
 - Row per resource: "Give" stepper (in multiples of the best ratio), tap the resource to receive.
-- A ratio badge per resource shows 4:1, 3:1 or 2:1 with a harbour icon if applicable ([trading-rules](../03-game-engine/trading-rules.md)).
+- A ratio badge per resource shows the rate you get in this game (4:1, 3:1 or 2:1 with the standard rules) with a harbour icon if applicable ([trading-rules](../03-game-engine/trading-rules.md)).
 - Disabled with a reason when the bank is out of the wanted resource or the player lacks cards.
 - One confirm button: "Trade 4 Lumber for 1 Ore".
 

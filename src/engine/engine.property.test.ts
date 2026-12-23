@@ -23,7 +23,9 @@ interface Played {
 }
 
 function play(seed: string, n: number, steps: number, onStep?: (s: GameState) => void): Played {
-  const config = { ...presetConfig('standard', n as 2 | 3 | 4), victoryTarget: 8 };
+  // Games for two run with the most generous harbours: one card for one.
+  const preset = n === 2 ? 'busyPorts' : 'standard';
+  const config = { ...presetConfig(preset, n as 2 | 3 | 4), victoryTarget: 8 };
   let state = createGame({ ...config, seatOrderMode: 'random' }, seed, players(n));
   const rng = new Rng(seedToState(`bot-${seed}`));
   const log: LoggedAction[] = [];

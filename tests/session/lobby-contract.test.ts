@@ -106,6 +106,44 @@ describe('lobby contract for both session roles', () => {
     expect(bad).toMatchObject({ ok: false, error: { code: 'REFUSED', reason: 'INVALID_CONFIG' } });
   });
 
+  it('a new lobby is for two players, with their rules', async () => {
+    const t = await newTable({ config: undefined });
+    expect(t.host.lobby.get()?.config).toEqual(presetConfig('twoPlayer'));
+    expect(t.host.lobby.get()?.seats).toHaveLength(2);
+  });
+
+  it('a preset sets the turn timer too, and the next preset puts it back', async () => {
+    const t = await newTable({ config: presetConfig('standard', 3) });
+    await t.host.updateConfig({ turnTimer: false, turnSeconds: 90 });
+    for (const id of ['twoPlayer', 'quick', 'busyPorts', 'long'] as const) {
+      expect(await t.host.applyPreset(id)).toEqual({ ok: true });
+      // Two players from the first preset on: only the host changes the number.
+      expect(t.host.lobby.get()?.config).toEqual(presetConfig(id, 2));
+    }
+    expect(t.host.lobby.get()?.config).toMatchObject({ turnTimer: true, turnSeconds: 60 });
+  });
+
+  it('another number of players brings its own rules, unless the host has changed some', async () => {
+    const t = await newTable({ config: presetConfig('twoPlayer') });
+    const config = () => t.host.lobby.get()?.config;
+    expect(await t.host.setPlayerCount(4)).toEqual({ ok: true });
+    expect(config()).toEqual(presetConfig('standard', 4));
+    await t.host.setPlayerCount(2);
+    expect(config()).toEqual(presetConfig('twoPlayer'));
+
+    await t.host.updateConfig({ victoryTarget: 12 });
+    await t.host.setPlayerCount(3);
+    expect(config()).toMatchObject({ playerCount: 3, victoryTarget: 12, discardLimit: 9 });
+    expect(config()?.turnSeconds).toBe(30);
+  });
+
+  it('two players cannot be chosen while a third is at the table', async () => {
+    const t = await newTable({ players: ['Bo', 'Cy'], config: presetConfig('standard', 3) });
+    const refused = { ok: false, error: { code: 'REFUSED', reason: 'SEATS_OCCUPIED' } };
+    expect(await t.host.setPlayerCount(2)).toEqual(refused);
+    expect(t.host.lobby.get()?.config).toEqual(presetConfig('standard', 3));
+  });
+
   it('start is blocked with a reason until everyone is ready, then both devices enter the game with the same plan', async () => {
     const t = await newTable({ players: ['Bo', 'Cy'], config: presetConfig('standard', 3) });
     expect(t.host.startBlockers()).toEqual([
@@ -141,7 +179,14 @@ describe('lobby contract for both session roles', () => {
   it('a client cannot start the game or edit the rules: it has no such controls', async () => {
     const t = await newTable({ players: ['Bo'] });
     const client = t.clients[0] as unknown as Record<string, unknown>;
-    for (const name of ['start', 'updateConfig', 'kick', 'addPlayer', 'setSeatProfile']) {
+    for (const name of [
+      'start',
+      'updateConfig',
+      'setPlayerCount',
+      'kick',
+      'addPlayer',
+      'setSeatProfile',
+    ]) {
       expect(client[name]).toBeUndefined();
     }
   });

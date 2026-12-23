@@ -28,8 +28,9 @@ export interface Harbour {
   hex: HexCoord;
   /** Edge facing the sea: 0 is the NE edge (corners 0-1) and runs clockwise. */
   edge: number;
-  ratio: 2 | 3;
-  /** What a 2:1 harbour trades. Leave it out for a 3:1 harbour, which takes any resource. */
+  /** Cards given for one: the number on the sign. */
+  ratio: number;
+  /** What the harbour trades. Leave it out for one that takes any resource. */
   resource?: Exclude<Terrain, 'barren'>;
 }
 

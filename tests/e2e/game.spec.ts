@@ -85,8 +85,9 @@ async function startGame(browser: Browser, options: Options = {}) {
     await host.getByText('More rules').click();
     await host.getByRole('radio', { name: 'Fixed hand for everyone' }).check();
     const limit = host.getByRole('group', { name: 'Discard limit on a 7' });
-    const name = options.fixedHand > 7 ? 'Increase' : 'Decrease';
-    for (let i = Math.abs(options.fixedHand - 7); i > 0; i -= 1)
+    const now = Number(await limit.locator('output').textContent());
+    const name = options.fixedHand > now ? 'Increase' : 'Decrease';
+    for (let i = Math.abs(options.fixedHand - now); i > 0; i -= 1)
       await limit.getByRole('button', { name }).click();
     await expect(limit.locator('output')).toHaveText(String(options.fixedHand));
   }
@@ -945,6 +946,7 @@ test('fits a 640 x 360 phone, is accessible, and falls back to the flat board wi
   });
   await expect(guest.getByTestId('robber')).toHaveCount(1);
   await expect(guest.getByTestId('harbour')).toHaveCount(9);
+  await expect(guest.getByTestId('harbour').filter({ hasText: '3:1 harbour' })).toHaveCount(4);
   for (let i = 0; i < 8; i += 1) {
     await expect.poll(() => placeOne([host, guest], i), { timeout: 15_000 }).toBe(true);
     // Both screens: the next click must not use spots from a screen that has not caught up.

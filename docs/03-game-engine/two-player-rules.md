@@ -8,7 +8,19 @@ Handoff 6.14 requires 2-player support. The standard game is designed for 3 or 4
 
 ## Status
 
-OPEN (Q-05). The engine ships with `playerCount: 2` flagged **experimental** until the criteria below are met. v1.0 is acceptable with 2-player marked experimental in the UI.
+The **default rules** for two are DECIDED by the owner (D-080): most games will be played by two people.
+
+| Rule | Two players | Standard |
+|---|---|---|
+| Points to win | 15 | 10 |
+| Discard limit on a 7 | 9 (10 cards or more lose half) | 7 |
+| Turn timer | 7 s to roll, 30 s for the turn, 15 s back per piece built, never above 30 | 7 s and 60 s |
+| Bank | 4:1 | 4:1 |
+| Trading between players | on; can be switched off | on |
+
+Fifteen points need more than buildings: 5 settlements and 4 cities give 13. The rest has to come from Longest Road, Largest Army or victory point cards. Whether this makes games too long is for the playtest.
+
+Whether games for two are balanced is still OPEN (Q-05). The engine ships with `playerCount: 2` flagged **experimental** until the criteria below are met. v1.0 is acceptable with 2-player marked experimental in the UI.
 
 ## Candidate adaptations (config-driven)
 
@@ -20,7 +32,7 @@ OPEN (Q-05). The engine ships with `playerCount: 2` flagged **experimental** unt
 | **D. Adjusted discard and robber** | `discardLimit` 9 and friendly robber on | Reduces robber swings. |
 | **E. Tradeable-with-bank dev card bonus** | none | rejected: complicates rules without need |
 
-Recommendation (PROPOSED): start from **A + C**; add **B** if simulation shows a first-player advantage or excessive stalling; **D** if games with a robber swing drag.
+Earlier recommendation, replaced by the owner's choice above: start from **A + C**; add **B** if simulation shows a first-player advantage or excessive stalling; **D** if games with a robber swing drag.
 
 ## Selection method
 

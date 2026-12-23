@@ -15,7 +15,7 @@ import {
   hexPolygonCorners,
   vertexPoint,
 } from './board-geometry';
-import { colourIndex, resourceName } from './format';
+import { colourIndex, harbourName, harbourRate, resourceName } from './format';
 import { LitHex, type LitTile } from './LitHex';
 import { CoastLight } from './SevenAlarm';
 import type { Target } from './targets';
@@ -125,14 +125,11 @@ export function Board({ view, targets, chosen, lit, alarm, onPick }: BoardProps)
         const land = edgeHexIds(hb.edge).find((h) => view.board.hexes[h] !== undefined);
         const from = hexPoint(land ?? sea ?? 'h0,0');
         const out = { x: mid.x + (mid.x - from.x) * 0.55, y: mid.y + (mid.y - from.y) * 0.55 };
-        const label = hb.kind === 'generic' ? '3:1' : `2:1 ${resourceName(hb.kind).slice(0, 3)}`;
+        const rate = t('trade.rate', { rate: harbourRate(view, hb.kind) });
+        const label = hb.kind === 'generic' ? rate : `${rate} ${resourceName(hb.kind).slice(0, 3)}`;
         return (
           <g key={hb.edge} data-testid="harbour">
-            <title>
-              {hb.kind === 'generic'
-                ? t('board.harbour.generic')
-                : t('board.harbour.resource', { resource: resourceName(hb.kind) })}
-            </title>
+            <title>{harbourName(view, hb.kind)}</title>
             <line
               x1={a.x}
               y1={a.y}

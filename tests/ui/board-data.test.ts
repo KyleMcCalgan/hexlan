@@ -1,11 +1,21 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { cornerToWorld, hexToWorld, pieceToWorld } from '../../src/board3d/layout';
+import { portPlace } from '../../src/board3d/Ports';
 import { SEAT_COLOUR } from '../../src/board3d/palette';
-import { hintsFromView, topology, type GameView } from '../../src/engine';
+import {
+  createGame,
+  hintsFromView,
+  presetConfig,
+  projectFor,
+  topology,
+  type GameView,
+} from '../../src/engine';
+import { players } from '../../src/engine/testing/kit';
 import { readFileSync } from 'node:fs';
 import { boardData, piecesOf, previewPiece, spotOf, standsOn } from '../../src/ui/game/board-data';
-import { vertexPoint } from '../../src/ui/game/board-geometry';
+import { edgeEnds, vertexPoint } from '../../src/ui/game/board-geometry';
+import { harbourName } from '../../src/ui/game/format';
 import { nearestSpot, targetsFor } from '../../src/ui/game/targets';
 import { newTable } from '../kit/session-kit';
 
@@ -91,6 +101,64 @@ describe('board positions for the 3D renderer match the engine topology', () => 
       };
       expect(data.tiles.some((tile) => near(hexToWorld(tile, 1), out))).toBe(false);
     });
+  });
+
+  // From the owner's picture (D-080): row from the top, tile in the row from the left, side of that tile.
+  const PORTS = [
+    [0, 0, 'NW'],
+    [0, 1, 'NE'],
+    [1, 3, 'NE'],
+    [2, 4, 'E'],
+    [3, 3, 'SE'],
+    [4, 1, 'SE'],
+    [4, 0, 'SW'],
+    [3, 0, 'W'],
+    [1, 0, 'W'],
+  ] as const;
+  const DEGREES = { E: 0, SE: 60, SW: 120, W: 180, NW: 240, NE: 300 };
+  /** Middle of each of those sides, worked out from the picture alone; tiles have size 1, y points down. */
+  const expected = PORTS.map(([row, column, side]) => {
+    const width = Math.sqrt(3);
+    const tilesInRow = [3, 4, 5, 4, 3][row] ?? 0;
+    const angle = (DEGREES[side] * Math.PI) / 180;
+    return {
+      x: (column - (tilesInRow - 1) / 2) * width + (Math.cos(angle) * width) / 2,
+      z: (row - 2) * 1.5 + (Math.sin(angle) * width) / 2,
+    };
+  });
+
+  it.each(['random', 'beginner'] as const)(
+    'draws the harbours of a %s board where they belong, on both boards',
+    (layout) => {
+      const standard = presetConfig('standard', 2);
+      const config = { ...standard, board: { ...standard.board, layout } };
+      for (let i = 0; i < 10; i += 1) {
+        const view = projectFor(createGame(config, `ports-${layout}-${i}`, players(2)), 's0');
+        const solid = boardData(view).harbours.map((h) => portPlace(h, hexToWorld(h.hex, 1), 1));
+        const flat = view.board.harbours.map((h) => {
+          const [a, b] = edgeEnds(h.edge, 1);
+          return { x: (a.x + b.x) / 2, z: (a.y + b.y) / 2 };
+        });
+        for (const drawn of [solid, flat]) {
+          expect(drawn).toHaveLength(9);
+          for (const place of expected) expect(drawn.some((p) => near(p, place))).toBe(true);
+        }
+      }
+    },
+  );
+
+  it('writes the rates of this game on the harbours', () => {
+    for (const [preset, generic, specific] of [
+      ['standard', 3, 2],
+      ['busyPorts', 2, 1],
+    ] as const) {
+      const view = projectFor(createGame(presetConfig(preset, 2), 'rates-1', players(2)), 's0');
+      for (const h of boardData(view).harbours)
+        expect(h.ratio).toBe(h.resource === undefined ? generic : specific);
+      const names = view.board.harbours.map((h) => harbourName(view, h.kind));
+      expect(names).toContain(`${generic}:1 harbour`);
+      expect(names).toContain(`${specific}:1 wool harbour`);
+    }
   });
 
   it('uses the same player colours on the board and in the controls', () => {

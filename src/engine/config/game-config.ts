@@ -23,7 +23,13 @@ export const CONFIG_RANGES = {
   /** Turn timer (D-077): seconds to roll the dice, and for the rest of a turn. */
   rollSeconds: { min: 3, max: 30, default: 7 },
   turnSeconds: { min: 15, max: 300, default: 60 },
+  /** Cards to give for one at a harbour (D-080): any resource, and one resource only. */
+  genericPortRate: { min: 1, max: 4, default: 3 },
+  specificPortRate: { min: 1, max: 4, default: 2 },
 } as const;
+
+/** Cards the bank wants for one without a harbour. */
+const BANK_RATE = 4;
 
 const fixedHandSchema = z.strictObject({
   brick: z.number().int().min(0).max(19),
@@ -33,6 +39,8 @@ const fixedHandSchema = z.strictObject({
   ore: z.number().int().min(0).max(19),
 });
 
+const intInRange = (r: { min: number; max: number }) => z.number().int().min(r.min).max(r.max);
+
 const twoPlayerSchema = z.strictObject({
   /** Two inert seats place pieces and block spots (option B). Not implemented yet; kept off. */
   neutralSeats: z.boolean(),
@@ -40,13 +48,16 @@ const twoPlayerSchema = z.strictObject({
   bankRate: z.union([z.literal(3), z.literal(4)]),
 });
 
+const portRatesSchema = z.strictObject({
+  generic: intInRange(CONFIG_RANGES.genericPortRate),
+  specific: intInRange(CONFIG_RANGES.specificPortRate),
+});
+
 const boardSchema = z.strictObject({
   layout: z.enum(['random', 'beginner']),
   balance: z.enum(['standard', 'strict']),
   harbours: z.literal('frame'),
 });
-
-const intInRange = (r: { min: number; max: number }) => z.number().int().min(r.min).max(r.max);
 
 export const gameConfigSchema = z
   .strictObject({
@@ -66,6 +77,7 @@ export const gameConfigSchema = z
     turnTimer: z.boolean(),
     rollSeconds: intInRange(CONFIG_RANGES.rollSeconds),
     turnSeconds: intInRange(CONFIG_RANGES.turnSeconds),
+    portRates: portRatesSchema,
     twoPlayer: twoPlayerSchema.optional(),
     bankShortage: z.literal('standard'),
     rulesVersion: z.number().int().positive(),
@@ -91,6 +103,21 @@ export const gameConfigSchema = z
         message: 'twoPlayer only for 2 players',
       });
     }
+    // A harbour is never worse than the bank, nor one for a single resource worse than one for any.
+    if (c.portRates.generic > baseBankRate(c)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['portRates', 'generic'],
+        message: 'worse than the bank',
+      });
+    }
+    if (c.portRates.specific > c.portRates.generic) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['portRates', 'specific'],
+        message: 'worse than a generic harbour',
+      });
+    }
     const hand = c.fixedHand;
     if (hand !== undefined) {
       const total = RESOURCES.reduce((sum, r) => sum + hand[r], 0);
@@ -114,6 +141,11 @@ export const gameConfigSchema = z
 
 export type GameConfig = z.infer<typeof gameConfigSchema>;
 
+/** What the bank asks of everybody, without a harbour. */
+export function baseBankRate(config: { twoPlayer?: { bankRate: number } | undefined }): number {
+  return config.twoPlayer?.bankRate ?? BANK_RATE;
+}
+
 /** The Standard preset: the defaults produce the standard game (4 players). */
 export function defaultGameConfig(): GameConfig {
   return {
@@ -131,6 +163,10 @@ export function defaultGameConfig(): GameConfig {
     turnTimer: true,
     rollSeconds: CONFIG_RANGES.rollSeconds.default,
     turnSeconds: CONFIG_RANGES.turnSeconds.default,
+    portRates: {
+      generic: CONFIG_RANGES.genericPortRate.default,
+      specific: CONFIG_RANGES.specificPortRate.default,
+    },
     bankShortage: 'standard',
     rulesVersion: RULES_VERSION,
   };

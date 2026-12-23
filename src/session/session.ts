@@ -1,6 +1,7 @@
 import type {
   Action,
   ColourId,
+  GameConfig,
   GameConfigPatch,
   GameEvent,
   GameHints,
@@ -121,7 +122,9 @@ export interface HostControls {
   /** Rename or recolour any seat. */
   setSeatProfile(seat: SeatId, patch: ProfilePatch): Promise<SessionResult>;
   updateConfig(patch: GameConfigPatch): Promise<SessionResult>;
-  /** Replaces every rule option with a preset (Standard, Quick, Long, Beginner, Two players). */
+  /** Changes the number of players. Rules the host has not touched change to the ones for that number. */
+  setPlayerCount(playerCount: GameConfig['playerCount']): Promise<SessionResult>;
+  /** Replaces every rule option, the turn timer too, with a preset. */
   applyPreset(id: PresetId): Promise<SessionResult>;
   kick(seat: SeatId): Promise<SessionResult>;
   /** Why Start is disabled right now. Empty means it can start. */

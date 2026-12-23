@@ -92,6 +92,23 @@ describe('turn timer', () => {
     expect(clockAfter(clock, state, [], 40_000)).toBe(clock); // a trade or a card gives nothing
   });
 
+  it('gives two players 30 seconds, and a piece never brings it above that', () => {
+    const state = edit(
+      createGame(presetConfig('twoPlayer'), 'timer-seed', seats.slice(0, 2)),
+      (d) => {
+        d.turn.phase = 'MAIN';
+        d.turn.turnNumber = 4;
+      },
+    );
+    const clock = clockAfter(null, state, [], 0);
+    expect(clock).toMatchObject({ totalMs: 30_000, endsAt: 30_000 });
+    const built = [
+      { type: 'BUILT', version: 1, seat: 's0', piece: 'road', at: 'x', vp: 2 },
+    ] as const;
+    expect(clockAfter(clock, state, built, 20_000)?.endsAt).toBe(45_000); // 10 left, so 25
+    expect(clockAfter(clock, state, built, 10_000)?.endsAt).toBe(40_000); // 20 left, so 30
+  });
+
   it('does not run at all when it is switched off', async () => {
     const t = await started({ turnTimer: false });
     expect(t.host.clock.get()).toBeNull();

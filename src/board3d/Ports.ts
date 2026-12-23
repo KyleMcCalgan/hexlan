@@ -154,9 +154,10 @@ const ICONS: Record<Kind, (ctx: CanvasRenderingContext2D) => void> = {
   },
 };
 
-const faces = new Map<Kind, THREE.Mesh>();
-function face(kind: Kind): THREE.Mesh {
-  const known = faces.get(kind);
+const faces = new Map<string, THREE.Mesh>();
+function face(kind: Kind, ratio: number): THREE.Mesh {
+  const key = `${kind}-${ratio}`;
+  const known = faces.get(key);
   if (known) return known;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = PIXELS;
@@ -173,7 +174,7 @@ function face(kind: Kind): THREE.Mesh {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = '900 66px "Arial Black", system-ui, sans-serif';
-  ctx.fillText(kind === 'any' ? '3:1' : '2:1', PIXELS / 2, 186, 130);
+  ctx.fillText(`${ratio}:1`, PIXELS / 2, 186, 130);
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
@@ -183,8 +184,8 @@ function face(kind: Kind): THREE.Mesh {
   );
   mesh.rotation.x = -Math.PI / 2;
   mesh.receiveShadow = true;
-  mesh.name = `port-sign-${kind}`;
-  faces.set(kind, mesh);
+  mesh.name = `port-sign-${key}`;
+  faces.set(key, mesh);
   return mesh;
 }
 
@@ -194,6 +195,7 @@ export interface PortPlace {
   z: number;
   angle: number;
   resource: Harbour['resource'];
+  ratio: number;
 }
 
 export function portPlace(
@@ -209,6 +211,7 @@ export function portPlace(
     z: centre.z + Math.sin(angle) * reach,
     angle,
     resource: harbour.resource,
+    ratio: harbour.ratio,
   };
 }
 
@@ -225,7 +228,7 @@ export function portMatrices({ x, z, angle }: PortPlace): {
 }
 
 export function signFace(place: PortPlace): THREE.Mesh {
-  const mesh = face(place.resource ?? 'any').clone();
+  const mesh = face(place.resource ?? 'any', place.ratio).clone();
   mesh.position.setFromMatrixPosition(portMatrices(place).sign);
   mesh.position.y += SIGN_RADIUS * FACE_HEIGHT + 0.001;
   return mesh;

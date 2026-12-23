@@ -14,7 +14,7 @@ REQ-ENG-03, REQ-ENG-04. Same seed and config must give an identical board on eve
 
 `generateBoard(seed: string, options: BoardOptions) → { board: Board, rngState }`
 
-`BoardOptions`: `layout: 'random' | 'beginner'`, `balance: 'standard' | 'strict'`, `harbours: 'frame' | 'random'`.
+`BoardOptions`: `layout: 'random' | 'beginner'`, `balance: 'standard' | 'strict'`. The config also holds `harbours: 'frame'`, the only value so far.
 
 A string seed is hashed to the 128-bit PRNG state (xmur3 or equivalent; fixed and tested). The same PRNG then continues into the game's state so the full game is determined by the seed.
 
@@ -38,7 +38,20 @@ flowchart TD
 2. **Tokens.** Multiset: 2, 12 once; 3, 4, 5, 6, 8, 9, 10, 11 twice. Shuffle and assign to non-desert hexes in a fixed positional order (the order of the hex list sorted by `(r, q)`), so assignment is deterministic.
 3. **Balance rule (standard).** No two **red** tokens (6 and 8) on adjacent hexes. Measured acceptance of pure rejection sampling: **13.66%** (about 7.3 tries on average). Cap at **200 tries**, after which a deterministic repair pass swaps offending tokens with the lowest-pip neighbours until valid. Failure to repair is a bug (assert; covered by tests over 100,000 seeds).
 4. **Strict balance (option).** Additionally, no two adjacent hexes share the same number. Measured acceptance **2.50%** (about 40 tries): still well within the cap, but repair is used more often.
-5. **Harbours (frame).** There are 9 harbour slots on the 30-edge coastal ring. Walk the ring clockwise from a seeded start offset using the gap pattern `3, 3, 4, 3, 3, 4, 3, 3, 4` (sum 30), placing a harbour on the edge at each step. Gaps of 3 or more guarantee that no two harbours share a vertex. Shuffle the 9 types (4 generic, 5 specific) over the slots. **PROPOSED**; the pattern is chosen to resemble the genre's frame, not to copy any specific layout.
+5. **Harbours (frame).** The 9 harbours always stand in the same places, on random and beginner boards alike (DECIDED, D-080; until then the pattern started at a random place on the coast). Only the 9 types (4 generic, 5 specific) are shuffled over them. No two harbours share a vertex. The places are indexes 2, 6, 9, 12, 16, 19, 22, 26 and 29 of `topology().coastRing`:
+
+   | Row from the top (0 to 4) | Tile in the row, from the left | Side of the tile |
+   |---|---|---|
+   | 0 | 0 | NW |
+   | 0 | 1 | NE |
+   | 1 | 3 | NE |
+   | 2 | 4 | E |
+   | 3 | 3 | SE |
+   | 4 | 1 | SE |
+   | 4 | 0 | SW |
+   | 3 | 0 | W |
+   | 1 | 0 | W |
+
 6. **Harbours (random option).** Choose 9 coastal edges at random subject to no shared vertices and a minimum gap of 2. Offered later; not v1.0.
 7. **Beginner layout (option).** A fixed, hand-balanced arrangement stored as data (our own design, not copied from the reference game) for first games. Contents decided in P3-M2; seed is unused except for turn order.
 
@@ -49,7 +62,7 @@ flowchart TD
 | Counts | Terrain and token multisets exact |
 | Desert | Exactly one, token null |
 | Red adjacency | No adjacent 6/8 |
-| Harbours | 9, no shared vertex, types 4 generic + 1 of each resource |
+| Harbours | 9, each in its own place of the frame, types 4 generic + 1 of each resource |
 | Resource spread | Each resource appears on at least 2 hexes (always true) |
 | Spot quality (informational) | Compute the best opening vertices' pip totals and log the spread; not a hard rule in v1.0 |
 
@@ -66,6 +79,7 @@ flowchart TD
 ## Testing and Validation
 
 - Golden boards for 20 fixed seeds (hash) as fixtures; changing them requires bumping `RULES_VERSION`.
+- The harbour places are tested from the table above (row, tile, side), for the engine and as both boards draw them (`tests/ui/board-data.test.ts`).
 - Property tests over 100,000 seeds: counts, no adjacent red, harbour validity, generation under 5 ms on a mid-range phone (budget).
 - Statistical test: terrain-to-position distribution roughly uniform (chi-square) to catch shuffle bias.
 

@@ -14,7 +14,7 @@ One shared vocabulary for humans and agents. Use these terms in code identifiers
 | Vertex | A corner where up to three hexes meet; a settlement or city sits here. | 54 on the standard board. |
 | Edge | A side between two vertices; a road sits here. | 72 on the standard board. |
 | Coast | Edges and vertices bordering only one hex. | 30 edges, 30 vertices. |
-| Harbour | A coastal trade site giving better bank rates. | 9: four 3:1, five 2:1. |
+| Harbour | A coastal trade site giving better bank rates. | 9: four 3:1, five 2:1. The host can change the rates. |
 | Resource | One of `brick`, `lumber`, `wool`, `grain`, `ore`. | Internal ids; the UI shows Brick, Lumber, Wool, Grain, Ore. |
 | Terrain | `hills`, `forest`, `pasture`, `fields`, `mountains`, `desert`. | Produce brick, lumber, wool, grain, ore, nothing. |
 | Token | A number disc on a hex (2-12 except 7). | 18 tokens. |

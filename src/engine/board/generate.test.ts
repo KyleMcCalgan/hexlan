@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { Rng, seedToState } from '../rng';
-import { generateBoard, validateBoard } from './generate';
+import { generateBoard, validateBoard, type Board } from './generate';
 import { topology } from './topology';
 
 const make = (seed: string, balance: 'standard' | 'strict' = 'standard') =>
@@ -36,6 +36,52 @@ describe('board generation', () => {
     });
     expect(a).toEqual(b);
     expect(validateBoard(a)).toEqual([]);
+  });
+
+  /** The harbours of the owner's picture: row from the top, tile in the row from the left, side of the tile. */
+  const FRAME = [
+    [0, 0, 'NW'],
+    [0, 1, 'NE'],
+    [1, 3, 'NE'],
+    [2, 4, 'E'],
+    [3, 3, 'SE'],
+    [4, 1, 'SE'],
+    [4, 0, 'SW'],
+    [3, 0, 'W'],
+    [1, 0, 'W'],
+  ] as const;
+  const frameEdges = FRAME.map(([row, column, side]) => {
+    const t = topology();
+    const inRow = t.hexes
+      .filter((h) => t.hexCoord[h]?.r === row - 2)
+      .sort((a, b) => (t.hexCoord[a]?.q ?? 0) - (t.hexCoord[b]?.q ?? 0));
+    const sides = ['NE', 'E', 'SE', 'SW', 'W', 'NW'];
+    return t.hexEdges[inRow[column] ?? '']?.[sides.indexOf(side)];
+  }).sort();
+
+  it('always puts the harbours in the same nine places, on both layouts', () => {
+    const edges = (b: Board) => b.harbours.map((h) => h.edge).sort();
+    for (let i = 0; i < 200; i += 1) expect(edges(make(`frame-${i}`))).toEqual(frameEdges);
+    const rng = new Rng(seedToState('x1234567'));
+    const beginner = generateBoard(rng, { layout: 'beginner', balance: 'standard' });
+    expect(edges(beginner)).toEqual(frameEdges);
+  });
+
+  it('shuffles the kinds of harbour over those places', () => {
+    const at = new Set<string>();
+    for (let i = 0; i < 200; i += 1)
+      for (const h of make(`kinds-${i}`).harbours) at.add(`${h.edge} ${h.kind}`);
+    expect(at.size).toBe(9 * 6);
+  });
+
+  it('calls a board invalid when a harbour stands elsewhere or twice in one place', () => {
+    const board = make('seed-one-aaaa');
+    const move = (edge: string) => ({
+      ...board,
+      harbours: board.harbours.map((h, i) => (i === 0 ? { ...h, edge } : h)),
+    });
+    expect(validateBoard(move(topology().coastRing[0] ?? ''))).toHaveLength(1);
+    expect(validateBoard(move(board.harbours[1]?.edge ?? ''))).toEqual(['harbours share an edge']);
   });
 
   it('places terrain roughly uniformly over positions (shuffle bias check)', () => {

@@ -2,33 +2,77 @@ import { applyConfigPatch, type GameConfigPatch } from './patch';
 import { defaultGameConfig, type GameConfig } from './game-config';
 
 /**
- * Lobby presets (docs/03-game-engine/configurable-rules.md). Each is a patch over the defaults.
- * `twoPlayer` is the Q-05 working default: options A (bank-only trading, at 4:1 since D-074) and C (target 8);
- * 2-player is experimental until the simulation and a playtest choose the final set.
+ * Lobby presets (docs/03-game-engine/configurable-rules.md). A preset sets every rule, the turn timer too: what its
+ * patch does not name is the default. `twoPlayer` holds the owner's rules for two (D-080).
  */
-export const PRESET_IDS = ['standard', 'quick', 'long', 'beginner', 'twoPlayer'] as const;
+export const PRESET_IDS = [
+  'standard',
+  'quick',
+  'long',
+  'beginner',
+  'twoPlayer',
+  'busyPorts',
+] as const;
 export type PresetId = (typeof PRESET_IDS)[number];
+type PlayerCount = GameConfig['playerCount'];
 
-const PRESET_PATCHES: Record<PresetId, GameConfigPatch> = {
-  standard: {},
-  quick: { victoryTarget: 8, startingMode: 'fixedHand' },
-  long: { victoryTarget: 12 },
-  beginner: { board: { layout: 'beginner' }, friendlyRobber: true },
-  twoPlayer: {
-    playerCount: 2,
-    victoryTarget: 8,
-    tradeMode: 'bankOnly',
-    twoPlayer: { neutralSeats: false, bankRate: 4 },
-  },
+const TWO_PLAYER: GameConfigPatch = {
+  playerCount: 2,
+  victoryTarget: 15,
+  discardLimit: 9,
+  tradeMode: 'standard',
+  turnTimer: true,
+  turnSeconds: 30,
+  twoPlayer: { neutralSeats: false, bankRate: 4 },
 };
 
+function presetPatch(id: PresetId, playerCount: PlayerCount): GameConfigPatch {
+  switch (id) {
+    case 'standard':
+      return { playerCount };
+    case 'quick':
+      return { playerCount, victoryTarget: 8, startingMode: 'fixedHand' };
+    case 'long':
+      return { playerCount, victoryTarget: 12 };
+    case 'beginner':
+      return { playerCount, board: { layout: 'beginner' }, friendlyRobber: true };
+    case 'twoPlayer':
+      return TWO_PLAYER;
+    case 'busyPorts':
+      return {
+        ...(playerCount === 2 ? TWO_PLAYER : { playerCount }),
+        portRates: { generic: 2, specific: 1 },
+      };
+  }
+}
+
 /** The config for a preset, starting from the defaults. Never fails: presets are tested to be valid. */
-export function presetConfig(id: PresetId, playerCount?: 2 | 3 | 4): GameConfig {
+export function presetConfig(id: PresetId, playerCount: PlayerCount = 4): GameConfig {
   const base = defaultGameConfig();
-  const patch: GameConfigPatch =
-    playerCount === undefined || id === 'twoPlayer'
-      ? PRESET_PATCHES[id]
-      : { ...PRESET_PATCHES[id], playerCount };
-  const result = applyConfigPatch(base, patch);
+  const result = applyConfigPatch(base, presetPatch(id, playerCount));
   return result.ok ? result.config : base;
+}
+
+function same(a: unknown, b: unknown): boolean {
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return a === b;
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  return [...keys].every((k) => same(Reflect.get(a, k), Reflect.get(b, k)));
+}
+
+/** The preset these rules are, for the same number of players; null when the host changed something. */
+export function matchingPreset(config: GameConfig): PresetId | null {
+  return PRESET_IDS.find((id) => same(presetConfig(id, config.playerCount), config)) ?? null;
+}
+
+/**
+ * The rules after the host picks another number of players. Rules that are still a preset become that preset for the
+ * new number, where two players start from `twoPlayer` and more from `standard`. Null when the host has changed a rule:
+ * then only the number of players changes.
+ */
+export function configForPlayers(config: GameConfig, playerCount: PlayerCount): GameConfig | null {
+  if (playerCount === config.playerCount) return config;
+  const id = matchingPreset(config);
+  if (id === null) return null;
+  if (id !== 'standard' && id !== 'twoPlayer') return presetConfig(id, playerCount);
+  return presetConfig(playerCount === 2 ? 'twoPlayer' : 'standard', playerCount);
 }

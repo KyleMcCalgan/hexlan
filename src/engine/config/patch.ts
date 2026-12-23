@@ -1,6 +1,7 @@
 import { RESOURCES, type Resource } from '../ids';
 import {
   DEFAULT_FIXED_HAND,
+  baseBankRate,
   gameConfigSchema,
   type ConfigIssue,
   type ConfigResult,
@@ -10,7 +11,7 @@ import { z } from 'zod';
 
 /**
  * A partial edit of a GameConfig, as sent by the host's rules screen and by `updateConfig`.
- * `board`, `fixedHand` and `twoPlayer` merge field by field. Unknown keys are rejected.
+ * `board`, `fixedHand`, `portRates` and `twoPlayer` merge field by field. Unknown keys are rejected.
  */
 export const gameConfigPatchSchema = z.strictObject({
   playerCount: z.union([z.literal(2), z.literal(3), z.literal(4)]).optional(),
@@ -32,6 +33,9 @@ export const gameConfigPatchSchema = z.strictObject({
   turnTimer: z.boolean().optional(),
   rollSeconds: z.number().int().optional(),
   turnSeconds: z.number().int().optional(),
+  portRates: z
+    .strictObject({ generic: z.number().int().optional(), specific: z.number().int().optional() })
+    .optional(),
   twoPlayer: z
     .strictObject({
       neutralSeats: z.boolean().optional(),
@@ -46,8 +50,9 @@ const DEFAULT_TWO_PLAYER = { neutralSeats: false, bankRate: 4 } as const;
 
 /**
  * Applies a patch to a valid config and re-validates the result, keeping the dependent fields
- * consistent: switching to 2 players adds `twoPlayer`, leaving 2 removes it, and switching the
- * starting mode adds or removes `fixedHand`. Pure; never throws; the input is not changed.
+ * consistent: switching to 2 players adds `twoPlayer`, leaving 2 removes it, switching the
+ * starting mode adds or removes `fixedHand`, and a harbour rate that the patch does not name comes
+ * down with the rate it may not be above (bank, then generic, then specific). Pure; never throws; the input is not changed.
  */
 export function applyConfigPatch(base: GameConfig, patch: unknown): ConfigResult {
   const parsed = gameConfigPatchSchema.safeParse(patch);
@@ -82,6 +87,11 @@ export function applyConfigPatch(base: GameConfig, patch: unknown): ConfigResult
   } else {
     delete next.twoPlayer;
   }
+
+  const bank = baseBankRate(next);
+  const generic = p.portRates?.generic ?? Math.min(base.portRates.generic, bank);
+  const specific = p.portRates?.specific ?? Math.min(base.portRates.specific, generic);
+  next.portRates = { generic, specific };
 
   if (next.startingMode === 'fixedHand') {
     const hand: Record<Resource, number> = {

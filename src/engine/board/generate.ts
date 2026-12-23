@@ -49,7 +49,8 @@ const TERRAIN_BAG: Terrain[] = [
   'desert',
 ];
 const TOKEN_BAG = [2, 3, 3, 4, 4, 5, 5, 6, 6, 8, 8, 9, 9, 10, 10, 11, 11, 12];
-const HARBOUR_GAPS = [3, 3, 4, 3, 3, 4, 3, 3, 4];
+/** The harbour frame (D-080): places on `topology().coastRing`. Only the kinds are shuffled. */
+const HARBOUR_PLACES = [2, 6, 9, 12, 16, 19, 22, 26, 29];
 const MAX_QUICK_TRIES = 200;
 const MAX_TOTAL_TRIES = 200_000;
 
@@ -158,7 +159,6 @@ function placeTokens(
 }
 
 function placeHarbours(rng: Rng): Board['harbours'] {
-  const ring = topology().coastRing;
   const kinds = rng.shuffle<HarbourKind>([
     'generic',
     'generic',
@@ -166,17 +166,12 @@ function placeHarbours(rng: Rng): Board['harbours'] {
     'generic',
     ...RESOURCES,
   ]);
-  const start = rng.int(ring.length);
-  const harbours: Board['harbours'] = [];
-  let at = start;
-  HARBOUR_GAPS.forEach((gap, i) => {
-    harbours.push({
-      edge: defined(ring[at % ring.length]),
-      kind: defined(kinds[i]),
-    });
-    at += gap;
-  });
-  return harbours;
+  return harboursOf(kinds);
+}
+
+function harboursOf(kinds: readonly HarbourKind[]): Board['harbours'] {
+  const ring = topology().coastRing;
+  return HARBOUR_PLACES.map((at, i) => ({ edge: defined(ring[at]), kind: defined(kinds[i]) }));
 }
 
 export function generateBoard(rng: Rng, options: BoardOptions): Board {
@@ -189,12 +184,7 @@ export function generateBoard(rng: Rng, options: BoardOptions): Board {
         token: BEGINNER_TOKENS[i] ?? null,
       };
     });
-    const ring = t.coastRing;
-    const harbours = HARBOUR_GAPS.map((_, i) => {
-      const at = HARBOUR_GAPS.slice(0, i).reduce((a, b) => a + b, 0);
-      return { edge: defined(ring[at]), kind: defined(BEGINNER_HARBOURS[i]) };
-    });
-    return { radius: 2, hexes, harbours };
+    return { radius: 2, hexes, harbours: harboursOf(BEGINNER_HARBOURS) };
   }
   const order = rng.shuffle(TERRAIN_BAG);
   const terrain: Record<HexId, Terrain> = {};
@@ -234,14 +224,12 @@ export function validateBoard(board: Board, balance: 'standard' | 'strict' = 'st
   for (const h of t.hexes) tokens[h] = board.hexes[h]?.token ?? null;
   if (!tokensBalanced(tokens, balance === 'strict' ? 'strict' : 'standard'))
     problems.push('token balance');
-  const used = new Set<string>();
+  const frame = HARBOUR_PLACES.map((at) => t.coastRing[at]);
+  if (new Set(board.harbours.map((hb) => hb.edge)).size !== frame.length)
+    problems.push('harbours share an edge');
   const kinds: Record<string, number> = {};
   for (const hb of board.harbours) {
-    if (!t.coastRing.includes(hb.edge)) problems.push('harbour not coastal');
-    for (const v of t.edgeVertices[hb.edge] ?? []) {
-      if (used.has(v)) problems.push('harbours share a vertex');
-      used.add(v);
-    }
+    if (!frame.includes(hb.edge)) problems.push(`harbour outside the frame ${hb.edge}`);
     kinds[hb.kind] = (kinds[hb.kind] ?? 0) + 1;
   }
   if (kinds.generic !== 4) problems.push('generic harbours');

@@ -6,6 +6,7 @@ import {
   createGame,
   hintsFromView,
   presetConfig,
+  topology,
   projectFor,
   type GameEvent,
   type GameState,
@@ -93,12 +94,20 @@ describe('trading with the bank', () => {
   it('agrees with the engine about every pair', async () => {
     const one = fc.constantFrom(...RESOURCES);
     await fc.assert(
-      fc.property(anyHand, anyHand, one, one, (cards, left, give, take) => {
+      fc.property(anyHand, anyHand, one, one, fc.boolean(), (cards, left, give, take, busy) => {
         if (give === take) return;
         const state = table(cards);
+        // A house on a brick and on a generic harbour, so that every kind of rate comes up.
+        state.config = presetConfig(busy ? 'busyPorts' : 'standard', 3);
+        for (const kind of ['brick', 'generic']) {
+          const edge = state.board.harbours.find((h) => h.kind === kind)?.edge ?? '';
+          const corner = topology().edgeVertices[edge]?.[0] ?? '';
+          state.pieces.buildings[corner] = { seat: 's0', kind: 'settlement' };
+        }
         state.bank = hand(left);
         const view = projectFor(state, 's0');
         const rates = hintsFromView(view).bankRates;
+        expect([rates.brick, rates.ore]).toEqual(busy ? [1, 2] : [2, 3]);
         const action = { type: 'BANK_TRADE', give, giveCount: rates[give], take } as const;
         const problem = bankProblem(give, take, rates, hand(cards), view.bankCounts);
         expect(applyAction(state, action, 's0').ok).toBe(problem === null);

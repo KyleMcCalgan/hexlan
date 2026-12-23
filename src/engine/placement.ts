@@ -1,6 +1,6 @@
 import type { Board } from './board/generate';
 import { topology } from './board/topology';
-import type { GameConfig } from './config';
+import { baseBankRate, type GameConfig } from './config';
 import { handTotal } from './hand';
 import type { EdgeId, HexId, SeatId, VertexId } from './ids';
 import type { RejectReason } from './reject';
@@ -160,18 +160,18 @@ export function legalRobberHexes(x: GameState | Facts, actor: SeatId): HexId[] {
   return allowed.length > 0 ? allowed : candidates;
 }
 
-/** The bank rate this seat gets for giving `give` (2, 3 or the base rate). */
+/** The bank rate this seat gets for giving `give` (its best harbour's rate or the base rate). */
 export function bankRate(x: GameState | Facts, seat: SeatId, give: string): number {
   const f = facts(x);
-  const base = f.config.twoPlayer?.bankRate ?? 4;
-  let rate: number = base;
+  const { generic, specific } = f.config.portRates;
+  let rate = baseBankRate(f.config);
   for (const hb of f.board.harbours) {
     const owns = (topology().edgeVertices[hb.edge] ?? []).some(
       (v) => f.pieces.buildings[v]?.seat === seat,
     );
     if (!owns) continue;
-    if (hb.kind === 'generic') rate = Math.min(rate, 3);
-    else if (hb.kind === give) rate = Math.min(rate, 2);
+    if (hb.kind === 'generic') rate = Math.min(rate, generic);
+    else if (hb.kind === give) rate = Math.min(rate, specific);
   }
   return rate;
 }
