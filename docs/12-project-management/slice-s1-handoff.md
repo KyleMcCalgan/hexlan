@@ -12,9 +12,11 @@ The game is playable from pairing to the winner screen and live at https://kylem
 
 The latest round (D-080 to D-084) is for two people who play together often: harbours at fixed places, rules for two as the default, own harbour rates, a remembered player with a leaderboard, saving, resuming and rejoining, and a map editor with own supplies ([map-editor](../06-application-features/map-editor.md)). None of it has a recorded device test. Talked about and left for later: codes to share maps outside a game, ships, special tiles.
 
+Since D-087 the game can be played upright as well as sideways ([layout-and-navigation](../05-interface-and-design/layout-and-navigation.md#game-screen-layout-portrait-360-x-640-minimum)). Checked in browsers only. To try on phones: whether the thumb reaches everything, tapping accuracy, the notch and the home bar, swiping up near End turn, speed on a map of 60 tiles, and turning the phone in the middle of a move.
+
 **When work resumes:** start with the owner's playtest notes. Record each round as one decision-log row, as D-074 and D-075 do, and update the "As built" part of the feature's doc. After that, still open: recorded device tests, the Android APK (see "Still to do").
 
-**What the owner has asked for so far, and what should stay true:** few taps and no confirmation questions while playing; things happen by themselves where they can; every screen looks like the rest of the game and is easy on a phone held sideways; thorough statistics at the end.
+**What the owner has asked for so far, and what should stay true:** few taps and no confirmation questions while playing; things happen by themselves where they can; every screen looks like the rest of the game and is easy on a phone, sideways and upright; thorough statistics at the end.
 
 ## Goal (D-051)
 

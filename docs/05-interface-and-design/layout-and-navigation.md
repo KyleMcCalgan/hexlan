@@ -77,43 +77,37 @@ Back-button rules: from Home it exits (Android) or does nothing (iOS PWA); from 
 - A piece about to be placed asks for a tick or a cross in a small card, not in a dialog, so the board stays usable (D-066).
 - One dialog at a time. What the player opened comes first, then paused, game over, discard, steal, and last trade or cards. Every dialog darkens the whole screen.
 - Menu: Resume, Players, Rules, Costs, Log, Board as text, Flat board / 3D board, Close or Leave the game.
-- A phone held upright (portrait and narrower than 600 px) shows only "Turn your phone sideways".
 
 ## Game screen layout (portrait, 360 x 640 minimum)
 
+As built (D-087), in `src/ui/upright/`. Used while the window is upright and narrower than 600 px (`useUpright`). No recorded device test yet.
+
 ```text
 +--------------------------------+
-| Top bar: turn, dice, menu      |  48
-+--------------------------------+
-| Opponent strip: panels x 1-3   |  64
-+--------------------------------+
+| Opponents, 1 to 3 side by side |  each with cards, dev cards, knights, road
+| Menu  My points          Timer |
 |                                |
-|            BOARD               |  flexible (pan + pinch zoom)
+|             BOARD              |  everything that is left
 |                                |
-+--------------------------------+
-| Activity ticker (1 line)       |  24
-+--------------------------------+
-| Hand (resources + dev cards)   |  72
-+--------------------------------+
-| Action bar: Build, Trade,      |  56
-| Cards, End turn                |
+| Dice        Ribbon             |
+| Brick Lumber Wool Grain Ore    |  the hand, always in this place
+| Cards  +   Trade   End turn    |  the button bar
 +--------------------------------+
 ```
 
-- The board takes all spare height; chrome is about 260 px. At 640 px height the board region is about 380 px: the full island fits at a zoom where tokens remain legible; pinch zoom handles the rest.
-- **Action bar** is anchored to the thumb zone. Primary context action (Roll, Build confirm, End turn) is the right-most large button.
-- Build, Trade and Cards open **bottom sheets** that do not hide the hand.
-- **Opponent strip** shows name, shape/colour, VP, resource count, dev card count and a connection dot; tapping opens details.
+- **One screen, two arrangements.** `GameScreen` holds everything that is half done (the previewed piece, the trade, the chosen cards, the discards) and keeps the same board; only the controls around it are arranged differently. So turning the phone loses nothing, and a change to a rule or a text reaches both.
+- **The hand never moves.** What a question is about stands above the hand, the buttons that answer it below. Trading, answering an offer, discarding, stealing and development cards are sheets around the hand (`Sheet`): a tap on a card gives, discards or pays with it. A sheet does not darken the board; the board shrinks to stay in sight above it.
+- **The question about a piece** takes the place of the buttons (`AskBar`), with the tick at the right thumb. The same goes for buying a development card.
+- **The main button** is at the bottom right: Roll dice, then End turn. While others play, the last thing that happened stands there, and a tap on it opens the log.
+- **Double taps:** when the content of the foot changes, a second tap within 0.4 s does nothing (`Foot`), so a tick cannot end the turn.
+- Menu, scoreboard, the summary and other things to read are the same dialogs as sideways, arranged for the narrow screen. Everything keeps clear of the notch and the home bar (safe areas).
 
-### Landscape and tablets
+### Larger windows
 
-| Width | Layout |
+| Window | Layout |
 |---|---|
-| < 600 px portrait | As above |
-| landscape phone | Board centre; left rail: opponents; right rail: hand and actions; top bar compact |
-| ≥ 768 px | Board left (about 65%), right column with log, hand and actions |
-
-The layout is container-query driven (CSS), not device sniffing.
+| upright, narrower than 600 px | Portrait, as above |
+| everything else, tablets too | Landscape, as above; the controls are drawn 1.2 or 1.4 times larger on large screens |
 
 ## State screens
 
