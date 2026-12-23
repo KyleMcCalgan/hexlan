@@ -1,62 +1,64 @@
-import { Suspense, lazy, type ComponentType, type ReactNode } from 'react';
+import { Suspense, lazy, type ComponentType } from 'react';
 import { t } from '@/i18n';
 import { useScreenStore } from '@/stores';
 import { Button } from '../components/Button';
 import { MenuPage, Waiting } from '../components/MenuPage';
 
-function LoadFailed() {
-  const navigate = useScreenStore((s) => s.navigate);
-  return (
-    <MenuPage title={t('replays.title')}>
-      <p role="alert" className="menu-notice">
-        {t('replay.loadFailed')}
-      </p>
-      <Button
-        large
-        onClick={() => {
-          navigate('home');
-        }}
-      >
-        {t('common.back')}
-      </Button>
-    </MenuPage>
-  );
-}
+type Title = Parameters<typeof t>[0];
 
-/** A page whose code is fetched when it is opened first. When that fails, it says so instead of breaking the app. */
-function onDemand(load: () => Promise<ComponentType>) {
-  return lazy<ComponentType>(() =>
+/**
+ * A page whose code is fetched when it is opened first, so that the app starts with less (performance-budgets.md).
+ * It is stored for offline use like everything else. When fetching fails, the page says so instead of breaking the app.
+ */
+function onDemand(title: Title, load: () => Promise<ComponentType>): ComponentType {
+  function LoadFailed() {
+    const navigate = useScreenStore((s) => s.navigate);
+    return (
+      <MenuPage title={t(title)}>
+        <p role="alert" className="menu-notice">
+          {t('common.loadFailed')}
+        </p>
+        <Button
+          large
+          onClick={() => {
+            navigate('home');
+          }}
+        >
+          {t('common.back')}
+        </Button>
+      </MenuPage>
+    );
+  }
+  const Page = lazy<ComponentType>(() =>
     load().then(
       (page): { default: ComponentType } => ({ default: page }),
       (): { default: ComponentType } => ({ default: LoadFailed }),
     ),
   );
+  return function OnDemand() {
+    return (
+      <Suspense
+        fallback={
+          <MenuPage title={t(title)}>
+            <Waiting>{t('common.opening')}</Waiting>
+          </MenuPage>
+        }
+      >
+        <Page />
+      </Suspense>
+    );
+  };
 }
 
-const Replays = onDemand(() => import('./ReplaysScreen').then((m) => m.ReplaysScreen));
-const Replay = onDemand(() => import('./ReplayScreen').then((m) => m.ReplayScreen));
-
-function Loading({ children }: { children: ReactNode }) {
-  return (
-    <Suspense
-      fallback={
-        <MenuPage title={t('replays.title')}>
-          <Waiting>{t('replay.loading')}</Waiting>
-        </MenuPage>
-      }
-    >
-      {children}
-    </Suspense>
-  );
-}
-
-export const ReplaysPage = () => (
-  <Loading>
-    <Replays />
-  </Loading>
+export const ReplaysPage = onDemand('replays.title', () =>
+  import('./ReplaysScreen').then((m) => m.ReplaysScreen),
 );
-export const ReplayPage = () => (
-  <Loading>
-    <Replay />
-  </Loading>
+export const ReplayPage = onDemand('replays.title', () =>
+  import('./ReplayScreen').then((m) => m.ReplayScreen),
+);
+export const MapEditorPage = onDemand('editor.title', () =>
+  import('./MapEditorScreen').then((m) => m.MapEditorScreen),
+);
+export const DesignPage = onDemand('design.title', () =>
+  import('./DesignScreen').then((m) => m.DesignScreen),
 );
