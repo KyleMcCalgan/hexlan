@@ -11,6 +11,8 @@ export interface Collection<T> {
   get(key: string): Promise<T | null>;
   /** Every valid entry, in key order. */
   all(): Promise<T[]>;
+  /** The key of every entry, valid or not, in order. Reads no entry. */
+  keys(): Promise<string[]>;
   /** Adds or replaces entries, all or none. */
   put(...values: T[]): Promise<void>;
   remove(...keys: string[]): Promise<void>;
@@ -200,6 +202,7 @@ function indexedCollection<T>(db: IDBPDatabase, store: StoreName, parse: Parse<T
   return {
     get: async (key) => parse(await db.get(store, key)),
     all: async () => (await db.getAll(store)).map(parse).filter((v): v is Awaited<T> => v !== null),
+    keys: async () => (await db.getAllKeys(store)).map(String),
     put: async (...values) => {
       const tx = db.transaction(store, 'readwrite');
       await Promise.all([...values.map((v) => tx.store.put(v)), tx.done]);
@@ -225,6 +228,7 @@ function memoryCollection<T extends object>(store: StoreName, parse: Parse<T>): 
           .map((k) => read(entries.get(k)))
           .filter((v): v is T => v !== null),
       ),
+    keys: () => Promise.resolve([...entries.keys()].sort()),
     put: (...values) => {
       for (const v of values)
         entries.set(String((v as Record<string, unknown>)[STORES[store]]), structuredClone(v));
