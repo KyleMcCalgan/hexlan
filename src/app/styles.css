@@ -6,6 +6,7 @@
 @import '../ui/theme/menus.css';
 @import '../ui/theme/leaderboard.css';
 @import '../ui/theme/maps.css';
+@import '../ui/theme/map-editor.css';
 
 html {
   background-color: var(--color-paper-100);

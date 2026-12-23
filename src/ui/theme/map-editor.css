@@ -1,0 +1,385 @@
+/*
+ * The map editor (D-084): the grid fills the screen, the controls lie around it. A phone held sideways has the tools
+ * at the left and the rest at the right; upright, both are rows at the bottom, near the thumbs.
+ */
+@layer components {
+  .ed {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: none;
+  }
+  .ed .dialog {
+    touch-action: auto;
+  }
+  .ed-surface {
+    position: absolute;
+    inset: 0;
+    outline: none;
+    touch-action: none;
+  }
+  .ed-surface:focus-visible {
+    box-shadow: inset 0 0 0 3px var(--color-gold-300);
+  }
+  .ed-surface[data-tool='land'] {
+    cursor: crosshair;
+  }
+  .ed-surface[data-tool='move'] {
+    cursor: grab;
+  }
+  .ed-surface > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  /* The drawing, also in the small pictures of the shapes */
+  .ed-line {
+    fill: none;
+    stroke: rgb(255 255 255 / 0.13);
+    stroke-width: 1.5px;
+  }
+  .ed-cells {
+    fill: rgb(255 255 255 / 0.09);
+    stroke: rgb(255 255 255 / 0.38);
+    stroke-width: 1.5px;
+  }
+  .ed-shallows {
+    fill: none;
+    stroke: var(--color-sea-300);
+    stroke-width: 26px;
+    opacity: 0.55;
+  }
+  .ed-beach {
+    fill: none;
+    stroke: var(--color-cream-200);
+    stroke-width: 11px;
+  }
+  .ed-land {
+    fill: var(--color-leaf-500);
+    stroke: var(--color-leaf-700);
+    stroke-width: 2px;
+  }
+  .ed-meadow {
+    fill: var(--color-leaf-300);
+    stroke: var(--color-leaf-300);
+    stroke-width: 5px;
+  }
+  .ed-dock {
+    fill: none;
+    stroke: var(--color-gold-700);
+    stroke-width: 6px;
+    stroke-linecap: round;
+  }
+  .ed-port {
+    color: var(--color-pine-900);
+  }
+  .ed-port circle {
+    fill: var(--color-cream-50);
+    stroke: var(--color-gold-500);
+    stroke-width: 3px;
+  }
+  .ed-place circle {
+    fill: rgb(7 52 58 / 0.72);
+    stroke: var(--color-gold-300);
+    stroke-width: 2.5px;
+  }
+  .ed-place path {
+    fill: none;
+    stroke: var(--color-cream-50);
+    stroke-width: 3px;
+    stroke-linecap: round;
+  }
+  .ed-cursor {
+    display: none;
+    fill: rgb(251 192 42 / 0.3);
+    stroke: var(--color-gold-300);
+    stroke-width: 5px;
+  }
+  .ed-surface:focus-visible .ed-cursor {
+    display: inline;
+  }
+  .ed-desert {
+    fill: var(--color-terrain-desert);
+    stroke: var(--color-gold-700);
+    stroke-width: 3px;
+  }
+
+  /* Controls */
+  .ed-controls {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template:
+      'top top top' auto
+      'tools free side' minmax(0, 1fr)
+      'foot foot foot' auto / auto minmax(0, 1fr) auto;
+    gap: 6px 8px;
+    padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
+    pointer-events: none;
+  }
+  .ed-controls :is(button, .ed-bar) {
+    pointer-events: auto;
+  }
+  .ed-top {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 8px;
+    grid-area: top;
+  }
+  .ed-icon {
+    width: 48px;
+    padding: 0;
+    border-color: var(--color-gold-500);
+    border-radius: var(--radius-full);
+  }
+  .ed-icon[aria-disabled='true'] {
+    border-color: var(--color-slate-300);
+  }
+  .ed-title {
+    min-width: 0;
+    margin-right: auto;
+    font-size: var(--text-lg);
+  }
+  .ed-count {
+    height: 40px;
+    flex: none;
+    gap: 5px;
+    padding: 0 14px 0 10px;
+    font-size: var(--text-lg);
+    font-variant-numeric: tabular-nums;
+  }
+  .ed-count small {
+    font-size: var(--text-sm);
+  }
+  .ed-count > svg:not(:first-child) {
+    margin-left: 6px;
+  }
+  .ed-steps {
+    display: flex;
+    gap: 8px;
+  }
+  .ed-tools,
+  .ed-side {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+  }
+  .ed-tools {
+    grid-area: tools;
+  }
+  .ed-side {
+    align-items: flex-end;
+    grid-area: side;
+  }
+  .ed-free {
+    grid-area: free;
+  }
+  /* A little wider than round, so that the longest word fits. */
+  .ed-tool,
+  .ed-side .btn-round {
+    width: 74px;
+    height: 58px;
+    border-radius: var(--radius-2xl);
+  }
+  .ed-tool[aria-pressed='true'] {
+    --btn-top: var(--color-pine-600);
+    --btn-base: var(--color-pine-900);
+    --btn-low: var(--color-pine-900);
+    border-color: var(--color-cream-50);
+    box-shadow:
+      0 0 0 3px var(--color-gold-500),
+      0 0 14px 4px var(--color-gold-500);
+  }
+  .ed-foot {
+    display: flex;
+    min-width: 0;
+    justify-content: center;
+    grid-area: foot;
+  }
+  .ed-bar {
+    display: flex;
+    min-width: 0;
+    max-width: 780px;
+    min-height: 44px;
+    align-items: center;
+    gap: 4px 14px;
+    padding-block: 4px;
+  }
+  .ed-contents {
+    display: flex;
+    flex: none;
+    gap: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+  .ed-contents li {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    white-space: nowrap;
+  }
+  .ed-message {
+    min-width: 0;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .ed-message[data-mood='warn'] {
+    color: var(--color-bad);
+  }
+  .ed-bar .btn {
+    min-height: 44px;
+    padding: 2px 14px;
+    font-size: var(--text-sm);
+    font-weight: 400;
+    white-space: nowrap;
+  }
+  @media (orientation: portrait) and (max-width: 599px) {
+    .ed-controls {
+      grid-template:
+        'back count count save' auto
+        'free free free free' minmax(0, 1fr)
+        'foot foot foot foot' auto
+        'steps steps side side' auto
+        'tools tools tools tools' auto / 48px 48px minmax(0, 1fr) auto;
+      gap: 8px;
+    }
+    .ed-top {
+      display: contents;
+    }
+    .ed-back {
+      grid-area: back;
+    }
+    .ed-title {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      border: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .ed-count {
+      align-self: center;
+      justify-self: center;
+      grid-area: count;
+    }
+    .ed-save-button {
+      grid-area: save;
+    }
+    .ed-steps {
+      align-items: center;
+      grid-area: steps;
+    }
+    .ed-side {
+      flex-direction: row;
+      align-items: center;
+      justify-content: flex-end;
+    }
+    .ed-tools {
+      flex-direction: row;
+      gap: 8px;
+    }
+    .ed-tool {
+      width: auto;
+      height: 48px;
+      flex: 1;
+      flex-direction: row;
+      gap: 5px;
+      font-size: var(--text-sm);
+    }
+    .ed-side .btn-round {
+      width: 68px;
+      height: 52px;
+    }
+    .ed-foot {
+      justify-content: stretch;
+    }
+    .ed-bar {
+      width: 100%;
+      flex-direction: column;
+      text-align: center;
+    }
+    .ed-contents {
+      width: 100%;
+      justify-content: space-between;
+    }
+    .ed-message {
+      display: flex;
+      min-height: 2.5em;
+      align-items: center;
+    }
+  }
+
+  /* Dialogs */
+  .ed-shapes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(124px, 1fr));
+    gap: 8px;
+  }
+  .ed-shapes .tile {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .ed-thumb {
+    width: 100%;
+    height: 78px;
+    border-radius: var(--radius-lg);
+  }
+  .ed-preview {
+    position: relative;
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: var(--radius-xl);
+  }
+  .ed-preview > :first-child {
+    min-height: 0;
+    flex: 1;
+  }
+  /* At the left: the preview has a button of its own at the right. */
+  .ed-shuffle {
+    position: absolute;
+    bottom: 10px;
+    left: 8px;
+  }
+  .ed-save {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .ed-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .ed-tags .tile {
+    min-width: 64px;
+    min-height: 44px;
+    padding: 4px 14px;
+  }
+  .ed-save-now {
+    display: flex;
+    justify-content: center;
+  }
+}
+
+/* Outside the layer, like the focus rules in src/app/styles.css: gold over the sea, ink on the cream bar. */
+.ed-controls :focus-visible {
+  outline-color: var(--color-gold-300);
+}
+.ed-bar :focus-visible {
+  outline-color: var(--color-ink-900);
+}
+.ed dialog:focus-visible,
+.ed-surface:focus-visible {
+  outline: none;
+}
