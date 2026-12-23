@@ -34,6 +34,7 @@ import { clientAnswerReady, clientReceiveOffer, type SignalingLink } from '../tr
 import type { SessionDeps } from './deps';
 import { startExchange, type HistoryExchange } from './history-exchange';
 import { Store } from './observable';
+import { ReplayInbox } from './replay-exchange';
 import type {
   ActionOutcome,
   CloseReason,
@@ -105,6 +106,9 @@ export class ClientSession implements GameSession {
   private history: HistoryExchange | null = null;
   /** The id the exchange runs under: the host can give this seat another (D-083). */
   private sharedAs: SecretId | undefined;
+  /** The moves of the game that has just ended. */
+  private readonly inbox = new ReplayInbox();
+  private replayTaken = false;
   private readonly pending = new Map<
     string,
     { resolve: (outcome: ActionOutcome) => void; timer: unknown }
@@ -357,6 +361,9 @@ export class ClientSession implements GameSession {
       case 'HISTORY_RECORDS':
         this.history?.receive(body);
         return;
+      case 'REPLAY':
+        this.takeReplay(body);
+        return;
       case 'GOODBYE':
         this.finish(fromGoodbye(body.d.reason));
         return;
@@ -380,6 +387,23 @@ export class ClientSession implements GameSession {
     this.history = startExchange(this.deps, me, id(lobby.hostSeat), (body) => {
       this.sendBody(body);
     });
+  }
+
+  /**
+   * The game that has just ended has its summary here; before that nothing is taken about it. Anything else is an
+   * earlier game, which the exchange of histories judges.
+   */
+  private takeReplay(body: Extract<MessageBody, { t: 'REPLAY' }>): void {
+    const record = this.summary.get()?.record;
+    if (record?.gameId !== body.d.gameId) {
+      this.history?.receive(body);
+      return;
+    }
+    if (this.replayTaken) return;
+    const log = this.inbox.take(body.d);
+    if (log === null) return;
+    this.replayTaken = true;
+    this.deps.replays?.add(log, record).catch(() => undefined);
   }
 
   private applySnapshot(view: GameView): void {

@@ -23,3 +23,4 @@ export type { FakePlatform } from './fake';
 export function createPlatform(): PlatformServices {
   return __BUILD_TARGET__ === 'android' ? createAndroidPlatform() : createWebPlatform();
 }
+export { textPacker } from './pack-text';

@@ -10,7 +10,7 @@ State what data the app touches and the promise it makes: **it collects nothing*
 ## Principles
 
 1. **No collection.** No analytics, crash reporting, advertising, tracking, accounts or remote logging.
-2. **Local only.** Everything is stored on the device; nothing leaves it except gameplay data and finished games you played together (D-081), sent to the other players' devices on the local network.
+2. **Local only.** Everything is stored on the device; nothing leaves it except gameplay data and finished games you played together, with their replays (D-081, D-096), sent to the other players' devices on the local network.
 3. **Minimal permissions.** Camera (pairing). Nothing else is requested.
 4. **Transparent.** A plain-language statement in About and in the README.
 
@@ -20,6 +20,7 @@ State what data the app touches and the promise it makes: **it collects nothing*
 |---|---|---|---|
 | Player id (D-081) | Random, made on the device, in IndexedDB | Sent to the host and shown to the apps in the same lobby; stored in the finished games of the people you played with | Says nothing about the person or the phone; stays the same between games, so that the leaderboard can match them |
 | Finished games (D-081) | IndexedDB on every phone that played | Only to phones of people who were in that game | Names, points, totals, date, length and rules; no cards from the game |
+| Replays (D-096) | IndexedDB on every phone that played | Only to phones of people who were in that game, and only after its end | All moves and everybody's cards of a finished game; can be turned off and deleted |
 | Display name, colour | Settings on the device; shown to the other players | Sent to the host/players in the game | Chosen by the player; may be a nickname |
 | Game state and actions | Host device (and views on clients) | Sent over the local data channel, encrypted | Not sent anywhere else |
 | Saved games | IndexedDB on the host/local device | No (unless the user exports a file) | Contain all players' hidden cards |

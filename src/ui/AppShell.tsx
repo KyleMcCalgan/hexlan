@@ -1,13 +1,12 @@
 import { useScreenStore, useSessionStore } from '@/stores';
 import { useTapSounds } from './hooks/use-tap-sounds';
-import { DesignScreen } from './screens/DesignScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { JoinScreen } from './screens/JoinScreen';
 import { GameScreen } from './screens/GameScreen';
 import { LeaderboardScreen } from './screens/LeaderboardScreen';
 import { LobbyScreen } from './screens/LobbyScreen';
-import { MapEditorScreen } from './screens/MapEditorScreen';
 import { MapsScreen } from './screens/MapsScreen';
+import { DesignPage, MapEditorPage, ReplayPage, ReplaysPage } from './screens/on-demand';
 import { RulesScreen } from './screens/RulesScreen';
 import { VersionScreen } from './screens/VersionScreen';
 import { Splash } from './Splash';
@@ -50,11 +49,15 @@ function CurrentScreen({ onApplyUpdate }: AppShellProps) {
     case 'maps':
       return <MapsScreen />;
     case 'map-editor':
-      return <MapEditorScreen />;
+      return <MapEditorPage />;
+    case 'replays':
+      return <ReplaysPage />;
+    case 'replay':
+      return <ReplayPage />;
     case 'about':
       return <VersionScreen />;
     case 'design':
-      return <DesignScreen />;
+      return <DesignPage />;
     case 'home':
       return <HomeScreen onApplyUpdate={onApplyUpdate} />;
   }

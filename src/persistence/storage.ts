@@ -11,6 +11,8 @@ export interface Collection<T> {
   get(key: string): Promise<T | null>;
   /** Every valid entry, in key order. */
   all(): Promise<T[]>;
+  /** The key of every entry, valid or not, in order. Reads no entry. */
+  keys(): Promise<string[]>;
   /** Adds or replaces entries, all or none. */
   put(...values: T[]): Promise<void>;
   remove(...keys: string[]): Promise<void>;
@@ -70,6 +72,74 @@ export interface StoredMap {
   updatedAt: number;
 }
 
+const seat = z.enum(['s0', 's1', 's2', 's3']);
+const place = z.string().max(16);
+
+/**
+ * What the list shows of a replay, and what this player has done with it (D-096). The replay itself is a
+ * `StoredReplayData` under the same id, so that a long list opens without reading every game.
+ */
+export const storedReplaySchema = z.strictObject({
+  gameId: id,
+  /** Given by the player; empty until then. */
+  name: z.string().max(40),
+  /** Kept for good: it does not count and is never pushed out. */
+  kept: z.boolean(),
+  finishedAt: time,
+  durationMs: time,
+  turns: time,
+  moves: time,
+  winner: seat,
+  /** In turn order. */
+  players: z
+    .array(
+      z.strictObject({
+        seat,
+        name: z.string().max(80),
+        colour: z.enum(['c1', 'c2', 'c3', 'c4']),
+        paint: z.string().regex(/^#[0-9a-f]{6}$/),
+        points: time,
+      }),
+    )
+    .min(2)
+    .max(4),
+  /** The name of a drawn map; null for the usual island. */
+  map: z.string().max(80).nullable(),
+  /** The board as it stood at the end, for a small picture. */
+  picture: z.strictObject({
+    hexes: z.array(z.tuple([place, z.string().max(16)])).max(100),
+    harbours: z.array(place).max(60),
+    roads: z.array(z.tuple([place, seat])).max(400),
+    buildings: z.array(z.tuple([place, seat, z.enum(['settlement', 'city'])])).max(400),
+  }),
+});
+export type StoredReplay = z.infer<typeof storedReplaySchema>;
+
+/** The replay itself: JSON text, packed where the browser can. */
+export const storedReplayDataSchema = z.strictObject({
+  gameId: id,
+  /** Of the text before it was packed. */
+  hash: z.string().min(1).max(64),
+  format: z.enum(['text', 'deflate']),
+  data: z.union([z.string().max(20_000_000), z.instanceof(Uint8Array)]),
+});
+export type StoredReplayData = z.infer<typeof storedReplayDataSchema>;
+
+export const REPLAY_LIMITS = [10, 25, 50, null] as const;
+export type ReplayLimit = (typeof REPLAY_LIMITS)[number];
+
+/** What this player has chosen about replays. There is one entry, under the key `replays`. */
+export const replaySettingsSchema = z.strictObject({
+  key: z.literal('replays'),
+  saving: z.boolean(),
+  /** How many games that are not kept for good; null for all. */
+  limit: z.union([z.literal(10), z.literal(25), z.literal(50), z.null()]),
+  look: z.enum(['cards', 'list']),
+  /** Games thrown away or pushed out, newest last, so that another phone does not bring them back. */
+  gone: z.array(id).max(300),
+});
+export type ReplaySettings = z.infer<typeof replaySettingsSchema>;
+
 export interface AppStorage {
   /** False when nothing outlives the app: private browsing, or a browser that refuses. */
   readonly durable: boolean;
@@ -78,6 +148,9 @@ export interface AppStorage {
   readonly saves: Collection<StoredSave>;
   readonly rejoin: Collection<RejoinEntry>;
   readonly maps: Collection<StoredMap>;
+  readonly replays: Collection<StoredReplay>;
+  readonly replayData: Collection<StoredReplayData>;
+  readonly settings: Collection<ReplaySettings>;
 }
 
 type Parse<T> = (value: unknown) => T | null;
@@ -111,14 +184,17 @@ function mapParser(map: Parse<GameMap>): Parse<StoredMap> {
 }
 
 const DB_NAME = 'app';
-/** 2: `maps` (D-084). */
-const DB_VERSION = 2;
+/** 2: `maps` (D-084). 3: `replays`, `replayData` and `settings` (D-096). */
+const DB_VERSION = 3;
 const STORES = {
   profile: 'key',
   records: 'gameId',
   saves: 'key',
   rejoin: 'sessionId',
   maps: 'id',
+  replays: 'gameId',
+  replayData: 'gameId',
+  settings: 'key',
 } as const;
 type StoreName = keyof typeof STORES;
 
@@ -126,6 +202,7 @@ function indexedCollection<T>(db: IDBPDatabase, store: StoreName, parse: Parse<T
   return {
     get: async (key) => parse(await db.get(store, key)),
     all: async () => (await db.getAll(store)).map(parse).filter((v): v is Awaited<T> => v !== null),
+    keys: async () => (await db.getAllKeys(store)).map(String),
     put: async (...values) => {
       const tx = db.transaction(store, 'readwrite');
       await Promise.all([...values.map((v) => tx.store.put(v)), tx.done]);
@@ -138,9 +215,10 @@ function indexedCollection<T>(db: IDBPDatabase, store: StoreName, parse: Parse<T
 }
 
 function memoryCollection<T extends object>(store: StoreName, parse: Parse<T>): Collection<T> {
-  const entries = new Map<string, string>();
-  const read = (text: string | undefined): T | null =>
-    text === undefined ? null : parse(JSON.parse(text));
+  // Copies, as the browser's database makes them: packed replays are bytes, which JSON cannot hold.
+  const entries = new Map<string, unknown>();
+  const read = (value: unknown): T | null =>
+    value === undefined ? null : parse(structuredClone(value));
   return {
     get: (key) => Promise.resolve(read(entries.get(key))),
     all: () =>
@@ -150,9 +228,10 @@ function memoryCollection<T extends object>(store: StoreName, parse: Parse<T>): 
           .map((k) => read(entries.get(k)))
           .filter((v): v is T => v !== null),
       ),
+    keys: () => Promise.resolve([...entries.keys()].sort()),
     put: (...values) => {
       for (const v of values)
-        entries.set(String((v as Record<string, unknown>)[STORES[store]]), JSON.stringify(v));
+        entries.set(String((v as Record<string, unknown>)[STORES[store]]), structuredClone(v));
       return Promise.resolve();
     },
     remove: (...keys) => {
@@ -171,6 +250,9 @@ export function memoryStorage(parsers: StorageParsers): AppStorage {
     saves: memoryCollection('saves', parser(storedSaveSchema)),
     rejoin: memoryCollection('rejoin', parser(rejoinEntrySchema)),
     maps: memoryCollection('maps', mapParser(parsers.map)),
+    replays: memoryCollection('replays', parser(storedReplaySchema)),
+    replayData: memoryCollection('replayData', parser(storedReplayDataSchema)),
+    settings: memoryCollection('settings', parser(replaySettingsSchema)),
   };
 }
 
@@ -196,6 +278,9 @@ export async function openStorage(parsers: StorageParsers): Promise<AppStorage> 
       saves: indexedCollection(db, 'saves', parser(storedSaveSchema)),
       rejoin: indexedCollection(db, 'rejoin', parser(rejoinEntrySchema)),
       maps: indexedCollection(db, 'maps', mapParser(parsers.map)),
+      replays: indexedCollection(db, 'replays', parser(storedReplaySchema)),
+      replayData: indexedCollection(db, 'replayData', parser(storedReplayDataSchema)),
+      settings: indexedCollection(db, 'settings', parser(replaySettingsSchema)),
     };
   } catch {
     return memoryStorage(parsers);

@@ -171,6 +171,27 @@ const EXAMPLES: { from: 'client' | 'host'; body: MessageBody }[] = [
   },
   { from: 'client', body: { t: 'HISTORY_HAVE', d: { ids: ['g'.repeat(22)], last: true } } },
   { from: 'host', body: { t: 'HISTORY_RECORDS', d: { records: [RECORD] } } },
+  {
+    from: 'host',
+    body: {
+      t: 'REPLAY',
+      d: {
+        gameId: 'g'.repeat(22),
+        rulesVersion: 1,
+        part: 0,
+        parts: 2,
+        setup: {
+          config: presetConfig('standard', 2),
+          seed: 'protocol-test-seed',
+          players: [
+            { id: 's0', name: 'Ana', colour: 'c1' },
+            { id: 's1', name: 'Ben', colour: 'c2' },
+          ],
+        },
+        moves: [['s0', { type: 'END_TURN' }]],
+      },
+    },
+  },
   { from: 'host', body: { t: 'CLOCK', d: { leftMs: 42_000, totalMs: 60_000 } } },
   { from: 'host', body: { t: 'PRESENCE', d: { seats: { s0: 'online', s1: 'unstable' } } } },
   { from: 'client', body: { t: 'PING', d: { t: 1234 } } },

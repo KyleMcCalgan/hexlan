@@ -2,7 +2,7 @@
 
 > **Maturity:** Planning baseline v0.1 · **Area:** Storage · **Phases:** 1, 4, 5 · **Last reviewed:** 2026-12-20
 
-> **Built smaller (D-082):** version 2 has five stores: `profile` (key `key`), `records` (`gameId`), `maps` (`id`, since version 2, D-084), `saves` (`key`, `<gameId>:A` or `:B`) and `rejoin` (`sessionId`), without indexes and without `saveIndex`. The types are in `src/persistence/storage.ts`; see [persistence-overview](persistence-overview.md#as-built-d-082). The rest of this page is the original plan.
+> **Built smaller (D-082):** version 3 has eight stores: `profile` (key `key`), `records` (`gameId`), `maps` (`id`, since version 2, D-084), `saves` (`key`, `<gameId>:A` or `:B`) and `rejoin` (`sessionId`), and for replays `replays`, `replayData` (`gameId`) and `settings` (`key`, since version 3, D-096), without indexes and without `saveIndex`. The types are in `src/persistence/storage.ts`; see [persistence-overview](persistence-overview.md#as-built-d-082). The rest of this page is the original plan.
 
 ## Purpose
 
@@ -10,11 +10,11 @@ The exact object stores, keys and indexes. Changes here require a database versi
 
 ## Database
 
-Name `app` (final brand-neutral name; avoid putting the product name here so a rebrand never orphans data). Current version: `2`. Opened by `openDb()` in `src/persistence/db.ts`, which runs migrations in `upgrade`.
+Name `app` (final brand-neutral name; avoid putting the product name here so a rebrand never orphans data). Current version: `3`. Opened by `openDb()` in `src/persistence/db.ts`, which runs migrations in `upgrade`.
 
 ## As built (D-081)
 
-`src/persistence/storage.ts`, database `app`, version 2 (an update creates the stores that are missing and touches nothing else), one key path per store and no indexes. Everything read is checked with a schema; an entry that does not pass is skipped and left where it is.
+`src/persistence/storage.ts`, database `app`, version 3 (an update creates the stores that are missing and touches nothing else), one key path per store and no indexes. Everything read is checked with a schema; an entry that does not pass is skipped and left where it is.
 
 | Store | Key path | Value |
 |---|---|---|
@@ -23,6 +23,9 @@ Name `app` (final brand-neutral name; avoid putting the product name here so a r
 | `maps` | `id` | `{ id, map, favourite, received, createdAt, updatedAt }`: a drawn map, at most about 1 KB (D-084) |
 | `saves` | `key` (`<gameId>:A` or `:B`) | the two slots of an unfinished game |
 | `rejoin` | `sessionId` | what a player needs to take their seat back |
+| `replays` | `gameId` | What the list shows of a replay and what the player did with it: name, kept, date, length, players with colours and points, map, and the final board for the picture; a few KB (D-096) |
+| `replayData` | `gameId` | `{ gameId, hash, format, data }`: the whole replay as JSON, packed with the browser's own `CompressionStream` where there is one, else as text; about 20 to 75 KB. Separate, so that the list opens without reading every game |
+| `settings` | `key` (always `'replays'` so far) | saving, limit, chosen view, and the ids of up to 300 games that were deleted or pushed out |
 
 The stores and types below are the original plan; where they differ, this section is right.
 

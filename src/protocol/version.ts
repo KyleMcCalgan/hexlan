@@ -6,6 +6,7 @@
  * 5: player ids, the finished game's record and the exchange of old records (D-081), port rates (D-080).
  * 6: drawn maps and supplies in the rules (D-084).
  * 7: free player colours in the lobby and in the finished game's record (D-090).
+ * 8: REPLAY, the moves of a finished game, and `wants` in HISTORY_HAVE (D-096).
  * See docs/04-networking/message-protocol.md.
  */
-export const PROTOCOL_VERSION = 7;
+export const PROTOCOL_VERSION = 8;

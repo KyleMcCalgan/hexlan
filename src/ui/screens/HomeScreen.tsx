@@ -14,6 +14,7 @@ import { UpdateChip } from '../components/UpdateChip';
 import { VolumeSlider } from '../components/VolumeSlider';
 import { LeaderboardButton } from '../leaderboard/LeaderboardButton';
 import { MapsButton } from '../maps/MapsButton';
+import { ReplaysButton } from '../replays/ReplaysButton';
 
 interface HomeScreenProps {
   onApplyUpdate: () => void;
@@ -192,6 +193,7 @@ function StartCard() {
         {t('home.joinButton')}
       </Button>
       <LeaderboardButton />
+      <ReplaysButton />
       <MapsButton />
       {error === null ? null : (
         <p role="alert" className="menu-notice">

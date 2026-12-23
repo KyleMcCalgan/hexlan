@@ -15,14 +15,21 @@ export {
   SUPPLY_RANGES,
   buildingSpots,
   centredShape,
+  buildReplay,
   createGame,
+  eventsOf,
   freePortPlaces,
+  gameReplaySchema,
+  hashState,
   mapIssues,
   maxVictoryTarget,
   projectFor,
+  replayTables,
+  replayView,
   suggestSupplies,
   terrainRange,
   topology,
+  turnStarts,
   waysToRoll,
 } from '../engine';
 // The formula that judges players' colours is the host's; the picker shows the same answer beforehand.
@@ -46,7 +53,8 @@ export { inspectPairingText } from './pairing-check';
 export type { PairingTextCheck } from './pairing-check';
 export { Store } from './observable';
 export type { Observable, Unsubscribe } from './observable';
-export type { SessionDeps, SessionTimers } from './deps';
+export { describeReplay } from './replay-card';
+export type { ReplayKeeper, SessionDeps, SessionTimers } from './deps';
 export type { GameHistory } from './history-exchange';
 export type {
   ActionOutcome,

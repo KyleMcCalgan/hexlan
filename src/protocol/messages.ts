@@ -7,8 +7,10 @@ import {
   gameRecordSchema,
   gameStatsSchema,
   gameViewSchema,
+  moveSchema,
   paintSchema,
   rejectReasonSchema,
+  replaySetupSchema,
   secretIdSchema,
   seatIdSchema,
   seedSchema,
@@ -20,6 +22,9 @@ import {
   MAX_DETAIL_LENGTH,
   MAX_MESSAGE_BYTES,
   MAX_NAME_LENGTH,
+  REPLAYS_PER_CONNECTION,
+  REPLAY_MAX_PARTS,
+  REPLAY_MOVES_PER_PART,
 } from './constants';
 import { lobbyStateSchema } from './lobby/lobby-types';
 import { err, ok, type Result } from './result';
@@ -164,11 +169,30 @@ const data = {
   HISTORY_HAVE: z.strictObject({
     ids: z.array(secretIdSchema).max(HISTORY_IDS_PER_MESSAGE),
     last: z.boolean(),
+    /** With the last part: the newest of these games whose replay this phone would like to have (D-096). */
+    wants: z.array(secretIdSchema).max(REPLAYS_PER_CONNECTION).optional(),
   }),
   /** Finished games the other side did not have. */
   HISTORY_RECORDS: z.strictObject({
     records: z.array(gameRecordSchema).min(1).max(HISTORY_RECORDS_PER_MESSAGE),
   }),
+  /**
+   * The moves of a finished game, from which the receiver makes its own replay (D-096). They tell everything that was
+   * hidden, so they are only ever sent about a game that somebody has won. Long games come in parts, in order.
+   */
+  REPLAY: z
+    .strictObject({
+      gameId: secretIdSchema,
+      rulesVersion: versionInt,
+      part: z.number().int().min(0),
+      parts: z.number().int().min(1).max(REPLAY_MAX_PARTS),
+      /** With the first part only. */
+      setup: replaySetupSchema.optional(),
+      moves: z.array(moveSchema).min(1).max(REPLAY_MOVES_PER_PART),
+    })
+    .refine((d) => d.part < d.parts && (d.part === 0) === (d.setup !== undefined), {
+      error: 'part out of range, or setup in the wrong part',
+    }),
   /** The turn timer has started, changed or stopped (D-077). Times are durations: the phones' clocks differ. */
   CLOCK: z.strictObject({
     /** Null when no time is running. */
@@ -212,6 +236,7 @@ const DIRECTION: Record<MessageType, 'C' | 'H' | 'CH'> = {
   GAME_SUMMARY: 'H',
   HISTORY_HAVE: 'CH',
   HISTORY_RECORDS: 'CH',
+  REPLAY: 'CH',
   CLOCK: 'H',
   PRESENCE: 'H',
   PING: 'CH',

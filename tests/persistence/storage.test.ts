@@ -3,7 +3,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { openDB } from 'idb';
 import { describe, expect, it } from 'vitest';
 import { memoryStorage, openStorage, type Profile } from '../../src/persistence';
-import { gameRecord } from '../kit/record-kit';
+import { gameId, gameRecord } from '../kit/record-kit';
 import { parsers } from '../kit/storage-kit';
 
 const me: Profile = { key: 'me', playerId: 'p'.repeat(22), name: 'Ann', colour: 'c2' };
@@ -29,6 +29,7 @@ for (const [name, open] of [
       expect(await s.profile.all()).toEqual([{ ...me, name: 'Anna' }]);
       await s.rejoin.put(entry(2), entry(1));
       expect((await s.rejoin.all()).map((e) => e.savedAt)).toEqual([1, 2]);
+      expect(await s.rejoin.keys()).toEqual([entry(1).sessionId, entry(2).sessionId]);
       await s.rejoin.remove(entry(1).sessionId, entry(2).sessionId);
       expect(await s.rejoin.all()).toEqual([]);
     });
@@ -38,6 +39,19 @@ for (const [name, open] of [
       await s.rejoin.put({ ...entry(3), seat: 'x' as 's1' }, entry(4));
       expect(await s.rejoin.all()).toEqual([entry(4)]);
       expect(await s.rejoin.get(entry(3).sessionId)).toBeNull();
+      expect(await s.rejoin.keys()).toContain(entry(3).sessionId);
+    });
+
+    it('keeps a replay packed as bytes', async () => {
+      const s = await open();
+      const data = {
+        gameId: gameId(1),
+        hash: 'h',
+        format: 'deflate' as const,
+        data: new Uint8Array([0, 7, 255]),
+      };
+      await s.replayData.put(data);
+      expect(await s.replayData.get(data.gameId)).toEqual(data);
     });
   });
 }

@@ -1,4 +1,4 @@
-import { createPlatform } from '@/platform';
+import { createPlatform, textPacker } from '@/platform';
 import {
   connectDevice,
   followIdentity,
@@ -7,6 +7,7 @@ import {
   useCapabilitiesStore,
   useHistoryStore,
   useMapStore,
+  useReplayStore,
   useSessionStore,
   useSoundStore,
   useStatusStore,
@@ -51,13 +52,18 @@ export function bootstrap(): { applyUpdate: () => void } {
       .setStorage(persisted || (await platform.storage.isPersisted()), estimate);
   })();
 
-  const deps = { ...createSessionDeps(__APP_VERSION__), history: useHistoryStore.getState() };
+  const deps = {
+    ...createSessionDeps(__APP_VERSION__),
+    history: useHistoryStore.getState(),
+    replays: useReplayStore.getState(),
+  };
   useSessionStore.getState().setDeps(deps);
   recordFinishedGames();
   followIdentity();
   // Who plays here and their finished games (D-081). The app does not wait for it.
   void openDeviceStorage().then((storage) => {
     void connectDevice(storage, () => deps.randomSecretId());
+    void useReplayStore.getState().load(storage, textPacker);
     void useMapStore.getState().load(
       storage,
       () => deps.randomSecretId(),

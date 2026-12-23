@@ -15,3 +15,11 @@ export const MAX_DETAIL_LENGTH = 200;
 /** Old games exchanged when two phones connect (D-081): both limits keep a message under MAX_MESSAGE_BYTES. */
 export const HISTORY_IDS_PER_MESSAGE = 200;
 export const HISTORY_RECORDS_PER_MESSAGE = 5;
+/**
+ * A finished game's moves are sent in parts (D-096), filled by size; the counts are what a receiver accepts. A move is
+ * mostly about 60 bytes.
+ */
+export const REPLAY_MOVES_PER_PART = 400;
+export const REPLAY_MAX_PARTS = 128;
+/** Replays one phone sends another after they have met again, the newest first. */
+export const REPLAYS_PER_CONNECTION = 5;

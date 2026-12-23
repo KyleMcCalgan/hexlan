@@ -25,9 +25,9 @@ Sizes compare the items with each other. "Same app needed" means every phone mus
 | [PF-04](#pf-04-flat-board-in-the-current-style) | 2026-12-23 | Flat board redesigned in the current style; still needed for devices that cannot draw the 3D one | Change | DONE (D-094), to try on phones | Yes | Large | No |
 | [PF-05](#pf-05-own-player-colours) | 2026-12-23 | Players choose any colour for their pieces before the game, with a colour picker | Wish | DONE (D-090), to try on phones | Yes | Medium to large | **Yes** |
 | [PF-06](#pf-06-splash-screen) | 2026-12-23 | A splash screen while the app opens | Wish | DONE (D-095), to try on phones | Yes, with limits | Medium | No |
-| [PF-07](#pf-07-replays) | 2026-12-23 | Replays: keep finished games and step through every move. After the items above | Wish | DIAGNOSED | Yes, for games played from then on | Large | **Yes**, if guests get them too |
+| [PF-07](#pf-07-replays) | 2026-12-23 | Replays: keep finished games and step through every move. After the items above | Wish | DONE (D-096 to D-098), to try on phones | Yes, for games played from then on | Large | **Yes** |
 
-**PF-01 to PF-06 were built on 2026-12-23 (D-090 to D-095).** Only PF-07 is left; its message and save changes still need the owner's approval.
+**All seven were built on 2026-12-23 (D-090 to D-098).** What to try on phones stands with each item.
 
 **The order suggested before:** PF-01 first, because it spoils a running game. Then PF-02 and PF-03 together, as both change the sound code. Then PF-05 before PF-04, so that the new flat board is drawn for free colours from the start. PF-06 can go anywhere. PF-07 comes after all of these (owner); its messages could change together with those of PF-05, so that everybody needs a new app only once.
 
@@ -154,27 +154,15 @@ The limit of 0.12 is a first value, to be set by looking at houses on the board.
 - Replays are only for finished games. There is no going back while a game is being played.
 - The home screen has a Replays button. Its list is where games are watched, renamed and kept for good.
 
-**What is there already:** the rules engine can rebuild a game exactly from its seed and its moves (`src/engine/replay.ts`). **What is missing:** the app does not keep the moves. So games already finished cannot be replayed, only those played after this is built.
+**Built (D-096 to D-098):** see [replays](../06-application-features/replays.md). Games finished before this have no replay.
 
-**Size, measured** on six complete games played by random bots, 781 to 1,438 moves each (real games will differ):
+**To try on phones:**
 
-| What is stored for a game | Size, compressed |
-|---|---|
-| Only the moves | 3 to 5 KB |
-| The moves and what changed on the table after each | 24 to 32 KB |
-
-Rebuilding a game of 1,400 moves took under 20 ms on a desktop computer. A thousand games of the larger kind are about 30 MB, so space is no reason for a small cap.
-
-**Approach:**
-
-- **Store both kinds.** The moves alone can only be replayed by the same rules, so a later change to the rules would spoil old replays. The stored steps keep working.
-- **Every player gets the replay.** Only the host knows all moves. After the end it can send them to the others; compressed they should fit in one message (the limit is 16 KB). This is a new message, so `PROTOCOL_VERSION` goes up and the owner must approve it.
-- **While a game is played** the host's app only notes the moves, out of sight, and makes the replay when somebody has won. A game that is paused and resumed must keep that list in its unfinished save, or its replay would miss the beginning. That changes the saved-game format, which the owner must approve too.
-- **The screen:** the normal board with the open cards and points of all players, without the buttons of a turn. Forward and back by one action or one turn, play and pause, a bar to jump, and the words of the log for each step.
-- **Settings:** save games or not, and how many: 10, 25, 50 or all, with 25 to start with (proposed). Kept games have a name and do not count. Lowering the number says how many games will go before it removes them.
-- **The leaderboard is separate.** Its small records stay, whatever happens to the replays.
-
-**Limits:** replays are only on the phone, so deleting the app or its data deletes them. Games that nobody has won get no replay. See Q-31.
+1. All phones need the new version once (`PROTOCOL_VERSION` 8). Finish a game together: soon after the winner screen it should be under Replays on **every** phone.
+2. Let one player lose the connection just before the end, finish the game if you can, and pair again later: their phone should get the replay by itself.
+3. Pause a game, close the host's app, resume and finish it: the replay should start with the very first move.
+4. Watch a long game upright and sideways, with the 3D and the flat board: is the 3D board smooth when the bar is dragged, are the open cards readable, does the thumb reach the controls?
+5. Close the app and open it again: are the games and the chosen view still there?
 
 ## Related Documents
 

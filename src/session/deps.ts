@@ -1,4 +1,4 @@
-import type { SecretId } from '../engine';
+import type { GameRecord, ReplayLog, SecretId } from '../engine';
 import type { SignalingLink } from '../transport';
 import type { GameHistory } from './history-exchange';
 
@@ -11,6 +11,19 @@ export interface SessionTimers {
   clearTimeout(handle: unknown): void;
   setInterval(fn: () => void, ms: number): unknown;
   clearInterval(handle: unknown): void;
+}
+
+/**
+ * Keeps the replays of finished games on this device (D-096). Nothing here ever rejects: what goes wrong with a replay
+ * must not reach the game.
+ */
+export interface ReplayKeeper {
+  /** Keeps a game that somebody has won, unless this device saves none, has it, or has thrown it away before. */
+  add(log: ReplayLog, record: GameRecord): Promise<void>;
+  /** The moves of a game this device keeps, to pass them on. Null when it is not here. */
+  log(gameId: SecretId): Promise<ReplayLog | null>;
+  /** Which of these games this device would like to have a replay of. */
+  wants(gameIds: readonly SecretId[]): Promise<SecretId[]>;
 }
 
 export interface SessionDeps {
@@ -33,4 +46,6 @@ export interface SessionDeps {
   appVersion: string;
   /** Finished games on this device, exchanged with the people in them (D-081). Without it there is no exchange. */
   history?: GameHistory;
+  /** Where replays go (D-096). Without it none are kept, but the host still sends them to the others. */
+  replays?: ReplayKeeper;
 }

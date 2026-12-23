@@ -12,7 +12,7 @@ Specify the home screen and the settings the app stores locally (REQ-UI-01, REQ-
 
 **Opening the app (D-095):** a blue screen with the island of the icon rising from the sea and the name, about 1.5 seconds, then it fades into Home (`src/ui/Splash.tsx`). A tap or a key skips it and presses nothing underneath. It loads the 3D board meanwhile. It does not show after a reload or an update, nor when a game was left less than an hour ago, so it is never in the way of coming back to a game. With reduced motion the finished picture stands still.
 
-Home remembers who plays on this device. The name field holds the last name, so **Host a game** and **Join a game** need no typing; a name is saved while it is typed, and also when it is changed in the lobby. The colour chosen in the lobby is asked for again next time, and given up without a word when somebody has it. Under the two buttons, once there is a name or a counted game, is **Leaderboard** with the score against the main opponent ([game-history-and-summary](game-history-and-summary.md)). The settings screen below is not built.
+Home remembers who plays on this device. The name field holds the last name, so **Host a game** and **Join a game** need no typing; a name is saved while it is typed, and also when it is changed in the lobby. The colour chosen in the lobby is asked for again next time, and given up without a word when somebody has it. Under the two buttons, once there is a name or a counted game, is **Leaderboard** with the score against the main opponent ([game-history-and-summary](game-history-and-summary.md)). Below it, **Replays** opens the finished games ([replays](replays.md), D-096). The settings screen below is not built.
 
 ## Home screen
 

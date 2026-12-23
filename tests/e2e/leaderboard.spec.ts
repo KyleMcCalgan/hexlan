@@ -19,6 +19,9 @@ const pair = (n: number, winner: 0 | 1) => gameRecord(n, [ana, ben], winner);
 /** Opens the app as somebody who has played before. */
 async function openAs(page: Page, playerId: string, name: string, games: GameRecord[]) {
   await page.goto('./');
+  // A name from before comes in a moment after the page: typing earlier would mix the two.
+  const before = await storedName(page);
+  if (before) await expect(page.getByLabel('Your name')).toHaveValue(before);
   // The button is there once the app has opened its database and knows a name.
   await page.getByLabel('Your name').fill(name);
   await expect(page.getByRole('button', { name: 'Leaderboard' })).toBeVisible();
