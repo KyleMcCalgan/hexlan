@@ -4,63 +4,50 @@ interface NumberTokenProps {
   y: number;
   /** Hex size (centre to corner); the token scales with it. */
   size: number;
+  /** The robber stands on it: the number moves to the near edge, where it can still be read. */
+  robbed?: boolean;
 }
 
-/** Stamped numeral with a fine ring and probability pips. 6 and 8 get a heavier weight and a double ring. */
-export function NumberToken({ value, x, y, size }: NumberTokenProps) {
+/** A round cream card like the tokens of the 3D board. 6 and 8 are red, heavier and ringed; dots show the chance. */
+export function NumberToken({ value, x, y, size, robbed = false }: NumberTokenProps) {
   const red = value === 6 || value === 8;
   const pips = 6 - Math.abs(7 - value);
-  const r = size * 0.4;
-  const pipGap = size * 0.1;
-  const pipStart = x - ((pips - 1) * pipGap) / 2;
+  const r = size * 0.36;
+  const gap = r * 0.23;
+  const paint = red ? 'fill-berry-500' : 'fill-ink-900';
   return (
-    <g data-testid={`token-${String(value)}`}>
+    <g data-testid={`token-${String(value)}`} transform={`translate(${x} ${y})`}>
+      {/* The edge of the card, seen as the ground is: from above and a little from the front. */}
+      <circle cy={r * 0.14} r={r} className="fill-slate-300 stroke-ink-900" strokeWidth="0.8" />
+      <circle r={r} className="fill-cream-50 stroke-ink-900" strokeWidth="0.6" />
       <circle
-        cx={x}
-        cy={y}
-        r={r}
-        className="fill-paper-50 stroke-ink-900"
-        strokeWidth="1"
-        strokeOpacity="0.7"
+        r={r * 0.85}
+        className={red ? 'fill-none stroke-berry-500' : 'fill-none stroke-slate-300'}
+        strokeWidth={red ? r * 0.09 : r * 0.05}
       />
-      <circle
-        cx={x}
-        cy={y}
-        r={r * 0.84}
-        className="fill-none stroke-ink-900"
-        strokeWidth="0.6"
-        strokeOpacity="0.3"
-      />
-      {red ? (
-        <circle
-          cx={x}
-          cy={y}
-          r={r * 0.7}
-          className="fill-none stroke-bad"
-          strokeWidth="0.8"
-          strokeOpacity="0.8"
-        />
-      ) : null}
-      <text
-        x={x}
-        y={y - size * 0.02}
-        textAnchor="middle"
-        dominantBaseline="central"
-        className={red ? 'fill-bad font-display' : 'fill-ink-900 font-display'}
-        fontWeight={red ? 800 : 500}
-        fontSize={size * 0.4}
+      <g
+        data-robbed={robbed}
+        transform={robbed ? `translate(0 ${r * 0.58}) scale(0.56)` : undefined}
       >
-        {value}
-      </text>
-      {Array.from({ length: pips }, (_, i) => (
-        <circle
-          key={i}
-          cx={pipStart + i * pipGap}
-          cy={y + size * 0.23}
-          r={size * 0.028}
-          className={red ? 'fill-bad' : 'fill-ink-700'}
-        />
-      ))}
+        <text
+          y={r * 0.2}
+          textAnchor="middle"
+          className={`font-display ${paint}`}
+          fontWeight="900"
+          fontSize={r * 1.06}
+        >
+          {value}
+        </text>
+        {Array.from({ length: pips }, (_, i) => (
+          <circle
+            key={i}
+            cx={(i - (pips - 1) / 2) * gap}
+            cy={r * 0.48}
+            r={r * 0.085}
+            className={paint}
+          />
+        ))}
+      </g>
     </g>
   );
 }

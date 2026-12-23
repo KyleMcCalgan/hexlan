@@ -81,6 +81,8 @@ export default defineConfig(({ mode }) => {
         disable: target === 'android',
         registerType: 'prompt',
         injectRegister: false,
+        // Otherwise every icon of the manifest is precached whatever globIgnores says.
+        includeManifestIcons: false,
         manifest: {
           id: BRAND.manifestId,
           name: BRAND.name,
@@ -104,7 +106,9 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,svg,png,wasm,woff2,glb,mp3}'],
+          globPatterns: ['**/*.{js,css,html,svg,png,wasm,woff2,glb,mp3,webp}'],
+          // The two big icons are used by the phone's installer alone, which is online then: not the app's to keep.
+          globIgnores: ['icons/icon-512.png', 'icons/icon-maskable-512.png'],
           navigateFallback: 'index.html',
           cleanupOutdatedCaches: true,
         },

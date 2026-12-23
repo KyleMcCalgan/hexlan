@@ -1,1 +1,120 @@
 /* flat-board */
+
+@layer components {
+  /* Where the board is drawn: FlatSurface puts it where it fits between the controls. */
+  .flat-board {
+    position: absolute;
+    inset: 0;
+  }
+  .flat-board[data-glide='true'] {
+    transition:
+      left var(--motion-slow) var(--ease-out-quick),
+      top var(--motion-slow) var(--ease-out-quick),
+      width var(--motion-slow) var(--ease-out-quick),
+      height var(--motion-slow) var(--ease-out-quick);
+  }
+  .flat-view[data-flying='true'] {
+    transition: transform var(--motion-slow) var(--ease-out-quick);
+  }
+
+  /* Shallow water and a strip of sand around every island, as on the 3D board's sea. */
+  .shallows polygon {
+    fill: #62cdd0;
+    stroke: #62cdd0;
+    stroke-width: 26px;
+    stroke-linejoin: round;
+  }
+  .shallows {
+    opacity: 0.55;
+  }
+  .shore polygon {
+    fill: #e9d9ac;
+    stroke: #e9d9ac;
+    stroke-width: 9px;
+    stroke-linejoin: round;
+  }
+
+  /* The spots, marked as on the 3D board (.target in kit.css): small, see-through, gold under a finger. */
+  .spot {
+    cursor: pointer;
+    outline: none;
+  }
+  .spot-rim {
+    fill: none;
+    stroke: rgb(7 52 58 / 0.75);
+    stroke-width: 1.6px;
+  }
+  .spot-mark {
+    fill: rgb(255 250 240 / 0.4);
+    stroke: var(--color-cream-50);
+    stroke-width: 2px;
+  }
+  .spot-mark.spot-city {
+    fill: transparent;
+    stroke: var(--color-gold-500);
+    stroke-width: 2.6px;
+  }
+  .spot-bar-rim,
+  .spot-bar,
+  .spot-halo {
+    stroke-linecap: round;
+  }
+  .spot-bar-rim {
+    stroke: rgb(7 52 58 / 0.75);
+    stroke-width: 9px;
+  }
+  .spot-bar {
+    stroke: rgb(255 250 240 / 0.8);
+    stroke-width: 6px;
+  }
+  .spot-halo {
+    stroke: var(--color-gold-300);
+    stroke-width: 15px;
+    stroke-opacity: 0.85;
+  }
+  .spot-ring {
+    fill: rgb(255 229 131 / 0.45);
+    stroke: var(--color-gold-500);
+    stroke-width: 2.5px;
+  }
+  .spot-ghost {
+    opacity: 0.88;
+  }
+  polygon.spot-hex {
+    fill: transparent;
+    stroke-linejoin: round;
+  }
+  polygon.spot-hex:is(:hover, :active, :focus-visible) {
+    fill: rgb(251 192 42 / 0.35);
+    stroke: var(--color-cream-50);
+    stroke-width: 2px;
+  }
+  .spot:is(:active, :focus-visible) .spot-mark,
+  .spot:is(:active, :focus-visible) .spot-bar {
+    fill: rgb(251 192 42 / 0.85);
+    stroke: var(--color-gold-500);
+  }
+  .spot:focus-visible .spot-rim,
+  .spot:focus-visible .spot-bar-rim {
+    stroke: var(--color-pine-900);
+    stroke-width: 11px;
+  }
+  .spot:focus-visible .spot-rim {
+    stroke-width: 5px;
+  }
+  @media (hover: hover) {
+    .spot:hover .spot-mark {
+      fill: rgb(251 192 42 / 0.85);
+      stroke: var(--color-cream-50);
+    }
+    .spot:hover .spot-bar {
+      stroke: var(--color-gold-500);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .flat-board[data-glide='true'],
+    .flat-view[data-flying='true'] {
+      transition: none;
+    }
+  }
+}
