@@ -1,9 +1,10 @@
-import { presetConfig, type GameConfig } from '../../src/engine';
+import { presetConfig, type GameConfig, type GameRecord, type ReplayLog } from '../../src/engine';
 import type { MemoryLinkHub } from '../../src/transport';
 import {
   createLocalTable,
   type LocalTable,
   type LocalTableOptions,
+  type ReplayKeeper,
   type SessionDeps,
   type SessionTimers,
 } from '../../src/session';
@@ -51,6 +52,30 @@ export class SessionClock implements SessionTimers {
       between();
     }
     this.now = target;
+  }
+}
+
+/** The replays of one phone, without rebuilding anything: what the session hands over is what is kept. */
+export class MemoryReplays implements ReplayKeeper {
+  readonly games = new Map<string, { log: ReplayLog; record: GameRecord }>();
+  adds = 0;
+  /** Every list this phone was asked about. */
+  readonly asked: string[][] = [];
+
+  add(log: ReplayLog, record: GameRecord) {
+    this.adds += 1;
+    if (!this.games.has(record.gameId))
+      this.games.set(record.gameId, structuredClone({ log, record }));
+    return Promise.resolve();
+  }
+
+  log(gameId: string) {
+    return Promise.resolve(this.games.get(gameId)?.log ?? null);
+  }
+
+  wants(gameIds: readonly string[]) {
+    this.asked.push([...gameIds]);
+    return Promise.resolve(gameIds.filter((id) => !this.games.has(id)));
   }
 }
 

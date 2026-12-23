@@ -1,12 +1,14 @@
-import type { GameRecord, SecretId } from '../engine';
+import { RULES_VERSION, type GameRecord, type SecretId } from '../engine';
 import {
   HISTORY_IDS_PER_MESSAGE,
   HISTORY_RECORDS_PER_MESSAGE,
   MAX_MESSAGE_BYTES,
+  REPLAYS_PER_CONNECTION,
   utf8ByteLength,
   type MessageBody,
 } from '../protocol';
 import type { SessionDeps } from './deps';
+import { ReplayInbox, replayMessages } from './replay-exchange';
 
 /** The finished games this device keeps (D-081). Adding a game it already has changes nothing. */
 export interface GameHistory {
@@ -19,6 +21,8 @@ const GAP_MS = 250;
 /** Per connection and direction. The newest games go first; two people do not play this many. */
 const MAX_GAMES = 2_000;
 const MAX_HAVE_MESSAGES = MAX_GAMES / HISTORY_IDS_PER_MESSAGE;
+/** How many games are looked up to find the replays to send; most phones have the newest ones. */
+const MAX_REPLAY_LOOKUPS = REPLAYS_PER_CONNECTION * 4;
 /** Leaves room for the envelope. */
 const MAX_RECORD_BYTES = MAX_MESSAGE_BYTES - 1_024;
 
@@ -53,7 +57,7 @@ function pack(records: readonly GameRecord[]): GameRecord[][] {
 
 /**
  * Brings the histories of two connected phones together: each says which of their common games it has and sends the
- * other what is missing. The other side is not trusted: only games in which both took part are sent or accepted, and
+ * other what is missing, with the replays of a few (D-096). The other side is not trusted: only games in which both took part are sent or accepted, and
  * the work is bounded. Nothing that goes wrong here reaches the game.
  */
 export class HistoryExchange {
@@ -65,29 +69,41 @@ export class HistoryExchange {
   private readonly queue: MessageBody[] = [];
   private timer: unknown = null;
   private stopped = false;
+  /** The common games by id: this phone's, and those that have just come. */
+  private readonly records = new Map<SecretId, GameRecord>();
+  /** Games whose replay may come: asked for, or with a record that has just arrived. */
+  private readonly expected = new Set<SecretId>();
+  private replaysTaken = 0;
+  private readonly inbox = new ReplayInbox();
 
   constructor(
-    private readonly deps: Pick<SessionDeps, 'timers'>,
+    private readonly deps: Pick<SessionDeps, 'timers' | 'replays'>,
     private readonly history: GameHistory,
     private readonly me: SecretId,
     private readonly peer: SecretId,
     private readonly send: (body: MessageBody) => void,
   ) {
     this.mine = this.load();
-    void this.mine.then((games) => {
+    void this.mine.then(async (games) => {
+      for (const r of games) this.records.set(r.gameId, r);
+      const wants = await this.wanted(games);
+      for (const id of wants) this.expected.add(id);
       const ids = games.map((r) => r.gameId);
-      for (let i = 0; i === 0 || i < ids.length; i += HISTORY_IDS_PER_MESSAGE)
+      for (let i = 0; i === 0 || i < ids.length; i += HISTORY_IDS_PER_MESSAGE) {
+        const last = i + HISTORY_IDS_PER_MESSAGE >= ids.length;
         this.enqueue({
           t: 'HISTORY_HAVE',
           d: {
             ids: ids.slice(i, i + HISTORY_IDS_PER_MESSAGE),
-            last: i + HISTORY_IDS_PER_MESSAGE >= ids.length,
+            last,
+            ...(last && wants.length > 0 ? { wants } : {}),
           },
         });
+      }
     });
   }
 
-  /** Takes a HISTORY_* message from the other side. */
+  /** Takes a HISTORY_* or REPLAY message from the other side. */
   receive(body: MessageBody): void {
     if (this.stopped) return;
     if (body.t === 'HISTORY_HAVE') {
@@ -96,15 +112,66 @@ export class HistoryExchange {
       for (const id of body.d.ids) this.theirs.add(id);
       if (!body.d.last) return;
       this.listEnded = true;
-      void this.mine.then((games) => {
+      const wants = new Set(body.d.wants);
+      void this.mine.then(async (games) => {
         for (const records of pack(games.filter((r) => !this.theirs.has(r.gameId))))
           this.enqueue({ t: 'HISTORY_RECORDS', d: { records } });
+        await this.sendReplays(
+          games.filter((r) => !this.theirs.has(r.gameId) || wants.has(r.gameId)),
+        );
       });
     } else if (body.t === 'HISTORY_RECORDS') {
       this.accepted += body.d.records.length;
       if (this.accepted > MAX_GAMES) return;
       const good = body.d.records.filter((r) => playedTogether(r, this.me, this.peer));
+      for (const r of good) {
+        this.expected.add(r.gameId);
+        if (!this.records.has(r.gameId)) this.records.set(r.gameId, r);
+      }
       if (good.length > 0) this.history.add(good).catch(() => undefined);
+    } else if (body.t === 'REPLAY') {
+      this.takeReplay(body.d);
+    }
+  }
+
+  private takeReplay(d: Extract<MessageBody, { t: 'REPLAY' }>['d']): void {
+    const keeper = this.deps.replays;
+    if (keeper === undefined) return;
+    if (d.part === 0) {
+      if (!this.expected.has(d.gameId) || this.replaysTaken >= REPLAYS_PER_CONNECTION) return;
+      this.replaysTaken += 1;
+    }
+    const log = this.inbox.take(d);
+    const record = this.records.get(d.gameId);
+    if (log === null || record === undefined) return;
+    this.expected.delete(d.gameId);
+    keeper.add(log, record).catch(() => undefined);
+  }
+
+  private async wanted(games: readonly GameRecord[]): Promise<SecretId[]> {
+    const keeper = this.deps.replays;
+    if (keeper === undefined) return [];
+    try {
+      const wants = await keeper.wants(games.map((r) => r.gameId));
+      return wants.slice(0, REPLAYS_PER_CONNECTION);
+    } catch {
+      return [];
+    }
+  }
+
+  /** `games` are those the other phone may be without, the newest first. */
+  private async sendReplays(games: readonly GameRecord[]): Promise<void> {
+    const keeper = this.deps.replays;
+    if (keeper === undefined) return;
+    let sent = 0;
+    for (const { gameId } of games.slice(0, MAX_REPLAY_LOOKUPS)) {
+      if (this.stopped || sent === REPLAYS_PER_CONNECTION) return;
+      const log = await keeper.log(gameId).catch(() => null);
+      // The other phone could not rebuild a game of other rules.
+      if (log?.rulesVersion !== RULES_VERSION) continue;
+      const parts = replayMessages(gameId, log);
+      for (const part of parts) this.enqueue(part);
+      if (parts.length > 0) sent += 1;
     }
   }
 

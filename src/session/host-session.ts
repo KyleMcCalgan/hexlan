@@ -1,4 +1,5 @@
 import {
+  MAX_MOVES,
   RULES_VERSION,
   applyAction,
   configForPlayers,
@@ -7,6 +8,7 @@ import {
   hashView,
   makeRecord,
   hintsFromView,
+  moveSchema,
   presetConfig,
   withPreset,
   projectEventFor,
@@ -19,8 +21,10 @@ import {
   type GameConfigPatch,
   type GameEvent,
   type GameHints,
+  type GameRecord,
   type GameState,
   type GameView,
+  type Move,
   type PresetId,
   type SeatId,
   type SecretId,
@@ -81,6 +85,7 @@ import type { SessionDeps } from './deps';
 import { GameSaver } from './game-saver';
 import { startExchange, type HistoryExchange } from './history-exchange';
 import { Store, type Observable } from './observable';
+import { MAX_LOG_BYTES, replayMessages } from './replay-exchange';
 import { SAVE_FORMAT_VERSION, otherSlot, type SavedGame, type Slot } from './saved-game';
 import type {
   ActionOutcome,
@@ -186,6 +191,11 @@ export class HostSession implements GameSession, HostControls {
   private saver: GameSaver | null = null;
   /** Names this game for ever: in saves and in the players' histories. */
   private gameId: SecretId | null = null;
+  /**
+   * The moves so far, for the replay (D-096), with the players in `createGame` order. They tell everything that is
+   * hidden, so nobody is sent them before the end. Null when there can be no replay.
+   */
+  private noted: { players: SeatSetup[]; moves: Move[]; bytes: number } | null = null;
   private turnClock: HostClock | null = null;
   private clockTimer: unknown = null;
   /** The time that was left when the game was paused. */
@@ -263,6 +273,8 @@ export class HostSession implements GameSession, HostControls {
     session.engine = state;
     session.stats = stats;
     session.gameId = gameId;
+    const { log } = saved.game;
+    if (log !== undefined) session.noted = { ...log, bytes: JSON.stringify(log.moves).length };
     session.playedMs = playedMs;
     session.turnClock = clockAfter(null, state, [], deps.now());
     if (session.turnClock !== null)
@@ -593,7 +605,7 @@ export class HostSession implements GameSession, HostControls {
       this.applyPresence(conn.seat, 'connected', Math.max(0, now - body.d.echo));
       return;
     }
-    if (body.t === 'HISTORY_HAVE' || body.t === 'HISTORY_RECORDS') {
+    if (body.t === 'HISTORY_HAVE' || body.t === 'HISTORY_RECORDS' || body.t === 'REPLAY') {
       conn.history?.receive(body);
       return;
     }
@@ -768,6 +780,7 @@ export class HostSession implements GameSession, HostControls {
     const engine = createGame(plan.config, plan.seed, players);
     this.engine = engine;
     this.stats = startStats(engine);
+    this.noted = { players, moves: [], bytes: 0 };
     this.playingSince = this.deps.now();
     this.gameId = this.deps.randomSecretId();
     this.saver = this.newSaver(this.gameId, 'A');
@@ -790,8 +803,20 @@ export class HostSession implements GameSession, HostControls {
     const r = applyAction(engine, action, seat);
     if (!r.ok) return { ok: false, reason: r.error };
     this.engine = r.state;
+    this.note(seat, action);
     this.afterAction(r.state, r.events);
     return { ok: true, version: r.state.stateVersion };
+  }
+
+  /** Notes an accepted action as plain data. A list that grows beyond all reason costs the replay, never the game. */
+  private note(seat: SeatId, action: unknown): void {
+    const log = this.noted;
+    if (log === null) return;
+    const move = moveSchema.safeParse([seat, action]);
+    if (move.success) log.bytes += JSON.stringify(move.data).length + 1;
+    if (!move.success || log.moves.length >= MAX_MOVES || log.bytes > MAX_LOG_BYTES)
+      this.noted = null;
+    else log.moves.push(move.data);
   }
 
   /** Tells every seat what it may see of the new state, then ends the game if someone won. */
@@ -858,6 +883,9 @@ export class HostSession implements GameSession, HostControls {
       tokens: this.host.tokens,
       state: this.engine,
       stats: this.stats,
+      ...(this.noted === null
+        ? {}
+        : { log: { players: this.noted.players, moves: this.noted.moves } }),
       playedMs: Math.round(this.played()),
       turnLeftMs: left === null ? null : Math.round(left),
     };
@@ -961,9 +989,29 @@ export class HostSession implements GameSession, HostControls {
       });
       this.summary.set({ stats, durationMs, record });
       for (const c of this.conns) if (c.seat !== null && !c.closed) this.sendSummary(c);
+      this.passOnReplay(state, this.gameId, record);
     }
     this.status.set('ended');
     void this.saver?.discard();
+  }
+
+  /**
+   * Keeps the finished game's moves and sends them to everybody (D-096). All parts go at once: they are in the data
+   * channel's buffer (which holds megabytes, and a game is a fraction of one) before the host can tap away, ahead of
+   * any goodbye. Phones do not limit what the host sends. Who misses it gets it at the next meeting.
+   */
+  private passOnReplay(state: GameState, gameId: SecretId, record: GameRecord): void {
+    if (this.noted === null) return;
+    const { players, moves } = this.noted;
+    const log = {
+      rulesVersion: RULES_VERSION,
+      setup: { config: state.config, seed: state.seed, players },
+      moves,
+    };
+    const parts = replayMessages(gameId, log);
+    for (const c of this.conns)
+      if (c.seat !== null && !c.closed) for (const part of parts) this.send(c, part);
+    this.deps.replays?.add(log, record).catch(() => undefined);
   }
 
   private sendSummary(conn: Conn): void {
