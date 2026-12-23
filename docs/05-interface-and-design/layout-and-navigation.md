@@ -111,6 +111,7 @@ The layout is container-query driven (CSS), not device sniffing.
 | Lobby | Seats list, ready toggles, host controls, config summary, Start |
 | Game | As above |
 | Pause sheet | Resume, Rules, Settings, Save and quit (host), Leave (client), Diagnostics |
+| Leaderboard | Wins against each set of opponents, streaks, totals, last games ([game-history-and-summary](../06-application-features/game-history-and-summary.md), D-081) |
 | Summary | Winner, scores, hidden VP reveal, dice histogram, timeline, play again |
 
 ## Notifications within the app

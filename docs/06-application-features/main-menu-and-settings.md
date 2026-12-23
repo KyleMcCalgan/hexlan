@@ -8,6 +8,10 @@
 
 Specify the home screen and the settings the app stores locally (REQ-UI-01, REQ-PERS-01).
 
+## As built (D-081)
+
+Home remembers who plays on this device. The name field holds the last name, so **Host a game** and **Join a game** need no typing; a name is saved while it is typed, and also when it is changed in the lobby. The colour chosen in the lobby is asked for again next time, and given up without a word when somebody has it. Under the two buttons, once there is a name or a counted game, is **Leaderboard** with the score against the main opponent ([game-history-and-summary](game-history-and-summary.md)). The settings screen below is not built.
+
 ## Home screen
 
 | Element | Behaviour |

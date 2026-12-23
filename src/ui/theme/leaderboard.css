@@ -1,0 +1,169 @@
+/* The leaderboard and the running score (D-081). Shapes and shading from kit.css, colours from tokens.css. */
+@layer components {
+  .tally,
+  .tally-main {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .tally-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+    gap: 8px;
+  }
+  .tally-tiles[data-pair='true'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tally-tiles > li {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 6px;
+  }
+  .tally-tiles > [data-first='true'] {
+    border: 2px solid var(--color-gold-700);
+    background: linear-gradient(var(--color-gold-300), var(--color-gold-500));
+  }
+  .tally-wins {
+    font-family: var(--font-display);
+    font-size: 56px;
+    line-height: 1;
+  }
+  .tally-facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .tally-facts > div {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 4px;
+    border-radius: var(--radius-xl);
+    background: var(--color-cream-200);
+    text-align: center;
+  }
+  .tally-facts dt {
+    font-size: var(--text-xs);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .tally-facts dd {
+    font-size: var(--text-lg);
+    font-weight: 900;
+  }
+  .tally-table {
+    width: 100%;
+    font-variant-numeric: tabular-nums;
+  }
+  .tally-table tr + tr,
+  .tally-table tbody tr {
+    border-top: 1px solid var(--color-cream-200);
+  }
+  .tally-table th,
+  .tally-table td {
+    padding: 5px 0;
+  }
+  .tally-table [scope='row'] {
+    font-weight: 600;
+    text-align: left;
+  }
+  .tally-table td,
+  .tally-table [scope='col']:not(:first-child) {
+    width: 54px;
+    font-weight: 900;
+    text-align: center;
+  }
+  .tally-table [scope='col'] > svg {
+    margin: 0 auto;
+  }
+  .tally-game {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px;
+  }
+  .tally-number {
+    flex: none;
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .tally-line {
+    display: inline-flex;
+    max-width: 100%;
+    min-width: 0;
+    align-items: center;
+    gap: 5px;
+    font-weight: 800;
+  }
+  /* A fold turns its arrow; the players' marks stay as they are. */
+  .fold > summary .tally-line svg {
+    transform: none;
+  }
+  .tally-button {
+    display: flex;
+    min-width: 0;
+    min-height: 52px;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 12px;
+  }
+  /* The winner screen: the running score above the buttons, or beside them where there is no height to spare. */
+  .won-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px 12px;
+  }
+  .won-actions .btn {
+    min-width: 112px;
+  }
+  .won-actions .won-more {
+    min-width: 160px;
+  }
+  .won-tally {
+    display: flex;
+    min-width: 0;
+    flex: 0 0 100%;
+    justify-content: center;
+  }
+  .won-tally > button {
+    min-height: 48px;
+    gap: 6px;
+  }
+  @media (max-height: 480px) {
+    .won-actions {
+      flex-wrap: nowrap;
+      gap: 8px;
+    }
+    .won-actions .btn,
+    .won-actions .won-more {
+      min-width: 88px;
+      padding: 4px 12px;
+      white-space: nowrap;
+    }
+    .won-tally {
+      flex: 0 1 auto;
+    }
+    .won-tally > button {
+      padding: 5px 10px;
+    }
+    .won-tally > button > svg {
+      display: none;
+    }
+  }
+  /* A phone lying down: the score at the left, the games at the right. */
+  @media (orientation: landscape) and (max-height: 540px) and (min-width: 560px) {
+    .tally {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      align-items: start;
+    }
+  }
+}

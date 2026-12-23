@@ -66,7 +66,20 @@ Receivers drop (and count) any message that fails: JSON parse, size, envelope sc
 | `PAUSE` / `RESUME` | H→C | `{ reason, seats? }` |
 | `PRESENCE` | H→C | `{ seats: Record<SeatId, 'online'|'unstable'|'offline'> }` |
 | `CLOCK` | H→C | `{ leftMs, totalMs }` the turn timer has started, changed or stopped (`leftMs` null). Sent after the state it belongs to, after a `RESUME` and after a resync (D-077) |
-| `GAME_SUMMARY` | H→C | `{ stats, durationMs }` the numbers of the whole game, sent once after somebody has won, and again after a `RESYNC_REQUEST` from then on (D-073) |
+| `GAME_SUMMARY` | H→C | `{ stats, durationMs, record }` the numbers of the whole game and what every phone keeps of it (D-081), sent once after somebody has won, and again after a `RESYNC_REQUEST` from then on (D-073) |
+
+### Finished games (D-081)
+
+| Type | Dir | Data |
+|---|---|---|
+| `HISTORY_HAVE` | both | `{ ids, last }` the finished games this phone has in which both sides took part, at most 200 ids per message; `last` ends the list |
+| `HISTORY_RECORDS` | both | `{ records }` 1 to 5 games the other side did not name |
+
+`src/session/history-exchange.ts` does this between the host and each client, once per connection: after `WELCOME`, and again after a rejoin (the host then sends a `LOBBY_UPDATE` too, because the snapshot does not hold the player ids). It goes on while a game runs.
+
+- A game is only sent, and only accepted, when the player ids of **both** sides are in it, once each. A game that is already stored is never replaced.
+- At most four messages a second per side, so it stays far below the rate limit of rule 5 and leaves room for the game. At most 2,000 games per connection and direction, the newest first; anything beyond is ignored.
+- Without a player id (`HELLO.playerId`, `LobbySeat.playerId`) or a history on either side nothing is sent and what arrives is ignored. A failure never reaches the session.
 
 ### Housekeeping
 
@@ -107,6 +120,8 @@ The game payloads are the engine's Zod schemas now ([D-056](../12-project-manage
 `PROTOCOL_VERSION` became 2, because an app of version 1 does not know `GAME_SUMMARY` and would show no end statistics. **Migration:** none; all players need the same version, and a phone with the other one is told so when it joins (in the browser: reload with a connection, then try again). Saved games and the QR codec did not change. The largest `GAME_SUMMARY` stays under the 12 KiB budget in the random games of tests/protocol/message-size.test.ts. Tested in memory only.
 
 `PROTOCOL_VERSION` became 4 with the turn timer (D-077): `GameConfig` has three new required fields and `CLOCK` is new, so an app of version 3 would refuse the lobby. **Migration:** none; all players need the same version, and there are no saved games yet. The QR codec did not change.
+
+`PROTOCOL_VERSION` became 5 with the player id and the exchange of finished games (D-081) and the other changes of the same release. **Migration:** none; all players need the same version. The QR codec did not change. The largest history messages stay under the 12 KiB budget (tests/protocol/message-size.test.ts). Tested in memory and between two Chromium windows only.
 
 It became 3 with D-074: points to win may now be 3 to 20 instead of 8 to 15. An older app would drop such a lobby as invalid and show nothing, so it is refused at the start instead.
 

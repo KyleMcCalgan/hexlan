@@ -74,6 +74,7 @@ import {
   type SignalingLink,
 } from '../transport';
 import type { SessionDeps } from './deps';
+import { startExchange, type HistoryExchange } from './history-exchange';
 import { Store, type Observable } from './observable';
 import type {
   ActionOutcome,
@@ -133,6 +134,7 @@ interface Conn {
   /** A goodbye was sent: ignore anything further and close shortly. */
   closing: boolean;
   lastResyncAt: number;
+  history: HistoryExchange | null;
 }
 
 export interface HostSessionOptions {
@@ -460,6 +462,7 @@ export class HostSession implements GameSession, HostControls {
       closed: false,
       closing: false,
       lastResyncAt: -RESYNC_MIN_GAP_MS,
+      history: null,
     };
     conn.offs.push(
       link.onMessage((text) => {
@@ -506,6 +509,10 @@ export class HostSession implements GameSession, HostControls {
       this.applyPresence(conn.seat, 'connected', Math.max(0, now - body.d.echo));
       return;
     }
+    if (body.t === 'HISTORY_HAVE' || body.t === 'HISTORY_RECORDS') {
+      conn.history?.receive(body);
+      return;
+    }
     if (this.engine !== null && this.onGameMessage(conn, body)) return;
     const result = handleClientMessage(this.host, conn.seat, body, {
       seatToken: this.deps.randomSecretId(),
@@ -524,6 +531,7 @@ export class HostSession implements GameSession, HostControls {
       }
     }
     this.route(result.out, conn);
+    if (result.bindSeat !== undefined) this.shareHistory(conn);
     if (result.close === true) this.lingerClose(conn);
     this.updateHealth();
   }
@@ -539,6 +547,15 @@ export class HostSession implements GameSession, HostControls {
     });
     if (text.ok) conn.link.send(text.value);
     this.lingerClose(conn);
+  }
+
+  /** Brings the finished games of this phone and a player who has just taken a seat together (D-081). */
+  private shareHistory(conn: Conn): void {
+    const id = (seat: SeatId | null) =>
+      this.host.lobby.seats.find((s) => s.seat === seat)?.playerId;
+    conn.history = startExchange(this.deps, id(this.host.lobby.hostSeat), id(conn.seat), (body) => {
+      this.send(conn, body);
+    });
   }
 
   /** The connection is gone or must go: free the seat (lobby), tell the others, stop the pairing. */
@@ -565,6 +582,7 @@ export class HostSession implements GameSession, HostControls {
   private closeConn(conn: Conn): void {
     if (conn.closed) return;
     conn.closed = true;
+    conn.history?.stop();
     if (this.pairing?.conn === conn) this.failPairing('CONNECT_FAILED');
     if (conn.helloTimer !== null) this.deps.timers.clearTimeout(conn.helloTimer);
     for (const off of conn.offs) off();
@@ -597,6 +615,7 @@ export class HostSession implements GameSession, HostControls {
   private lingerClose(conn: Conn): void {
     if (conn.closed || conn.closing) return;
     conn.closing = true;
+    conn.history?.stop();
     conn.seat = null;
     if (this.pairing?.conn === conn) this.failPairing('REJECTED', false);
     this.deps.timers.setTimeout(() => {
@@ -914,7 +933,10 @@ export class HostSession implements GameSession, HostControls {
         snapshot: projectFor(this.engine, seat),
       },
     });
+    // The snapshot does not say who is who.
+    this.send(conn, { t: 'LOBBY_UPDATE', d: { lobby: this.host.lobby } });
     this.syncPause(conn);
+    this.shareHistory(conn);
     this.updateHealth();
     return true;
   }

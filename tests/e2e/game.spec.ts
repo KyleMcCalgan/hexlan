@@ -1015,7 +1015,7 @@ test('the turn timer rolls by itself, both see it, and both phones play the soun
 test('a won game shows the winner to both, and the summary explains it page by page', async ({
   browser,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
   // Two settlements are two points, and the starting cards pay for a road and a third one: a win in one turn.
   const { host, guest, close } = await startGame(browser, {
     size: SMALL,
@@ -1099,6 +1099,25 @@ test('a won game shows the winner to both, and the summary explains it page by p
     await expect(first).toContainText('3 points');
     await summary.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(end).toBeVisible();
+  }
+
+  // The game counts on both phones at once (D-081), and is still there when the app is opened again.
+  for (const p of pages) {
+    const [me, wins] = p === host ? ['Ana', winner === host] : ['Ben', winner === guest];
+    const score = `${me}${wins ? '1 : 0' : '0 : 1'}${p === host ? 'Ben' : 'Ana'}`;
+    const line = p.getByTestId('running-score');
+    await expect(line).toContainText(score);
+    await expect(line).toBeInViewport({ ratio: 1 });
+    await line.click();
+    const board = p.getByTestId('leaderboard');
+    await expect(board.getByTestId('last-games').locator('li')).toHaveCount(1);
+    await expect(board.getByTestId('last-games')).toContainText(`${name} won`);
+    expect(await axeProblems(p)).toEqual([]);
+    await board.getByRole('button', { name: 'Back' }).click();
+    await expect(p.getByTestId('end')).toBeVisible();
+    await p.reload();
+    await expect(p.getByLabel('Your name')).toHaveValue(me);
+    await expect(p.getByRole('button', { name: 'Leaderboard' })).toContainText(score);
   }
   await close();
 });

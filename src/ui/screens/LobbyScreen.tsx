@@ -5,6 +5,7 @@ import type { LobbySeat, LobbyState, StartBlocker } from '@/protocol';
 import type { PairingHandle } from '@/session';
 import {
   useCapabilitiesStore,
+  useProfileStore,
   useScreenStore,
   useSessionStore,
   type ActiveSession,
@@ -428,6 +429,8 @@ function SeatDialog({
 }) {
   const [draft, setDraft] = useState(seat.name);
   const [error, setError] = useState<string | null>(null);
+  // The player's own name and colour are remembered for the next game (D-081).
+  const mine = seat.seat === session.mySeat.get();
   const change = async (patch: { name?: string; colour?: ColourId }): Promise<boolean> => {
     const r =
       session.role === 'host'
@@ -444,7 +447,11 @@ function SeatDialog({
   };
   const saveName = async () => {
     if (draft.trim() === '') return;
-    if (draft === seat.name || (await change({ name: draft }))) onClose();
+    if (draft !== seat.name) {
+      if (!(await change({ name: draft }))) return;
+      if (mine) useSessionStore.getState().setPlayerName(draft.trim());
+    }
+    onClose();
   };
 
   return (
@@ -496,6 +503,7 @@ function SeatDialog({
         })}
         onChange={(c) => {
           void change({ colour: c as ColourId });
+          if (mine) useProfileStore.getState().setColour(c as ColourId);
         }}
       />
       {session.role === 'host' && !seat.isHost && lobby.status === 'open' ? (

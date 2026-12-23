@@ -4,6 +4,7 @@ import { DesignScreen } from './screens/DesignScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { JoinScreen } from './screens/JoinScreen';
 import { GameScreen } from './screens/GameScreen';
+import { LeaderboardScreen } from './screens/LeaderboardScreen';
 import { LobbyScreen } from './screens/LobbyScreen';
 import { RulesScreen } from './screens/RulesScreen';
 import { VersionScreen } from './screens/VersionScreen';
@@ -32,6 +33,8 @@ export function AppShell({ onApplyUpdate }: AppShellProps) {
       return <GameScreen />;
     case 'rules':
       return <RulesScreen />;
+    case 'leaderboard':
+      return <LeaderboardScreen />;
     case 'about':
       return <VersionScreen />;
     case 'design':

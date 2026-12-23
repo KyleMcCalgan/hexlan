@@ -30,6 +30,25 @@ Where a kind of card was hidden during the game (stolen or discarded by somebody
 
 Not built: Play again, Save record, copying the seed, statistics for a game that ended early, and dice history during the game. The sections below are the original plan; where they differ, this one is right.
 
+## Leaderboard (as built, D-081)
+
+Who has won the most, over all games ever finished together. Reached from Home and from the running score on the winner screen; "Back" returns to where it was opened. Built from the finished games on the device ([persistence-overview](../08-storage-and-data/persistence-overview.md)) by `src/ui/leaderboard/count.ts`.
+
+| Part | Content |
+|---|---|
+| Opponents | One entry per set of people. The one with the most games is on top, the others below it, folded, by their latest game. A game of three is not part of a score between two of them |
+| Score | Wins of each player, large, the leader in gold |
+| Facts | Games played, who has won the latest games in a row, the most wins in a row (the later one when equal) |
+| Totals | Per player: average points, best score, longest road, cards stolen with the robber, sevens rolled, and luck (cards from the dice minus what the places bring on average) |
+| Last games | Winner, date, length and points; five at first, all on request |
+
+Rules:
+
+- **Every finished game counts, whatever its rules or map** (owner's decision). The rules are stored with each game, so filters can come later. A game that was not finished never counts.
+- Players are matched by their random player id. The latest name is shown, for yourself the one on Home.
+- **Guests:** a game with a player who has no id is kept on the device but not counted, because two guests with the same name cannot be told apart. This only happens when a phone's storage had not answered yet, or for a second window of the same browser.
+- Winner screen: the running score with the game just won, in one line such as "Ann 8 : 5 Bo". On a phone held sideways it is beside the buttons.
+
 ## Activity log
 
 - A scrolling list built from **events** received by this seat (already redacted per recipient), newest first, with the last entry mirrored in a one-line ticker on the game screen.

@@ -8,4 +8,7 @@ export type { SoundName } from './sound-store';
 export { useStatusStore } from './status-store';
 export type { InstallHintStatus, OfflineStatus } from './status-store';
 export { useSessionStore } from './session-store';
+export { connectDevice, recordFinishedGames } from './device';
+export { useHistoryStore } from './history-store';
+export { useProfileStore } from './profile-store';
 export type { ActiveSession, RejoinRecord } from './session-store';

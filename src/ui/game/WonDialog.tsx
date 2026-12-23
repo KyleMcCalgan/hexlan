@@ -1,10 +1,13 @@
 import type { GameView } from '@/engine';
 import { t } from '@/i18n';
 import type { GameSummary } from '@/session';
+import { useHistoryStore, useScreenStore } from '@/stores';
 import { Art, type ArtName } from '../art';
 import { SeatBadge } from '../board/SeatMarker';
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
+import { rivalryOf } from '../leaderboard/count';
+import { ScoreLine } from '../leaderboard/ScoreLine';
 import { colourIndex, seatName } from './format';
 import { SeatLabel } from './SeatLabel';
 import { highlights, signed, standings, type HighlightId } from './summary';
@@ -29,6 +32,33 @@ function Cup() {
           <path d="M0-10Q1.500-1.500 10 0 1.500 1.500 0 10-1.500 1.500-10 0-1.500-1.500 0-10z" />
         </svg>
       ))}
+    </div>
+  );
+}
+
+/** The score over all games between these players, this one included; it leads to the leaderboard. */
+function RunningScore({ view, summary }: { view: GameView; summary: GameSummary }) {
+  const navigate = useScreenStore((s) => s.navigate);
+  const games = useHistoryStore((s) => s.games);
+  const { record } = summary;
+  const me = record.players.find((p) => p.seat === view.forSeat)?.playerId ?? null;
+  const rivalry = rivalryOf(games, record, me);
+  if (rivalry === null) return null;
+  return (
+    <div className="won-tally">
+      <button
+        type="button"
+        className="card-row tally-button"
+        data-testid="running-score"
+        onClick={() => {
+          navigate('leaderboard');
+        }}
+      >
+        <Art name="trophy" size={24} />
+        <span className="sr-only">{t('leaderboard.title')}: </span>
+        <ScoreLine rivalry={rivalry} />
+        <Art name="chevron" size={14} />
+      </button>
     </div>
   );
 }
@@ -113,13 +143,14 @@ export function WonDialog({
           {note}
         </p>
       )}
-      <div className="flex flex-wrap justify-center gap-3">
+      <div className="won-actions">
+        {summary === null ? null : <RunningScore view={view} summary={summary} />}
         {summary === null ? null : (
-          <Button variant="primary" className="min-w-40 text-lg" onClick={onSummary}>
+          <Button variant="primary" className="won-more text-lg" onClick={onSummary}>
             {t('end.summary')}
           </Button>
         )}
-        <Button className="min-w-28 text-lg" onClick={onHome}>
+        <Button className="text-lg" onClick={onHome}>
           {t('end.home')}
         </Button>
       </div>
