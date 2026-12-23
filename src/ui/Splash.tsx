@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { BRAND } from '@/brand';
 import { useResumeStore, useScreenStore, useSessionStore } from '@/stores';
 import { leftGameAt, watchLeavingGame } from './splash/left-game';
@@ -57,7 +57,8 @@ export function Splash() {
     return watchLeavingGame(wallClock);
   }, []);
 
-  useEffect(() => {
+  // Before the first picture is on the screen, so that not even the quickest key is missed.
+  useLayoutEffect(() => {
     if (!up) return;
     const end = () => {
       setPhase('gone');
