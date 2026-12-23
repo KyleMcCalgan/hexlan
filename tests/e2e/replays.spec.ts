@@ -31,9 +31,25 @@ async function toReplays(page: Page): Promise<void> {
   await expect(page.getByTestId('replays')).toBeVisible();
 }
 
-/** The radio itself is unseen under its label. */
-const look = (page: Page, name: 'Cards' | 'List') =>
-  page.getByRole('radio', { name }).check({ force: true });
+const look = async (page: Page, name: 'Cards' | 'List') => {
+  await page.getByTestId('replays').getByText(name, { exact: true }).click();
+  await expect(page.getByRole('radio', { name })).toBeChecked();
+};
+
+const storedLook = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<unknown>((done) => {
+        const open = indexedDB.open('app');
+        open.onsuccess = () => {
+          const ask = open.result.transaction('settings').objectStore('settings').get('replays');
+          ask.onsuccess = () => {
+            open.result.close();
+            done((ask.result as { look?: string } | undefined)?.look);
+          };
+        };
+      }),
+  );
 
 /** What the general checks do not see: the parts of this page on top of or out of each other. */
 async function cramped(page: Page): Promise<string[]> {
@@ -110,11 +126,11 @@ test('shows games as cards or as a list, and opens one with a tap', async ({ pag
 });
 
 test('remembers the look after the app is opened again', async ({ page }) => {
-  // needs the real store
-  test.fixme();
   await openWithReplays(page, several(1));
   await toReplays(page);
   await look(page, 'List');
+  // The choice is written a moment later.
+  await expect.poll(() => storedLook(page)).toBe('list');
   await page.reload();
   await toReplays(page);
   await expect(page.getByRole('radio', { name: 'List' })).toBeChecked();
