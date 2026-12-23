@@ -58,7 +58,7 @@ describe('what the device remembers', () => {
 
   it('works on when the storage fails', async () => {
     const no = () => Promise.reject(new Error('no disk'));
-    const bad = { get: no, all: no, put: no, remove: no };
+    const bad = { get: no, all: no, keys: no, put: no, remove: no };
     const app = await openApp();
     await app.connectDevice({ ...storage, profile: bad, records: bad, durable: true }, newId);
     app.useSessionStore.getState().setPlayerName('Ann');
