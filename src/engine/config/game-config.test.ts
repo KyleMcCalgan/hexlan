@@ -7,9 +7,10 @@ import {
   defaultGameConfig,
   gameConfigSchema,
   parseGameConfig,
+  type GameConfig,
 } from './game-config';
 import { applyConfigPatch, type GameConfigPatch } from './patch';
-import { PRESET_IDS, presetConfig } from './presets';
+import { PRESET_IDS, configForPlayers, matchingPreset, presetConfig } from './presets';
 
 describe('GameConfig defaults and presets', () => {
   it('the default config is the standard game and is valid', () => {
@@ -43,10 +44,69 @@ describe('GameConfig defaults and presets', () => {
     expect(presetConfig('long').victoryTarget).toBe(12);
     expect(presetConfig('beginner').board.layout).toBe('beginner');
     expect(presetConfig('beginner').friendlyRobber).toBe(true);
+    expect(presetConfig('twoPlayer')).toEqual({
+      ...presetConfig('standard', 2),
+      victoryTarget: 15,
+      discardLimit: 9,
+      turnSeconds: 30,
+    });
+    expect(presetConfig('twoPlayer')).toMatchObject({
+      playerCount: 2,
+      tradeMode: 'standard',
+      turnTimer: true,
+      rollSeconds: 7,
+      portRates: { generic: 3, specific: 2 },
+      twoPlayer: { neutralSeats: false, bankRate: 4 },
+    });
+  });
+
+  it('busy harbours only change the harbour rates of the usual rules for that many players', () => {
+    const portRates = { generic: 2, specific: 1 };
+    expect(presetConfig('busyPorts', 2)).toEqual({ ...presetConfig('twoPlayer'), portRates });
+    for (const n of [3, 4] as const)
+      expect(presetConfig('busyPorts', n)).toEqual({ ...presetConfig('standard', n), portRates });
+  });
+});
+
+describe('matchingPreset', () => {
+  it('recognises every preset, whatever the number of players', () => {
+    for (const id of PRESET_IDS) {
+      for (const players of [2, 3, 4] as const) {
+        expect(matchingPreset(presetConfig(id, players)), `${id} ${String(players)}`).toBe(id);
+      }
+    }
+  });
+  it('does not depend on the order of the keys', () => {
+    const quick = presetConfig('quick', 3);
+    const reversed = Object.fromEntries(Object.entries(quick).reverse()) as typeof quick;
+    expect(matchingPreset(reversed)).toBe('quick');
+  });
+  it('gives nothing once an option differs, the turn timer included', () => {
+    const standard = presetConfig('standard', 4);
+    expect(matchingPreset({ ...standard, victoryTarget: 9 })).toBeNull();
+    const board = { layout: 'random', balance: 'strict', harbours: 'frame' } as const;
+    expect(matchingPreset({ ...standard, board })).toBeNull();
+    expect(matchingPreset({ ...standard, turnSeconds: 90 })).toBeNull();
+    expect(matchingPreset({ ...standard, turnTimer: false })).toBeNull();
+    expect(matchingPreset({ ...standard, portRates: { generic: 3, specific: 1 } })).toBeNull();
+  });
+});
+
+describe('configForPlayers', () => {
+  it('goes between the two-player and the standard rules while nothing was changed', () => {
     const two = presetConfig('twoPlayer');
-    expect(two.playerCount).toBe(2);
-    expect(two.tradeMode).toBe('bankOnly');
-    expect(two.twoPlayer).toEqual({ neutralSeats: false, bankRate: 4 });
+    expect(configForPlayers(two, 3)).toEqual(presetConfig('standard', 3));
+    expect(configForPlayers(presetConfig('standard', 4), 2)).toEqual(two);
+    expect(configForPlayers(presetConfig('standard', 4), 3)).toEqual(presetConfig('standard', 3));
+  });
+  it('keeps another preset, and the same number of players changes nothing', () => {
+    expect(configForPlayers(presetConfig('long', 4), 2)).toEqual(presetConfig('long', 2));
+    expect(configForPlayers(presetConfig('busyPorts', 2), 4)).toEqual(presetConfig('busyPorts', 4));
+    const standardForTwo = presetConfig('standard', 2);
+    expect(configForPlayers(standardForTwo, 2)).toEqual(standardForTwo);
+  });
+  it('leaves rules alone that the host has changed', () => {
+    expect(configForPlayers({ ...presetConfig('twoPlayer'), victoryTarget: 12 }, 4)).toBeNull();
   });
 });
 
@@ -68,6 +128,24 @@ describe('GameConfig validation', () => {
       'twoPlayer with four players',
       { ...defaultGameConfig(), twoPlayer: { neutralSeats: false, bankRate: 3 } },
     ],
+    [
+      'a harbour worse than the bank',
+      {
+        ...presetConfig('twoPlayer'),
+        twoPlayer: { neutralSeats: false, bankRate: 3 },
+        portRates: { generic: 4, specific: 2 },
+      },
+    ],
+    [
+      'a resource harbour worse than a generic one',
+      { ...defaultGameConfig(), portRates: { generic: 2, specific: 3 } },
+    ],
+    [
+      'a harbour that gives for nothing',
+      { ...defaultGameConfig(), portRates: { generic: 3, specific: 0 } },
+    ],
+    ['a harbour rate of 5', { ...defaultGameConfig(), portRates: { generic: 5, specific: 2 } }],
+    ['no harbour rates', { ...defaultGameConfig(), portRates: undefined }],
     ['not an object', 'standard'],
     ['null', null],
   ];
@@ -126,6 +204,20 @@ describe('applyConfigPatch', () => {
     expect(std.ok && 'fixedHand' in std.config).toBe(false);
   });
 
+  it('brings the harbour rates down with the rate they may not be above', () => {
+    const rates = (base: GameConfig, patch: GameConfigPatch) => {
+      const r = applyConfigPatch(base, patch);
+      return r.ok ? r.config.portRates : null;
+    };
+    const base = { ...presetConfig('twoPlayer'), portRates: { generic: 4, specific: 4 } };
+    expect(rates(base, { twoPlayer: { bankRate: 3 } })).toEqual({ generic: 3, specific: 3 });
+    expect(rates(base, { portRates: { generic: 1 } })).toEqual({ generic: 1, specific: 1 });
+    expect(rates(base, { portRates: { specific: 2 } })).toEqual({ generic: 4, specific: 2 });
+    // What the host asks for by name is refused, not quietly changed.
+    expect(rates(base, { portRates: { generic: 2, specific: 3 } })).toBeNull();
+    expect(rates(defaultGameConfig(), { portRates: { specific: 4 } })).toBeNull();
+  });
+
   it('rejects out-of-range values and unknown keys with an issue path', () => {
     const r = applyConfigPatch(defaultGameConfig(), { victoryTarget: 99 });
     expect(!r.ok && r.issues[0]?.path).toBe('victoryTarget');
@@ -156,6 +248,10 @@ const patchArb: fc.Arbitrary<GameConfigPatch> = fc.record(
     tradeMode: fc.constantFrom('standard', 'bankOnly'),
     longestRoadMin: fc.integer({ min: 0, max: 12 }),
     largestArmyMin: fc.integer({ min: 0, max: 12 }),
+    portRates: fc.record(
+      { generic: fc.integer({ min: 0, max: 5 }), specific: fc.integer({ min: 0, max: 5 }) },
+      { requiredKeys: [] },
+    ),
     twoPlayer: fc.record(
       { neutralSeats: fc.boolean(), bankRate: fc.constantFrom(3, 4) },
       { requiredKeys: [] },
@@ -191,6 +287,8 @@ describe('GameConfig properties', () => {
         const c = r.config;
         expect(c.victoryTarget).toBeGreaterThanOrEqual(CONFIG_RANGES.victoryTarget.min);
         expect(c.victoryTarget).toBeLessThanOrEqual(CONFIG_RANGES.victoryTarget.max);
+        expect(c.portRates.specific).toBeLessThanOrEqual(c.portRates.generic);
+        expect(c.portRates.generic).toBeLessThanOrEqual(c.twoPlayer?.bankRate ?? 4);
         expect(c.playerCount === 2).toBe(c.twoPlayer !== undefined);
         expect(c.startingMode === 'fixedHand').toBe(c.fixedHand !== undefined);
         if (c.fixedHand) {

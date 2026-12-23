@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import type { Action, GameHints, GameView, Resource, SeatId } from '@/engine';
 import { t } from '@/i18n';
-import { BANK_SUPPLY } from '@/session';
+import { BANK_SUPPLY, baseBankRate } from '@/session';
 import { Art } from '../art';
 import { SeatBadge } from '../board/SeatMarker';
 import { Button } from '../components/Button';
@@ -156,7 +156,7 @@ export function TradePanel({
               >
                 <span className="flex items-center gap-0.5 text-sm">
                   {/* Better than everybody's rate, so a harbour gives it. */}
-                  {hints.bankRates[r] < (view.config.twoPlayer?.bankRate ?? 4) ? (
+                  {hints.bankRates[r] < baseBankRate(view.config) ? (
                     <Art name="harbour" size={16} />
                   ) : null}
                   {t('trade.rate', { rate: hints.bankRates[r] })}

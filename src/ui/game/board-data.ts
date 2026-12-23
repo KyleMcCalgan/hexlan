@@ -1,7 +1,7 @@
 import type { GameView } from '@/engine';
 import type { BoardData, Harbour, HexCoord, Piece, Terrain } from '@/board3d';
 import { edgeHexIds, parseHex } from './board-geometry';
-import { colourIndex } from './format';
+import { colourIndex, harbourRate } from './format';
 import type { Target } from './targets';
 
 // Translates the game's view into the plain data the 3D renderer draws. Ids are read as text (the UI imports no
@@ -16,8 +16,10 @@ const TERRAIN: Record<HexView['terrain'], Terrain> = {
   mountains: 'stone',
   desert: 'barren',
 };
-type HarbourKind = GameView['board']['harbours'][number]['kind'];
-const TRADES: Record<Exclude<HarbourKind, 'generic'>, NonNullable<Harbour['resource']>> = {
+const TRADES: Record<
+  Exclude<GameView['board']['harbours'][number]['kind'], 'generic'>,
+  NonNullable<Harbour['resource']>
+> = {
   lumber: 'timber',
   wool: 'fleece',
   grain: 'grain',
@@ -57,9 +59,10 @@ function harbourOf(view: GameView, harbour: GameView['board']['harbours'][number
   const place = ownIsLand
     ? { hex: spot.hex, edge: spot.corner }
     : { hex: parseHex(other ?? '') ?? spot.hex, edge: spot.corner + 3 };
+  const ratio = harbourRate(view, harbour.kind);
   return harbour.kind === 'generic'
-    ? { ...place, ratio: 3 }
-    : { ...place, ratio: 2, resource: TRADES[harbour.kind] };
+    ? { ...place, ratio }
+    : { ...place, ratio, resource: TRADES[harbour.kind] };
 }
 
 /** Everything that stands on the board. `except` leaves out the settlement that a previewed city stands on. */

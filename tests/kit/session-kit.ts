@@ -1,3 +1,4 @@
+import { presetConfig, type GameConfig } from '../../src/engine';
 import type { MemoryLinkHub } from '../../src/transport';
 import {
   createLocalTable,
@@ -76,11 +77,18 @@ export interface Table extends LocalTable {
   tick(ms: number): void;
 }
 
-export async function newTable(options: Omit<LocalTableOptions, 'makeDeps'> = {}): Promise<Table> {
+export async function newTable(
+  options: Omit<LocalTableOptions, 'makeDeps' | 'config'> & {
+    config?: GameConfig | undefined;
+  } = {},
+): Promise<Table> {
+  // A new lobby is for two (D-080); most tests want a table of three. `undefined` asks for the real default.
+  const { config, ...rest } = { config: presetConfig('standard', 3), ...options };
   const clock = new SessionClock();
   let deps: SessionDeps | undefined;
   const table = await createLocalTable({
-    ...options,
+    ...rest,
+    ...(config === undefined ? {} : { config }),
     makeDeps: (hub) => {
       deps = makeDepsFactory(clock)(hub);
       return deps;

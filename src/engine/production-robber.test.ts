@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyAction } from './apply';
 import { topology } from './board/topology';
+import { presetConfig } from './config';
 import { handTotal } from './hand';
 import { TERRAIN_RESOURCE, type Hand } from './ids';
 import { seatOf } from './seats';
@@ -118,6 +119,14 @@ describe('rules §4 rolling a 7 and the robber', () => {
     const r = must(rollingTo(s, 7), { type: 'ROLL_DICE' });
     expect(r.state.turn.phase).toBe('DISCARD');
     expect(r.state.turn.discardsOwed).toEqual({ s1: 4, s2: 4 });
+  });
+
+  it('§4.1 two players keep 9 cards with their own rules, and 10 discard 5', () => {
+    let s = bare(2, { discardLimit: presetConfig('twoPlayer').discardLimit });
+    s = giveHand(s, 's0', { brick: 9 });
+    s = giveHand(s, 's1', { lumber: 10 });
+    const r = must(rollingTo(s, 7), { type: 'ROLL_DICE' });
+    expect(r.state.turn.discardsOwed).toEqual({ s1: 5 });
   });
 
   it('§4.1 goes straight to the robber when nobody is over the limit', () => {

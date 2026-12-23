@@ -45,18 +45,18 @@ test('two players pair by text, set rules, ready up and start', async ({ browser
     });
   }
 
-  // Host: name, create, choose two players.
+  // Host: name and create. A new lobby is for two, with their own rules (D-080).
   await host.goto('./');
   await host.getByLabel('Your name').fill('Ana');
   await host.getByRole('button', { name: 'Host a game' }).click();
   await expect(host.getByRole('heading', { name: 'Lobby' })).toBeVisible();
   await host.getByRole('button', { name: 'Rules and options' }).click();
-  await host.getByRole('radio', { name: '2', exact: true }).check();
+  await expect(host.getByRole('radio', { name: '2', exact: true })).toBeChecked();
   const target = host.getByRole('group', { name: 'Points to win' });
   await target.getByRole('button', { name: 'Decrease' }).click();
-  await expect(target.locator('output')).toHaveText('9');
+  await expect(target.locator('output')).toHaveText('14');
   await host.getByRole('button', { name: 'Done' }).click();
-  await expect(host.getByTestId('rules-summary')).toHaveText('2 players, 9 points to win');
+  await expect(host.getByTestId('rules-summary')).toHaveText('2 players, 14 points to win');
 
   // Host: add a player and read the offer text.
   await host.getByRole('button', { name: 'Add a player' }).click();
@@ -78,12 +78,12 @@ test('two players pair by text, set rules, ready up and start', async ({ browser
   await expect(host.getByRole('heading', { name: 'Lobby' })).toBeVisible({ timeout: 30_000 });
   await expect(host.getByTestId('seat-s1')).toContainText('Ben');
   await expect(guest.getByTestId('seat-s0')).toContainText('Ana');
-  await expect(guest.getByTestId('rules-summary')).toHaveText('2 players, 9 points to win');
+  await expect(guest.getByTestId('rules-summary')).toHaveText('2 players, 14 points to win');
 
   // The client sees the rules but cannot change them.
   await guest.getByRole('button', { name: 'View the rules' }).click();
   await expect(guest.getByText('Only the host can change these.')).toBeVisible();
-  await expect(guest.getByTestId('rules')).toContainText('Points to win9');
+  await expect(guest.getByTestId('rules')).toContainText('Points to win14');
   await expect(guest.getByTestId('rules').getByRole('button')).toHaveCount(0);
   await expect(guest.getByTestId('rules').locator('input')).toHaveCount(0);
   await guest.getByRole('button', { name: 'Back' }).click();
@@ -398,16 +398,61 @@ test('presets are marked, and changing an option clears the mark', async ({ page
   await page.getByLabel('Your name').fill('Ana');
   await page.getByRole('button', { name: 'Host a game' }).click();
   await page.getByRole('button', { name: 'Rules and options' }).click();
-  await expect(page.getByRole('radio', { name: 'Standard' }).first()).toBeChecked();
-  await page.getByRole('radio', { name: 'Two players' }).check();
+  const seconds = page.getByRole('group', { name: 'Time for a turn' });
+  // A new lobby opens with the rules for two.
+  await expect(page.getByRole('radio', { name: 'Two players' })).toBeChecked();
   await expect(page.getByRole('radio', { name: '2', exact: true })).toBeChecked();
-  await expect(page.getByRole('switch', { name: 'Player trading' })).not.toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Player trading' })).toBeChecked();
+  await expect(seconds.getByRole('radio', { name: '30 s' })).toBeChecked();
+  // Another number of players brings its own rules, and two bring theirs back.
+  await page.getByRole('radio', { name: '4', exact: true }).check();
+  await expect(page.getByRole('radio', { name: 'Standard' }).first()).toBeChecked();
+  await expect(seconds.getByRole('radio', { name: '60 s' })).toBeChecked();
+  await page.getByRole('radio', { name: '2', exact: true }).check();
+  await expect(page.getByRole('radio', { name: 'Two players' })).toBeChecked();
   await page.getByRole('switch', { name: 'Friendly Robber' }).check();
   await expect(page.getByRole('radio', { name: 'Two players' })).not.toBeChecked();
   await page.getByRole('radio', { name: 'Long' }).check();
+  await expect(seconds.getByRole('radio', { name: '60 s' })).toBeChecked();
   await expect(page.getByRole('switch', { name: 'Friendly Robber' })).not.toBeChecked();
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByTestId('rules-summary')).toHaveText('2 players, 12 points to win');
+});
+
+test('the host sets what harbours ask, and only rates that make sense are offered', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto('./');
+  await page.getByLabel('Your name').fill('Ana');
+  await page.getByRole('button', { name: 'Host a game' }).click();
+  await page.getByRole('button', { name: 'Rules and options' }).click();
+  await page.getByTestId('more-rules').locator('summary').click();
+  const any = page.getByRole('group', { name: 'Harbours for any resource' });
+  const one = page.getByRole('group', { name: 'Harbours for one resource' });
+  const rate = (group: typeof any, n: number) => group.getByRole('radio', { name: `${n} to 1` });
+  await expect(rate(any, 3)).toBeChecked();
+  await expect(rate(one, 2)).toBeChecked();
+  await expect(rate(one, 4)).toHaveCount(0);
+
+  await page.getByRole('radio', { name: 'Busy harbours' }).check();
+  await expect(rate(any, 2)).toBeChecked();
+  await expect(rate(one, 1)).toBeChecked();
+  await expect(page.getByRole('radio', { name: '2', exact: true })).toBeChecked();
+
+  // Harbours are never worse than the bank, nor one for a single resource worse than one for any.
+  await rate(any, 4).check();
+  await expect(page.getByRole('radio', { name: 'Busy harbours' })).not.toBeChecked();
+  await rate(one, 4).check();
+  await rate(page.getByRole('group', { name: 'Two-player bank rate' }), 3).check();
+  await expect(rate(any, 3)).toBeChecked();
+  await expect(rate(one, 3)).toBeChecked();
+  await expect(rate(any, 4)).toHaveCount(0);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  const wider = await page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  );
+  expect(wider).toBe(false);
 });
 
 test('the switches answer a tap on the switch itself, and points to win go from 3 to 20', async ({
@@ -417,6 +462,7 @@ test('the switches answer a tap on the switch itself, and points to win go from 
   await page.getByLabel('Your name').fill('Ana');
   await page.getByRole('button', { name: 'Host a game' }).click();
   await page.getByRole('button', { name: 'Rules and options' }).click();
+  await page.getByRole('radio', { name: '4', exact: true }).check();
   for (const name of ['Friendly Robber', 'Player trading']) {
     const toggle = page.getByRole('switch', { name });
     const was = await toggle.isChecked();
@@ -439,10 +485,12 @@ test('the switches answer a tap on the switch itself, and points to win go from 
   await points.getByRole('button').first().click();
   await expect(points.getByRole('status')).toHaveText('3');
 
-  // The bank asks for 4 cards, also with two players, and the discard limit says what is safe.
+  // Rules the host has changed stay when the number of players changes.
   await page.getByRole('radio', { name: '2', exact: true }).check();
   await page.getByTestId('more-rules').locator('summary').click();
-  await expect(page.getByRole('radio', { name: '4 to 1' })).toBeChecked();
+  // The bank asks for 4 cards, also with two players, and the discard limit says what is safe.
+  const bank = page.getByRole('group', { name: 'Two-player bank rate' });
+  await expect(bank.getByRole('radio', { name: '4 to 1' })).toBeChecked();
   await expect(page.getByText('7 cards are safe. With 8 or more')).toBeVisible();
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByTestId('rules-summary')).toHaveText('2 players, 3 points to win');

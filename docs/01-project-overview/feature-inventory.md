@@ -26,8 +26,9 @@ Every feature with its release scope, delivery phase and documentation home. Use
 | Robber, discard, steal | v1.0 | 3, 4 | [robber-rules](../03-game-engine/robber-rules.md) |
 | Longest Road, Largest Army, victory | v1.0 | 3, 4 | [scoring-and-victory](../03-game-engine/scoring-and-victory.md) |
 | Configurable rules (target, discard, friendly robber...) | v1.0 | 3, 4 | [configurable-rules](../03-game-engine/configurable-rules.md) |
+| Own harbour rates, preset Busy harbours | Built (D-080); not yet tried on a device | | [configurable-rules](../03-game-engine/configurable-rules.md) |
 | 3 and 4 player games | v1.0 | 3 | [rules-reference](../03-game-engine/rules-reference.md) |
-| 2 player games | v1.0 flagged *experimental* until validated | 3, 6 | [two-player-rules](../03-game-engine/two-player-rules.md) |
+| 2 player games | v1.0 flagged *experimental* until validated; the default of a new lobby (D-080) | 3, 6 | [two-player-rules](../03-game-engine/two-player-rules.md) |
 | Hot-seat (pass and play, one device) | v1.0 | 4 | [session-abstraction](../02-architecture/session-abstraction.md) |
 | Activity log, dice history, end summary | v1.0 | 4 | [game-history-and-summary](../06-application-features/game-history-and-summary.md) |
 | Multiple saved games, export, import | v1.0 | 4, 5 | [saved-games](../06-application-features/saved-games.md) |

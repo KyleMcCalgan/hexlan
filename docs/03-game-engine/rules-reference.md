@@ -21,7 +21,7 @@ The handoff does not specify the rules; they follow the well-known genre convent
 | Land hexes | 19 | Radius-2 hexagon: 1 + 6 + 12 |
 | Terrain | 4 forest, 4 pasture, 4 fields, 3 hills, 3 mountains, 1 desert | Produce lumber, wool, grain, brick, ore, nothing |
 | Number tokens | 18 | 2 and 12 once each; 3, 4, 5, 6, 8, 9, 10, 11 twice each; 58 pips in total |
-| Harbours | 9 | 4 generic (3:1), 5 specific (2:1, one per resource) |
+| Harbours | 9 | 4 generic (3:1), 5 specific (2:1, one per resource), always in the same nine places ([board-generation](board-generation.md)); the types are shuffled |
 | Resource cards | 95 | 19 of each of the 5 resources (the bank) |
 | Development cards | 25 | 14 knight, 5 victory point, 2 road building, 2 year of plenty, 2 monopoly |
 | Pieces per player | 15 roads, 5 settlements, 4 cities | |
@@ -117,7 +117,7 @@ Moving the robber with a knight card follows steps 2 and 3 only (no discards).
 | **Harbour 3:1** | If the seat has a settlement or city on a generic harbour: give 3 identical, take 1. |
 | **Harbour 2:1** | If on a specific harbour: give 2 of that resource, take 1 of any other. |
 
-Harbour access is the best rate available among the seat's harbours. The bank cannot trade a resource it has run out of. Trading may be done before or after building on the main phase, any number of times.
+The two harbour rates are the defaults; the host can change them (`portRates`, [configurable-rules](configurable-rules.md)). Harbour access is the best rate available among the seat's harbours. The bank cannot trade a resource it has run out of. Trading may be done before or after building on the main phase, any number of times.
 
 ## 6. Development cards
 

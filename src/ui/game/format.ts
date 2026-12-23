@@ -16,6 +16,21 @@ export function resourceName(r: Resource): string {
   return t(`resource.${r}`).toLowerCase();
 }
 
+type HarbourKind = GameView['board']['harbours'][number]['kind'];
+
+/** Cards this kind of harbour asks for one, in this game. */
+export function harbourRate(view: GameView, kind: HarbourKind): number {
+  const { generic, specific } = view.config.portRates;
+  return kind === 'generic' ? generic : specific;
+}
+
+export function harbourName(view: GameView, kind: HarbourKind): string {
+  const rate = harbourRate(view, kind);
+  return kind === 'generic'
+    ? t('board.harbour.generic', { rate })
+    : t('board.harbour.resource', { rate, resource: resourceName(kind) });
+}
+
 export function bundleText(bundle: Partial<Record<Resource, number>>): string {
   const parts = RESOURCE_LIST.filter((r) => (bundle[r] ?? 0) > 0).map(
     (r) => `${String(bundle[r])} ${resourceName(r)}`,

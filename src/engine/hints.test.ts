@@ -17,7 +17,7 @@ describe("hints from a seat's own view agree with the engine (one rule path)", (
       ['hints-c', 2],
     ] as const) {
       const config = {
-        ...presetConfig('standard', n),
+        ...presetConfig(n === 2 ? 'busyPorts' : 'standard', n),
         victoryTarget: 8,
         friendlyRobber: seed === 'hints-b',
       };

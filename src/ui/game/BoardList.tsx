@@ -1,7 +1,7 @@
 import type { GameView } from '@/engine';
 import { t } from '@/i18n';
 import { parseHex } from './board-geometry';
-import { resourceName, seatName } from './format';
+import { harbourName, seatName } from './format';
 
 /** The board as plain text (accessibility, and a fallback if the picture is hard to read). */
 export function BoardList({ view }: { view: GameView }) {
@@ -44,13 +44,7 @@ export function BoardList({ view }: { view: GameView }) {
       </ul>
       <p>
         {t('board.listHarbours', {
-          list: view.board.harbours
-            .map((h) =>
-              h.kind === 'generic'
-                ? t('board.harbour.generic')
-                : t('board.harbour.resource', { resource: resourceName(h.kind) }),
-            )
-            .join(', '),
+          list: view.board.harbours.map((h) => harbourName(view, h.kind)).join(', '),
         })}
       </p>
     </div>

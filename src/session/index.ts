@@ -1,7 +1,16 @@
 // Public surface of the session module. See docs/02-architecture/session-abstraction.md.
 // The UI imports the interfaces and types; the implementations are constructed in src/app.
 // Option ranges, preset ids and building costs come from the engine; the UI reads them here (it may not import engine values).
-export { BANK_SUPPLY, CONFIG_RANGES, COSTS, PRESET_IDS, presetConfig, waysToRoll } from '../engine';
+export {
+  BANK_SUPPLY,
+  CONFIG_RANGES,
+  COSTS,
+  PRESET_IDS,
+  baseBankRate,
+  matchingPreset,
+  presetConfig,
+  waysToRoll,
+} from '../engine';
 export { ClientSession } from './client-session';
 export type { JoinOptions } from './client-session';
 export { HostSession } from './host-session';

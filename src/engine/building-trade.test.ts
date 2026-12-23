@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { topology } from './board/topology';
 import { RESOURCES, type Resource } from './ids';
+import { getLegalActions } from './legal';
 import { seatOf } from './seats';
 import {
   CENTRE,
@@ -180,8 +181,11 @@ describe('rules §5 trading', () => {
     );
   });
 
-  const harbour = (kind: 'generic' | Resource) => {
-    const s0 = main();
+  const harbour = (
+    kind: 'generic' | Resource,
+    portRates?: { generic: number; specific: number },
+  ) => {
+    const s0 = mainPhase(bare(3, portRates === undefined ? {} : { portRates }));
     const h = s0.board.harbours.find((x) => x.kind === kind);
     if (h === undefined) throw new Error('no such harbour');
     return { s: placeBuilding(s0, 's0', (t.edgeVertices[h.edge] as string[])[0] as string) };
@@ -223,6 +227,20 @@ describe('rules §5 trading', () => {
         take: 'ore',
       }),
     ).toBe('BANK_RATE_UNAVAILABLE');
+  });
+
+  it('§5 a harbour asks what the rules of this game say, and the legal actions follow', () => {
+    const rates = { generic: 2, specific: 1 };
+    const trade = (give: Resource, giveCount: number) =>
+      ({ type: 'BANK_TRADE', give, giveCount, take: 'ore' }) as const;
+    const g = giveHand(harbour('generic', rates).s, 's0', { brick: 4 });
+    expect(must(g, trade('brick', 2)).state.seats.s0?.hand).toMatchObject({ brick: 2, ore: 1 });
+    expect(rejected(g, trade('brick', 3))).toBe('BANK_RATE_UNAVAILABLE');
+    expect(rejected(g, trade('brick', 1))).toBe('BANK_RATE_UNAVAILABLE');
+    const w = giveHand(harbour('wool', rates).s, 's0', { wool: 1, brick: 4 });
+    expect(must(w, trade('wool', 1)).state.seats.s0?.hand).toMatchObject({ wool: 0, ore: 1 });
+    // Without a harbour for it, the bank's own rate has not changed.
+    expect(getLegalActions(w, 's0').bankRates).toMatchObject({ wool: 1, brick: 4, grain: 4 });
   });
 
   it('§5 a seat next to (not on) a harbour gets no rate', () => {

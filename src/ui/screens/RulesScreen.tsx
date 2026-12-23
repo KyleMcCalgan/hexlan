@@ -1,14 +1,20 @@
 import { useState } from 'react';
 import type { GameConfigPatch, Resource } from '@/engine';
 import { t } from '@/i18n';
-import { BANK_SUPPLY, CONFIG_RANGES, PRESET_IDS, type SessionResult } from '@/session';
+import {
+  BANK_SUPPLY,
+  CONFIG_RANGES,
+  PRESET_IDS,
+  baseBankRate,
+  matchingPreset,
+  type SessionResult,
+} from '@/session';
 import { useScreenStore, useSessionStore } from '@/stores';
 import { Button } from '../components/Button';
 import { MenuPage } from '../components/MenuPage';
 import { Count, Fold, TileChoice, Toggle } from '../components/Options';
 import { RESOURCE_LIST } from '../game/format';
 import { useObservable } from '../hooks/use-observable';
-import { matchingPreset } from '../same-config';
 
 export function RulesScreen() {
   const session = useSessionStore((s) => s.session);
@@ -55,6 +61,13 @@ export function RulesScreen() {
     [...new Set([...list, now])]
       .sort((a, b) => a - b)
       .map((n) => ({ value: String(n), text: seconds(n) }));
+
+  /** Trade rates to choose from, `min` to `max`. */
+  const rates = (min: number, max: number) =>
+    Array.from({ length: max - min + 1 }, (_, i) => min + i).map((n) => ({
+      value: String(n),
+      text: t('rules.rate', { n }),
+    }));
 
   const more = (
     <>
@@ -165,15 +178,34 @@ export function RulesScreen() {
           label={t('rules.twoPlayerBankRate')}
           value={String(config.twoPlayer.bankRate)}
           locked={locked}
-          tiles={[
-            { value: '3', text: t('rules.twoPlayerBankRate.3') },
-            { value: '4', text: t('rules.twoPlayerBankRate.4') },
-          ]}
+          tileWidth={64}
+          tiles={rates(3, 4)}
           onChange={(v) => {
             update({ twoPlayer: { bankRate: Number(v) as 3 | 4 } });
           }}
         />
       )}
+      {/* Only what is allowed: never worse than the bank, nor one resource worse than any. */}
+      <TileChoice
+        label={t('rules.portRate.generic')}
+        value={String(config.portRates.generic)}
+        locked={locked}
+        tileWidth={64}
+        tiles={rates(CONFIG_RANGES.genericPortRate.min, baseBankRate(config))}
+        onChange={(v) => {
+          update({ portRates: { generic: Number(v) } });
+        }}
+      />
+      <TileChoice
+        label={t('rules.portRate.specific')}
+        value={String(config.portRates.specific)}
+        locked={locked}
+        tileWidth={64}
+        tiles={rates(CONFIG_RANGES.specificPortRate.min, config.portRates.generic)}
+        onChange={(v) => {
+          update({ portRates: { specific: Number(v) } });
+        }}
+      />
     </>
   );
 
@@ -194,7 +226,7 @@ export function RulesScreen() {
             tileWidth={64}
             tiles={['2', '3', '4'].map((n) => ({ value: n, text: n }))}
             onChange={(v) => {
-              update({ playerCount: Number(v) as 2 | 3 | 4 });
+              if (host !== null) void host.setPlayerCount(Number(v) as 2 | 3 | 4).then(report);
             }}
           />
           {config.playerCount === 2 ? (

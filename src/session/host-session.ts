@@ -1,6 +1,7 @@
 import {
   RULES_VERSION,
   applyAction,
+  configForPlayers,
   createGame,
   finishStats,
   hashView,
@@ -210,7 +211,7 @@ export class HostSession implements GameSession, HostControls {
       sessionId: deps.randomSecretId(),
       hostName: options.hostName,
       hostPlayerId: options.playerId,
-      config: options.config ?? presetConfig('standard', 3),
+      config: options.config ?? presetConfig('twoPlayer'),
     });
     if (!created.ok) return { ok: false, error: { code: 'REFUSED', reason: created.error.code } };
     return { ok: true, session: new HostSession(deps, created.host) };
@@ -236,10 +237,17 @@ export class HostSession implements GameSession, HostControls {
     return Promise.resolve(this.apply(updateConfig(this.host, 's0', patch)));
   }
 
-  /** Replaces the rules with a preset. The player count stays unless the preset sets one, and so does the timer. */
+  setPlayerCount(playerCount: GameConfig['playerCount']): Promise<SessionResult> {
+    const rules = configForPlayers(this.host.lobby.config, playerCount);
+    return rules === null ? this.updateConfig({ playerCount }) : this.replaceConfig(rules);
+  }
+
+  /** Replaces the rules with a preset. The player count stays unless the preset sets one. */
   applyPreset(id: PresetId): Promise<SessionResult> {
-    const current = this.host.lobby.config.playerCount;
-    const c = presetConfig(id, current);
+    return this.replaceConfig(presetConfig(id, this.host.lobby.config.playerCount));
+  }
+
+  private replaceConfig(c: GameConfig): Promise<SessionResult> {
     return this.updateConfig({
       playerCount: c.playerCount,
       seatOrderMode: c.seatOrderMode,
@@ -252,6 +260,10 @@ export class HostSession implements GameSession, HostControls {
       tradeMode: c.tradeMode,
       longestRoadMin: c.longestRoadMin,
       largestArmyMin: c.largestArmyMin,
+      turnTimer: c.turnTimer,
+      rollSeconds: c.rollSeconds,
+      turnSeconds: c.turnSeconds,
+      portRates: c.portRates,
       ...(c.twoPlayer === undefined ? {} : { twoPlayer: c.twoPlayer }),
     });
   }
