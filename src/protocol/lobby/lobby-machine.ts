@@ -195,6 +195,7 @@ function reopenIfStarting(host: HostLobby, effects: LobbyEffect[]): HostLobby {
 export interface CreateLobbyInput {
   sessionId: SecretId;
   hostName: string;
+  hostPlayerId?: SecretId | undefined;
   config?: GameConfig;
 }
 
@@ -205,7 +206,15 @@ export function createLobby(input: CreateLobbyInput): LobbyResult {
   const config = input.config ?? presetConfig('standard');
   const seats: LobbySeat[] = SEAT_IDS.slice(0, config.playerCount).map((seat) =>
     seat === 's0'
-      ? { seat, name, colour: COLOUR_IDS[0], state: 'connected', ready: false, isHost: true }
+      ? {
+          seat,
+          name,
+          colour: COLOUR_IDS[0],
+          state: 'connected',
+          ready: false,
+          isHost: true,
+          ...(input.hostPlayerId === undefined ? {} : { playerId: input.hostPlayerId }),
+        }
       : emptySeat(seat),
   );
   const lobby: LobbyState = {
@@ -265,6 +274,7 @@ export interface HelloInput {
   protocolVersion: number;
   name: string;
   sessionId?: SecretId | undefined;
+  playerId?: SecretId | undefined;
 }
 
 /**
@@ -291,7 +301,11 @@ export function join(host: HostLobby, hello: HelloInput, seatToken: SecretId): L
   if (name === null) return fail('MALFORMED');
   const colour = firstFreeColour(lobby);
   if (colour === null) return fail('SESSION_FULL');
+  // Two windows of one browser share an id; the second one plays as a guest.
+  const id = hello.playerId;
+  const known = id !== undefined && !lobby.seats.some((s) => s.playerId === id);
   const bound = withSeat(host, seat, {
+    ...(known ? { playerId: id } : {}),
     name: uniqueName(name, otherNames(lobby, seat)),
     colour,
     state: 'connected',

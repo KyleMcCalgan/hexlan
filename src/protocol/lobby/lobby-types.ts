@@ -29,6 +29,8 @@ export const lobbySeatSchema = z.strictObject({
   ready: z.boolean(),
   isHost: z.boolean(),
   isBot: z.boolean().optional(),
+  /** The player's own id (D-081). Missing for a guest. */
+  playerId: secretIdSchema.optional(),
   latencyMs: z.number().int().min(0).max(60_000).optional(),
 });
 export type LobbySeat = z.infer<typeof lobbySeatSchema>;

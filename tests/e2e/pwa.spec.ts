@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 test.describe.configure({ mode: 'serial' });
 
-const SERVER = 'http://localhost:4173';
+const SERVER = `http://localhost:${process.env.E2E_PORT ?? '4173'}`;
 
 test.beforeEach(async ({ request }) => {
   await request.get(`${SERVER}/__switch/v1`);
@@ -97,8 +97,8 @@ test('shows commit, protocol, rules and save-format versions', async ({ page }) 
   await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: 'About and versions' }).click();
   await expect(page.getByTestId('commit')).toHaveText('e2e-v1');
-  await expect(page.getByTestId('protocol-version')).toHaveText('4');
-  await expect(page.getByTestId('rules-version')).toHaveText('1');
+  await expect(page.getByTestId('protocol-version')).toHaveText('5');
+  await expect(page.getByTestId('rules-version')).toHaveText('2');
   await expect(page.getByTestId('save-format-version')).toHaveText('1');
   await expect(page.getByTestId('build-target')).toHaveText('web');
   await expect(page.getByTestId('storage')).not.toBeEmpty();

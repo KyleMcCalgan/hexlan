@@ -4,6 +4,7 @@ import {
   createGame,
   finishStats,
   hashView,
+  makeRecord,
   hintsFromView,
   presetConfig,
   projectEventFor,
@@ -20,6 +21,7 @@ import {
   type GameView,
   type PresetId,
   type SeatId,
+  type SecretId,
   type SeatSetup,
   type StatsLog,
 } from '../engine';
@@ -135,6 +137,8 @@ interface Conn {
 
 export interface HostSessionOptions {
   hostName: string;
+  /** This player's own id (D-081). */
+  playerId?: SecretId;
   config?: GameConfig;
 }
 
@@ -164,6 +168,8 @@ export class HostSession implements GameSession, HostControls {
   /** The running totals for the summary. They name hidden cards, so nobody is sent them before the end. */
   private stats: StatsLog | null = null;
   private startedAt = 0;
+  /** Names this game for ever: in saves and in the players' histories. */
+  private gameId: SecretId | null = null;
   private turnClock: HostClock | null = null;
   private clockTimer: unknown = null;
   /** The time that was left when the game was paused. */
@@ -203,6 +209,7 @@ export class HostSession implements GameSession, HostControls {
     const created = createLobby({
       sessionId: deps.randomSecretId(),
       hostName: options.hostName,
+      hostPlayerId: options.playerId,
       config: options.config ?? presetConfig('standard', 3),
     });
     if (!created.ok) return { ok: false, error: { code: 'REFUSED', reason: created.error.code } };
@@ -658,6 +665,7 @@ export class HostSession implements GameSession, HostControls {
     this.engine = engine;
     this.stats = startStats(engine);
     this.startedAt = this.deps.now();
+    this.gameId = this.deps.randomSecretId();
     this.publishView(projectFor(engine, this.host.lobby.hostSeat));
     for (const c of this.conns) if (c.seat !== null) this.sendSnapshot(c, c.seat);
     this.moveClock(engine, []);
@@ -777,11 +785,21 @@ export class HostSession implements GameSession, HostControls {
 
   /** Somebody has won: everybody gets the same totals, once. */
   private endGame(state: GameState): void {
-    if (this.summary.get() === null && this.stats !== null) {
-      this.summary.set({
-        stats: finishStats(this.stats, state),
-        durationMs: Math.max(0, Math.round(this.deps.now() - this.startedAt)),
+    if (this.summary.get() === null && this.stats !== null && this.gameId !== null) {
+      const stats = finishStats(this.stats, state);
+      const durationMs = Math.max(0, Math.round(this.deps.now() - this.startedAt));
+      const playerIds: Partial<Record<SeatId, SecretId>> = {};
+      for (const s of this.host.lobby.seats)
+        if (s.playerId !== undefined) playerIds[s.seat] = s.playerId;
+      const record = makeRecord({
+        gameId: this.gameId,
+        finishedAt: this.deps.wallClock(),
+        durationMs,
+        state,
+        stats,
+        playerIds,
       });
+      this.summary.set({ stats, durationMs, record });
       for (const c of this.conns) if (c.seat !== null && !c.closed) this.sendSummary(c);
     }
     this.status.set('ended');

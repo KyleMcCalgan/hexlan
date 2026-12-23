@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { createGame, presetConfig, projectFor, splitView } from '../engine';
+import { createGame, presetConfig, projectFor, splitView, type GameRecord } from '../engine';
 import { MAX_MESSAGE_BYTES } from './constants';
 import {
   decode,
@@ -49,6 +49,36 @@ const lobby = {
 };
 
 /** One valid example per message type, with the side that sends it. */
+const RECORD: GameRecord = {
+  schema: 1,
+  gameId: 'g'.repeat(22),
+  finishedAt: 1_800_000_000_000,
+  durationMs: 60_000,
+  turns: 40,
+  winner: 's0',
+  players: (['s0', 's1'] as const).map((seat, i) => ({
+    seat,
+    playerId: i === 0 ? 'p'.repeat(22) : null,
+    name: `P${i}`,
+    colour: i === 0 ? 'c1' : 'c2',
+    points: 15 - i,
+    settlements: 3,
+    cities: 4,
+    longestRoad: i === 0,
+    largestArmy: false,
+    hiddenCards: 2,
+    roadLength: 7,
+    knights: 1,
+    produced: 80,
+    expected: 78.4,
+    sevens: 6,
+    stolen: 5,
+    trades: 2,
+    bankTrades: 9,
+  })),
+  rules: { ...presetConfig('standard', 2) },
+};
+
 const EXAMPLES: { from: 'client' | 'host'; body: MessageBody }[] = [
   {
     from: 'client',
@@ -127,6 +157,7 @@ const EXAMPLES: { from: 'client' | 'host'; body: MessageBody }[] = [
     body: {
       t: 'GAME_SUMMARY',
       d: {
+        record: RECORD,
         durationMs: 60_000,
         stats: {
           turns: 1,
@@ -138,6 +169,8 @@ const EXAMPLES: { from: 'client' | 'host'; body: MessageBody }[] = [
       },
     },
   },
+  { from: 'client', body: { t: 'HISTORY_HAVE', d: { ids: ['g'.repeat(22)], last: true } } },
+  { from: 'host', body: { t: 'HISTORY_RECORDS', d: { records: [RECORD] } } },
   { from: 'host', body: { t: 'CLOCK', d: { leftMs: 42_000, totalMs: 60_000 } } },
   { from: 'host', body: { t: 'PRESENCE', d: { seats: { s0: 'online', s1: 'unstable' } } } },
   { from: 'client', body: { t: 'PING', d: { t: 1234 } } },

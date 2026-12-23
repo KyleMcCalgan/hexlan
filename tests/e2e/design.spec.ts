@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 test.describe.configure({ mode: 'serial' });
 
 test.beforeEach(async ({ request }) => {
-  await request.get('http://localhost:4173/__switch/v1');
+  await request.get(`http://localhost:${process.env.E2E_PORT ?? '4173'}/__switch/v1`);
 });
 
 async function openDesign(page: Page): Promise<void> {
@@ -39,7 +39,10 @@ test('offers the board as a text list (accessibility)', async ({ page }) => {
 test('loads the bundled fonts without any network request outside the origin', async ({ page }) => {
   const foreign: string[] = [];
   page.on('request', (r) => {
-    if (new URL(r.url()).origin !== 'http://localhost:4173' && !r.url().startsWith('data:'))
+    if (
+      new URL(r.url()).origin !== `http://localhost:${process.env.E2E_PORT ?? '4173'}` &&
+      !r.url().startsWith('data:')
+    )
       foreign.push(r.url());
   });
   await openDesign(page);

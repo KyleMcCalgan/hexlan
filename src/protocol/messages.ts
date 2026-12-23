@@ -5,6 +5,7 @@ import {
   eventSchema,
   gameConfigSchema,
   gameDynSchema,
+  gameRecordSchema,
   gameStatsSchema,
   gameViewSchema,
   rejectReasonSchema,
@@ -13,6 +14,8 @@ import {
   seedSchema,
 } from '../engine';
 import {
+  HISTORY_IDS_PER_MESSAGE,
+  HISTORY_RECORDS_PER_MESSAGE,
   MAX_APP_VERSION_LENGTH,
   MAX_DETAIL_LENGTH,
   MAX_MESSAGE_BYTES,
@@ -76,6 +79,8 @@ const data = {
     name: nameSchema,
     sessionId: secretIdSchema.optional(),
     seatToken: secretIdSchema.optional(),
+    /** The player's own id, the same in every game. It names a player for the leaderboard; it proves nothing. */
+    playerId: secretIdSchema.optional(),
   }),
   WELCOME: z
     .strictObject({
@@ -147,6 +152,20 @@ const data = {
     stats: gameStatsSchema,
     /** From the first placement to the win, on the host's clock. */
     durationMs: z.number().int().min(0),
+    /** What every phone keeps of this game. */
+    record: gameRecordSchema,
+  }),
+  /**
+   * Finished games this phone has, by id, so that the other side can send what is missing. Long lists come in parts;
+   * `last` ends one.
+   */
+  HISTORY_HAVE: z.strictObject({
+    ids: z.array(secretIdSchema).max(HISTORY_IDS_PER_MESSAGE),
+    last: z.boolean(),
+  }),
+  /** Finished games the other side did not have. */
+  HISTORY_RECORDS: z.strictObject({
+    records: z.array(gameRecordSchema).min(1).max(HISTORY_RECORDS_PER_MESSAGE),
   }),
   /** The turn timer has started, changed or stopped (D-077). Times are durations: the phones' clocks differ. */
   CLOCK: z.strictObject({
@@ -189,6 +208,8 @@ const DIRECTION: Record<MessageType, 'C' | 'H' | 'CH'> = {
   PAUSE: 'H',
   RESUME: 'H',
   GAME_SUMMARY: 'H',
+  HISTORY_HAVE: 'CH',
+  HISTORY_RECORDS: 'CH',
   CLOCK: 'H',
   PRESENCE: 'H',
   PING: 'CH',

@@ -64,6 +64,8 @@ export type {
 export { totalVp, publicVp } from './scoring';
 export { finishStats, gameStatsSchema, recordStats, startStats, waysToRoll } from './stats';
 export type { GameStats, SeatStats, StatsLog } from './stats';
+export { RECORD_SCHEMA_VERSION, gameRecordSchema, makeRecord } from './record';
+export type { GameRecord, RecordInput, RecordPlayer } from './record';
 export { topology } from './board/topology';
 export type { Topology } from './board/topology';
 export { boardSchema, validateBoard } from './board/generate';

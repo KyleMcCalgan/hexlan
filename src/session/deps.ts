@@ -17,6 +17,8 @@ export interface SessionDeps {
   createLink(): SignalingLink;
   /** Milliseconds on a monotonic clock. */
   now(): number;
+  /** The calendar: milliseconds since 1970. Only for dates that are kept. */
+  wallClock(): number;
   timers: SessionTimers;
   /** 32 random bits from a secure source. */
   random32(): number;

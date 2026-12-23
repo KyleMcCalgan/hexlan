@@ -51,6 +51,8 @@ export interface JoinOptions {
   offerText: string;
   /** The name to join with (the host may add a number to keep names unique). */
   name: string;
+  /** This player's own id (D-081). */
+  playerId?: SecretId;
   /** Set to take back a seat in a running game (see `ClientSession.rejoinRecord`). */
   rejoin?: { sessionId: string; seatToken: SecretId };
 }
@@ -107,6 +109,7 @@ export class ClientSession implements GameSession {
     private readonly link: SignalingLink,
     private readonly name: string,
     private readonly rejoin: JoinOptions['rejoin'],
+    private readonly playerId: SecretId | undefined,
   ) {
     this.lastSeen = deps.now();
   }
@@ -124,7 +127,7 @@ export class ClientSession implements GameSession {
     const offer = clientReceiveOffer(parsed.value);
     if (!offer.ok) return { ok: false, error: { code: 'REFUSED', reason: offer.error } };
     const link = deps.createLink();
-    const session = new ClientSession(deps, link, options.name, options.rejoin);
+    const session = new ClientSession(deps, link, options.name, options.rejoin, options.playerId);
     session.watch();
     const answer = await link.acceptOffer(offer.value);
     if (!answer.ok) {
@@ -248,6 +251,7 @@ export class ClientSession implements GameSession {
         rulesVersion: RULES_VERSION,
         protocolVersion: PROTOCOL_VERSION,
         name: this.name,
+        ...(this.playerId === undefined ? {} : { playerId: this.playerId }),
         ...(this.rejoin ?? {}),
       },
     });

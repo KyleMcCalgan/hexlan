@@ -66,7 +66,7 @@ Two people on two phones can create a lobby, join it, set the rules and options,
 - The reference game is **voldemort** everywhere. `npm run check:banned` also scans untracked files (delete stray `.vitest/` reporter output).
 - Write files with LF line endings (`npm run check:docs`).
 - fast-check 5: `await fc.assert(...)` inside an `async` test; `void` hides failures.
-- Vitest sometimes fails every suite with "reading 'config'" even with `--no-cache`; `npx vitest run --pool=vmThreads` avoids it. It is a local flake, CI was never affected.
+- Vitest fails every suite with "reading 'config'" when it is started from a folder spelled with a small drive letter (`c:\...`, as some editors do): Windows then loads it twice. Start it from `C:\...`. CI was never affected.
 - Run `npm run lint && npm run typecheck && npm run test && npm run build && npm run check:banned && npm run check:docs && npm run format:check && npm run check:contrast` before a PR.
 - Decisions: the next free decision id follows the last row of the decision log; ADRs live in `docs/02-architecture/architecture-decisions/` and the next one follows the last file there. No new runtime dependency outside the stack doc without asking.
 - Playwright's WebKit on Windows draws no 3D CSS (`preserve-3d` is flattened), so it cannot show whether Safari would. The dice are drawn with flat shapes for that reason (D-067).

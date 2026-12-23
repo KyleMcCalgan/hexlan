@@ -4,6 +4,7 @@ import type {
   GameConfigPatch,
   GameEvent,
   GameHints,
+  GameRecord,
   GameStats,
   GameView,
   PresetId,
@@ -63,6 +64,8 @@ export type ActionOutcome =
 export interface GameSummary {
   stats: GameStats;
   durationMs: number;
+  /** What every phone keeps of this game (D-081). */
+  record: GameRecord;
 }
 
 /** The time a player has left (D-077). */

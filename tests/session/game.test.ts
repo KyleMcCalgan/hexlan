@@ -334,6 +334,8 @@ describe('end of game', () => {
       { type: 'victory_point', turn: 1, played: false },
     ]);
     expect(summary?.stats.seats.s0?.points.total).toBe(9);
+    expect(summary?.record).toMatchObject({ winner: 's0', rules: { victoryTarget: 9 } });
+    expect(summary?.record.players.find((p) => p.seat === 's0')?.points).toBe(9);
     expect(await act(t, t.clients[0] as GameSession, { type: 'ROLL_DICE' })).toEqual({
       ok: false,
       reason: 'GAME_OVER',

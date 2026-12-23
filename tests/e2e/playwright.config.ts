@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = '4173';
+// Another port lets two checkouts run their tests at the same time.
+const PORT = process.env.E2E_PORT ?? '4173';
 
 // Playwright requires a default export for its config file.
 export default defineConfig({

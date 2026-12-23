@@ -51,6 +51,7 @@ export function createSessionDeps(appVersion: string): SessionDeps {
         now: () => performance.now(),
       }),
     now: () => performance.now(),
+    wallClock: () => Date.now(),
     timers,
     random32: () => new DataView(randomBytes(4).buffer).getUint32(0),
     randomSecretId: (): SecretId => base64url(randomBytes(16)),

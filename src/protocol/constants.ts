@@ -12,3 +12,6 @@ export const IDEMPOTENCY_WINDOW = 64;
 export const MAX_NAME_LENGTH = 20;
 export const MAX_APP_VERSION_LENGTH = 32;
 export const MAX_DETAIL_LENGTH = 200;
+/** Old games exchanged when two phones connect (D-081): both limits keep a message under MAX_MESSAGE_BYTES. */
+export const HISTORY_IDS_PER_MESSAGE = 200;
+export const HISTORY_RECORDS_PER_MESSAGE = 5;

@@ -11,7 +11,7 @@ test.describe.configure({ mode: 'serial' });
  * like the lobby spec. WebGL runs in software here, so this says nothing about speed either.
  */
 test.beforeEach(async ({ request }) => {
-  await request.get('http://localhost:4173/__switch/v1');
+  await request.get(`http://localhost:${process.env.E2E_PORT ?? '4173'}/__switch/v1`);
 });
 
 const PORTRAIT = { width: 390, height: 844 };

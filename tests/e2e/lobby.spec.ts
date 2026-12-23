@@ -9,7 +9,7 @@ test.describe.configure({ mode: 'serial' });
  * RTCPeerConnection but proves nothing about phones, hotspots or Wi-Fi (AGENTS.md rule 2).
  */
 test.beforeEach(async ({ request }) => {
-  await request.get('http://localhost:4173/__switch/v1');
+  await request.get(`http://localhost:${process.env.E2E_PORT ?? '4173'}/__switch/v1`);
 });
 
 async function hasWebRtc(page: Page): Promise<boolean> {

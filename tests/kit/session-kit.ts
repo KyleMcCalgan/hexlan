@@ -59,6 +59,7 @@ export function makeDepsFactory(clock: SessionClock, appVersion = 'test') {
   return (hub: MemoryLinkHub): SessionDeps => ({
     createLink: () => hub.createLink(),
     now: () => clock.now,
+    wallClock: () => 1_800_000_000_000 + clock.now,
     timers: clock,
     random32: () => 0x10000000 + ++counter,
     randomSecretId: () => `secret${String(++counter).padStart(16, '0')}`,

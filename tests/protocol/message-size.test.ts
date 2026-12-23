@@ -4,6 +4,7 @@ import {
   createGame,
   finishStats,
   hashView,
+  makeRecord,
   presetConfig,
   projectEventFor,
   projectFor,
@@ -16,7 +17,12 @@ import {
 import { Rng, seedToState } from '../../src/engine/rng';
 import { boost, randomMove } from '../../src/engine/testing/bot';
 import { players } from '../../src/engine/testing/kit';
-import { encode, envelope } from '../../src/protocol';
+import {
+  HISTORY_IDS_PER_MESSAGE,
+  HISTORY_RECORDS_PER_MESSAGE,
+  encode,
+  envelope,
+} from '../../src/protocol';
 
 /**
  * game-state-synchronisation.md, "Size monitoring": real encoded messages stay well under the 16 KiB
@@ -80,12 +86,34 @@ describe('encoded game messages stay inside the size budget', () => {
         }
       }
     }
+    const finished = finishStats(stats, state);
+    const durationMs = 5_400_000;
+    const id = 'x'.repeat(22);
+    const record = makeRecord({
+      gameId: id,
+      finishedAt: 1_800_000_000_000,
+      durationMs,
+      state: { ...state, winner: state.winner ?? 's0' },
+      stats: finished,
+      playerIds: { s0: id, s1: id, s2: id, s3: id },
+    });
     const summary = encode(
+      envelope({ t: 'GAME_SUMMARY', d: { stats: finished, durationMs, record } }, counter + 1),
+    );
+    // The exchange of old games: full messages of both kinds must fit too.
+    const old = encode(
       envelope(
-        { t: 'GAME_SUMMARY', d: { stats: finishStats(stats, state), durationMs: 5_400_000 } },
-        counter + 1,
+        {
+          t: 'HISTORY_RECORDS',
+          d: { records: Array.from({ length: HISTORY_RECORDS_PER_MESSAGE }, () => record) },
+        },
+        1,
       ),
     );
+    expect(old.ok && old.value.length).toBeLessThan(BUDGET);
+    const ids = Array.from({ length: HISTORY_IDS_PER_MESSAGE }, () => id);
+    const have = encode(envelope({ t: 'HISTORY_HAVE', d: { ids, last: true } }, 1));
+    expect(have.ok && have.value.length).toBeLessThan(BUDGET);
     expect(summary.ok && summary.value.length).toBeLessThan(BUDGET);
     expect(largestState).toBeGreaterThan(0);
     expect(largestState).toBeLessThan(BUDGET);
