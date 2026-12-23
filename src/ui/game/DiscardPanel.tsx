@@ -3,6 +3,7 @@ import { t } from '@/i18n';
 import { Art } from '../art';
 import { SeatBadge } from '../board/SeatMarker';
 import { Button } from '../components/Button';
+import { useUpright } from '../hooks/use-upright';
 import { CardPicker } from './CardPicker';
 import { chosenTotal, discardOf } from './discard';
 import { colourIndex, seatName } from './format';
@@ -55,6 +56,8 @@ export function DiscardPanel({ view, hints, run, chosen, onChoose }: DiscardPane
 
 /** For everybody who has no cards to discard, or is done: who the game is waiting for. */
 export function DiscardWait({ view, events }: { view: GameView; events: readonly GameEvent[] }) {
+  // Upright it takes the whole width (upright-info.css lays the players out two beside each other).
+  const upright = useUpright();
   // Since the last roll; after a reconnection these events may be missing, and then nobody is marked as done.
   const roll = events.map((e) => e.type).lastIndexOf('DICE_ROLLED');
   const done = new Set<SeatId>(
@@ -62,7 +65,7 @@ export function DiscardWait({ view, events }: { view: GameView; events: readonly
   );
   return (
     <section
-      className="discard-wait bubble flex w-50 text-left flex-col gap-1 p-1.5"
+      className={`discard-wait bubble flex ${upright ? 'w-full' : 'w-50'} text-left flex-col gap-1 p-1.5`}
       aria-label={t('discardWait.title')}
       data-testid="discard-wait"
     >

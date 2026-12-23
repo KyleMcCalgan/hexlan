@@ -83,3 +83,34 @@ export function placeCallout(
   }
   return best;
 }
+
+/**
+ * Where a card about a tile goes on an upright phone: just above what stands at the bottom or just under the strip,
+ * whichever is further from the tile, and at the side away from it, so that little of the board is hidden. The tile
+ * itself is never covered: in a low window the card may then go over the strip or the bottom part.
+ */
+export function dockCallout(
+  spot: ScreenRect,
+  size: Size,
+  screen: Size,
+  band: { top: number; bottom: number },
+): ScreenPoint {
+  const x =
+    (spot.left + spot.right) / 2 < screen.width / 2 ? screen.width - size.width - MARGIN : MARGIN;
+  const clamp = (y: number) => Math.max(MARGIN, Math.min(y, screen.height - size.height - MARGIN));
+  const middle = (spot.top + spot.bottom) / 2;
+  const far = (y: number) => Math.abs(y + size.height / 2 - middle);
+  const docks = [clamp(band.top), clamp(band.bottom - size.height)].sort((a, b) => far(b) - far(a));
+  // In a low window: just above the tile, over the strip, rather than over the hand and the buttons.
+  const beside = [clamp(spot.top - size.height - 2), clamp(spot.bottom + 2)];
+  let best: ScreenPoint = { x, y: MARGIN };
+  let least = Infinity;
+  for (const y of [...docks, ...beside]) {
+    const covered = overlap(rectAt({ x, y }, size), spot);
+    if (covered < least) {
+      least = covered;
+      best = { x, y };
+    }
+  }
+  return best;
+}
