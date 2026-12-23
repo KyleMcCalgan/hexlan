@@ -15,6 +15,7 @@ An offline-first, cross-platform, local multiplayer hex-island trading and build
 | Networking on phones | Tried informally, no recorded device tests yet, so not called proven |
 | Android APK | Not started |
 | Saving a game | Built: an unfinished game can be resumed after either app was closed. Not yet tried on phones |
+| Map editor | Built: draw your own island shapes, keep them on the phone, play them. Not yet tried on phones |
 
 Details: [slice-s1-handoff](docs/12-project-management/slice-s1-handoff.md) and [milestone-tracker](docs/12-project-management/milestone-tracker.md).
 

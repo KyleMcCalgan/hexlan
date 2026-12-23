@@ -8,6 +8,8 @@ Fix coordinates, identifiers and adjacency so that engine, renderer, saves and p
 
 ## Overview
 
+> **Drawn maps (D-084):** a board can also be any set of 10 to 60 hexes. The ids and rules below are the same; `topology(hexes)` derives corners, edges and coast from the hexes of the board, and `topologyOf(board)` does it for a board in play and keeps the result. The numbers below are those of the standard board. A drawn map is moved so that its middle is at the origin (`centredShape`). Between separate pieces of land there are no edges, so no road can cross.
+
 The board is a hexagon of radius 2 (19 land hexes). Hexes are **pointy-top** and addressed by **axial coordinates** `(q, r)`. Counts (from `measure_payloads.py`): **19 hexes, 54 vertices, 72 edges, 30 coastal edges, 30 coastal vertices, 42 hex-adjacency pairs**.
 
 ## Hexes

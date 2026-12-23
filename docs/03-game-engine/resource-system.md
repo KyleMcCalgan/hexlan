@@ -10,7 +10,7 @@ Specify resources, hands, the bank, costs, production and the bank-shortage rule
 
 - Resources: `brick`, `lumber`, `wool`, `grain`, `ore` (internal ids; the UI shows them as Brick, Lumber, Wool, Grain, Ore, D-052).
 - Terrain to resource: hills→brick, forest→lumber, pasture→wool, fields→grain, mountains→ore, desert→none.
-- A **hand** is `Record<Resource, number>`; the **bank** is the same type, starting at 19 each.
+- A **hand** is `Record<Resource, number>`; the **bank** is the same type, starting at 19 each, or what the rules say (`supplies.bank`, D-084).
 - Every transfer is a pure function `transfer(state, from, to, bundle)` where `from`/`to` are a seat or `'bank'`. It asserts non-negative results (I-1, I-3).
 
 ## Costs

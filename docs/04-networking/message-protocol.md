@@ -10,7 +10,7 @@ The application-level protocol that runs over the data channel after pairing. `s
 
 | Constant | Value |
 |---|---|
-| `PROTOCOL_VERSION` | 5 (2: D-073, 3: D-074, 4: D-077, 5: D-080 and D-081) |
+| `PROTOCOL_VERSION` | 6 (2: D-073, 3: D-074, 4: D-077, 5: D-080 and D-081, 6: D-084) |
 | Max message size | 16 KiB (UTF-8 bytes of the JSON text) |
 | Heartbeat | host and client send `PING` every 3 s |
 | Presence | `online` (< 6 s since last message), `unstable` (6 to 15 s), `offline` (> 15 s) |
@@ -122,6 +122,8 @@ The game payloads are the engine's Zod schemas now ([D-056](../12-project-manage
 `PROTOCOL_VERSION` became 4 with the turn timer (D-077): `GameConfig` has three new required fields and `CLOCK` is new, so an app of version 3 would refuse the lobby. **Migration:** none; all players need the same version, and there are no saved games yet. The QR codec did not change.
 
 `PROTOCOL_VERSION` became 5 with the player id and the exchange of finished games (D-081) and the new required field `portRates` in `GameConfig` (D-080). **Migration:** none; all players need the same version. The QR codec did not change. The largest history messages stay under the 12 KiB budget (tests/protocol/message-size.test.ts). Tested in memory and between two Chromium windows only.
+
+`PROTOCOL_VERSION` became 6 with drawn maps (D-084): `GameConfig` has the new required field `supplies` and can hold a map, and the board in a view no longer has a radius. The map travels inside the rules (`LOBBY_UPDATE`) and as the board of the game. A map of 60 tiles with everything built stays under the message budget (tested). `RULES_VERSION` became 3. **Migration:** none; all players need the same version, and a game saved before is refused with a message. The QR format did not change.
 
 It became 3 with D-074: points to win may now be 3 to 20 instead of 8 to 15. An older app would drop such a lobby as invalid and show nothing, so it is refused at the start instead.
 

@@ -2,7 +2,7 @@
 
 > **Maturity:** Planning baseline v0.1 · **Area:** Storage · **Phases:** 1, 4, 5 · **Last reviewed:** 2026-12-20
 
-> **Built smaller (D-082):** version 1 has four stores: `profile` (key `key`), `records` (`gameId`), `saves` (`key`, `<gameId>:A` or `:B`) and `rejoin` (`sessionId`), without indexes and without `saveIndex`. The types are in `src/persistence/storage.ts`; see [persistence-overview](persistence-overview.md#as-built-d-082). The rest of this page is the original plan.
+> **Built smaller (D-082):** version 2 has five stores: `profile` (key `key`), `records` (`gameId`), `maps` (`id`, since version 2, D-084), `saves` (`key`, `<gameId>:A` or `:B`) and `rejoin` (`sessionId`), without indexes and without `saveIndex`. The types are in `src/persistence/storage.ts`; see [persistence-overview](persistence-overview.md#as-built-d-082). The rest of this page is the original plan.
 
 ## Purpose
 
@@ -10,16 +10,17 @@ The exact object stores, keys and indexes. Changes here require a database versi
 
 ## Database
 
-Name `app` (final brand-neutral name; avoid putting the product name here so a rebrand never orphans data). Current version: `1`. Opened by `openDb()` in `src/persistence/db.ts`, which runs migrations in `upgrade`.
+Name `app` (final brand-neutral name; avoid putting the product name here so a rebrand never orphans data). Current version: `2`. Opened by `openDb()` in `src/persistence/db.ts`, which runs migrations in `upgrade`.
 
 ## As built (D-081)
 
-`src/persistence/storage.ts`, database `app`, version 1, one key path per store and no indexes. Everything read is checked with a schema; an entry that does not pass is skipped and left where it is.
+`src/persistence/storage.ts`, database `app`, version 2 (an update creates the stores that are missing and touches nothing else), one key path per store and no indexes. Everything read is checked with a schema; an entry that does not pass is skipped and left where it is.
 
 | Store | Key path | Value |
 |---|---|---|
 | `profile` | `key` (always `'me'`) | `{ key, playerId, name, colour }`: the player on this device |
 | `records` | `gameId` | `GameRecord` (schema version 1, `src/engine/record.ts`): one finished game with its players, points, totals and rules, about 1 KB |
+| `maps` | `id` | `{ id, map, favourite, received, createdAt, updatedAt }`: a drawn map, at most about 1 KB (D-084) |
 | `saves` | `key` (`<gameId>:A` or `:B`) | the two slots of an unfinished game |
 | `rejoin` | `sessionId` | what a player needs to take their seat back |
 

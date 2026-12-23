@@ -14,7 +14,7 @@ REQ-ENG-03, REQ-ENG-04. Same seed and config must give an identical board on eve
 
 `generateBoard(seed: string, options: BoardOptions) → { board: Board, rngState }`
 
-`BoardOptions`: `layout: 'random' | 'beginner'`, `balance: 'standard' | 'strict'`. The config also holds `harbours: 'frame'`, the only value so far.
+`BoardOptions`: `layout: 'random' | 'beginner' | 'custom'` (`custom` comes with a `map`, see [Drawn maps](#drawn-maps-d-084)), `balance: 'standard' | 'strict'`. The config also holds `harbours: 'frame'`, the only value so far.
 
 A string seed is hashed to the 128-bit PRNG state (xmur3 or equivalent; fixed and tested). The same PRNG then continues into the game's state so the full game is determined by the seed.
 
@@ -55,7 +55,22 @@ flowchart TD
 6. **Harbours (random option).** Choose 9 coastal edges at random subject to no shared vertices and a minimum gap of 2. Offered later; not v1.0.
 7. **Beginner layout (option).** A fixed, hand-balanced arrangement stored as data (our own design, not copied from the reference game) for first games. Contents decided in P3-M2; seed is unused except for turn order.
 
-## Fairness checks (all layouts)
+## Drawn maps (D-084)
+
+With `layout: 'custom'` the land and the harbour places come from a map somebody has drawn ([map-editor](../06-application-features/map-editor.md)); terrain, numbers and kinds of harbour are drawn for every game. Code: `src/engine/board/map.ts` and `generate.ts`.
+
+| What | Rule |
+|---|---|
+| Desert | One for every 19 tiles, rounded, at least one |
+| Other terrain | Shares 4 forest, 4 pasture, 4 fields, 3 hills, 3 mountains. Tiles left over go to the largest remainders; the seed decides a tie. 19 tiles give exactly the standard set |
+| Numbers | One 2 and one 12 to two of every other number, shared out in the same way |
+| 6 and 8 | Never on neighbouring tiles. A shuffle on a big map almost never comes out right by itself, so wrong tiles are swapped with others until it does. `strict` also keeps equal numbers apart |
+| Harbours | On the places of the map. Half of them, or one more, take one resource only (spread evenly over the five), the others take any; the kinds are shuffled over the places |
+| Map | 10 to 60 tiles, at most 15 rows and 15 columns, at most 30 harbours. A harbour is on the coast, shares no corner with another and no water hex with another. Land in several pieces and lakes are allowed. Checked by the schema, so the host refuses a map that breaks this |
+
+The standard boards are drawn as before; the same seed still gives the same standard board.
+
+## Fairness checks (standard and beginner layouts)
 
 | Check | Rule |
 |---|---|

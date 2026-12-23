@@ -8,9 +8,9 @@ Where slice S1 stands and what a fresh session must know to carry on without re-
 
 ## Where we stopped (2026-12-23)
 
-The game is playable from pairing to the winner screen and live at https://kylemccalgan.github.io/hexlan/. Work is paused: the owner playtests and comes back with changes to features, ease of use and looks. Everything is merged into `main`. `PROTOCOL_VERSION` is 5 and `RULES_VERSION` is 2, so all phones need the same version.
+The game is playable from pairing to the winner screen and live at https://kylemccalgan.github.io/hexlan/. Work is paused: the owner playtests and comes back with changes to features, ease of use and looks. Everything is merged into `main`. `PROTOCOL_VERSION` is 6 and `RULES_VERSION` is 3, so all phones need the same version.
 
-The latest round (D-080 to D-083) is for two people who play together often: harbours at fixed places, rules for two as the default, own harbour rates, a remembered player with a leaderboard, and saving, resuming and rejoining. None of it has a recorded device test. The owner's idea for later is a map editor; nothing of it is designed or built.
+The latest round (D-080 to D-084) is for two people who play together often: harbours at fixed places, rules for two as the default, own harbour rates, a remembered player with a leaderboard, saving, resuming and rejoining, and a map editor with own supplies ([map-editor](../06-application-features/map-editor.md)). None of it has a recorded device test. Talked about and left for later: codes to share maps outside a game, ships, special tiles.
 
 **When work resumes:** start with the owner's playtest notes. Record each round as one decision-log row, as D-074 and D-075 do, and update the "As built" part of the feature's doc. After that, still open: recorded device tests, the Android APK (see "Still to do").
 

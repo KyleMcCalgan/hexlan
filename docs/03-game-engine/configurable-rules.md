@@ -13,8 +13,10 @@ interface GameConfig {
   schema: 1;
   playerCount: 2 | 3 | 4;
   seatOrderMode: 'lobby' | 'random';          // default 'random'
-  board: { layout: 'random' | 'beginner'; balance: 'standard' | 'strict'; harbours: 'frame' };
-  victoryTarget: number;                      // 3..20, default 10 (D-074)
+  board: { layout: 'random' | 'beginner' | 'custom'; balance: 'standard' | 'strict'; harbours: 'frame';
+           map?: GameMap };                   // map only and always with 'custom' (D-084)
+  supplies: { bank; roads; settlements; cities; deck };  // how much of everything there is (D-084)
+  victoryTarget: number;                      // 3..20, default 10 (D-074); up to 30 with more supplies
   discardLimit: number;                       // 5..12, default 7; the most cards that are safe on a 7
   startingMode: 'standard' | 'fixedHand';     // default standard (setup round 2 yield)
   fixedHand?: Record<Resource, number>;       // only for fixedHand
@@ -57,15 +59,32 @@ interface GameConfig {
 
 **Changing the number of players** (`HostControls.setPlayerCount`): while the rules are still a preset, they become that preset for the new number; Standard and Two players turn into each other, so 2 players get the two-player rules and 3 or 4 the standard ones. Once the host has changed any rule, only the number of players changes. A new lobby opens with Two players.
 
+## Supplies (D-084)
+
+How much of everything there is, for trying out what suits a map. Code: `src/engine/config/supplies.ts`.
+
+| Field | Standard | Range | Meaning |
+|---|---|---|---|
+| `bank` | 19 | 10 to 60 | Cards of each resource |
+| `roads` | 15 | 10 to 50 | Roads for each player |
+| `settlements` | 5 | 3 to 15 | Houses for each player |
+| `cities` | 4 | 2 to 15 | Cities for each player |
+| `deck` | 25 | 15 to 75 | Development cards; the kinds keep the shares of the standard deck |
+
+- **The target stays in reach.** The highest target is what one player can get with all pieces, both awards and every point card, less 2, and never above 30. With the standard supplies that is 20. When the supplies go down, a target above the new limit comes down with them.
+- **Fit to this map** (`suggestSupplies`): cards, roads and development cards grow with the number of tiles (tiles / 19); houses and cities with its square root, because they bring the points. Never less than the standard amounts. A starting point only: nobody has playtested it.
+- **A map can carry supplies.** Picking it brings them; a map without them brings the standard ones.
+- **Presets and the number of players leave the map and the supplies alone.** They belong to the board, not to the way of playing.
+
 ## Extension policy
 
-New variants go behind config keys with defaults that preserve current behaviour, never as forks of rule code. Expansions and larger boards require a new `board.radius`/layout and a separate decision (DEFERRED).
+New variants go behind config keys with defaults that preserve current behaviour, never as forks of rule code. Boards of another shape are drawn maps (D-084, [board-generation](board-generation.md#drawn-maps-d-084)). Expansions require a separate decision (DEFERRED).
 
 ## Implementation (S1-M1)
 
 `src/engine/config/`: `gameConfigSchema` (strict, one Zod schema reused by the protocol, ADR-010), `defaultGameConfig`, `applyConfigPatch` (merges a partial edit, keeps dependent fields consistent, re-validates) and `presetConfig`. Additional rules enforced by the schema:
 
-- `fixedHand` is required with `startingMode: 'fixedHand'` and forbidden otherwise; the hand must not be empty and every resource times `playerCount` must fit the bank's 19 (invariant I-1).
+- `fixedHand` is required with `startingMode: 'fixedHand'` and forbidden otherwise; the hand must not be empty and every resource times `playerCount` must fit the bank (`supplies.bank`, invariant I-1).
 - `twoPlayer` is required for 2 players and forbidden otherwise. The `twoPlayer` preset holds the owner's rules for two (D-080, [two-player-rules](two-player-rules.md)); 2-player stays experimental. The universal 3:1 bank rate is still an option. `neutralSeats` exists in the schema but is not implemented.
 - `portRates`: a harbour is never worse than the bank, nor a specific harbour worse than a generic one. A patch that names a rate outside this is refused. A rate that the patch does not name comes down with the one above it, for example when the host sets the bank to 3:1. The rules screen only offers rates that are allowed.
 - `rulesVersion` is stamped from `RULES_VERSION` when a config is created.
