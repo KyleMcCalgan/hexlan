@@ -24,7 +24,6 @@ export function PlentySheet({ view, form, onForm, onPlay, onClose, onBack }: Car
         <HandRow
           view={view}
           label={(r, n) => t('upright.inHand', { resource: t(`resource.${r}`), n })}
-          onTap={() => undefined}
         />
       }
       actions={

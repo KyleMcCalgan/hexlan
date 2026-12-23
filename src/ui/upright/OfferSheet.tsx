@@ -44,7 +44,6 @@ export function OfferSheet({
         <HandRow
           view={view}
           label={(r, n) => t('upright.inHand', { resource: t(`resource.${r}`), n })}
-          onTap={() => undefined}
         />
       }
       actions={

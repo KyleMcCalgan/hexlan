@@ -19,7 +19,8 @@ interface HandRowProps {
   label: (resource: Resource, n: number) => string;
   /** Something small under each token, such as the bank's rate. */
   under?: (resource: Resource) => ReactNode;
-  onTap: (resource: Resource) => void;
+  /** Leave it out where the hand is only there to be read. */
+  onTap?: (resource: Resource) => void;
 }
 
 /**
@@ -45,9 +46,13 @@ export function HandRow({ view, coming = {}, taken = {}, off, label, under, onTa
             off={off?.(r) ?? false}
             label={label(r, held(r) - (taken[r] ?? 0))}
             under={under?.(r)}
-            onTap={() => {
-              onTap(r);
-            }}
+            onTap={
+              onTap === undefined
+                ? undefined
+                : () => {
+                    onTap(r);
+                  }
+            }
           />
         ))}
       </ul>
@@ -73,23 +78,37 @@ function Token({
   off: boolean;
   label: string;
   under: ReactNode;
-  onTap: () => void;
+  onTap: (() => void) | undefined;
 }) {
   const { delta, change } = useDelta(held);
-  const n = held - taken;
+  const look = `pill ${off || (held === 0 && delta === 0) ? 'pill-empty' : ''} ${taken > 0 ? 'up-given' : delta > 0 ? 'pill-active' : ''}`;
+  const face = (
+    <>
+      <Art name={resource} size={28} />
+      <span className="count" aria-hidden={onTap === undefined || undefined}>
+        {held - taken}
+      </span>
+    </>
+  );
   return (
     <li className="relative" data-testid={`hand-${resource}`}>
-      <button
-        type="button"
-        data-hand={resource}
-        className={`pill ${off || (held === 0 && delta === 0) ? 'pill-empty' : ''} ${taken > 0 ? 'up-given' : delta > 0 ? 'pill-active' : ''}`}
-        aria-label={label}
-        aria-disabled={off || undefined}
-        onClick={onTap}
-      >
-        <Art name={resource} size={28} />
-        <span className="count">{n}</span>
-      </button>
+      {onTap === undefined ? (
+        <span data-hand={resource} className={look}>
+          <span className="sr-only">{label}</span>
+          {face}
+        </span>
+      ) : (
+        <button
+          type="button"
+          data-hand={resource}
+          className={look}
+          aria-label={label}
+          aria-disabled={off || undefined}
+          onClick={onTap}
+        >
+          {face}
+        </button>
+      )}
       {taken > 0 ? (
         <span className="delta delta-loss up-badge" aria-hidden="true">{`−${taken}`}</span>
       ) : delta === 0 ? null : (
