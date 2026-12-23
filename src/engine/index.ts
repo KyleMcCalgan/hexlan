@@ -52,8 +52,31 @@ export { getLegalActions } from './legal';
 export type { LegalActions } from './legal';
 export { projectEventFor, projectFor, hashView } from './project';
 export { hashValue as hashState } from './hash';
-export { replay } from './replay';
-export type { LoggedAction, ReplayResult } from './replay';
+export {
+  MAX_MOVES,
+  REPLAY_SCHEMA_VERSION,
+  buildReplay,
+  eventsOf,
+  gameReplaySchema,
+  moveSchema,
+  movesSchema,
+  replay,
+  replayLogSchema,
+  replaySetupSchema,
+  replayTables,
+  replayView,
+  turnStarts,
+} from './replay';
+export type {
+  GameReplay,
+  LoggedAction,
+  Move,
+  OpenSeat,
+  ReplayLog,
+  ReplayResult,
+  ReplaySetup,
+  ReplayTable,
+} from './replay';
 export { checkInvariants } from './invariants';
 export { gameStateSchema } from './state-schema';
 export { REJECT_REASONS, rejectReasonSchema } from './reject';
