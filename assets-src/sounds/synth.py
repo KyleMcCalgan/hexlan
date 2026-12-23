@@ -176,3 +176,16 @@ for key, name, when, db, versions in S + S2 + S3:
             w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
             w.writeframes((x * 32767).astype('<i2').tobytes())
     done += 1
+
+# Round 4 (PF-03): the tick of the last seconds, chosen by comparing spectrum and loudness with the button tap. It comes
+# after everything else, so that the random numbers of the older sounds stay the same. Written as tick-<name>.wav.
+TICKS = [
+ ('wood', lambda: knock(1150, .45, .07)),
+ ('drop', lambda: drop(640, 1050, .08, .016)),
+ ('marimba', lambda: modes(hz(G5), [(1, 1, .020), (3.93, .18, .007)], .09, .002)),
+]
+for name, make in TICKS:
+    x, _, _ = finish(make(), -31, True)
+    with wave.open(str(out / f'tick-{name}.wav'), 'wb') as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+        w.writeframes((x * 32767).astype('<i2').tobytes())

@@ -1,5 +1,7 @@
 """Writes public/sounds/*.mp3 from assets-src/sounds/*.wav (D-077).
 
+Only the .wav files directly in that folder ship: the ones in candidates/ are spares to swap in.
+
 Needs Python 3 with lameenc (pip install lameenc), only when a sound changes; never for a build or in CI.
 """
 

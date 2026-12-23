@@ -54,6 +54,7 @@ export type SoundName =
   | 'seven'
   | 'stop'
   | 'tap'
+  | 'tick'
   | 'trade'
   | 'turn'
   | 'win';

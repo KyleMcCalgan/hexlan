@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { layoutProblems, SMALL, startGame } from './support/game';
+import { layoutProblems, pieceCount, placeOne, SMALL, startGame } from './support/game';
 
 const played = (page: Page) => page.evaluate(() => Number(Reflect.get(window, 'soundsPlayed')));
 
@@ -87,5 +87,29 @@ test('the volume slider in the game menu fits, and silences the game at 0', asyn
   await expect.poll(() => played(host)).toBeGreaterThan(quiet);
   await menu.getByRole('button', { name: 'Resume' }).click();
   expect(await layoutProblems(host)).toEqual([]);
+  await close();
+});
+
+const ticks = (page: Page) =>
+  page.evaluate(
+    () => (Reflect.get(window, 'soundNames') as string[]).filter((name) => name === 'tick').length,
+  );
+
+test('only the phone the game is waiting for ticks in its last seconds', async ({ browser }) => {
+  const { host, guest, close } = await startGame(browser, { size: SMALL, timer: true });
+  const pages = [host, guest];
+  for (let i = 0; i < 8; i += 1) {
+    await expect.poll(() => placeOne(pages, i), { timeout: 15_000 }).toBe(true);
+    for (const p of pages) await expect.poll(() => pieceCount(p), { timeout: 15_000 }).toBe(i + 1);
+  }
+  const roll = (p: Page) => p.getByRole('button', { name: 'Roll dice' });
+  await expect.poll(async () => (await roll(host).count()) + (await roll(guest).count())).toBe(1);
+  const [waited, other] = (await roll(host).count()) === 1 ? [host, guest] : [guest, host];
+  // Placing took no five seconds of anybody's time.
+  for (const p of pages) expect(await ticks(p)).toBe(0);
+  // Nobody touches anything: before the roll the last three seconds tick, then the dice roll by themselves.
+  for (const p of pages) await expect(p.getByTestId('last-roll')).toBeAttached({ timeout: 12_000 });
+  expect(await ticks(waited)).toBe(3);
+  expect(await ticks(other)).toBe(0);
   await close();
 });

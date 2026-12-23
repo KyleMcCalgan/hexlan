@@ -12,6 +12,7 @@ const NAMES: readonly SoundName[] = [
   'seven',
   'stop',
   'tap',
+  'tick',
   'trade',
   'turn',
   'win',

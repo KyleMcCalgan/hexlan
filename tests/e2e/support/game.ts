@@ -53,12 +53,35 @@ export async function startGame(browser: Browser, options: Options = {}) {
   }
   for (const p of [host, guest])
     await p.addInitScript(() => {
-      // Counts the sounds that really start, for the test of the sound effects.
+      // Counts the sounds that really start, for the test of the sound effects, and notes which they are.
+      const names: string[] = [];
+      Reflect.set(window, 'soundNames', names);
+      const read = Reflect.get(
+        Response.prototype as object,
+        'arrayBuffer',
+      ) as () => Promise<ArrayBuffer>;
+      Reflect.set(Response.prototype, 'arrayBuffer', async function (this: Response) {
+        const data = await read.apply(this);
+        Reflect.set(data, 'soundName', /sounds\/(\w+)\.mp3/.exec(this.url)?.[1]);
+        return data;
+      });
+      const audio = BaseAudioContext.prototype;
+      const decode = Reflect.get(audio as object, 'decodeAudioData') as (
+        data: ArrayBuffer,
+      ) => Promise<AudioBuffer>;
+      Reflect.set(audio, 'decodeAudioData', async function (this: unknown, data: ArrayBuffer) {
+        const name = Reflect.get(data, 'soundName') as unknown;
+        const buffer = await decode.apply(this, [data]);
+        Reflect.set(buffer, 'soundName', name);
+        return buffer;
+      });
       const prototype = AudioBufferSourceNode.prototype;
       const original = Reflect.get(prototype, 'start') as (...args: unknown[]) => void;
       Reflect.set(window, 'soundsPlayed', 0);
       Reflect.set(prototype, 'start', function (this: AudioBufferSourceNode, ...args: unknown[]) {
         Reflect.set(window, 'soundsPlayed', Number(Reflect.get(window, 'soundsPlayed')) + 1);
+        if (this.buffer !== null)
+          names.push(String(Reflect.get(this.buffer, 'soundName') as unknown));
         original.apply(this, args);
       });
     });
