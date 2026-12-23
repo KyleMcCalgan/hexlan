@@ -19,7 +19,7 @@ Sizes compare the items with each other. "Same app needed" means every phone mus
 
 | ID | Date | Note | Kind | State | Possible? | Size | Same app needed |
 |---|---|---|---|---|---|---|---|
-| [PF-01](#pf-01-black-tiles) | 2026-12-23 | Tiles were black after reconnecting to a game that had been thrown away and undone | Bug | DIAGNOSED | Yes, cause found | Small | No |
+| [PF-01](#pf-01-black-tiles) | 2026-12-23 | Tiles were black after reconnecting to a game that had been thrown away and undone | Bug | DONE (D-091), to check on the phone | Yes, cause found | Small | No |
 | [PF-02](#pf-02-volume-slider) | 2026-12-23 | Volume as a slider instead of on and off | Change | DIAGNOSED | Yes | Small | No |
 | [PF-03](#pf-03-ticking-when-time-is-short) | 2026-12-23 | Subtle ticking when time is short on your own turn | Wish | DIAGNOSED | Yes | Small | No |
 | [PF-04](#pf-04-flat-board-in-the-current-style) | 2026-12-23 | Flat board redesigned in the current style; still needed for devices that cannot draw the 3D one | Change | DIAGNOSED | Yes | Large | No |
@@ -47,7 +47,9 @@ Sizes compare the items with each other. "Same app needed" means every phone mus
 | Crash while the board is open | Black, and the numbers are gone | Normal |
 | No crash | Normal | Not run |
 
-**Likely fix:** ask the browser to keep these canvases in ordinary memory (`willReadFrequently: true`) in `GroundPattern.ts`, `Ports.ts` and `NumberToken.ts`. Tried in a test copy only, not in the app. Add an automatic test that crashes the graphics process, and check on the phone where it was seen.
+**Built (D-091):** as below, in `src/board3d/paintCanvas.ts`. After a crash on purpose, between two boards and with a board open, the board now looks exactly as before it.
+
+**The fix as planned:** ask the browser to keep these canvases in ordinary memory (`willReadFrequently: true`) in `GroundPattern.ts`, `Ports.ts` and `NumberToken.ts`. Tried in a test copy only, not in the app. Add an automatic test that crashes the graphics process, and check on the phone where it was seen.
 
 ## PF-02 Volume slider
 

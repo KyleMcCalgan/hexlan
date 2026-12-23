@@ -27,6 +27,7 @@ The game draws its board in 3D ([ADR-011](../02-architecture/architecture-decisi
 | Flat board | Moves with one finger or the mouse and zooms with two fingers or the wheel (`FlatSurface.tsx`, `flat-view.ts`); it does not turn (D-070) |
 | Lit tiles | An SVG over the picture draws the outline of tiles (`LitHex.tsx`), moved with the camera: the ones that paid out, the robber's, and the ones that can be chosen. They are cut out around houses. Flying cards start from these outlines, on both boards (D-067) |
 | Small screens | At 640 x 360 neighbouring corners are closer together than 48 px, so touch areas overlap and the nearest spot wins; zooming in separates them |
+| Painted textures (D-091) | Ground, harbour signs and numbers are painted on canvases that are kept for later boards. **Make every such canvas with `src/board3d/paintCanvas.ts`**: it keeps the picture in ordinary memory. Kept on the graphics card, it is lost when the browser's graphics process dies, and the tiles turn black. `tests/e2e/graphics-loss.spec.ts` crashes that process on purpose; it needs a real graphics card and skips without one |
 | Fallback | No WebGL, a failed load, or a lost graphics context that does not return within 4 s |
 
 ## SVG board (fallback; was the first choice)
