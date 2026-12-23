@@ -119,6 +119,10 @@ New open questions / risks: <IDs>
 Follow-ups: <next steps, blockers>
 ```
 
+**Pictures for the owner:** while you work on something that can be seen, put the pictures worth looking at in `previews/<date>-<task>/` (for example `previews/2026-12-23-playtest-round/`), with clear names, as you go and not only at the end. The folder is ignored by git: the repository is public, so never commit it. Keep it to a few pictures per task, and leave older tasks' folders alone.
+
+**Temporary files** (test builds, logs, scripts, raw screenshots) stay out of the project, in your scratch folder. Delete your own when the task is done; never delete those of another session without asking the owner.
+
 ## 10. Stop and ask the owner when
 
 - an acceptance criterion cannot be met as written;

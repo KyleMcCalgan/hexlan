@@ -17,3 +17,6 @@ playwright-report
 
 # Local reference images (not published: the repository is public)
 references/
+
+# Pictures of work in progress for the owner (AGENTS.md section 9)
+previews/
