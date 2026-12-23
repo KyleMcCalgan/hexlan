@@ -4,6 +4,7 @@
 @import '../ui/theme/show.css';
 @import '../ui/theme/info.css';
 @import '../ui/theme/menus.css';
+@import '../ui/theme/leaderboard.css';
 
 html {
   background-color: var(--color-paper-100);

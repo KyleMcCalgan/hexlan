@@ -10,6 +10,17 @@ What is stored on a device, where, how reliably, and how we cope with the storag
 
 Settings, profile, saved games, rejoin records, diagnostics. No server storage exists.
 
+## As built: profile and finished games (D-081)
+
+`src/app/storage.ts` opens the database when the app starts; nothing waits for it. `src/stores/device.ts` connects it to the stores:
+
+- **Profile:** a random player id, made once on this device, the name typed last and the colour chosen last. The name field on Home is filled in from it, and the colour is asked for in the next lobby when nobody has it. This is a profile on one device, **not an account** (D-008 stays): there is no password and no server, and it cannot be moved to another phone.
+- **Finished games:** every phone in a game stores the same `GameRecord` (`src/engine/record.ts`) when somebody wins, by `gameId`. A game that is already there is never replaced. Unfinished games are not stored here.
+- **Filling gaps:** two connected phones send each other the finished games the other does not have ([message-protocol](../04-networking/message-protocol.md)). A phone whose storage was emptied starts with a **new** player id, so its old games do not come back and the score starts again.
+- **Without storage** (a private window, or a browser that refuses) everything works until the app closes; the leaderboard says so.
+
+The sections below are the original plan; where they differ, this one is right.
+
 ## Decisions
 
 | Topic | Decision | Status |

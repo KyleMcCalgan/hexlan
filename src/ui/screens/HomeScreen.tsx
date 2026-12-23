@@ -11,6 +11,7 @@ import { InstallGuide } from '../components/InstallGuide';
 import { MenuCard } from '../components/MenuPage';
 import { OfflineBadge } from '../components/StatusBadge';
 import { UpdateChip } from '../components/UpdateChip';
+import { LeaderboardButton } from '../leaderboard/LeaderboardButton';
 
 interface HomeScreenProps {
   onApplyUpdate: () => void;
@@ -187,6 +188,7 @@ function StartCard() {
       <Button large disabledReason={needName} onClick={join}>
         {t('home.joinButton')}
       </Button>
+      <LeaderboardButton />
       {error === null ? null : (
         <p role="alert" className="menu-notice">
           {error}

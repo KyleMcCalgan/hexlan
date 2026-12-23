@@ -32,6 +32,7 @@ import {
 } from '../protocol';
 import { clientAnswerReady, clientReceiveOffer, type SignalingLink } from '../transport';
 import type { SessionDeps } from './deps';
+import { startExchange, type HistoryExchange } from './history-exchange';
 import { Store } from './observable';
 import type {
   ActionOutcome,
@@ -99,6 +100,7 @@ export class ClientSession implements GameSession {
   private statics: GameStatics | null = null;
   private version = -1;
   private lastResyncAt = -RESYNC_MIN_GAP_MS;
+  private history: HistoryExchange | null = null;
   private readonly pending = new Map<
     string,
     { resolve: (outcome: ActionOutcome) => void; timer: unknown }
@@ -285,12 +287,14 @@ export class ClientSession implements GameSession {
         } else {
           this.status.set('lobby');
         }
+        this.shareHistory();
         return;
       case 'REJECT':
         this.finish({ kind: 'rejected', code: body.d.reason });
         return;
       case 'LOBBY_UPDATE':
         this.lobby.set(body.d.lobby);
+        this.shareHistory(); // after a rejoin the lobby comes on its own
         if (body.d.lobby.status === 'starting' && this.status.get() === 'lobby')
           this.status.set('starting');
         if (body.d.lobby.status === 'open' && this.status.get() === 'starting')
@@ -336,6 +340,10 @@ export class ClientSession implements GameSession {
       case 'ACTION_REJECT':
         this.settle(body.d.actionId, { ok: false, reason: body.d.reason });
         return;
+      case 'HISTORY_HAVE':
+      case 'HISTORY_RECORDS':
+        this.history?.receive(body);
+        return;
       case 'GOODBYE':
         this.finish(fromGoodbye(body.d.reason));
         return;
@@ -345,6 +353,16 @@ export class ClientSession implements GameSession {
       default:
         return; // PONG, ERROR and game messages: nothing to do in the lobby
     }
+  }
+
+  /** Once both sides are known: brings the finished games of this phone and the host together (D-081). */
+  private shareHistory(): void {
+    const lobby = this.lobby.get();
+    if (this.history !== null || lobby === null) return;
+    const id = (seat: SeatId | null) => lobby.seats.find((s) => s.seat === seat)?.playerId;
+    this.history = startExchange(this.deps, id(this.mySeat.get()), id(lobby.hostSeat), (body) => {
+      this.sendBody(body);
+    });
   }
 
   private applySnapshot(view: GameView): void {
@@ -410,6 +428,7 @@ export class ClientSession implements GameSession {
     this.watchdog = null;
     for (const off of this.offs) off();
     this.link.close();
+    this.history?.stop();
     this.clock.set(null);
     this.closeReason.set(reason);
     this.status.set('closed');

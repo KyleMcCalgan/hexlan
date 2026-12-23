@@ -1,5 +1,6 @@
 import type { SecretId } from '../engine';
 import type { SignalingLink } from '../transport';
+import type { GameHistory } from './history-exchange';
 
 /**
  * Everything a session needs from the outside world. Randomness and time are injected so the
@@ -30,4 +31,6 @@ export interface SessionDeps {
   randomSeed(): string;
   /** The app version string sent in HELLO. */
   appVersion: string;
+  /** Finished games on this device, exchanged with the people in them (D-081). Without it there is no exchange. */
+  history?: GameHistory;
 }

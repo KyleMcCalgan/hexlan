@@ -10,6 +10,19 @@ The exact object stores, keys and indexes. Changes here require a database versi
 
 Name `app` (final brand-neutral name; avoid putting the product name here so a rebrand never orphans data). Current version: `1`. Opened by `openDb()` in `src/persistence/db.ts`, which runs migrations in `upgrade`.
 
+## As built (D-081)
+
+`src/persistence/storage.ts`, database `app`, version 1, one key path per store and no indexes. Everything read is checked with a schema; an entry that does not pass is skipped and left where it is.
+
+| Store | Key path | Value |
+|---|---|---|
+| `profile` | `key` (always `'me'`) | `{ key, playerId, name, colour }`: the player on this device |
+| `records` | `gameId` | `GameRecord` (schema version 1, `src/engine/record.ts`): one finished game with its players, points, totals and rules, about 1 KB |
+| `saves` | `key` (`<gameId>:A` or `:B`) | the two slots of an unfinished game |
+| `rejoin` | `sessionId` | what a player needs to take their seat back |
+
+The stores and types below are the original plan; where they differ, this section is right.
+
 ## Object stores
 
 | Store | Key path | Value | Indexes | Notes |
