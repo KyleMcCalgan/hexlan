@@ -81,6 +81,7 @@ const sum = (list: readonly number[]): number => list.reduce((a, b) => a + b, 0)
 /** The record of a game that somebody has won. */
 export function makeRecord(input: RecordInput): GameRecord {
   const { state, stats, playerIds } = input;
+  const { map, ...board } = state.config.board;
   const players = state.seatOrder.map((id): RecordPlayer => {
     const seat = defined(state.seats[id]);
     const s = defined(stats.seats[id]);
@@ -119,6 +120,10 @@ export function makeRecord(input: RecordInput): GameRecord {
     turns: stats.turns,
     winner: defined(state.winner ?? undefined),
     players,
-    rules: { ...state.config },
+    // Of the map only what names it: the shape would come along with every game.
+    rules: {
+      ...state.config,
+      board: { ...board, ...(map === undefined ? {} : { map: { id: map.id, name: map.name } }) },
+    },
   };
 }

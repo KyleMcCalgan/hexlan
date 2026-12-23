@@ -2,7 +2,6 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { RESOURCES } from '../ids';
 import {
-  BANK_SUPPLY,
   CONFIG_RANGES,
   defaultGameConfig,
   gameConfigSchema,
@@ -293,7 +292,7 @@ describe('GameConfig properties', () => {
         expect(c.startingMode === 'fixedHand').toBe(c.fixedHand !== undefined);
         if (c.fixedHand) {
           for (const res of RESOURCES) {
-            expect(c.fixedHand[res] * c.playerCount).toBeLessThanOrEqual(BANK_SUPPLY);
+            expect(c.fixedHand[res] * c.playerCount).toBeLessThanOrEqual(c.supplies.bank);
           }
         }
       }),

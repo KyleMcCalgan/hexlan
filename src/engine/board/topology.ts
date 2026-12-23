@@ -2,11 +2,12 @@ import type { EdgeId, HexId, VertexId } from '../ids';
 import { defined } from '../util';
 
 /**
- * Board topology for the radius-2 island (docs/03-game-engine/board-representation.md). Computed
- * once from the radius and cached; never stored in state or saves. All lists are sorted by id string
- * so iteration order is deterministic everywhere.
+ * Board topology (docs/03-game-engine/board-representation.md): how the corners and edges of a set of land hexes hang
+ * together. Computed from the hexes and cached; never stored in state or saves. All lists are sorted, so iteration
+ * order is deterministic everywhere. The land may be in several pieces and have lakes.
  */
-export const RADIUS = 2;
+/** The standard island: every hex within this distance of the middle. */
+const RADIUS = 2;
 
 export interface Topology {
   hexes: HexId[]; // sorted by (r, q)
@@ -21,7 +22,9 @@ export interface Topology {
   vertexNeighbours: Record<VertexId, VertexId[]>;
   edgeVertices: Record<EdgeId, [VertexId, VertexId]>;
   edgeHexes: Record<EdgeId, HexId[]>;
-  /** The 30 coastal edges as one closed ring (a fixed direction, starting at the smallest id). */
+  /** Every edge with land on one side only: the outer coast and the shores of lakes. */
+  coast: EdgeId[];
+  /** The coastal edges connected to the smallest one, as a walk along the shore: on the standard island the 30 of its ring. */
   coastRing: EdgeId[];
 }
 
@@ -63,16 +66,52 @@ const DIRS: [number, number][] = [
   [-1, 1],
 ];
 
-let cached: Topology | null = null;
-
-export function topology(): Topology {
-  if (cached !== null) return cached;
-  const coords: { q: number; r: number }[] = [];
+function standardHexes(): HexId[] {
+  const out: HexId[] = [];
   for (let r = -RADIUS; r <= RADIUS; r += 1) {
     for (let q = -RADIUS; q <= RADIUS; q += 1) {
-      if (Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) <= RADIUS) coords.push({ q, r });
+      if (Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) <= RADIUS) out.push(hexId(q, r));
     }
   }
+  return out;
+}
+export const STANDARD_HEXES: readonly HexId[] = standardHexes();
+
+/** The last few shapes: a phone plays one map at a time, and an editor changes its map with every tap. */
+const cache = new Map<string, Topology>();
+const CACHED = 24;
+
+/** The topology of these land hexes; of the standard island without any. */
+export function topology(hexes: readonly HexId[] = STANDARD_HEXES): Topology {
+  const key = [...new Set(hexes)].sort().join(' ');
+  const known = cache.get(key);
+  if (known !== undefined) return known;
+  const made = build(key === '' ? [] : key.split(' '));
+  const oldest = cache.size >= CACHED ? cache.keys().next().value : undefined;
+  if (oldest !== undefined) cache.delete(oldest);
+  cache.set(key, made);
+  return made;
+}
+
+const ofBoard = new WeakMap<object, Topology>();
+
+/** The topology of a board that is being played. The land never changes during a game. */
+export function topologyOf(board: { hexes: Readonly<Record<HexId, unknown>> }): Topology {
+  let t = ofBoard.get(board.hexes);
+  if (t === undefined) {
+    t = topology(Object.keys(board.hexes));
+    ofBoard.set(board.hexes, t);
+  }
+  return t;
+}
+
+function build(ids: readonly HexId[]): Topology {
+  const coords = ids
+    .map((id) => {
+      const [q = 0, r = 0] = id.slice(1).split(',').map(Number);
+      return { q, r };
+    })
+    .sort((a, b) => a.r - b.r || a.q - b.q);
   const hexes = coords.map((c) => hexId(c.q, c.r));
   const hexCoord: Topology['hexCoord'] = {};
   const hexVertices: Topology['hexVertices'] = {};
@@ -122,7 +161,7 @@ export function topology(): Topology {
   }
   for (const e of edges) edgeHexes[e] = sorted(edgeHexes[e] ?? []);
 
-  // Coastal edges form one cycle: walk it from the smallest id, always taking the smaller unused neighbour.
+  // On the standard island the coastal edges form one cycle: walk it from the smallest id, always taking the smaller unused neighbour.
   const coast = new Set(edges.filter((e) => (edgeHexes[e]?.length ?? 0) === 1));
   const ring: EdgeId[] = [];
   const first = sorted(coast)[0];
@@ -143,7 +182,7 @@ export function topology(): Topology {
     }
   }
 
-  cached = {
+  return {
     hexes,
     hexCoord,
     vertices,
@@ -156,7 +195,7 @@ export function topology(): Topology {
     vertexNeighbours,
     edgeVertices,
     edgeHexes,
+    coast: sorted(coast),
     coastRing: ring,
   };
-  return cached;
 }

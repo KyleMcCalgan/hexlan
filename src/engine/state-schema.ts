@@ -12,7 +12,7 @@ import type { GameState } from './types';
 const n = z.number().int().min(0).max(100_000);
 const word = z.number().int().min(0).max(0xffffffff);
 const view = gameViewSchema.shape;
-const devCards = z.array(devCardTypeSchema).max(25);
+const devCards = z.array(devCardTypeSchema).max(75);
 
 const seatStateSchema = z.strictObject({
   id: seatIdSchema,
@@ -21,7 +21,7 @@ const seatStateSchema = z.strictObject({
   hand: view.bankCounts,
   devCards: z
     .array(z.strictObject({ type: devCardTypeSchema, boughtOnTurn: n, played: z.boolean() }))
-    .max(25),
+    .max(75),
   playedKnights: n,
   remaining: z.strictObject({ roads: n, settlements: n, cities: n }),
   longestRoadLength: n,

@@ -1,5 +1,5 @@
 import { produce, type Draft } from 'immer';
-import { topology } from './board/topology';
+import { topologyOf } from './board/topology';
 import { COSTS, addHand, canPay, emptyHand, handCards, handTotal, subHand } from './hand';
 import {
   RESOURCES,
@@ -196,7 +196,7 @@ function setupSettlement(ctx: Ctx, vertex: string): void {
   ctx.emit({ type: 'SETUP_PLACED', seat: ctx.actor, piece: 'settlement', at: vertex });
   if (step.round === 2 && s.config.startingMode === 'standard') {
     const gained = emptyHand();
-    for (const h of topology().vertexHexes[vertex] ?? []) {
+    for (const h of topologyOf(s.board).vertexHexes[vertex] ?? []) {
       const res = TERRAIN_RESOURCE[s.board.hexes[h]?.terrain ?? 'desert'];
       if (res !== null && s.bank[res] > 0) {
         gained[res] += 1;
@@ -273,7 +273,7 @@ function rollDice(ctx: Ctx): void {
 
 function produce_(ctx: Ctx, total: number): void {
   const { s } = ctx;
-  const t = topology();
+  const t = topologyOf(s.board);
   const demand: Record<Resource, Partial<Record<SeatId, number>>> = {
     brick: {},
     lumber: {},
@@ -351,7 +351,7 @@ function moveRobber(ctx: Ctx, hex: string): void {
   const { s } = ctx;
   requireActive(ctx);
   if (s.turn.phase !== 'ROBBER_MOVE') fail('WRONG_PHASE');
-  if (topology().hexCoord[hex] === undefined) fail('INVALID_LOCATION');
+  if (topologyOf(s.board).hexCoord[hex] === undefined) fail('INVALID_LOCATION');
   if (hex === s.robberHex) fail('ROBBER_SAME_HEX');
   if (!legalRobberHexes(s, ctx.actor).includes(hex)) fail('FRIENDLY_ROBBER');
   s.robberHex = hex;

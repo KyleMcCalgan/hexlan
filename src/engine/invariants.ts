@@ -1,8 +1,8 @@
-import { topology } from './board/topology';
+import { topologyOf } from './board/topology';
 import { RESOURCES } from './ids';
 import { publicVp, resolveLongestRoad } from './scoring';
 import { seatOf } from './seats';
-import { PIECE_LIMITS, type GameState } from './types';
+import type { GameState } from './types';
 
 /**
  * The invariants of engine-overview.md (I-1 to I-9). Returns what is wrong; empty means healthy.
@@ -10,17 +10,18 @@ import { PIECE_LIMITS, type GameState } from './types';
  */
 export function checkInvariants(state: GameState): string[] {
   const bad: string[] = [];
-  const t = topology();
+  const { supplies } = state.config;
+  const t = topologyOf(state.board);
   for (const r of RESOURCES) {
     const held = state.seatOrder.reduce((n, id) => n + seatOf(state, id).hand[r], 0);
-    if (held + state.bank[r] !== 19) bad.push(`I-1 ${r}: ${held} + ${state.bank[r]}`);
+    if (held + state.bank[r] !== supplies.bank) bad.push(`I-1 ${r}: ${held} + ${state.bank[r]}`);
     if (state.bank[r] < 0) bad.push(`I-3 bank ${r}`);
     for (const id of state.seatOrder) if (seatOf(state, id).hand[r] < 0) bad.push(`I-3 ${id} ${r}`);
   }
   const cards =
     state.devDeck.length +
     state.seatOrder.reduce((n, id) => n + seatOf(state, id).devCards.length, 0);
-  if (cards !== 25) bad.push(`I-2 dev cards ${cards}`);
+  if (cards !== supplies.deck) bad.push(`I-2 dev cards ${cards}`);
 
   for (const id of state.seatOrder) {
     const seat = seatOf(state, id);
@@ -28,10 +29,10 @@ export function checkInvariants(state: GameState): string[] {
     const buildings = Object.values(state.pieces.buildings).filter((b) => b.seat === id);
     const settlements = buildings.filter((b) => b.kind === 'settlement').length;
     const cities = buildings.length - settlements;
-    if (roads !== PIECE_LIMITS.roads - seat.remaining.roads) bad.push(`I-4 ${id} roads`);
-    if (settlements !== PIECE_LIMITS.settlements - seat.remaining.settlements)
+    if (roads !== supplies.roads - seat.remaining.roads) bad.push(`I-4 ${id} roads`);
+    if (settlements !== supplies.settlements - seat.remaining.settlements)
       bad.push(`I-4 ${id} settlements`);
-    if (cities !== PIECE_LIMITS.cities - seat.remaining.cities) bad.push(`I-4 ${id} cities`);
+    if (cities !== supplies.cities - seat.remaining.cities) bad.push(`I-4 ${id} cities`);
     if (Object.values(seat.remaining).some((n) => n < 0)) bad.push(`I-4 ${id} negative pieces`);
   }
   for (const [v, b] of Object.entries(state.pieces.buildings)) {

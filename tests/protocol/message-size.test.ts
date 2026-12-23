@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyAction,
+  applyConfigPatch,
+  centredShape,
+  freePortPlaces,
+  suggestSupplies,
   createGame,
   finishStats,
   hashView,
@@ -11,6 +15,7 @@ import {
   recordStats,
   splitView,
   startStats,
+  type GameConfig,
   type GameEvent,
   type GameState,
 } from '../../src/engine';
@@ -30,15 +35,40 @@ import {
  */
 const BUDGET = 12 * 1024;
 
+/** 60 tiles, 30 harbours, the longest texts and the most of everything. */
+function bigMapConfig(): GameConfig {
+  const tiles: string[] = [];
+  for (let r = 0; r < 15; r += 1)
+    for (let q = 0; q < 4; q += 1) tiles.push(`h${q * 2 - (r >> 1)},${r}`);
+  const ports: string[] = [];
+  while (ports.length < 30) {
+    const place = freePortPlaces({ tiles, ports })[0];
+    if (place === undefined) break;
+    ports.push(place);
+  }
+  const map = {
+    id: 'm'.repeat(22),
+    name: 'n'.repeat(40),
+    author: 'a'.repeat(80),
+    tags: Array.from({ length: 8 }, (_, i) => `${i}`.repeat(20)),
+    ...centredShape({ tiles, ports }),
+    supplies: suggestSupplies(60),
+  };
+  const r = applyConfigPatch(presetConfig('standard', 4), { board: { map } });
+  if (!r.ok) throw new Error(JSON.stringify(r.issues));
+  return r.config;
+}
+
 describe('encoded game messages stay inside the size budget', () => {
   it.each([
-    ['size-seed-a', 4],
-    ['size-seed-b', 3],
-    ['size-seed-c', 2],
-  ] as const)('%s with %i players', (seed, n) => {
+    ['size-seed-a', 4, false],
+    ['size-seed-b', 3, false],
+    ['size-seed-c', 2, false],
+    ['size-seed-d', 4, true],
+  ] as const)('%s with %i players, on the biggest map: %s', (seed, n, big) => {
     const config = {
-      ...presetConfig('standard', n),
-      victoryTarget: 8,
+      ...(big ? bigMapConfig() : presetConfig('standard', n)),
+      victoryTarget: big ? 30 : 8,
       seatOrderMode: 'random' as const,
     };
     let state: GameState = createGame(config, seed, players(n));

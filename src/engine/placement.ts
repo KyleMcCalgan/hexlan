@@ -1,5 +1,5 @@
 import type { Board } from './board/generate';
-import { topology } from './board/topology';
+import { topologyOf } from './board/topology';
 import { baseBankRate, type GameConfig } from './config';
 import { handTotal } from './hand';
 import type { EdgeId, HexId, SeatId, VertexId } from './ids';
@@ -45,7 +45,7 @@ function facts(x: GameState | Facts): Facts {
 
 export function vertexIssue(x: GameState | Facts, vertex: VertexId): RejectReason | null {
   const f = facts(x);
-  const t = topology();
+  const t = topologyOf(f.board);
   if (t.vertexHexes[vertex] === undefined) return 'INVALID_LOCATION';
   if (f.pieces.buildings[vertex] !== undefined) return 'OCCUPIED';
   for (const n of t.vertexNeighbours[vertex] ?? []) {
@@ -55,7 +55,7 @@ export function vertexIssue(x: GameState | Facts, vertex: VertexId): RejectReaso
 }
 
 function ownRoadAt(f: Facts, seat: SeatId, vertex: VertexId): boolean {
-  return (topology().vertexEdges[vertex] ?? []).some((e) => f.pieces.roads[e] === seat);
+  return (topologyOf(f.board).vertexEdges[vertex] ?? []).some((e) => f.pieces.roads[e] === seat);
 }
 
 export function settlementIssue(
@@ -78,7 +78,7 @@ export function cityIssue(
   vertex: VertexId,
 ): RejectReason | null {
   const f = facts(x);
-  if (topology().vertexHexes[vertex] === undefined) return 'INVALID_LOCATION';
+  if (topologyOf(f.board).vertexHexes[vertex] === undefined) return 'INVALID_LOCATION';
   const b = f.pieces.buildings[vertex];
   if (b?.seat !== seat) return 'INVALID_LOCATION';
   if (b.kind === 'city') return 'OCCUPIED';
@@ -94,7 +94,7 @@ export function roadIssue(
   setupSettlement: VertexId | null,
 ): RejectReason | null {
   const f = facts(x);
-  const t = topology();
+  const t = topologyOf(f.board);
   const ends = t.edgeVertices[edge];
   if (ends === undefined) return 'INVALID_LOCATION';
   if (f.pieces.roads[edge] !== undefined) return 'OCCUPIED';
@@ -115,12 +115,12 @@ export function legalSettlementVertices(
   setup: boolean,
 ): VertexId[] {
   const f = facts(x);
-  return topology().vertices.filter((v) => settlementIssue(f, seat, v, setup) === null);
+  return topologyOf(f.board).vertices.filter((v) => settlementIssue(f, seat, v, setup) === null);
 }
 
 export function legalCityVertices(x: GameState | Facts, seat: SeatId): VertexId[] {
   const f = facts(x);
-  return topology().vertices.filter((v) => cityIssue(f, seat, v) === null);
+  return topologyOf(f.board).vertices.filter((v) => cityIssue(f, seat, v) === null);
 }
 
 export function legalRoadEdges(
@@ -129,14 +129,14 @@ export function legalRoadEdges(
   setupSettlement: VertexId | null = null,
 ): EdgeId[] {
   const f = facts(x);
-  return topology().edges.filter((e) => roadIssue(f, seat, e, setupSettlement) === null);
+  return topologyOf(f.board).edges.filter((e) => roadIssue(f, seat, e, setupSettlement) === null);
 }
 
 /** Seats other than `actor` with a building on `hex` and at least one card. */
 export function stealVictims(x: GameState | Facts, hex: HexId, actor: SeatId): SeatId[] {
   const f = facts(x);
   const found = new Set<SeatId>();
-  for (const v of topology().hexVertices[hex] ?? []) {
+  for (const v of topologyOf(f.board).hexVertices[hex] ?? []) {
     const b = f.pieces.buildings[v];
     if (b === undefined || b.seat === actor) continue;
     if (f.cards(b.seat) > 0) found.add(b.seat);
@@ -147,7 +147,7 @@ export function stealVictims(x: GameState | Facts, hex: HexId, actor: SeatId): S
 /** Hexes the robber may move to (friendly robber applied). */
 export function legalRobberHexes(x: GameState | Facts, actor: SeatId): HexId[] {
   const f = facts(x);
-  const t = topology();
+  const t = topologyOf(f.board);
   const candidates = t.hexes.filter((h) => h !== f.robberHex);
   if (!f.config.friendlyRobber) return candidates;
   const protectedHex = (h: HexId): boolean =>
@@ -166,7 +166,7 @@ export function bankRate(x: GameState | Facts, seat: SeatId, give: string): numb
   const { generic, specific } = f.config.portRates;
   let rate = baseBankRate(f.config);
   for (const hb of f.board.harbours) {
-    const owns = (topology().edgeVertices[hb.edge] ?? []).some(
+    const owns = (topologyOf(f.board).edgeVertices[hb.edge] ?? []).some(
       (v) => f.pieces.buildings[v]?.seat === seat,
     );
     if (!owns) continue;

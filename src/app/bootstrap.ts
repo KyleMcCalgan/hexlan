@@ -6,6 +6,7 @@ import {
   useAppInfoStore,
   useCapabilitiesStore,
   useHistoryStore,
+  useMapStore,
   useSessionStore,
   useSoundStore,
   useStatusStore,
@@ -55,7 +56,14 @@ export function bootstrap(): { applyUpdate: () => void } {
   recordFinishedGames();
   followIdentity();
   // Who plays here and their finished games (D-081). The app does not wait for it.
-  void openDeviceStorage().then((storage) => connectDevice(storage, () => deps.randomSecretId()));
+  void openDeviceStorage().then((storage) => {
+    void connectDevice(storage, () => deps.randomSecretId());
+    void useMapStore.getState().load(
+      storage,
+      () => deps.randomSecretId(),
+      () => deps.wallClock(),
+    );
+  });
   saveOnHide();
   useCapabilitiesStore.getState().setScanner(platform.scanner);
   useSoundStore.getState().setService(platform.sound);

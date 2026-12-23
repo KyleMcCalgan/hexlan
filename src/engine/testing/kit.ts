@@ -1,13 +1,13 @@
 import { produce } from 'immer';
 import { applyAction } from '../apply';
 import { topology } from '../board/topology';
-import { applyConfigPatch, presetConfig, type GameConfigPatch } from '../config';
+import { DEFAULT_SUPPLIES, applyConfigPatch, presetConfig, type GameConfigPatch } from '../config';
 import { createGame } from '../create';
 import { RESOURCES, SEAT_IDS, type EdgeId, type Hand, type SeatId, type VertexId } from '../ids';
 import { getLegalActions } from '../legal';
 import type { Action, GameEvent } from '../schemas';
 import { seatOf } from '../seats';
-import { PIECE_LIMITS, type GameState, type SeatSetup } from '../types';
+import type { GameState, SeatSetup } from '../types';
 
 /** Helpers for engine tests. States are plain JSON, so scenarios are built by editing them. */
 export function players(n: number): SeatSetup[] {
@@ -165,7 +165,7 @@ export function mainPhase(state: GameState): GameState {
   });
 }
 
-export { PIECE_LIMITS };
+export const PIECE_LIMITS = DEFAULT_SUPPLIES;
 
 /** A game with no pieces placed, ready for the first roll (for hand-built scenarios). */
 export function bare(n = 3, patch: GameConfigPatch = {}, seed?: string): GameState {

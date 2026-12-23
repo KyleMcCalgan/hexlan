@@ -1,19 +1,12 @@
 import { generateBoard } from './board/generate';
-import { topology } from './board/topology';
-import type { GameConfig } from './config';
+import { topologyOf } from './board/topology';
+import { deckCounts, type GameConfig } from './config';
 import { emptyHand, handOf } from './hand';
 import { DEV_CARD_TYPES, RESOURCES, type DevCardType, type SeatId } from './ids';
 import { Rng, seedToState } from './rng';
-import { PIECE_LIMITS, type GameState, type SeatSetup, type SeatState } from './types';
+import type { GameState, SeatSetup, SeatState } from './types';
+import { defined } from './util';
 import { RULES_VERSION } from './version';
-
-const DEV_DECK_COUNTS: Record<DevCardType, number> = {
-  knight: 14,
-  victory_point: 5,
-  road_building: 2,
-  year_of_plenty: 2,
-  monopoly: 2,
-};
 
 /**
  * Builds the starting state (docs/03-game-engine/engine-overview.md). Everything random comes from
@@ -24,16 +17,18 @@ export function createGame(config: GameConfig, seed: string, players: SeatSetup[
   const board = generateBoard(rng, config.board);
   const ids = players.map((p) => p.id);
   const seatOrder: SeatId[] = config.seatOrderMode === 'random' ? rng.shuffle(ids) : ids;
+  const { supplies } = config;
+  const kinds = deckCounts(supplies.deck);
   const deck: DevCardType[] = [];
   for (const type of DEV_CARD_TYPES) {
-    for (let i = 0; i < DEV_DECK_COUNTS[type]; i += 1) deck.push(type);
+    for (let i = 0; i < kinds[type]; i += 1) deck.push(type);
   }
   const devDeck = rng.shuffle(deck);
 
   const start = config.startingMode === 'fixedHand' ? handOf(config.fixedHand ?? {}) : emptyHand();
   const bank = emptyHand();
   const seats: GameState['seats'] = {};
-  for (const r of RESOURCES) bank[r] = 19 - start[r] * players.length;
+  for (const r of RESOURCES) bank[r] = supplies.bank - start[r] * players.length;
   for (const p of players) {
     const seat: SeatState = {
       id: p.id,
@@ -42,12 +37,18 @@ export function createGame(config: GameConfig, seed: string, players: SeatSetup[
       hand: { ...start },
       devCards: [],
       playedKnights: 0,
-      remaining: { ...PIECE_LIMITS },
+      remaining: {
+        roads: supplies.roads,
+        settlements: supplies.settlements,
+        cities: supplies.cities,
+      },
       longestRoadLength: 0,
     };
     seats[p.id] = seat;
   }
-  const desert = topology().hexes.find((h) => board.hexes[h]?.terrain === 'desert') ?? 'h0,0';
+  const desert =
+    topologyOf(board).hexes.find((h) => board.hexes[h]?.terrain === 'desert') ??
+    defined(Object.keys(board.hexes)[0]);
   return {
     schema: 1,
     rulesVersion: RULES_VERSION,

@@ -13,7 +13,6 @@ export {
 } from './ids';
 export type { ColourId, Resource, SecretId, SeatId, SeedString } from './ids';
 export {
-  BANK_SUPPLY,
   CONFIG_RANGES,
   CONFIG_SCHEMA_VERSION,
   DEFAULT_FIXED_HAND,
@@ -27,8 +26,22 @@ export {
   gameConfigSchema,
   parseGameConfig,
   presetConfig,
+  withPreset,
+  DEFAULT_SUPPLIES,
+  SUPPLY_RANGES,
+  deckCounts,
+  maxVictoryTarget,
+  suggestSupplies,
+  suppliesSchema,
 } from './config';
-export type { ConfigIssue, ConfigResult, GameConfig, GameConfigPatch, PresetId } from './config';
+export type {
+  ConfigIssue,
+  ConfigResult,
+  GameConfig,
+  GameConfigPatch,
+  PresetId,
+  Supplies,
+} from './config';
 
 // Game rules (S1-M5).
 export { applyAction } from './apply';
@@ -77,9 +90,21 @@ export {
 export type { GameStats, SeatStats, StatsLog } from './stats';
 export { RECORD_SCHEMA_VERSION, gameRecordSchema, makeRecord } from './record';
 export type { GameRecord, RecordInput, RecordPlayer } from './record';
-export { topology } from './board/topology';
+export { STANDARD_HEXES, topology, topologyOf } from './board/topology';
+export {
+  MAP_LIMITS,
+  buildingSpots,
+  centredShape,
+  freePortPlaces,
+  gameMapSchema,
+  mapIssues,
+  mapNameSchema,
+  specificPorts,
+  terrainRange,
+} from './board/map';
+export type { GameMap, MapIssue, MapShape } from './board/map';
 export type { Topology } from './board/topology';
-export { boardSchema, validateBoard } from './board/generate';
+export { boardSchema, generateBoard, validateBoard } from './board/generate';
 export type { Board } from './board/generate';
 export {
   DEV_CARD_TYPES,
@@ -91,7 +116,6 @@ export {
 } from './ids';
 export type { DevCardType, EdgeId, Hand, HexId, Terrain, VertexId } from './ids';
 export { COSTS } from './hand';
-export { PIECE_LIMITS } from './types';
 export type { GameState, SeatSetup, SeatState, TradeOffer, TurnPhase, TurnState } from './types';
 export { hintsFromView, victimsAt } from './hints';
 export type { GameHints } from './hints';

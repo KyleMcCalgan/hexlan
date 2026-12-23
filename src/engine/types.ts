@@ -104,6 +104,3 @@ export interface GameState {
   pendingTrade: TradeOffer | null;
   winner: SeatId | null;
 }
-
-/** The pieces each seat starts with. */
-export const PIECE_LIMITS: Remaining = { roads: 15, settlements: 5, cities: 4 };

@@ -1,3 +1,4 @@
+import { gameMapSchema } from '../board/map';
 import { RESOURCES, type Resource } from '../ids';
 import {
   DEFAULT_FIXED_HAND,
@@ -7,11 +8,12 @@ import {
   type ConfigResult,
   type GameConfig,
 } from './game-config';
+import { DEFAULT_SUPPLIES, maxVictoryTarget, suppliesSchema, type Supplies } from './supplies';
 import { z } from 'zod';
 
 /**
  * A partial edit of a GameConfig, as sent by the host's rules screen and by `updateConfig`.
- * `board`, `fixedHand`, `portRates` and `twoPlayer` merge field by field. Unknown keys are rejected.
+ * `board`, `fixedHand`, `portRates`, `supplies` and `twoPlayer` merge field by field. Unknown keys are rejected.
  */
 export const gameConfigPatchSchema = z.strictObject({
   playerCount: z.union([z.literal(2), z.literal(3), z.literal(4)]).optional(),
@@ -20,6 +22,8 @@ export const gameConfigPatchSchema = z.strictObject({
     .strictObject({
       layout: z.enum(['random', 'beginner']).optional(),
       balance: z.enum(['standard', 'strict']).optional(),
+      /** A drawn map to play on, or null to go back to the standard island. */
+      map: gameMapSchema.nullable().optional(),
     })
     .optional(),
   victoryTarget: z.number().int().optional(),
@@ -36,6 +40,7 @@ export const gameConfigPatchSchema = z.strictObject({
   portRates: z
     .strictObject({ generic: z.number().int().optional(), specific: z.number().int().optional() })
     .optional(),
+  supplies: suppliesSchema.partial().optional(),
   twoPlayer: z
     .strictObject({
       neutralSeats: z.boolean().optional(),
@@ -69,8 +74,24 @@ export function applyConfigPatch(base: GameConfig, patch: unknown): ConfigResult
   const next: Record<string, unknown> = { ...base };
   if (p.playerCount !== undefined) next.playerCount = p.playerCount;
   if (p.seatOrderMode !== undefined) next.seatOrderMode = p.seatOrderMode;
-  if (p.board !== undefined) next.board = { ...base.board, ...stripUndefined(p.board) };
-  if (p.victoryTarget !== undefined) next.victoryTarget = p.victoryTarget;
+
+  // Picking a layout puts a drawn map away. A map brings its own supplies, and another one the standard amounts.
+  const newLand = p.board?.map !== undefined || p.board?.layout !== undefined;
+  const map = newLand ? (p.board?.map ?? undefined) : base.board.map;
+  next.board = {
+    layout:
+      map !== undefined ? 'custom' : (p.board?.layout ?? (newLand ? 'random' : base.board.layout)),
+    balance: p.board?.balance ?? base.board.balance,
+    harbours: base.board.harbours,
+    ...(map === undefined ? {} : { map }),
+  };
+  const changesMap = newLand && (map !== undefined || base.board.map !== undefined);
+  const supplies = {
+    ...(changesMap ? (map?.supplies ?? DEFAULT_SUPPLIES) : base.supplies),
+    ...stripUndefined(p.supplies),
+  } as Supplies;
+  next.supplies = supplies;
+  next.victoryTarget = p.victoryTarget ?? Math.min(base.victoryTarget, maxVictoryTarget(supplies));
   if (p.discardLimit !== undefined) next.discardLimit = p.discardLimit;
   if (p.startingMode !== undefined) next.startingMode = p.startingMode;
   if (p.friendlyRobber !== undefined) next.friendlyRobber = p.friendlyRobber;
@@ -99,6 +120,11 @@ export function applyConfigPatch(base: GameConfig, patch: unknown): ConfigResult
       ...base.fixedHand,
       ...stripUndefined(p.fixedHand),
     };
+    if (changesMap || p.supplies !== undefined) {
+      const most = Math.floor(supplies.bank / (next.playerCount as number));
+      for (const r of RESOURCES)
+        if (p.fixedHand?.[r] === undefined) hand[r] = Math.min(hand[r], most);
+    }
     next.fixedHand = hand;
   } else {
     delete next.fixedHand;

@@ -8,6 +8,7 @@ import {
   makeRecord,
   hintsFromView,
   presetConfig,
+  withPreset,
   projectEventFor,
   projectFor,
   recordStats,
@@ -307,14 +308,20 @@ export class HostSession implements GameSession, HostControls {
 
   /** Replaces the rules with a preset. The player count stays unless the preset sets one. */
   applyPreset(id: PresetId): Promise<SessionResult> {
-    return this.replaceConfig(presetConfig(id, this.host.lobby.config.playerCount));
+    return this.replaceConfig(withPreset(this.host.lobby.config, id));
   }
 
   private replaceConfig(c: GameConfig): Promise<SessionResult> {
     return this.updateConfig({
       playerCount: c.playerCount,
       seatOrderMode: c.seatOrderMode,
-      board: { layout: c.board.layout, balance: c.board.balance },
+      board: {
+        balance: c.board.balance,
+        ...(c.board.map === undefined
+          ? { layout: c.board.layout === 'beginner' ? 'beginner' : 'random' }
+          : { map: c.board.map }),
+      },
+      supplies: c.supplies,
       victoryTarget: c.victoryTarget,
       discardLimit: c.discardLimit,
       startingMode: c.startingMode,

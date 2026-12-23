@@ -2,11 +2,11 @@ import { useState } from 'react';
 import type { GameConfigPatch, Resource } from '@/engine';
 import { t } from '@/i18n';
 import {
-  BANK_SUPPLY,
   CONFIG_RANGES,
   PRESET_IDS,
   baseBankRate,
   matchingPreset,
+  maxVictoryTarget,
   type SessionResult,
 } from '@/session';
 import { useScreenStore, useSessionStore } from '@/stores';
@@ -133,7 +133,7 @@ export function RulesScreen() {
               value={hand[r]}
               // Somebody has to start with something, and the bank must be able to pay every player.
               min={handSize === hand[r] ? Math.min(1, hand[r]) : 0}
-              max={Math.floor(BANK_SUPPLY / config.playerCount)}
+              max={Math.floor(config.supplies.bank / config.playerCount)}
               locked={locked}
               onChange={(n) => {
                 update({ fixedHand: { [r]: n } });
@@ -236,7 +236,8 @@ export function RulesScreen() {
         <Count
           label={t('rules.victoryTarget')}
           value={config.victoryTarget}
-          {...CONFIG_RANGES.victoryTarget}
+          min={CONFIG_RANGES.victoryTarget.min}
+          max={maxVictoryTarget(config.supplies)}
           centred
           locked={locked}
           onChange={(n) => {

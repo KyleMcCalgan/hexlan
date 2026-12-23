@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { boardSchema } from './board/generate';
-import { gameConfigSchema } from './config';
+import { SUPPLY_RANGES, gameConfigSchema } from './config';
 import {
   colourIdSchema,
   devCardTypeSchema,
@@ -15,7 +15,8 @@ import {
  * Wire schemas for actions, events and views (docs/03-game-engine/actions-and-events.md,
  * game-state.md). The protocol's ACTION, STATE and STATE_UPDATE messages carry these (ADR-010).
  */
-const count = z.number().int().min(0).max(19);
+/** No more than the biggest bank holds. */
+const count = z.number().int().min(0).max(SUPPLY_RANGES.bank.max);
 /** A bundle of cards; missing resources mean zero. */
 export const bundleSchema = z.partialRecord(resourceSchema, count);
 export type Bundle = z.infer<typeof bundleSchema>;
@@ -48,7 +49,7 @@ export const actionSchema = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('BANK_TRADE'),
     give: resourceSchema,
-    giveCount: z.number().int().min(1).max(19),
+    giveCount: z.number().int().min(1).max(SUPPLY_RANGES.bank.max),
     take: resourceSchema,
   }),
   z.strictObject({

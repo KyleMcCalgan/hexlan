@@ -1,6 +1,8 @@
 import { z } from 'zod';
+import { gameMapSchema } from '../board/map';
 import { RESOURCES, type Resource } from '../ids';
 import { RULES_VERSION } from '../version';
+import { DEFAULT_SUPPLIES, SUPPLY_RANGES, maxVictoryTarget, suppliesSchema } from './supplies';
 
 /**
  * GameConfig: every rule option a host can set in the lobby. Frozen at game start.
@@ -9,13 +11,10 @@ import { RULES_VERSION } from '../version';
  */
 export const CONFIG_SCHEMA_VERSION = 1;
 
-/** Cards of each resource in the whole game (docs/03-game-engine/resource-system.md). */
-export const BANK_SUPPLY = 19;
-
 /** Allowed ranges. The UI shows only these values. */
 export const CONFIG_RANGES = {
-  /** Everybody starts with 2 points, and the pieces, awards and cards of one player give 22 at most. */
-  victoryTarget: { min: 3, max: 20, default: 10 },
+  /** Everybody starts with 2 points. How high it can go depends on the supplies: `maxVictoryTarget`. */
+  victoryTarget: { min: 3, max: 30, default: 10 },
   /** The most cards that are safe on a 7: whoever holds more gives up half of them. */
   discardLimit: { min: 5, max: 12, default: 7 },
   longestRoadMin: { min: 3, max: 8, default: 5 },
@@ -31,12 +30,13 @@ export const CONFIG_RANGES = {
 /** Cards the bank wants for one without a harbour. */
 const BANK_RATE = 4;
 
+const handCount = z.number().int().min(0).max(SUPPLY_RANGES.bank.max);
 const fixedHandSchema = z.strictObject({
-  brick: z.number().int().min(0).max(19),
-  lumber: z.number().int().min(0).max(19),
-  wool: z.number().int().min(0).max(19),
-  grain: z.number().int().min(0).max(19),
-  ore: z.number().int().min(0).max(19),
+  brick: handCount,
+  lumber: handCount,
+  wool: handCount,
+  grain: handCount,
+  ore: handCount,
 });
 
 const intInRange = (r: { min: number; max: number }) => z.number().int().min(r.min).max(r.max);
@@ -54,9 +54,11 @@ const portRatesSchema = z.strictObject({
 });
 
 const boardSchema = z.strictObject({
-  layout: z.enum(['random', 'beginner']),
+  /** `custom`: a map somebody has drawn, which is in `map` (D-084). */
+  layout: z.enum(['random', 'beginner', 'custom']),
   balance: z.enum(['standard', 'strict']),
   harbours: z.literal('frame'),
+  map: gameMapSchema.optional(),
 });
 
 export const gameConfigSchema = z
@@ -78,11 +80,22 @@ export const gameConfigSchema = z
     rollSeconds: intInRange(CONFIG_RANGES.rollSeconds),
     turnSeconds: intInRange(CONFIG_RANGES.turnSeconds),
     portRates: portRatesSchema,
+    supplies: suppliesSchema,
     twoPlayer: twoPlayerSchema.optional(),
     bankShortage: z.literal('standard'),
     rulesVersion: z.number().int().positive(),
   })
   .superRefine((c, ctx) => {
+    if ((c.board.layout === 'custom') !== (c.board.map !== undefined)) {
+      ctx.addIssue({ code: 'custom', path: ['board', 'map'], message: 'map only for custom' });
+    }
+    if (c.victoryTarget > maxVictoryTarget(c.supplies)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['victoryTarget'],
+        message: 'out of reach with these supplies',
+      });
+    }
     if (c.startingMode === 'fixedHand' && c.fixedHand === undefined) {
       ctx.addIssue({ code: 'custom', path: ['fixedHand'], message: 'fixedHand is required' });
     }
@@ -128,8 +141,8 @@ export const gameConfigSchema = z
           message: 'fixedHand must not be empty',
         });
       }
-      // The bank holds 19 of each resource in total (invariant I-1), so every player's hand must fit.
-      if (RESOURCES.some((r) => hand[r] * c.playerCount > BANK_SUPPLY)) {
+      // Every player's hand comes out of the bank (invariant I-1).
+      if (RESOURCES.some((r) => hand[r] * c.playerCount > c.supplies.bank)) {
         ctx.addIssue({
           code: 'custom',
           path: ['fixedHand'],
@@ -167,6 +180,7 @@ export function defaultGameConfig(): GameConfig {
       generic: CONFIG_RANGES.genericPortRate.default,
       specific: CONFIG_RANGES.specificPortRate.default,
     },
+    supplies: { ...DEFAULT_SUPPLIES },
     bankShortage: 'standard',
     rulesVersion: RULES_VERSION,
   };

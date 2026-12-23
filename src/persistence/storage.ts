@@ -1,6 +1,6 @@
 import { openDB, type IDBPDatabase } from 'idb';
 import { z } from 'zod';
-import type { GameRecord } from '../engine';
+import type { GameMap, GameRecord } from '../engine';
 
 /**
  * What this device remembers (docs/08-storage-and-data/persistence-overview.md): one IndexedDB
@@ -53,6 +53,17 @@ export const rejoinEntrySchema = z.strictObject({
 });
 export type RejoinEntry = z.infer<typeof rejoinEntrySchema>;
 
+/** One of the maps this device keeps (D-084): what this player has noted about it, around the map itself. */
+export interface StoredMap {
+  id: string;
+  map: GameMap;
+  favourite: boolean;
+  /** Kept from a game with somebody else. */
+  received: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface AppStorage {
   /** False when nothing outlives the app: private browsing, or a browser that refuses. */
   readonly durable: boolean;
@@ -60,12 +71,14 @@ export interface AppStorage {
   readonly records: Collection<GameRecord>;
   readonly saves: Collection<StoredSave>;
   readonly rejoin: Collection<RejoinEntry>;
+  readonly maps: Collection<StoredMap>;
 }
 
 type Parse<T> = (value: unknown) => T | null;
-/** The record's schema belongs to the engine, which this module knows by type only; `src/app` hands it in. */
+/** These schemas belong to the engine, which this module knows by type only; `src/app` hands them in. */
 export interface StorageParsers {
   record: Parse<GameRecord>;
+  map: Parse<GameMap>;
 }
 
 const parser =
@@ -75,13 +88,31 @@ const parser =
     return r.success ? r.data : null;
   };
 
+function mapParser(map: Parse<GameMap>): Parse<StoredMap> {
+  const around = z.strictObject({
+    id,
+    map: z.unknown(),
+    favourite: z.boolean(),
+    received: z.boolean(),
+    createdAt: time,
+    updatedAt: time,
+  });
+  return (value) => {
+    const r = around.safeParse(value);
+    const inner = r.success ? map(r.data.map) : null;
+    return r.success && inner?.id === r.data.id ? { ...r.data, map: inner } : null;
+  };
+}
+
 const DB_NAME = 'app';
-const DB_VERSION = 1;
+/** 2: `maps` (D-084). */
+const DB_VERSION = 2;
 const STORES = {
   profile: 'key',
   records: 'gameId',
   saves: 'key',
   rejoin: 'sessionId',
+  maps: 'id',
 } as const;
 type StoreName = keyof typeof STORES;
 
@@ -133,6 +164,7 @@ export function memoryStorage(parsers: StorageParsers): AppStorage {
     records: memoryCollection('records', parsers.record),
     saves: memoryCollection('saves', parser(storedSaveSchema)),
     rejoin: memoryCollection('rejoin', parser(rejoinEntrySchema)),
+    maps: memoryCollection('maps', mapParser(parsers.map)),
   };
 }
 
@@ -141,8 +173,10 @@ export async function openStorage(parsers: StorageParsers): Promise<AppStorage> 
   try {
     const db = await openDB(DB_NAME, DB_VERSION, {
       upgrade(database) {
+        // Only what is missing: what an older version of the app has stored stays.
         for (const [name, keyPath] of Object.entries(STORES))
-          database.createObjectStore(name, { keyPath });
+          if (!database.objectStoreNames.contains(name))
+            database.createObjectStore(name, { keyPath });
       },
       blocking(_current, _next, event) {
         // A newer app in another window wants to change the database: let it.
@@ -155,6 +189,7 @@ export async function openStorage(parsers: StorageParsers): Promise<AppStorage> 
       records: indexedCollection(db, 'records', parsers.record),
       saves: indexedCollection(db, 'saves', parser(storedSaveSchema)),
       rejoin: indexedCollection(db, 'rejoin', parser(rejoinEntrySchema)),
+      maps: indexedCollection(db, 'maps', mapParser(parsers.map)),
     };
   } catch {
     return memoryStorage(parsers);

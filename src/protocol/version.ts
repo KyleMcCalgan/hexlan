@@ -4,6 +4,7 @@
  * 3: 3 to 20 points to win; an older app would drop such a lobby (D-074).
  * 4: the turn timer: three new rule options and CLOCK (D-077).
  * 5: player ids, the finished game's record and the exchange of old records (D-081), port rates (D-080).
+ * 6: drawn maps and supplies in the rules (D-084).
  * See docs/04-networking/message-protocol.md.
  */
-export const PROTOCOL_VERSION = 5;
+export const PROTOCOL_VERSION = 6;

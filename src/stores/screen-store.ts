@@ -11,6 +11,8 @@ export const SCREENS = [
   'game',
   'rules',
   'leaderboard',
+  'maps',
+  'map-editor',
   'about',
   'design',
 ] as const;

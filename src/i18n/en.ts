@@ -209,6 +209,7 @@ export const en = {
   'rules.seatOrder.random': 'Random',
   'rules.boardLayout': 'Board layout',
   'rules.boardLayout.random': 'Random',
+  'rules.boardLayout.custom': 'My map',
   'rules.boardLayout.beginner': 'Beginner',
   'rules.boardBalance': 'Number balance',
   'rules.boardBalance.standard': 'Standard',
@@ -718,6 +719,15 @@ export const en = {
   'same.pick': '{name} ({games})',
   'same.sure':
     'All games of this phone and of {name} will count for one person. This cannot be undone.',
+
+  // The map editor (D-084)
+  'editor.title': 'Map editor',
+
+  // The collection of maps (D-084)
+  'maps.title': 'My maps',
+
+  // Supplies (D-084)
+  'supplies.title': 'Supplies',
 
   // Unfinished games (D-082)
   'resume.title': 'Unfinished game',

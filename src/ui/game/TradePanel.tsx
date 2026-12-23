@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import type { Action, GameHints, GameView, Resource, SeatId } from '@/engine';
 import { t } from '@/i18n';
-import { BANK_SUPPLY, baseBankRate } from '@/session';
+import { baseBankRate } from '@/session';
 import { Art } from '../art';
 import { SeatBadge } from '../board/SeatMarker';
 import { Button } from '../components/Button';
@@ -85,7 +85,7 @@ export function TradePanel({
       : t(nobody ? 'trade.nobody' : 'trade.waiting'));
 
   const add = (side: Side, r: Resource) => {
-    const why = cannotAdd(draft, side, r, hand, BANK_SUPPLY);
+    const why = cannotAdd(draft, side, r, hand, view.config.supplies.bank);
     setRefused(why);
     if (why === null) setDraft(addOne(draft, side, r));
   };
@@ -210,7 +210,7 @@ export function TradePanel({
                   side="give"
                   n={Math.max(0, -draft[r])}
                   have={hand[r]}
-                  off={cannotAdd(draft, 'give', r, hand, BANK_SUPPLY) !== null}
+                  off={cannotAdd(draft, 'give', r, hand, view.config.supplies.bank) !== null}
                   onAdd={() => {
                     add('give', r);
                   }}
@@ -245,7 +245,7 @@ export function TradePanel({
                   side="get"
                   n={Math.max(0, draft[r])}
                   have={null}
-                  off={cannotAdd(draft, 'get', r, hand, BANK_SUPPLY) !== null}
+                  off={cannotAdd(draft, 'get', r, hand, view.config.supplies.bank) !== null}
                   onAdd={() => {
                     add('get', r);
                   }}

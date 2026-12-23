@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   RESOURCES,
+  TERRAINS,
   edgeIdSchema,
   hexIdSchema,
   resourceSchema,
@@ -11,6 +12,14 @@ import {
 } from '../ids';
 import type { Rng } from '../rng';
 import { defined } from '../util';
+import {
+  MAP_LIMITS,
+  TOKEN_VALUES,
+  specificPorts,
+  terrainCounts,
+  tokenCounts,
+  type MapShape,
+} from './map';
 import { topology } from './topology';
 
 /**
@@ -18,11 +27,12 @@ import { topology } from './topology';
  * into the game, so the whole game is determined by the seed.
  */
 export const boardSchema = z.strictObject({
-  radius: z.literal(2),
-  hexes: z.record(
-    hexIdSchema,
-    z.strictObject({ terrain: terrainSchema, token: z.number().int().min(2).max(12).nullable() }),
-  ),
+  hexes: z
+    .record(
+      hexIdSchema,
+      z.strictObject({ terrain: terrainSchema, token: z.number().int().min(2).max(12).nullable() }),
+    )
+    .refine((h) => Object.keys(h).length <= MAP_LIMITS.maxTiles, { error: 'too many tiles' }),
   harbours: z
     .array(
       z.strictObject({
@@ -30,14 +40,16 @@ export const boardSchema = z.strictObject({
         kind: z.union([z.literal('generic'), resourceSchema]),
       }),
     )
-    .length(9),
+    .max(MAP_LIMITS.maxPorts),
 });
 export type Board = z.infer<typeof boardSchema>;
 export type HarbourKind = 'generic' | Resource;
 
 export interface BoardOptions {
-  layout: 'random' | 'beginner';
+  layout: 'random' | 'beginner' | 'custom';
   balance: 'standard' | 'strict';
+  /** The land and the places of the harbours, for `custom`. */
+  map?: MapShape | undefined;
 }
 
 const TERRAIN_BAG: Terrain[] = [
@@ -121,7 +133,7 @@ export function tokensBalanced(
   tokens: Record<HexId, number | null>,
   balance: 'standard' | 'strict',
 ): boolean {
-  const t = topology();
+  const t = topology(Object.keys(tokens));
   for (const h of t.hexes) {
     const a = tokens[h];
     if (a === null || a === undefined) continue;
@@ -174,7 +186,67 @@ function harboursOf(kinds: readonly HarbourKind[]): Board['harbours'] {
   return HARBOUR_PLACES.map((at, i) => ({ edge: defined(ring[at]), kind: defined(kinds[i]) }));
 }
 
+/** One of the two tiles must get another number. */
+function clash(a: number, b: number, balance: 'standard' | 'strict'): boolean {
+  return (isRed(a) && isRed(b)) || (balance === 'strict' && a === b);
+}
+
+/**
+ * Numbers for land of any shape. Drawing until a whole layout fits, as on the standard island, would take for ever on
+ * 60 tiles. So a draw is repaired instead: tiles that clash swap with others as long as that does not make it worse.
+ */
+function placeTokensOnMap(
+  rng: Rng,
+  land: readonly HexId[],
+  balance: 'standard' | 'strict',
+): Record<HexId, number> {
+  const t = topology(land);
+  const counts = tokenCounts(land.length, rng.shuffle(TOKEN_VALUES.map((_, i) => i)));
+  const bag = TOKEN_VALUES.flatMap((v, i) => Array<number>(counts[i] ?? 0).fill(v));
+  const tokens: Record<HexId, number> = {};
+  const wrong = (h: HexId): number =>
+    (t.hexNeighbours[h] ?? []).filter((n) => clash(defined(tokens[h]), defined(tokens[n]), balance))
+      .length;
+  for (let round = 0; round < 50; round += 1) {
+    rng.shuffle(bag).forEach((v, i) => (tokens[defined(land[i])] = v));
+    for (let step = 0; step < 4_000; step += 1) {
+      const bad = land.filter((h) => wrong(h) > 0);
+      if (bad.length === 0) return tokens;
+      const a = defined(bad[rng.int(bad.length)]);
+      const b = defined(land[rng.int(land.length)]);
+      const before = wrong(a) + wrong(b);
+      const swap = () => ([tokens[a], tokens[b]] = [defined(tokens[b]), defined(tokens[a])]);
+      swap();
+      if (wrong(a) + wrong(b) > before) swap();
+    }
+  }
+  // Not reached: at most a third of the numbers are 6 or 8, and a third of any land never touches (three colours).
+  return tokens;
+}
+
+/** Terrain, numbers and harbours for a drawn map, all in the shares of the standard board (D-084). */
+function generateOnMap(rng: Rng, map: MapShape, balance: 'standard' | 'strict'): Board {
+  const { hexes: tiles } = topology(map.tiles);
+  const counts = terrainCounts(tiles.length, rng.shuffle([0, 1, 2, 3, 4]));
+  const order = rng.shuffle(TERRAINS.flatMap((t) => Array<Terrain>(counts[t]).fill(t)));
+  const land = tiles.filter((_, i) => order[i] !== 'desert');
+  const tokens = placeTokensOnMap(rng, land, balance);
+  const hexes: Board['hexes'] = {};
+  tiles.forEach((h, i) => (hexes[h] = { terrain: defined(order[i]), token: tokens[h] ?? null }));
+
+  const specific = specificPorts(map.ports.length);
+  const kinds: HarbourKind[] = Array<HarbourKind>(map.ports.length - specific).fill('generic');
+  // No resource twice before every one has been there.
+  while (kinds.length < map.ports.length)
+    kinds.push(...rng.shuffle([...RESOURCES]).slice(0, map.ports.length - kinds.length));
+  const shuffled = rng.shuffle(kinds);
+  const harbours = [...map.ports].sort().map((edge, i) => ({ edge, kind: defined(shuffled[i]) }));
+  return { hexes, harbours };
+}
+
 export function generateBoard(rng: Rng, options: BoardOptions): Board {
+  if (options.layout === 'custom' && options.map !== undefined)
+    return generateOnMap(rng, options.map, options.balance);
   const t = topology();
   const hexes: Board['hexes'] = {};
   if (options.layout === 'beginner') {
@@ -184,7 +256,7 @@ export function generateBoard(rng: Rng, options: BoardOptions): Board {
         token: BEGINNER_TOKENS[i] ?? null,
       };
     });
-    return { radius: 2, hexes, harbours: harboursOf(BEGINNER_HARBOURS) };
+    return { hexes, harbours: harboursOf(BEGINNER_HARBOURS) };
   }
   const order = rng.shuffle(TERRAIN_BAG);
   const terrain: Record<HexId, Terrain> = {};
@@ -193,7 +265,7 @@ export function generateBoard(rng: Rng, options: BoardOptions): Board {
   });
   const tokens = placeTokens(rng, terrain, options.balance);
   for (const h of t.hexes) hexes[h] = { terrain: defined(terrain[h]), token: tokens[h] ?? null };
-  return { radius: 2, hexes, harbours: placeHarbours(rng) };
+  return { hexes, harbours: placeHarbours(rng) };
 }
 
 /** Why a board is invalid, or an empty list (the fairness checks of board-generation.md). */

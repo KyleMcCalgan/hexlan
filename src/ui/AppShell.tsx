@@ -6,6 +6,8 @@ import { JoinScreen } from './screens/JoinScreen';
 import { GameScreen } from './screens/GameScreen';
 import { LeaderboardScreen } from './screens/LeaderboardScreen';
 import { LobbyScreen } from './screens/LobbyScreen';
+import { MapEditorScreen } from './screens/MapEditorScreen';
+import { MapsScreen } from './screens/MapsScreen';
 import { RulesScreen } from './screens/RulesScreen';
 import { VersionScreen } from './screens/VersionScreen';
 
@@ -35,6 +37,10 @@ export function AppShell({ onApplyUpdate }: AppShellProps) {
       return <RulesScreen />;
     case 'leaderboard':
       return <LeaderboardScreen />;
+    case 'maps':
+      return <MapsScreen />;
+    case 'map-editor':
+      return <MapEditorScreen />;
     case 'about':
       return <VersionScreen />;
     case 'design':

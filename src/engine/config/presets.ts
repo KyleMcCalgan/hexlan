@@ -1,5 +1,6 @@
 import { applyConfigPatch, type GameConfigPatch } from './patch';
 import { defaultGameConfig, type GameConfig } from './game-config';
+import { maxVictoryTarget } from './supplies';
 
 /**
  * Lobby presets (docs/03-game-engine/configurable-rules.md). A preset sets every rule, the turn timer too: what its
@@ -59,9 +60,25 @@ function same(a: unknown, b: unknown): boolean {
   return [...keys].every((k) => same(Reflect.get(a, k), Reflect.get(b, k)));
 }
 
+/** A drawn map and its supplies are no part of a preset (D-084): they stay, unless the preset has a board of its own. */
+function keepMap(from: GameConfig, to: GameConfig): GameConfig {
+  if (from.board.map === undefined || to.board.layout !== 'random') return to;
+  return {
+    ...to,
+    board: { ...to.board, layout: 'custom', map: from.board.map },
+    supplies: from.supplies,
+    victoryTarget: Math.min(to.victoryTarget, maxVictoryTarget(from.supplies)),
+  };
+}
+
+/** These rules replaced with a preset, on the same map. */
+export function withPreset(config: GameConfig, id: PresetId): GameConfig {
+  return keepMap(config, presetConfig(id, config.playerCount));
+}
+
 /** The preset these rules are, for the same number of players; null when the host changed something. */
 export function matchingPreset(config: GameConfig): PresetId | null {
-  return PRESET_IDS.find((id) => same(presetConfig(id, config.playerCount), config)) ?? null;
+  return PRESET_IDS.find((id) => same(withPreset(config, id), config)) ?? null;
 }
 
 /**
@@ -73,6 +90,7 @@ export function configForPlayers(config: GameConfig, playerCount: PlayerCount): 
   if (playerCount === config.playerCount) return config;
   const id = matchingPreset(config);
   if (id === null) return null;
-  if (id !== 'standard' && id !== 'twoPlayer') return presetConfig(id, playerCount);
-  return presetConfig(playerCount === 2 ? 'twoPlayer' : 'standard', playerCount);
+  const next =
+    id === 'standard' || id === 'twoPlayer' ? (playerCount === 2 ? 'twoPlayer' : 'standard') : id;
+  return keepMap(config, presetConfig(next, playerCount));
 }

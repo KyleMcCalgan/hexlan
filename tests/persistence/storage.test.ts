@@ -1,7 +1,9 @@
 import 'fake-indexeddb/auto';
+import { IDBFactory } from 'fake-indexeddb';
 import { openDB } from 'idb';
 import { describe, expect, it } from 'vitest';
 import { memoryStorage, openStorage, type Profile } from '../../src/persistence';
+import { gameRecord } from '../kit/record-kit';
 import { parsers } from '../kit/storage-kit';
 
 const me: Profile = { key: 'me', playerId: 'p'.repeat(22), name: 'Ann', colour: 'c2' };
@@ -43,6 +45,30 @@ for (const [name, open] of [
 it('keeps entries for the next start of the app', async () => {
   await (await openStorage(parsers)).profile.put(me);
   expect(await (await openStorage(parsers)).profile.get('me')).toEqual(me);
+});
+
+it('keeps everything from an app that did not know maps yet', async () => {
+  indexedDB = new IDBFactory();
+  const old = await openDB('app', 1, {
+    upgrade(db) {
+      for (const [name, keyPath] of [
+        ['profile', 'key'],
+        ['records', 'gameId'],
+        ['saves', 'key'],
+        ['rejoin', 'sessionId'],
+      ] as const)
+        db.createObjectStore(name, { keyPath });
+    },
+  });
+  const game = gameRecord(1, ['a'.repeat(22), 'b'.repeat(22)]);
+  await old.put('profile', me);
+  await old.put('records', game);
+  old.close();
+  const s = await openStorage(parsers);
+  expect(s.durable).toBe(true);
+  expect(await s.profile.get('me')).toEqual(me);
+  expect(await s.records.all()).toEqual([game]);
+  expect(await s.maps.all()).toEqual([]);
 });
 
 it('falls back to memory when the database is newer than this app', async () => {

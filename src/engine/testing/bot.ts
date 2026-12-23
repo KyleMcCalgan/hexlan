@@ -1,6 +1,6 @@
 import { produce } from 'immer';
 import { applyAction } from '../apply';
-import { topology } from '../board/topology';
+import { topologyOf } from '../board/topology';
 import { handCards, handTotal } from '../hand';
 import { RESOURCES, type Resource, type SeatId } from '../ids';
 import {
@@ -51,7 +51,8 @@ export function randomMove(state: GameState, rng: Rng): Move {
     return { seat: who, action: { type: 'DISCARD', cards: bundle } };
   }
   if (t.phase === 'ROBBER_MOVE') {
-    const hex = pick(rng, legalRobberHexes(state, seat)) ?? defined(topology().hexes[0]);
+    const hex =
+      pick(rng, legalRobberHexes(state, seat)) ?? defined(topologyOf(state.board).hexes[0]);
     return { seat, action: { type: 'MOVE_ROBBER', hex } };
   }
   if (t.phase === 'ROBBER_STEAL') {

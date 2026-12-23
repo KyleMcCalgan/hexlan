@@ -6,5 +6,6 @@ export type {
   Profile,
   RejoinEntry,
   StorageParsers,
+  StoredMap,
   StoredSave,
 } from './storage';

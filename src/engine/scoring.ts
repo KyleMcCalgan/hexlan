@@ -1,6 +1,6 @@
-import { topology } from './board/topology';
-import type { EdgeId, SeatId, VertexId } from './ids';
-import { PIECE_LIMITS, type GameState, type SeatState } from './types';
+import { topologyOf } from './board/topology';
+import type { EdgeId, SeatId } from './ids';
+import type { GameState, SeatState } from './types';
 
 /** Victory points and awards (docs/03-game-engine/scoring-and-victory.md). */
 export function awardPoints(state: GameState, seat: SeatId): number {
@@ -12,12 +12,10 @@ export function awardPoints(state: GameState, seat: SeatId): number {
 
 export function publicVp(state: GameState, seat: SeatState): number {
   // A city returns its settlement piece to the supply, so settlements on the board need no adjustment.
-  const settlements = PIECE_LIMITS.settlements - seat.remaining.settlements;
-  return settlements + 2 * cities(seat) + awardPoints(state, seat.id);
-}
-
-function cities(seat: SeatState): number {
-  return PIECE_LIMITS.cities - seat.remaining.cities;
+  const { supplies } = state.config;
+  const settlements = supplies.settlements - seat.remaining.settlements;
+  const cities = supplies.cities - seat.remaining.cities;
+  return settlements + 2 * cities + awardPoints(state, seat.id);
 }
 
 export function hiddenVpCards(seat: SeatState): number {
@@ -31,37 +29,51 @@ export function totalVp(state: GameState, seat: SeatState): number {
 /**
  * Longest simple path of the seat's roads. A path may not pass THROUGH a vertex holding an
  * opponent's building; it may start or end there.
+ *
+ * Tries every path, but stops as soon as none can be longer: a path uses an even number of the roads at every corner
+ * except its two ends, so of all other corners with an odd number each leaves one road out. With up to 50 roads for
+ * each player (D-084) that matters.
  */
 export function longestRoadLength(state: GameState, seat: SeatId): number {
-  const t = topology();
-  const mine: EdgeId[] = Object.keys(state.pieces.roads)
-    .filter((e) => state.pieces.roads[e] === seat)
-    .sort();
-  if (mine.length === 0) return 0;
-  const byVertex: Record<VertexId, EdgeId[]> = {};
-  for (const e of mine) {
-    for (const v of t.edgeVertices[e] ?? []) (byVertex[v] ??= []).push(e);
-  }
-  const blocked = (v: VertexId): boolean => {
-    const b = state.pieces.buildings[v];
-    return b !== undefined && b.seat !== seat;
-  };
-  const used = new Set<EdgeId>();
+  const t = topologyOf(state.board);
+  const mine: EdgeId[] = Object.keys(state.pieces.roads).filter(
+    (e) => state.pieces.roads[e] === seat,
+  );
+  const corners = new Map<string, number>();
+  const at: number[][] = [];
+  const ends: [number, number][] = mine.map((e, road) => {
+    const [a, b] = (t.edgeVertices[e] ?? []).map((v) => {
+      const building = state.pieces.buildings[v];
+      // Roads that meet at an opponent's building do not meet: each gets a corner of its own.
+      const name = building !== undefined && building.seat !== seat ? `${v} ${road}` : v;
+      const corner = corners.get(name) ?? at.length;
+      if (corner === at.length) {
+        corners.set(name, corner);
+        at.push([]);
+      }
+      at[corner]?.push(road);
+      return corner;
+    });
+    return [a ?? 0, b ?? 0];
+  });
+  const odd = at.filter((roads) => roads.length % 2 === 1).length;
+  const most = mine.length - Math.max(0, (odd - 2) / 2);
+  const used = mine.map(() => false);
   let best = 0;
-  const walk = (at: VertexId, length: number): void => {
-    best = Math.max(best, length);
-    // Arriving at a vertex held by an opponent ends the path.
-    if (length > 0 && blocked(at)) return;
-    for (const e of byVertex[at] ?? []) {
-      if (used.has(e)) continue;
-      const [a, b] = t.edgeVertices[e] ?? ['', ''];
-      const next = a === at ? b : a;
-      used.add(e);
-      walk(next, length + 1);
-      used.delete(e);
+  const walk = (corner: number, length: number): void => {
+    if (length > best) best = length;
+    for (const road of at[corner] ?? []) {
+      if (used[road] === true) continue;
+      if (best >= most) return;
+      const [a, b] = ends[road] ?? [0, 0];
+      used[road] = true;
+      walk(a === corner ? b : a, length + 1);
+      used[road] = false;
     }
   };
-  for (const v of Object.keys(byVertex).sort()) walk(v, 0);
+  at.forEach((_, corner) => {
+    walk(corner, 0);
+  });
   return best;
 }
 

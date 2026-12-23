@@ -1,6 +1,6 @@
 import { produce } from 'immer';
 import { z } from 'zod';
-import { topology } from './board/topology';
+import { topologyOf } from './board/topology';
 import { emptyHand, handOf, handTotal } from './hand';
 import {
   RESOURCES,
@@ -13,7 +13,7 @@ import {
 import type { GameEvent } from './schemas';
 import { hiddenVpCards, totalVp } from './scoring';
 import { seatOf } from './seats';
-import { PIECE_LIMITS, type GameState } from './types';
+import type { GameState } from './types';
 
 /**
  * What happened in a game, added up for the summary at the end
@@ -55,7 +55,7 @@ const seatStatsSchema = z.strictObject({
   plenty: n,
   built: z.strictObject({ roads: n, settlements: n, cities: n }),
   /** Every card bought, in order. */
-  cards: z.array(z.strictObject({ type: devCardTypeSchema, turn: n, played: z.boolean() })).max(25),
+  cards: z.array(z.strictObject({ type: devCardTypeSchema, turn: n, played: z.boolean() })).max(75),
   /** Finished trades with each other player. */
   trades: z.partialRecord(seatIdSchema, n),
   bank: z.strictObject({ trades: n, given: n, taken: n }),
@@ -244,7 +244,7 @@ export function recordStats(
 
 /** One roll seen from the board: the average it should bring, and what the robber held back. */
 function countBoard(d: StatsLog, state: GameState, rolled: number): void {
-  const t = topology();
+  const t = topologyOf(state.board);
   for (const h of t.hexes) {
     const cell = state.board.hexes[h];
     const res = cell === undefined ? null : TERRAIN_RESOURCE[cell.terrain];
@@ -270,8 +270,8 @@ export function finishStats(log: StatsLog, state: GameState): GameStats {
       if (s === undefined) continue;
       const seat = seatOf(state, id);
       s.points = {
-        settlements: PIECE_LIMITS.settlements - seat.remaining.settlements,
-        cities: PIECE_LIMITS.cities - seat.remaining.cities,
+        settlements: state.config.supplies.settlements - seat.remaining.settlements,
+        cities: state.config.supplies.cities - seat.remaining.cities,
         longestRoad: state.awards.longestRoad.holder === id,
         largestArmy: state.awards.largestArmy.holder === id,
         hiddenCards: hiddenVpCards(seat),
