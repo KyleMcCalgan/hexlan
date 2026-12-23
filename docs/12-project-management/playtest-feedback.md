@@ -20,10 +20,10 @@ Sizes compare the items with each other. "Same app needed" means every phone mus
 | ID | Date | Note | Kind | State | Possible? | Size | Same app needed |
 |---|---|---|---|---|---|---|---|
 | [PF-01](#pf-01-black-tiles) | 2026-12-23 | Tiles were black after reconnecting to a game that had been thrown away and undone | Bug | DONE (D-091), to check on the phone | Yes, cause found | Small | No |
-| [PF-02](#pf-02-volume-slider) | 2026-12-23 | Volume as a slider instead of on and off | Change | DIAGNOSED | Yes | Small | No |
-| [PF-03](#pf-03-ticking-when-time-is-short) | 2026-12-23 | Subtle ticking when time is short on your own turn | Wish | DIAGNOSED | Yes | Small | No |
+| [PF-02](#pf-02-volume-slider) | 2026-12-23 | Volume as a slider instead of on and off | Change | DONE (D-092), to try on phones | Yes | Small | No |
+| [PF-03](#pf-03-ticking-when-time-is-short) | 2026-12-23 | Subtle ticking when time is short on your own turn | Wish | DONE (D-093), to hear on phones | Yes | Small | No |
 | [PF-04](#pf-04-flat-board-in-the-current-style) | 2026-12-23 | Flat board redesigned in the current style; still needed for devices that cannot draw the 3D one | Change | DIAGNOSED | Yes | Large | No |
-| [PF-05](#pf-05-own-player-colours) | 2026-12-23 | Players choose any colour for their pieces before the game, with a colour picker | Wish | DIAGNOSED | Yes | Medium to large | **Yes** |
+| [PF-05](#pf-05-own-player-colours) | 2026-12-23 | Players choose any colour for their pieces before the game, with a colour picker | Wish | DONE (D-090), to try on phones | Yes | Medium to large | **Yes** |
 | [PF-06](#pf-06-splash-screen) | 2026-12-23 | A splash screen while the app opens | Wish | DIAGNOSED | Yes, with limits | Medium | No |
 | [PF-07](#pf-07-replays) | 2026-12-23 | Replays: keep finished games and step through every move. After the items above | Wish | DIAGNOSED | Yes, for games played from then on | Large | **Yes**, if guests get them too |
 
@@ -53,6 +53,8 @@ Sizes compare the items with each other. "Same app needed" means every phone mus
 
 ## PF-02 Volume slider
 
+**Built (D-092):** see [interaction-and-animation](../05-interface-and-design/interaction-and-animation.md#sound-d-077-d-078-d-092-d-093). What follows is the note from before.
+
 **Now:** `SoundButton` switches between on and off, in the home menu and the game menu. `src/platform/sound.ts` sends every sound straight to the speaker.
 
 **Approach:** one volume control that all sounds pass through (a Web Audio gain node), and a slider in the game's style in both places. The far left is silent, so it replaces the switch. Letting go plays a short sound to judge by. The volume is remembered on the device; phones that had sound off start at zero.
@@ -60,6 +62,8 @@ Sizes compare the items with each other. "Same app needed" means every phone mus
 **To check on phones:** how it goes together with the phone's own volume and an iPhone's silent switch.
 
 ## PF-03 Ticking when time is short
+
+**Built (D-093)** as suggested below. One sound was chosen by comparing spectrum and loudness, and two spares are kept: how to swap them is in [interaction-and-animation](../05-interface-and-design/interaction-and-animation.md#sound-d-077-d-078-d-092-d-093).
 
 **Now:** the timer turns urgent in the last 5 seconds (`HURRY_S` in `TurnTimer.tsx`), without a sound. Every phone already knows the time left, so no message changes.
 
@@ -93,6 +97,8 @@ For way A, mind the size of the download: the app already takes 3,028 KiB of its
 In both ways houses, cities and roads are drawn in the app, so that they can take any colour (PF-05). Show the owner a mockup before building. The small map previews use the flat board where 3D is missing, so check them too.
 
 ## PF-05 Own player colours
+
+**Built (D-090):** the picker is described in [lobby-and-player-setup](../06-application-features/lobby-and-player-setup.md#name-and-colour), the colours in [session-and-identity](../04-networking/session-and-identity.md#display-names-and-colours). Two things differ from the plan below: the limit is 0.16, because two shades of one hue were mixed up on the board, and unfinished games stay playable and show the classic colours.
 
 **The models are ready for it.** The 3D pieces are not painted in fixed colours: their coloured part gets the player's colour when the board is built (`seatMaterial` in `src/board3d/Pieces.ts`), so no model has to change.
 

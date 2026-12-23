@@ -31,14 +31,14 @@ Home remembers who plays on this device. The name field holds the last name, so 
 | Group | Setting | Default | Notes |
 |---|---|---|---|
 | Profile | Display name | empty → prompt | 1 to 20 chars; stored locally only |
-| | Preferred colour | none | a suggestion in the lobby |
+| | Preferred colour | none | the colour chosen last; the next lobby gives it, or the nearest free one (D-090) |
 | Display | Text size | 100% | 80% to 150% |
 | | High contrast | off | |
 | | Reduce motion | follows OS | override |
 | | Theme | light | dark COULD (Q-10) |
 | | Show number pips | on | |
 | | Show legal-spot hints | on | |
-| Sound and haptics | Sound effects | on | In the menu of the home and game screens (D-077) |
+| Sound and haptics | Volume of the sound effects | full | A slider in the menu of the home and game screens; the far left is silent (D-077, D-092) |
 | | Haptics | on (where supported) | |
 | Game | Confirm costly actions | on | REQ-UI-09 |
 | | Auto-end turn when nothing to do | off | never default |

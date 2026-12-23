@@ -70,7 +70,7 @@ Functional and non-functional requirements for v1.0. Rules detail lives in [03-g
 | ID | Requirement | Pri | Status | Src | Ph |
 |---|---|---|---|---|---|
 | REQ-UI-01 | Main menu: create, join, resume, settings, rules, about. | MUST | DECIDED | H6.1 | 4 |
-| REQ-UI-02 | Lobby: host, players, names, colours, ready, connection status, host controls, settings, start. | MUST | DECIDED | H6.2 | 4, 5 |
+| REQ-UI-02 | Lobby: host, players, names, freely chosen colours (D-090), ready, connection status, host controls, settings, start. | MUST | DECIDED | H6.2 | 4, 5 |
 | REQ-UI-03 | Pan and pinch-zoom board; touch targets at least 44 CSS px; legal-placement previews; invalid-action feedback. | MUST | DECIDED | H8.2, 8.3 | 4 |
 | REQ-UI-04 | Every game screen is fully usable at 360 x 640 CSS px. Menus and pairing are portrait; the game has a layout for both ways of holding the phone (D-087). | MUST | RECOMMENDED | H8.2 | 4 |
 | REQ-UI-05 | Public and private information are visibly distinct; opponents' hands show counts only. | MUST | DECIDED | H6.11 | 4 |
@@ -80,7 +80,7 @@ Functional and non-functional requirements for v1.0. Rules detail lives in [03-g
 | REQ-UI-09 | Confirmation for destructive or costly actions (end turn with unspent options is *not* confirmed; cities and development cards are). | SHOULD | PROPOSED | H8.3 | 4 |
 | REQ-UI-10 | Player colours are distinguishable without colour vision (shape or pattern as well). | MUST | RECOMMENDED | F-21 | 4 |
 | REQ-UI-11 | All user-visible strings go through the i18n layer; English only at launch. | SHOULD | RECOMMENDED | F-21 | 4 |
-| REQ-UI-12 | Optional sound effects with a mute setting; no music in v1.0. | COULD | DECIDED (D-077) | H11.1 | 6 |
+| REQ-UI-12 | Optional sound effects with a volume slider that goes down to silent, and a soft tick when a player's time is short; no music in v1.0. | COULD | DECIDED (D-077, D-092, D-093) | H11.1 | 6 |
 | REQ-UI-13 | A first-run tutorial or guided hints. | COULD | OPEN | H11.1 | 6 |
 | REQ-UI-14 | Respect `prefers-reduced-motion`; all animation can be shortened or disabled. | SHOULD | RECOMMENDED | | 4 |
 

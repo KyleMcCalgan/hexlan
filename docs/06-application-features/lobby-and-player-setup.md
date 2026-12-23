@@ -38,8 +38,12 @@ States for the **client** lobby view: connecting, waiting for players, ready, st
 ## Name and colour
 
 - Name defaults to the profile name; duplicates are suffixed ("Sam 2") by the host.
-- Colours show the shape glyph with each swatch. Taken colours are disabled with the owner's name.
-- Host may assign colours on behalf of others.
+- The host may change both for others.
+- **Shape:** comes with the seat; nobody chooses it.
+- **Colour (D-090):** twelve ready-made colours, drawn in the player's own shape, one tap each. One that is taken, or too close to somebody's colour, is struck through and names that player. **Any colour** opens the picker as a second step of the same dialog (`src/ui/lobby/`): a square for strength and brightness, a bar for the hue, and a house and a road on land and at sea. Parts of the square too close to another player are hatched, and **Use the nearest free one** leads out of them. Nothing is sent before **Use this colour**.
+- Somebody else can be faster: then the host refuses the choice and the player reads "Somebody else was first with that colour".
+- A colour that is hard to see on the land or at the edge of the sea only gets a warning.
+- The phone remembers the player's own choice once the host has accepted it, but not one the host made for somebody else.
 
 ## Join (client)
 

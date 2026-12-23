@@ -67,9 +67,9 @@ Haptics via the platform adapter; unsupported platforms (iOS web) skip silently.
 - **Budget:** each animation 480 ms or less except dice (800 ms) and victory; total queue time per action under about 1.2 s; the queue drops decorative animations when behind by more than 2 s.
 - **Reduced motion:** the setting (and the OS `prefers-reduced-motion`) replaces movement with fades under 120 ms and removes shakes.
 
-## Sound (D-077, D-078)
+## Sound (D-077, D-078, D-092, D-093)
 
-Fourteen short effects, 82 KB together, no music. Every phone plays them, except the four about one player (`turn`, `discard`, `robber`, `offer`), which only that player hears. They are on until the player turns them off in the menu, and the device remembers the choice. Browsers allow sound only after the first tap.
+Fifteen short effects, 84 KB together, no music. Every phone plays them, except the five about one player (`turn`, `discard`, `robber`, `offer`, `tick`), which only that player hears. A **volume slider** in the menu of the home and game screens sets how loud they are (D-092); it starts at full, the far left is silent, and letting go plays a short sound to judge by. The device remembers the volume, and a phone that had sound off before the slider starts at zero. Browsers allow sound only after the first tap.
 
 | Sound | When |
 |---|---|
@@ -83,9 +83,12 @@ Fourteen short effects, 82 KB together, no music. Every phone plays them, except
 | `card` | A development card is bought or played |
 | `trade` | A trade with a player or the bank |
 | `award`, `win` | Longest Road or Largest Army; the winner |
+| `tick` | Once a second when the time of the player the game is waiting for runs out: the last 5 seconds, the last 3 before the roll. After a 7 it ticks for everybody who still has to discard (`src/ui/game/ticking.ts`, D-093) |
 | `tap`, `stop` | Any button; an unavailable button or a refused action |
 
-Which sound belongs to which event is in `src/ui/game/sounds.ts`; the player is `src/platform/sound.ts`. The masters and the script that made them are in `assets-src/sounds/`, and `tools/make-sounds.py` compresses them into `public/sounds/`. A sound never carries information that the screen does not show.
+Which sound belongs to which event is in `src/ui/game/sounds.ts`; the player is `src/platform/sound.ts`. The masters and the script that made them are in `assets-src/sounds/`, and `tools/make-sounds.py` compresses them into `public/sounds/`. Every sound passes through one gain node, at the square of the slider's value, so that the middle sounds about half as loud. A sound never carries information that the screen does not show.
+
+**Another tick:** the one in use is a dry wooden knock. Two others are in `assets-src/sounds/candidates/`: `tick-drop.wav` (a soft drop) and `tick-marimba.wav`. Copy one over `assets-src/sounds/tick.wav`, run `python tools/make-sounds.py` (needs `pip install lameenc`) and commit both files. `python assets-src/sounds/synth.py` makes all of them again.
 
 ## Performance expectations
 
