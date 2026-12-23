@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { board, pair, placeNext } from './support/two-players';
+import { timerOff } from './support/rules';
 
 /**
  * A map from the first line to a game that goes on the next day (D-084): drawn, stored, tried out, played by two, kept
@@ -69,17 +70,21 @@ test('a drawn map is played, kept by the other player, and resumed', async ({ br
   // Picked, with amounts to go with it.
   await host.getByRole('button', { name: 'Host a game' }).click();
   await host.getByRole('button', { name: 'Rules and options' }).click();
-  await host.getByRole('switch', { name: 'Turn timer' }).uncheck();
+  await timerOff(host);
+  await host.getByTestId('rules-board').click();
   await host.getByRole('radio', { name: 'My map' }).click();
   await host.getByTestId('map-picker').getByRole('button', { name: 'Twins' }).first().click();
   await expect(host.getByTestId('chosen-map')).toHaveText('Twins');
-  await host.getByText('More rules').click();
+  const dialog = host.getByTestId('rules-dialog');
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await host.getByTestId('rules-supplies').click();
   const supplies = host.getByTestId('supplies');
   await supplies.scrollIntoViewIfNeeded();
   await supplies.getByRole('radio', { name: /^Fit/ }).check();
   await supplies.getByRole('button', { name: 'Keep with this map' }).click();
   await expect(supplies.getByRole('button', { name: 'Keep with this map' })).toHaveCount(0);
   await shot(host, 'rules');
+  await dialog.getByRole('button', { name: 'Close' }).click();
   await host.getByRole('button', { name: 'Done' }).click();
   await host.getByRole('button', { name: 'Add a player' }).click();
   await guest.goto('./');

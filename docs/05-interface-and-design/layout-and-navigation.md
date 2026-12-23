@@ -36,6 +36,18 @@ flowchart LR
 
 **Added with D-084:** My maps (from Home) and the map editor (from My maps and from picking a map in the rules); see [map-editor](../06-application-features/map-editor.md). Both work while a lobby is open.
 
+## Rules page (D-086)
+
+`RulesScreen`, with its parts in `src/ui/rules/`. Everything is in sight at once on 360 x 640 and 844 x 390.
+
+- **On top:** the game style (a preset, picked in a dialog that says what each one does), the number of players and the points to win.
+- **Six tiles**, each with a few words on what it is set to (`now.ts`); a tap opens a dialog with only the rules of that group (`GroupDialog.tsx`).
+- **Changed rules:** `compare.ts` compares the rules with the game style. A changed group has a gold edge and a number, and in its dialog the rule says what it would normally be. Reset appears when something has changed.
+- **Which game style:** the host's app remembers the one that was picked. Nothing of it is sent, so the others see the style that is closest to the rules; that can be another one than the host picked.
+- **Everybody else** sees the same page and dialogs, but can only read them.
+
+## Back button
+
 Back-button rules: from Home it exits (Android) or does nothing (iOS PWA); from a sheet it closes the sheet; from Game it opens the Pause sheet (never leaves the game directly); from Lobby it asks to leave.
 
 **Orientation (D-059, DECIDED):** menus, lobby and pairing are portrait; the game is landscape on phones first. The portrait game layout below is kept for later.

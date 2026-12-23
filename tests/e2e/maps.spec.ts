@@ -4,6 +4,7 @@ import type { GameMap, GameRecord } from '../../src/engine';
 import { topology } from '../../src/engine/board/topology';
 import { SHAPES, drawnMap } from '../kit/map-kit';
 import { gameRecord, pid } from '../kit/record-kit';
+import { inRules, timerOff } from './support/rules';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -263,18 +264,20 @@ async function lobbyOnMap(browser: Browser, quick: boolean) {
   await host.getByRole('button', { name: 'Host a game' }).click();
   await host.getByRole('button', { name: 'Rules and options' }).click();
   await host.getByRole('radio', { name: '2', exact: true }).check();
-  await host.getByRole('switch', { name: 'Turn timer' }).uncheck();
+  await timerOff(host);
   if (quick) {
-    await host.getByText('More rules').click();
-    await host.getByRole('radio', { name: 'Fixed hand for everyone' }).check();
-    const limit = host.getByRole('group', { name: 'Discard limit on a 7' });
-    for (let n = Number(await limit.locator('output').textContent()); n < 12; n += 1)
-      await limit.getByRole('button', { name: 'Increase' }).click();
+    await inRules(host, 'start', (d) => d.getByRole('radio', { name: 'Fixed hand' }).check());
+    await inRules(host, 'robber', async (d) => {
+      const limit = d.getByRole('group', { name: 'Discard limit on a 7' });
+      for (let n = Number(await limit.locator('output').textContent()); n < 12; n += 1)
+        await limit.getByRole('button', { name: 'Increase' }).click();
+    });
     const points = host.getByRole('group', { name: 'Points to win' });
     for (let n = Number(await points.locator('output').textContent()); n > 3; n -= 1)
       await points.getByRole('button', { name: 'Decrease' }).click();
   }
   // The radio only opens the choice; the map is what changes the rules.
+  await host.getByTestId('rules-board').click();
   await host.getByRole('radio', { name: 'My map' }).click();
   const picker = host.getByTestId('map-picker');
   await expect(picker.getByRole('listitem')).toHaveCount(6);
@@ -287,6 +290,7 @@ async function lobbyOnMap(browser: Browser, quick: boolean) {
     await host.getByTestId('chosen-map').scrollIntoViewIfNeeded();
     await look(host, 'rules-host');
   }
+  await host.getByTestId('rules-dialog').getByRole('button', { name: 'Close' }).click();
   await host.getByRole('button', { name: 'Done' }).click();
   await expect(host.getByTestId('lobby-map')).toHaveText('Two bays');
 
@@ -327,10 +331,12 @@ test('the host picks a map, both see it, and the guest saves it from the menu', 
   await look(guest, 'lobby-guest');
   await look(host, 'lobby-host');
   await guest.getByRole('button', { name: 'View the rules' }).click();
+  await guest.getByTestId('rules-board').click();
   await expect(guest.getByTestId('chosen-map')).toHaveText('Two bays');
   await expect(guest.getByRole('radio')).toHaveCount(0);
   await guest.getByTestId('chosen-map').scrollIntoViewIfNeeded();
   await look(guest, 'rules-guest');
+  await guest.getByTestId('rules-dialog').getByRole('button', { name: 'Close' }).click();
   await guest.getByRole('button', { name: 'Back' }).click();
 
   // Another one straight from the collection, and back.

@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { topology } from '../../src/engine/board/topology';
+import { inRules, timerOff } from './support/rules';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -80,16 +81,18 @@ async function startGame(browser: Browser, options: Options = {}) {
   await host.getByRole('button', { name: 'Host a game' }).click();
   await host.getByRole('button', { name: 'Rules and options' }).click();
   await host.getByRole('radio', { name: '2', exact: true }).check();
-  if (options.timer !== true) await host.getByRole('switch', { name: 'Turn timer' }).uncheck();
-  if (options.fixedHand !== undefined) {
-    await host.getByText('More rules').click();
-    await host.getByRole('radio', { name: 'Fixed hand for everyone' }).check();
-    const limit = host.getByRole('group', { name: 'Discard limit on a 7' });
-    const now = Number(await limit.locator('output').textContent());
-    const name = options.fixedHand > now ? 'Increase' : 'Decrease';
-    for (let i = Math.abs(options.fixedHand - now); i > 0; i -= 1)
-      await limit.getByRole('button', { name }).click();
-    await expect(limit.locator('output')).toHaveText(String(options.fixedHand));
+  if (options.timer !== true) await timerOff(host);
+  const { fixedHand } = options;
+  if (fixedHand !== undefined) {
+    await inRules(host, 'start', (d) => d.getByRole('radio', { name: 'Fixed hand' }).check());
+    await inRules(host, 'robber', async (d) => {
+      const limit = d.getByRole('group', { name: 'Discard limit on a 7' });
+      const now = Number(await limit.locator('output').textContent());
+      const name = fixedHand > now ? 'Increase' : 'Decrease';
+      for (let i = Math.abs(fixedHand - now); i > 0; i -= 1)
+        await limit.getByRole('button', { name }).click();
+      await expect(limit.locator('output')).toHaveText(String(fixedHand));
+    });
   }
   if (options.target !== undefined) {
     const points = host.getByRole('group', { name: 'Points to win' });

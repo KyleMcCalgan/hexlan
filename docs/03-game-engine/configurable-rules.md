@@ -74,7 +74,7 @@ How much of everything there is, for trying out what suits a map. Code: `src/eng
 - **The target stays in reach.** The highest target is what one player can get with all pieces, both awards and every point card, less 2, and never above 30. With the standard supplies that is 20. When the supplies go down, a target above the new limit comes down with them.
 - **Fit to this map** (`suggestSupplies`): cards, roads and development cards grow with the number of tiles (tiles / 19); houses and cities with its square root, because they bring the points. Never less than the standard amounts. A starting point only: nobody has playtested it.
 - **A map can carry supplies.** Picking it brings them; a map without them brings the standard ones.
-- **Presets and the number of players leave the map and the supplies alone.** They belong to the board, not to the way of playing.
+- **Presets and the number of players leave the map and the supplies alone.** They belong to the board, not to the way of playing. Only Beginner, which has a board of its own, takes the place of a map and of the supplies that came with it.
 
 ## Extension policy
 

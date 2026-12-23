@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { inRules, pickStyle } from './support/rules';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -84,8 +85,13 @@ test('two players pair by text, set rules, ready up and start', async ({ browser
   await guest.getByRole('button', { name: 'View the rules' }).click();
   await expect(guest.getByText('Only the host can change these.')).toBeVisible();
   await expect(guest.getByTestId('rules')).toContainText('Points to win14');
-  await expect(guest.getByTestId('rules').getByRole('button')).toHaveCount(0);
-  await expect(guest.getByTestId('rules').locator('input')).toHaveCount(0);
+  await expect(guest.getByTestId('rules').getByRole('group').getByRole('button')).toHaveCount(0);
+  await expect(guest.getByRole('button', { name: 'Reset' })).toHaveCount(0);
+  await expect(guest.locator('input')).toHaveCount(0);
+  await inRules(guest, 'robber', async (d) => {
+    await expect(d).toContainText('Discard limit on a 79');
+    await expect(d.locator('input')).toHaveCount(0);
+  });
   await guest.getByRole('button', { name: 'Back' }).click();
 
   // Start is blocked until both are ready, and the reason is shown.
@@ -259,11 +265,12 @@ test('lobby, pairing, rules and join screens fit a 360 x 640 phone and pass an a
   await expect(page.getByRole('heading', { name: 'Rules and options' })).toBeVisible();
   await noOverflow();
   await noViolations();
-  await page.getByText('More rules').click();
-  await page.getByRole('radio', { name: 'Fixed hand for everyone' }).check();
-  await noOverflow();
-  await noViolations();
-  await tallEnough();
+  await inRules(page, 'start', async (d) => {
+    await d.getByRole('radio', { name: 'Fixed hand' }).check();
+    await noOverflow();
+    await noViolations();
+    await tallEnough();
+  });
   await page.getByRole('button', { name: 'Done' }).click();
 
   await page.getByTestId('seat-s0').getByRole('button').click();
@@ -393,32 +400,6 @@ test('the host renames and recolours a seat, and removes a player', async ({ bro
   await guestCtx.close();
 });
 
-test('presets are marked, and changing an option clears the mark', async ({ page }) => {
-  await page.goto('./');
-  await page.getByLabel('Your name').fill('Ana');
-  await page.getByRole('button', { name: 'Host a game' }).click();
-  await page.getByRole('button', { name: 'Rules and options' }).click();
-  const seconds = page.getByRole('group', { name: 'Time for a turn' });
-  // A new lobby opens with the rules for two.
-  await expect(page.getByRole('radio', { name: 'Two players' })).toBeChecked();
-  await expect(page.getByRole('radio', { name: '2', exact: true })).toBeChecked();
-  await expect(page.getByRole('switch', { name: 'Player trading' })).toBeChecked();
-  await expect(seconds.getByRole('radio', { name: '30 s' })).toBeChecked();
-  // Another number of players brings its own rules, and two bring theirs back.
-  await page.getByRole('radio', { name: '4', exact: true }).check();
-  await expect(page.getByRole('radio', { name: 'Standard' }).first()).toBeChecked();
-  await expect(seconds.getByRole('radio', { name: '60 s' })).toBeChecked();
-  await page.getByRole('radio', { name: '2', exact: true }).check();
-  await expect(page.getByRole('radio', { name: 'Two players' })).toBeChecked();
-  await page.getByRole('switch', { name: 'Friendly Robber' }).check();
-  await expect(page.getByRole('radio', { name: 'Two players' })).not.toBeChecked();
-  await page.getByRole('radio', { name: 'Long' }).check();
-  await expect(seconds.getByRole('radio', { name: '60 s' })).toBeChecked();
-  await expect(page.getByRole('switch', { name: 'Friendly Robber' })).not.toBeChecked();
-  await page.getByRole('button', { name: 'Done' }).click();
-  await expect(page.getByTestId('rules-summary')).toHaveText('2 players, 12 points to win');
-});
-
 test('the host sets what harbours ask, and only rates that make sense are offered', async ({
   page,
 }) => {
@@ -427,22 +408,23 @@ test('the host sets what harbours ask, and only rates that make sense are offere
   await page.getByLabel('Your name').fill('Ana');
   await page.getByRole('button', { name: 'Host a game' }).click();
   await page.getByRole('button', { name: 'Rules and options' }).click();
-  await page.getByTestId('more-rules').locator('summary').click();
+  await page.getByTestId('rules-trade').click();
   const any = page.getByRole('group', { name: 'Harbours for any resource' });
   const one = page.getByRole('group', { name: 'Harbours for one resource' });
-  const rate = (group: typeof any, n: number) => group.getByRole('radio', { name: `${n} to 1` });
+  const rate = (group: typeof any, n: number) => group.getByRole('radio', { name: `${n}:1` });
   await expect(rate(any, 3)).toBeChecked();
   await expect(rate(one, 2)).toBeChecked();
   await expect(rate(one, 4)).toHaveCount(0);
 
-  await page.getByRole('radio', { name: 'Busy harbours' }).check();
+  const close = page.getByTestId('rules-dialog').getByRole('button', { name: 'Close' });
+  await close.click();
+  await pickStyle(page, 'Busy harbours');
+  await page.getByTestId('rules-trade').click();
   await expect(rate(any, 2)).toBeChecked();
   await expect(rate(one, 1)).toBeChecked();
-  await expect(page.getByRole('radio', { name: '2', exact: true })).toBeChecked();
 
   // Harbours are never worse than the bank, nor one for a single resource worse than one for any.
   await rate(any, 4).check();
-  await expect(page.getByRole('radio', { name: 'Busy harbours' })).not.toBeChecked();
   await rate(one, 4).check();
   await rate(page.getByRole('group', { name: 'Two-player bank rate' }), 3).check();
   await expect(rate(any, 3)).toBeChecked();
@@ -463,7 +445,11 @@ test('the switches answer a tap on the switch itself, and points to win go from 
   await page.getByRole('button', { name: 'Host a game' }).click();
   await page.getByRole('button', { name: 'Rules and options' }).click();
   await page.getByRole('radio', { name: '4', exact: true }).check();
-  for (const name of ['Friendly Robber', 'Player trading']) {
+  for (const [group, name] of [
+    ['robber', 'Friendly Robber'],
+    ['trade', 'Player trading'],
+  ] as const) {
+    await page.getByTestId(`rules-${group}`).click();
     const toggle = page.getByRole('switch', { name });
     const was = await toggle.isChecked();
     // The drawn switch at the right end, where a finger goes, and not the middle of the row.
@@ -474,6 +460,7 @@ test('the switches answer a tap on the switch itself, and points to win go from 
     await expect(toggle).toBeChecked({ checked: !was });
     await tap();
     await expect(toggle).toBeChecked({ checked: was });
+    await page.getByTestId('rules-dialog').getByRole('button', { name: 'Close' }).click();
   }
 
   const points = page.getByRole('group', { name: 'Points to win' });
@@ -487,11 +474,14 @@ test('the switches answer a tap on the switch itself, and points to win go from 
 
   // Rules the host has changed stay when the number of players changes.
   await page.getByRole('radio', { name: '2', exact: true }).check();
-  await page.getByTestId('more-rules').locator('summary').click();
   // The bank asks for 4 cards, also with two players, and the discard limit says what is safe.
-  const bank = page.getByRole('group', { name: 'Two-player bank rate' });
-  await expect(bank.getByRole('radio', { name: '4 to 1' })).toBeChecked();
-  await expect(page.getByText('7 cards are safe. With 8 or more')).toBeVisible();
+  await inRules(page, 'trade', async (d) => {
+    const bank = d.getByRole('group', { name: 'Two-player bank rate' });
+    await expect(bank.getByRole('radio', { name: '4:1' })).toBeChecked();
+  });
+  await inRules(page, 'robber', (d) =>
+    expect(d.getByText('7 cards are safe. With 8 or more')).toBeVisible(),
+  );
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByTestId('rules-summary')).toHaveText('2 players, 3 points to win');
 });

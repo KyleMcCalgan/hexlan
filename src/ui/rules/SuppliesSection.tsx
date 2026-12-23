@@ -56,6 +56,7 @@ export function SuppliesSection({
       aria-label={t('supplies.title')}
     >
       <TileChoice
+        bare
         label={t('supplies.title')}
         value={ready.find((r) => sameSupplies(r.supplies, supplies))?.id ?? null}
         locked={locked}

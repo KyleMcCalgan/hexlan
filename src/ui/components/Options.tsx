@@ -23,6 +23,59 @@ function Fixed({
   );
 }
 
+/** Short options in one bar, beside their name when there is room. Real radio buttons. */
+export function Bar({
+  label,
+  note,
+  value,
+  options,
+  locked = false,
+  onChange,
+}: {
+  label: string;
+  note?: string | undefined;
+  value: string;
+  options: { value: string; text: string }[];
+  locked?: boolean;
+  onChange: (value: string) => void;
+}) {
+  const name = useId();
+  if (locked)
+    return (
+      <Fixed
+        label={label}
+        value={options.find((o) => o.value === value)?.text ?? value}
+        note={note}
+      />
+    );
+  return (
+    <fieldset className="card-row bar-row" aria-label={label}>
+      <span className="min-w-0 grow">
+        <span className="block font-extrabold" aria-hidden="true">
+          {label}
+        </span>
+        {note === undefined ? null : <span className="block text-sm text-ink-700">{note}</span>}
+      </span>
+      <span className="bar">
+        {options.map((o) => (
+          <label key={o.value}>
+            <input
+              type="radio"
+              name={name}
+              value={o.value}
+              checked={o.value === value}
+              onChange={() => {
+                onChange(o.value);
+              }}
+            />
+            <span>{o.text}</span>
+          </label>
+        ))}
+      </span>
+    </fieldset>
+  );
+}
+
 export interface Tile {
   value: string;
   text: string;
@@ -37,10 +90,13 @@ export function TileChoice({
   value,
   tiles,
   tileWidth,
+  bare = false,
   locked = false,
   onChange,
 }: {
   label: string;
+  /** The label is only for screen readers. */
+  bare?: boolean;
   /** Null when none of the tiles is the current state. */
   value: string | null;
   tiles: Tile[];
@@ -58,7 +114,7 @@ export function TileChoice({
     tileWidth === 120 ? '[--tile:120px]' : tileWidth === 64 ? '[--tile:64px]' : '[--tile:88px]';
   return (
     <fieldset className="min-w-0">
-      <legend className="group-title">{label}</legend>
+      <legend className={bare ? 'sr-only' : 'group-title'}>{label}</legend>
       <div className={`tiles ${width}`}>
         {tiles.map((tile) => (
           <label key={tile.value} className="tile">

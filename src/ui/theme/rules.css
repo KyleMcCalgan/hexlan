@@ -1,0 +1,206 @@
+/* The rules on one screen and the dialogs behind its tiles (D-086). */
+@layer components {
+  .menu-page:has(.rules) {
+    --sky: 44px;
+  }
+  .rules,
+  .rules-main,
+  .rules-groups {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+  .rules > *,
+  .rules-style {
+    grid-column: 1 / -1;
+  }
+  .rules-style {
+    display: flex;
+    min-height: 56px;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px;
+    text-align: left;
+  }
+  .rules-changed,
+  .rules-count {
+    border: 1px solid var(--color-gold-700);
+    border-radius: var(--radius-full);
+    background: var(--color-gold-300);
+    font-weight: 800;
+  }
+  .rules-changed {
+    padding: 0 8px;
+    font-size: var(--text-xs);
+  }
+  .rules-box {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 4px 2px;
+  }
+  .rules-box [role='group'] {
+    /* Stronger than the utility class of the stepper: two boxes have to fit side by side. */
+    gap: 2px !important;
+  }
+  .rules-group {
+    position: relative;
+    display: flex;
+    min-height: 76px;
+    flex-direction: column;
+    gap: 3px;
+    padding: 6px 9px;
+    text-align: left;
+  }
+  .rules-now {
+    color: var(--color-ink-700);
+    font-size: 13px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .rules-count {
+    position: absolute;
+    top: -7px;
+    right: -5px;
+    display: grid;
+    min-width: 24px;
+    height: 24px;
+    place-items: center;
+    font-size: var(--text-sm);
+  }
+  .rules-box[data-changed='true'],
+  .rules-group[data-changed='true'],
+  .rule[data-changed='true'] {
+    border-color: var(--color-gold-700);
+    box-shadow: 0 0 0 1px var(--color-gold-700);
+  }
+  .rules-foot {
+    display: flex;
+    gap: 8px;
+  }
+  .rules-foot > span {
+    flex: 1;
+  }
+  .rules-foot > span:last-child {
+    flex: 1.4;
+  }
+
+  .rule[data-changed='true'] {
+    border: 1px solid var(--color-gold-700);
+    border-radius: var(--radius-xl);
+    background: var(--color-gold-300);
+  }
+  .rule-normally {
+    padding: 1px 12px 2px;
+    font-size: var(--text-sm);
+    font-weight: 700;
+  }
+  .rules-pick {
+    display: flex;
+    width: 100%;
+    min-height: 56px;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    text-align: left;
+  }
+  .rules-pick[aria-current='true'] {
+    border-color: var(--color-gold-700);
+    background: linear-gradient(var(--color-gold-300), var(--color-gold-500));
+  }
+
+  .bar-row {
+    display: flex;
+    min-width: 0;
+    min-height: 56px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    padding: 5px 8px 5px 12px;
+  }
+  .bar {
+    display: flex;
+    max-width: 100%;
+    margin-left: auto;
+    border: 2px solid var(--color-cream-300);
+    border-radius: var(--radius-lg);
+    background: var(--color-cream-100);
+  }
+  .rules-box .bar {
+    margin-left: 0;
+  }
+  .bar label {
+    position: relative;
+    display: grid;
+    min-width: min-content;
+    min-height: 44px;
+    place-items: center;
+    padding: 2px 8px;
+    border-radius: 9px;
+    font-weight: 800;
+    line-height: 1.15;
+    text-align: center;
+  }
+  .bar label > span {
+    min-width: 28px;
+  }
+  .bar input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .bar label:has(:checked) {
+    background: linear-gradient(var(--color-gold-300), var(--color-gold-500));
+    box-shadow: inset 0 0 0 2px var(--color-gold-700);
+  }
+  .bar label:has(:focus-visible) {
+    outline: 3px solid var(--color-ink-900);
+    outline-offset: 1px;
+  }
+
+  @media (min-width: 600px) and (orientation: landscape) {
+    .menu-page:has(.rules) {
+      --sky: 14px;
+    }
+    .menu-card:has(.rules) {
+      max-width: 860px;
+    }
+    .rules {
+      grid-template-columns: 290px minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      gap: 8px 10px;
+    }
+    .rules > .rules-main,
+    .rules > .rules-foot {
+      grid-column: 1;
+    }
+    .rules > .rules-groups {
+      grid-column: 2;
+      grid-row: span 2;
+    }
+    .rules-box {
+      padding-inline: 0;
+    }
+    .rules-foot {
+      align-self: end;
+    }
+  }
+  @media (min-width: 800px) and (orientation: landscape) {
+    .rules {
+      grid-template-columns: 300px minmax(0, 1fr);
+    }
+    .rules > .rules-groups {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .rules-group {
+      min-height: 104px;
+    }
+  }
+}

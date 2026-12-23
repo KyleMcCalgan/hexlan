@@ -60,12 +60,16 @@ function same(a: unknown, b: unknown): boolean {
   return [...keys].every((k) => same(Reflect.get(a, k), Reflect.get(b, k)));
 }
 
-/** A drawn map and its supplies are no part of a preset (D-084): they stay, unless the preset has a board of its own. */
+/**
+ * A drawn map and the supplies are no part of a preset (D-084): they stay. Only a preset with a board of its own takes
+ * the place of a map, and of the supplies that came with it.
+ */
 function keepMap(from: GameConfig, to: GameConfig): GameConfig {
-  if (from.board.map === undefined || to.board.layout !== 'random') return to;
+  const { map } = from.board;
+  if (map !== undefined && to.board.layout !== 'random') return to;
   return {
     ...to,
-    board: { ...to.board, layout: 'custom', map: from.board.map },
+    board: map === undefined ? to.board : { ...to.board, layout: 'custom', map },
     supplies: from.supplies,
     victoryTarget: Math.min(to.victoryTarget, maxVictoryTarget(from.supplies)),
   };

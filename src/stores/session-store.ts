@@ -1,10 +1,11 @@
 import { create } from 'zustand';
-import type { SecretId } from '../engine';
+import type { PresetId, SecretId } from '../engine';
 import type { AppStorage, RejoinEntry } from '../persistence';
 import {
   ClientSession,
   HostSession,
   inspectPairingText,
+  matchingPreset,
   type SessionDeps,
   type SessionError,
 } from '../session';
@@ -26,6 +27,9 @@ interface SessionState {
   rejoining: boolean;
   /** Done when the session that was left has written its game. */
   leaving: Promise<void>;
+  /** The preset the host has picked, also after changing some of its rules. Null when that is not known. */
+  style: PresetId | null;
+  setStyle: (style: PresetId) => void;
   setDeps: (deps: SessionDeps) => void;
   setStorage: (storage: AppStorage) => void;
   setRejoining: (rejoining: boolean) => void;
@@ -77,6 +81,10 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   rejoin: null,
   rejoining: false,
   leaving: Promise.resolve(),
+  style: null,
+  setStyle: (style) => {
+    set({ style });
+  },
   setDeps: (deps) => {
     set({ deps });
   },
@@ -121,7 +129,9 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       saves: () => get().storage?.saves ?? null,
     });
     if (!created.ok) return created;
-    set({ session: created.session, playerName: name });
+    const lobby = created.session.lobby.get();
+    const style = lobby === null ? null : matchingPreset(lobby.config);
+    set({ session: created.session, playerName: name, style });
     wearColour(created.session);
     return { ok: true };
   },
@@ -152,6 +162,6 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   },
   discard: () => {
     const { session } = get();
-    set({ session: null, leaving: session?.leave() ?? Promise.resolve() });
+    set({ session: null, style: null, leaving: session?.leave() ?? Promise.resolve() });
   },
 }));

@@ -260,7 +260,7 @@ test('the host sets the supplies, and the target follows them', async ({ page })
   await page.getByLabel('Your name').fill('Ana');
   await page.getByRole('button', { name: 'Host a game' }).click();
   await page.getByRole('button', { name: 'Rules and options' }).click();
-  await page.getByText('More rules').click();
+  await page.getByTestId('rules-supplies').click();
   const supplies = page.getByTestId('supplies');
   const amount = (name: string) => supplies.getByRole('group', { name });
   const target = page.getByRole('group', { name: 'Points to win' }).locator('output');

@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { board, pair, placeNext } from './support/two-players';
+import { timerOff } from './support/rules';
 
 /**
  * Going on with a game after an app was closed (D-082): a page reload stands for the closed app. Two browser
@@ -78,7 +79,7 @@ test('both apps are closed and opened again, and the same game goes on', async (
   await host.getByRole('button', { name: 'Host a game' }).click();
   await host.getByRole('button', { name: 'Rules and options' }).click();
   await host.getByRole('radio', { name: '2', exact: true }).check();
-  await host.getByRole('switch', { name: 'Turn timer' }).uncheck();
+  await timerOff(host);
   await host.getByRole('button', { name: 'Done' }).click();
   await host.getByRole('button', { name: 'Add a player' }).click();
   await guest.goto('./');

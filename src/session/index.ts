@@ -7,6 +7,7 @@ export {
   PRESET_IDS,
   baseBankRate,
   matchingPreset,
+  withPreset,
   presetConfig,
   DEFAULT_SUPPLIES,
   MAP_LIMITS,
