@@ -12,6 +12,12 @@ const STROKE = {
   4: 'stroke-seat-4',
 } as const;
 
+/** The points written beside the plot, below the target. Up to 30 are played for, and the numbers need their room. */
+export function pointTicks(target: number): number[] {
+  const [step, gap] = target > 20 ? [5, 2] : [2, 1];
+  return Array.from({ length: Math.ceil((target - gap) / step) }, (_, i) => i * step);
+}
+
 /**
  * Everybody's points turn by turn. The lines are the players' colours in a dark casing, because one of them is as
  * light as the paper, and each change carries the player's shape. The names stand beside it, the winner on top.
@@ -29,7 +35,7 @@ export function RacePage({ view, stats }: { view: GameView; stats: GameStats }) 
   const top = Math.max(target, ...lines.flatMap((l) => l.steps.map((s) => s.points))) + 0.6;
   const x = (at: number) => (at / turns) * 100;
   const y = (points: number) => 100 - (points / top) * 100;
-  const ticks = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18].filter((n) => n < target - 1);
+  const ticks = pointTicks(target);
   const list = standings(view);
   return (
     <div className="recap-split" data-testid="points-chart">

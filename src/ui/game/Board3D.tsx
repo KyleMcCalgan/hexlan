@@ -4,19 +4,20 @@ import type { GameView } from '@/engine';
 import { t } from '@/i18n';
 import {
   closedPath,
-  coastline,
+  coastlines,
   hexPoint,
   hexPolygonCorners,
   parseHex,
   vertexPoint,
 } from './board-geometry';
-import { controls } from './board-controls';
+import { controls, buyCorner } from './board-controls';
 import { boardData, piecesOf, previewPiece, standsOn } from './board-data';
 import { LitHex, type LitTile } from './LitHex';
 import { ResetView } from './ResetView';
 import { CoastLight } from './SevenAlarm';
 import { nearestSpot, tileAt, type Target } from './targets';
 import { usePlaced } from './use-placed';
+import { watchContext } from './watch-context';
 
 interface Board3DProps {
   view: GameView;
@@ -33,12 +34,12 @@ interface Board3DProps {
   onFail: () => void;
 }
 
+/** Tiles of the standard island. */
+const STANDARD_TILES = 19;
 /** A finger covers about this much (CSS pixels). */
 const REACH = 44;
 /** Moving further than this turns a tap into a drag. */
 const SLIP = 10;
-/** How long to wait for the browser to give a lost graphics context back. */
-const RESTORE_MS = 4000;
 
 /**
  * The 3D board. three.js draws the island; the spots that can be tapped are ordinary buttons kept in place over
@@ -54,17 +55,18 @@ export function Board3D({ view, targets, chosen, lit, alarm, onPick, onFail }: B
   const sceneRef = useRef<BoardScene | null>(null);
   const [ready, setReady] = useState(false);
   const [moved, setMoved] = useState(false);
-  const latest = useRef({ view, targets, onFail });
+  const land = Object.keys(view.board.hexes).join(' ');
+  const shores = useMemo(() => coastlines(land.split(' '), 1), [land]);
+  const latest = useRef({ view, targets, shores, onFail });
   useLayoutEffect(() => {
-    latest.current = { view, targets, onFail };
+    latest.current = { view, targets, shores, onFail };
   });
 
   /** Moves the buttons and the outlines to where their spots are on the screen now. */
   const place = useRef(() => {
     const scene = sceneRef.current;
     if (scene === null || layer.current === null) return;
-    const [o, e] = [scene.project(0, 0), scene.project(1, 0)];
-    const unit = Math.hypot(e.x - o.x, e.y - o.y);
+    const unit = scene.tileSize();
     const buttons = layer.current.children;
     latest.current.targets.forEach((target, i) => {
       const el = buttons[i];
@@ -91,12 +93,10 @@ export function Board3D({ view, targets, chosen, lit, alarm, onPick, onFail }: B
         .join(' ');
       for (const shape of tile.children) shape.setAttribute('points', points);
     }
-    const paths = coast.current?.querySelectorAll('path') ?? [];
-    if (paths.length > 0) {
-      const shore = coastline(Object.keys(latest.current.view.board.hexes), 1);
-      const line = closedPath(shore.map((p) => scene.project(p.x, p.y)));
-      for (const path of paths) path.setAttribute('d', line);
-    }
+    [...(coast.current?.children ?? [])].forEach((island, i) => {
+      const line = closedPath((latest.current.shores[i] ?? []).map((p) => scene.project(p.x, p.y)));
+      for (const path of island.children) path.setAttribute('d', line);
+    });
     for (const hole of holes.current?.children ?? []) {
       const { x, y } = vertexPoint(hole.getAttribute('data-at') ?? '', 1);
       const at = scene.project(x, y);
@@ -114,23 +114,10 @@ export function Board3D({ view, targets, chosen, lit, alarm, onPick, onFail }: B
     let scene: BoardScene | null = null;
     let over = false;
     const stopped = () => over;
-    let timer = 0;
     const fail = () => {
       if (!stopped()) latest.current.onFail();
     };
-    const onLost = () => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        // Browsers take the context away from a hidden page and give it back later: keep waiting then.
-        if (document.visibilityState === 'hidden') onLost();
-        else fail();
-      }, RESTORE_MS);
-    };
-    const onRestored = () => {
-      window.clearTimeout(timer);
-    };
-    canvas.addEventListener('webglcontextlost', onLost);
-    canvas.addEventListener('webglcontextrestored', onRestored);
+    const unwatch = watchContext(canvas, fail);
     const observer = new ResizeObserver(() => sceneRef.current?.resize());
 
     const build = async () => {
@@ -138,7 +125,8 @@ export function Board3D({ view, targets, chosen, lit, alarm, onPick, onFail }: B
       if (stopped()) return;
       scene = new BoardScene(canvas, { background: null, surface: host });
       const made = scene;
-      made.obstacles = () => controls(host);
+      const big = Object.keys(latest.current.view.board.hexes).length > STANDARD_TILES;
+      made.obstacles = () => [...controls(host), ...(big ? buyCorner(host) : [])];
       made.onDraw = () => {
         place.current();
       };
@@ -159,10 +147,8 @@ export function Board3D({ view, targets, chosen, lit, alarm, onPick, onFail }: B
 
     return () => {
       over = true;
-      window.clearTimeout(timer);
       observer.disconnect();
-      canvas.removeEventListener('webglcontextlost', onLost);
-      canvas.removeEventListener('webglcontextrestored', onRestored);
+      unwatch();
       sceneRef.current = null;
       scene?.dispose();
       canvas.remove();
@@ -205,7 +191,7 @@ export function Board3D({ view, targets, chosen, lit, alarm, onPick, onFail }: B
       <div
         ref={surface}
         role="group"
-        aria-label={t('board.diagramLabel')}
+        aria-label={t('board.diagramLabel', { n: Object.keys(view.board.hexes).length })}
         data-testid="board"
         data-renderer="3d"
         data-ready={ready}
@@ -241,12 +227,11 @@ export function Board3D({ view, targets, chosen, lit, alarm, onPick, onFail }: B
             ends: target.ends.map((p) => scene.project(p.x, p.y)),
           }));
           const tap = { x: e.clientX - box.left, y: e.clientY - box.top };
-          const [o, one] = [scene.project(0, 0), scene.project(1, 0)];
           const tiles = Object.keys(view.board.hexes).map((id) => {
             const p = hexPoint(id, 1);
             return { id, at: scene.project(p.x, p.y) };
           });
-          const tile = tileAt(tap, tiles, Math.hypot(one.x - o.x, one.y - o.y));
+          const tile = tileAt(tap, tiles, scene.tileSize());
           // On the number itself a tap asks about the tile, unless the tiles are what can be chosen.
           const aboutTile = tile?.onNumber === true && !targets.some((x) => x.kind === 'hex');
           const spot = aboutTile ? null : nearestSpot(tap, spots, REACH);
@@ -263,7 +248,7 @@ export function Board3D({ view, targets, chosen, lit, alarm, onPick, onFail }: B
                 : Object.keys(view.pieces.buildings).map((id) => <circle key={id} data-at={id} />)}
             </g>
           </mask>
-          <g ref={coast}>{ready && alarm ? <CoastLight /> : null}</g>
+          <g ref={coast}>{ready && alarm ? shores.map((_, i) => <CoastLight key={i} />) : null}</g>
           <g ref={tiles} mask="url(#lit-mask)">
             {ready ? lit.map((tile) => <LitHex key={tile.id} tile={tile} />) : null}
           </g>

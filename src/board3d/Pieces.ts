@@ -4,7 +4,7 @@ import type { Harbour, HexCoord, Piece } from './layout';
 import { cornerToWorld, hexToWorld } from './layout';
 import { createRobberFace, robberSpot, type TokenStyle } from './NumberToken';
 import { SEAT_COLOUR } from './palette';
-import { portMatrices, portPlace, signFace, type PortPlace } from './Ports';
+import { portMatrices, portPlace, signFaces, type PortPlace } from './Ports';
 import { TILE_HEIGHT } from './TerrainRenderer';
 
 /** Camps and towns are modelled at a natural size and drawn a little larger so they read on a phone. */
@@ -210,7 +210,7 @@ export class PieceFactory {
     });
   }
 
-  /** Docks with a sign, one per place. The dock and the sign's frame are instanced; the painted faces are not. */
+  /** Docks with a sign, one per place. All of it is instanced; signs with the same picture and rate share one mesh. */
   buildPorts(places: PortPlace[]): THREE.Group {
     const group = new THREE.Group();
     group.name = 'ports';
@@ -227,7 +227,7 @@ export class PieceFactory {
       at.map((m) => m.sign),
       0,
     );
-    for (const place of places) group.add(signFace(place));
+    for (const faces of signFaces(places)) group.add(faces);
     return group;
   }
 

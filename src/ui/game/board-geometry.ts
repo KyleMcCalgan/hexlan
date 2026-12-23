@@ -84,38 +84,51 @@ export function edgeHexIds(id: string): string[] {
 }
 
 /**
- * The outline of the island, corner after corner, a little out to sea. Built from the sides that only one tile has.
+ * The outer shore of every island, corner after corner, a little out to sea. Built from the sides that only one tile
+ * has. The shores of lakes are left out.
  */
-export function coastline(hexIds: readonly string[], size = HEX_SIZE): Point[] {
+export function coastlines(hexIds: readonly string[], size = HEX_SIZE): Point[][] {
   const key = (p: Point) => `${Math.round((p.x / size) * 100)},${Math.round((p.y / size) * 100)}`;
   const sides = new Map<string, { from: Point; to: Point }>();
+  /** The middles of the tiles around each corner. */
+  const around = new Map<string, Point[]>();
   for (const id of hexIds) {
     const corners = hexPolygonCorners(id, size);
     corners.forEach((from, i) => {
       const to = corners[(i + 1) % corners.length] ?? from;
+      around.set(key(from), [...(around.get(key(from)) ?? []), hexPoint(id, size)]);
       // The neighbour has the same side the other way round.
       if (!sides.delete(`${key(to)} ${key(from)}`))
         sides.set(`${key(from)} ${key(to)}`, { from, to });
     });
   }
+  /** Away from the land: every side of the line moves out by the same distance. */
+  const outwards = (p: Point): Point => {
+    const land = around.get(key(p)) ?? [];
+    const dx = p.x - land.reduce((sum, c) => sum + c.x, 0) / land.length;
+    const dy = p.y - land.reduce((sum, c) => sum + c.y, 0) / land.length;
+    const k = (COAST_OUT * size) / Math.hypot(dx, dy);
+    return { x: p.x + dx * k, y: p.y + dy * k };
+  };
   const next = new Map([...sides.values()].map((s) => [key(s.from), s]));
-  const line: Point[] = [];
-  let side = [...sides.values()][0];
-  while (side !== undefined && line.length < sides.size) {
-    line.push(side.from);
-    side = next.get(key(side.to));
+  const lines: Point[][] = [];
+  for (const [start] of next) {
+    const line: Point[] = [];
+    let area = 0;
+    let at = start;
+    for (let side = next.get(at); side !== undefined; side = next.get(at)) {
+      next.delete(at);
+      line.push(side.from);
+      area += side.from.x * side.to.y - side.to.x * side.from.y;
+      at = key(side.to);
+    }
+    // Land lies to the right on the way round an island, so the way round a lake goes against the clock.
+    if (area > 0) lines.push(line.map(outwards));
   }
-  const middle = { x: 0, y: 0 };
-  for (const p of line) {
-    middle.x += p.x / line.length;
-    middle.y += p.y / line.length;
-  }
-  return line.map((p) => ({
-    x: middle.x + (p.x - middle.x) * COAST_OUT,
-    y: middle.y + (p.y - middle.y) * COAST_OUT,
-  }));
+  return lines;
 }
-const COAST_OUT = 1.05;
+/** In tile sizes. */
+const COAST_OUT = 0.23;
 
 /** A closed SVG path through these points. */
 export function closedPath(points: readonly Point[]): string {

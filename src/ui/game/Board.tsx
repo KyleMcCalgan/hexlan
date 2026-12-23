@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, MouseEvent } from 'react';
 import type { GameView } from '@/engine';
 import { t } from '@/i18n';
 import { NumberToken } from '../board/NumberToken';
@@ -8,7 +8,7 @@ import {
   HEX_SIZE,
   bounds,
   closedPath,
-  coastline,
+  coastlines,
   edgeEnds,
   edgeHexIds,
   hexPoint,
@@ -18,7 +18,7 @@ import {
 import { colourIndex, harbourName, harbourRate, resourceName } from './format';
 import { LitHex, type LitTile } from './LitHex';
 import { CoastLight } from './SevenAlarm';
-import type { Target } from './targets';
+import { nearestSpot, tileAt, type Target } from './targets';
 import { usePlaced } from './use-placed';
 
 const TERRAIN_FILL = {
@@ -47,6 +47,23 @@ interface BoardProps {
   alarm: boolean;
   /** The spot that was tapped, or else the tile. Both are null for a tap on the sea. */
   onPick: (target: Target | null, tile: string | null) => void;
+}
+
+/** A tap this close to a spot is meant for it, in CSS pixels. */
+const REACH = 22;
+
+function spotNear(
+  e: MouseEvent<SVGSVGElement>,
+  targets: readonly Target[],
+  tile: string | null,
+): Target | null {
+  const screen = e.currentTarget.getScreenCTM();
+  if (screen === null) return null;
+  const { x, y } = new DOMPoint(e.clientX, e.clientY).matrixTransform(screen.inverse());
+  const tap = { x: x / HEX_SIZE, y: y / HEX_SIZE };
+  if (tile !== null && tileAt(tap, [{ id: tile, at: hexPoint(tile, 1) }], 1)?.onNumber === true)
+    return null;
+  return nearestSpot(tap, targets, REACH / (screen.a * HEX_SIZE));
 }
 
 const PUFFS = 11;
@@ -80,17 +97,22 @@ export function Board({ view, targets, chosen, lit, alarm, onPick }: BoardProps)
     <svg
       viewBox={`${box.minX.toFixed(1)} ${box.minY.toFixed(1)} ${box.width.toFixed(1)} ${box.height.toFixed(1)}`}
       role="group"
-      aria-label={t('board.diagramLabel')}
+      aria-label={t('board.diagramLabel', { n: hexIds.length })}
       data-testid="board"
       data-renderer="flat"
       className="h-full w-full overflow-visible"
       onClick={(e) => {
         const at = e.target as Element;
         if (at.closest('[data-spot]') !== null) return;
-        onPick(null, at.closest('[data-hex]')?.getAttribute('data-hex') ?? null);
+        const tile = at.closest('[data-hex]')?.getAttribute('data-hex') ?? null;
+        // The spots are small on a big board: a tap close to one means it, unless it is on the number of a tile.
+        const spot = spotNear(e, targets, tile);
+        onPick(spot, spot === null ? tile : null);
       }}
     >
-      {alarm ? <CoastLight line={closedPath(coastline(hexIds))} /> : null}
+      {alarm
+        ? coastlines(hexIds).map((line, i) => <CoastLight key={i} line={closedPath(line)} />)
+        : null}
       {hexIds.map((h) => {
         const cell = view.board.hexes[h];
         if (cell === undefined) return null;

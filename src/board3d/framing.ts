@@ -47,20 +47,30 @@ function placements(
   }));
   const xs = scaled.map((p) => p.x);
   const ys = scaled.map((p) => p.y);
-  const [x0, x1] = [margin - Math.min(...xs), width - margin - Math.max(...xs)];
-  const [y0, y1] = [margin - Math.min(...ys), height - margin - Math.max(...ys)];
+  const [left, right] = [Math.min(...xs), Math.max(...xs)];
+  const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
+  const [x0, x1] = [margin - left, width - margin - right];
+  const [y0, y1] = [margin - top, height - margin - bottom];
   if (x1 < x0 || y1 < y0) return [];
   const out: ScreenPoint[] = [];
   for (let c = 0; c <= COLUMNS; c += 1) {
     for (let r = 0; r <= ROWS; r += 1) {
       const dx = x0 + ((x1 - x0) * c) / COLUMNS;
       const dy = y0 + ((y1 - y0) * r) / ROWS;
-      const clear = obstacles.every((o) =>
-        scaled.every((p) => {
-          const x = p.x + dx;
-          const y = p.y + dy;
-          return x <= o.left || x >= o.right || y <= o.top || y >= o.bottom;
-        }),
+      // Most places are clear of most obstacles as a whole; only the others need a look at every point.
+      const apart = (o: ScreenRect) =>
+        right + dx <= o.left ||
+        left + dx >= o.right ||
+        bottom + dy <= o.top ||
+        top + dy >= o.bottom;
+      const clear = obstacles.every(
+        (o) =>
+          apart(o) ||
+          scaled.every((p) => {
+            const x = p.x + dx;
+            const y = p.y + dy;
+            return x <= o.left || x >= o.right || y <= o.top || y >= o.bottom;
+          }),
       );
       if (clear) out.push({ x: dx, y: dy });
     }

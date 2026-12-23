@@ -46,7 +46,9 @@ test('a drawn map is played, kept by the other player, and resumed', async ({ br
   // Tried out.
   await host.getByRole('button', { name: 'Preview' }).click();
   const preview = host.getByTestId('preview-dialog');
-  await expect(preview.getByTestId('map-preview')).toBeVisible();
+  await expect(preview.getByTestId('map-preview')).toHaveAttribute('data-ready', 'true', {
+    timeout: 30_000,
+  });
   await host.waitForTimeout(SHOTS === undefined ? 0 : 3000);
   await shot(host, 'preview');
   await preview.getByRole('button', { name: 'Shuffle' }).click();
@@ -70,9 +72,12 @@ test('a drawn map is played, kept by the other player, and resumed', async ({ br
   await host.getByRole('radio', { name: 'My map' }).click();
   await host.getByTestId('map-picker').getByRole('button', { name: 'Twins' }).first().click();
   await expect(host.getByTestId('chosen-map')).toHaveText('Twins');
+  await host.getByText('More rules').click();
   const supplies = host.getByTestId('supplies');
   await supplies.scrollIntoViewIfNeeded();
   await supplies.getByRole('radio', { name: /^Fit/ }).check();
+  await supplies.getByRole('button', { name: 'Keep with this map' }).click();
+  await expect(supplies.getByRole('button', { name: 'Keep with this map' })).toHaveCount(0);
   await shot(host, 'rules');
   await host.getByRole('button', { name: 'Done' }).click();
   await host.getByRole('button', { name: 'Add a player' }).click();

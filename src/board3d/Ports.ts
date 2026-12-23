@@ -227,9 +227,24 @@ export function portMatrices({ x, z, angle }: PortPlace): {
   return { dock, sign };
 }
 
-export function signFace(place: PortPlace): THREE.Mesh {
-  const mesh = face(place.resource ?? 'any', place.ratio).clone();
-  mesh.position.setFromMatrixPosition(portMatrices(place).sign);
-  mesh.position.y += SIGN_RADIUS * FACE_HEIGHT + 0.001;
-  return mesh;
+/** The painted faces of all signs: one mesh for each picture and rate, however many ports there are. */
+export function signFaces(places: readonly PortPlace[]): THREE.InstancedMesh[] {
+  const groups = new Map<THREE.Mesh, PortPlace[]>();
+  for (const place of places) {
+    const mesh = face(place.resource ?? 'any', place.ratio);
+    groups.set(mesh, [...(groups.get(mesh) ?? []), place]);
+  }
+  return [...groups].map(([mesh, list]) => {
+    const all = new THREE.InstancedMesh(mesh.geometry, mesh.material, list.length);
+    const at = new THREE.Vector3();
+    const one = new THREE.Vector3(1, 1, 1);
+    list.forEach((place, i) => {
+      at.setFromMatrixPosition(portMatrices(place).sign);
+      at.y += SIGN_RADIUS * FACE_HEIGHT + 0.001;
+      all.setMatrixAt(i, new THREE.Matrix4().compose(at, mesh.quaternion, one));
+    });
+    all.name = mesh.name;
+    all.receiveShadow = true;
+    return all;
+  });
 }

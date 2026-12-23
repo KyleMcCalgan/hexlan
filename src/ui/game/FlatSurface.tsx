@@ -1,10 +1,16 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import type { Point } from '../board/geometry';
-import { REST, follow, zoomAt } from './flat-view';
+import { REST, follow, mostZoom, zoomAt, type Size } from './flat-view';
 import { ResetView } from './ResetView';
 
 /** Moving further than this turns a tap into a drag. The same as on the 3D board. */
 const SLIP = 10;
+
+/** How far the drawing inside `box` can be zoomed. */
+function mostOf(box: HTMLElement | null, room: Size): number | undefined {
+  const board = box?.querySelector('svg')?.viewBox.baseVal;
+  return board === undefined ? undefined : mostZoom(board, room);
+}
 
 /**
  * The whole screen behind the controls while the flat board is shown. It moves like the 3D board: one finger or the
@@ -33,7 +39,8 @@ export function FlatSurface({ children }: { children: ReactNode }) {
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       const point = at(e);
-      setView((v) => zoomAt(v, point, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), size()));
+      const factor = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015));
+      setView((v) => zoomAt(v, point, factor, size(), mostOf(box.current, size())));
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => {
@@ -70,8 +77,8 @@ export function FlatSurface({ children }: { children: ReactNode }) {
           const before = [...held.values()];
           held.set(e.pointerId, at(e));
           const after = [...held.values()];
-          const room = size();
-          setView((v) => follow(v, before, after, room));
+          const [room, limit] = [size(), mostOf(box.current, size())];
+          setView((v) => follow(v, before, after, room, limit));
         }}
         onPointerUp={lift}
         onPointerCancel={lift}

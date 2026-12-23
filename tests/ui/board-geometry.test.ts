@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { topology } from '../../src/engine';
 import {
-  coastline,
+  coastlines,
   edgeEnds,
   edgeHexIds,
+  hexPoint,
   hexPolygonCorners,
   vertexHexIds,
   vertexPoint,
 } from '../../src/ui/game/board-geometry';
+import { SHAPES } from '../kit/board-map-kit';
 
 const near = (a: { x: number; y: number }, b: { x: number; y: number }) =>
   Math.hypot(a.x - b.x, a.y - b.y) < 1e-6;
@@ -52,19 +54,41 @@ describe('board geometry from ids matches the engine topology', () => {
     }
   });
 
-  it('goes once around the island, through every corner of the coast', () => {
-    const land = Object.keys(t.hexCoord);
+  it('goes once around the standard island, a little out to sea', () => {
     const coast = t.vertices.filter((v) => (t.vertexHexes[v] ?? []).length < 3);
-    const line = coastline(land);
+    const [line = [], ...others] = coastlines(t.hexes, 1);
+    expect(others).toEqual([]);
     expect(line).toHaveLength(coast.length);
-    // Drawn a little out to sea around the middle of the island, which is tile 0,0.
-    const back = line.map((p) => ({ x: p.x / 1.05, y: p.y / 1.05 }));
-    for (const v of coast) expect(back.some((p) => near(p, vertexPoint(v)))).toBe(true);
-    // Neighbours in the line are one side apart, also from the last to the first.
-    back.forEach((p, i) => {
-      const next = back[(i + 1) % back.length] ?? p;
-      expect(Math.hypot(p.x - next.x, p.y - next.y)).toBeCloseTo(40);
-    });
-    expect(coastline([])).toEqual([]);
+    for (const v of coast) {
+      const p = vertexPoint(v, 1);
+      const out = line.filter((q) => Math.abs(Math.hypot(p.x - q.x, p.y - q.y) - 0.23) < 1e-6);
+      // Further from the middle than the corner itself.
+      expect(out.some((q) => Math.hypot(q.x, q.y) > Math.hypot(p.x, p.y) + 0.15)).toBe(true);
+    }
+    expect(coastlines([])).toEqual([]);
+  });
+
+  it.each(Object.entries(SHAPES))('goes around every island of an odd map: %s', (_, shape) => {
+    const map = topology(shape.tiles);
+    const islands: string[][] = [];
+    const left = new Set(map.hexes);
+    for (const first of map.hexes) {
+      if (!left.delete(first)) continue;
+      const island = [first];
+      for (const h of island)
+        for (const n of map.hexNeighbours[h] ?? []) if (left.delete(n)) island.push(n);
+      islands.push(island);
+    }
+    const lines = coastlines(shape.tiles, 1);
+    expect(lines).toHaveLength(islands.length);
+    for (const line of lines) {
+      // In the sea all the way, and one island only.
+      for (const p of line)
+        for (const h of map.hexes) {
+          const c = hexPoint(h, 1);
+          expect(Math.hypot(p.x - c.x, p.y - c.y)).toBeGreaterThan(0.86);
+        }
+      expect(line.length).toBeGreaterThanOrEqual(6);
+    }
   });
 });

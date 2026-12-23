@@ -451,7 +451,7 @@ export const en = {
   'board.listRow': 'Row {row}: {hexes}',
   'board.listPieces': '{name}: {settlements} settlements, {cities} cities, {roads} roads',
   'board.listHarbours': 'Harbours: {list}',
-  'board.diagramLabel': 'The island: nineteen tiles with number tokens, pieces and the robber',
+  'board.diagramLabel': 'The board: {n} tiles with number tokens, pieces and the robber',
 
   'trade.title': 'Trade',
   'trade.with': 'Trade with',
@@ -843,6 +843,19 @@ export const en = {
 
   // Supplies (D-084)
   'supplies.title': 'Supplies',
+  'supplies.bank': 'Cards of each resource in the bank',
+  'supplies.roads': 'Roads for each player',
+  'supplies.settlements': 'Settlements for each player',
+  'supplies.cities': 'Cities for each player',
+  'supplies.deck': 'Development cards',
+  'supplies.standard': 'Standard amounts',
+  'supplies.fit': 'Fit to this map ({n} tiles)',
+  'supplies.keep': 'Keep with this map',
+  'supplies.keepNote': 'These are not the amounts that "{name}" brings along.',
+  'supplies.kept': '"{name}" now brings these amounts along.',
+  'supplies.most': 'With these amounts, a game can go up to {n} points.',
+  'supplies.lowered':
+    'Points to win went down from {from} to {to}: more is out of reach with these amounts.',
 
   // Unfinished games (D-082)
   'resume.title': 'Unfinished game',
