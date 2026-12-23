@@ -14,6 +14,7 @@ import { TerrainDefs } from '../board/TerrainDefs';
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
 import { MenuPage, Waiting } from '../components/MenuPage';
+import { KeepMap } from '../maps/KeepMap';
 import { SoundButton } from '../components/SoundButton';
 import { closeMessage } from '../close-message';
 import { Board } from '../game/Board';
@@ -322,6 +323,7 @@ function GameBody({ session }: { session: ActiveSession }) {
   };
 
   const over = phase === 'GAME_OVER';
+  const drawn = view.config.board.map;
   const canAct = phase === 'MAIN' && hints.myTurn && !hints.placingFreeRoad && !rolling;
   const notNow = canAct
     ? undefined
@@ -702,14 +704,18 @@ function GameBody({ session }: { session: ActiveSession }) {
             </Button>
             <SoundButton />
           </div>
-          <Button
-            variant="danger"
-            className="w-full"
-            onClick={over || status === 'closed' ? goHome : open('leave')}
-          >
-            <Art name="door" size={22} />
-            {session.role === 'host' ? t('game.close') : t('game.leave')}
-          </Button>
+          {/* Beside the way out, so that a drawn map does not make the menu higher than a small phone. */}
+          <div className={drawn === undefined ? 'contents' : 'menu-grid'}>
+            {drawn === undefined ? null : <KeepMap map={drawn} />}
+            <Button
+              variant="danger"
+              className="w-full"
+              onClick={over || status === 'closed' ? goHome : open('leave')}
+            >
+              <Art name="door" size={22} />
+              {session.role === 'host' ? t('game.close') : t('game.leave')}
+            </Button>
+          </div>
         </Dialog>
       ) : null}
       {dialog === 'leave' ? (

@@ -15,6 +15,7 @@ import { MenuPage } from '../components/MenuPage';
 import { Count, Fold, TileChoice, Toggle } from '../components/Options';
 import { RESOURCE_LIST } from '../game/format';
 import { useObservable } from '../hooks/use-observable';
+import { BoardChoice } from '../maps/BoardChoice';
 
 export function RulesScreen() {
   const session = useSessionStore((s) => s.session);
@@ -82,19 +83,6 @@ export function RulesScreen() {
         ]}
         onChange={(v) => {
           update({ seatOrderMode: v as 'lobby' | 'random' });
-        }}
-      />
-      <TileChoice
-        label={t('rules.boardLayout')}
-        value={config.board.layout}
-        locked={locked}
-        tileWidth={120}
-        tiles={[
-          { value: 'random', text: t('rules.boardLayout.random') },
-          { value: 'beginner', text: t('rules.boardLayout.beginner') },
-        ]}
-        onChange={(v) => {
-          update({ board: { layout: v as 'random' | 'beginner' } });
         }}
       />
       <TileChoice
@@ -300,6 +288,7 @@ export function RulesScreen() {
             </>
           ) : null}
         </div>
+        <BoardChoice board={config.board} locked={locked} update={update} />
         <TileChoice
           label={t('rules.preset')}
           value={matchingPreset(config)}

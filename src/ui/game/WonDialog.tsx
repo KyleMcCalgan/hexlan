@@ -8,6 +8,7 @@ import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
 import { rivalryOf } from '../leaderboard/count';
 import { ScoreLine } from '../leaderboard/ScoreLine';
+import { KeepMap } from '../maps/KeepMap';
 import { colourIndex, seatName } from './format';
 import { SeatLabel } from './SeatLabel';
 import { highlights, signed, standings, type HighlightId } from './summary';
@@ -84,6 +85,7 @@ export function WonDialog({
   if (view.winner === null) return null;
   const list = standings(view);
   const mine = view.winner === view.forSeat;
+  const { map } = view.config.board;
   const hidden = list.filter((s) => s.hidden > 0);
   return (
     <Dialog
@@ -142,6 +144,11 @@ export function WonDialog({
         <p role="status" className="text-center text-sm">
           {note}
         </p>
+      )}
+      {map === undefined ? null : (
+        <div className="won-map">
+          <KeepMap map={map} />
+        </div>
       )}
       <div className="won-actions">
         {summary === null ? null : <RunningScore view={view} summary={summary} />}

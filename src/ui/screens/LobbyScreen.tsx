@@ -14,6 +14,7 @@ import { colourIndex } from '../game/format';
 import { SamePlayerChoice, SamePlayerNotice } from '../leaderboard/SamePlayer';
 import { useObservable } from '../hooks/use-observable';
 import { usePairing } from '../hooks/use-pairing';
+import { MapThumb } from '../maps/MapThumb';
 import { PairingSheet } from './PairingSheet';
 
 const COLOURS: ColourId[] = ['c1', 'c2', 'c3', 'c4'];
@@ -138,6 +139,7 @@ function LobbyView({ session }: { session: ActiveSession }) {
   // The first free seat is where the next player goes, so that row is the "Add a player" button.
   const nextFree = isHost && !started ? lobby.seats.find((s) => s.state === 'empty') : undefined;
   const allTaken = lobby.seats.every(isTaken);
+  const { map } = lobby.config.board;
 
   return (
     <MenuPage title={t('lobby.title')}>
@@ -241,8 +243,14 @@ function LobbyView({ session }: { session: ActiveSession }) {
                   players: lobby.config.playerCount,
                   target: lobby.config.victoryTarget,
                 })}
+                {map === undefined ? null : (
+                  <span className="block font-bold [overflow-wrap:anywhere]">
+                    {t('lobby.rulesMap', { name: map.name })}
+                  </span>
+                )}
               </span>
             </span>
+            {map === undefined ? null : <MapThumb shape={map} className="thumb-row" />}
             <Art name="chevron" size={18} />
           </button>
           {session.role === 'host' ? (
