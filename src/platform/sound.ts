@@ -16,18 +16,26 @@ const NAMES: readonly SoundName[] = [
   'turn',
   'win',
 ];
-const KEY = 'hexlan.sound';
+const KEY = 'hexlan.volume';
+/** The on and off switch of earlier versions: a phone that had sound off stays silent. */
+const OLD_KEY = 'hexlan.sound';
 /** A sound that is not ready this long after its moment is left out: late, it would only confuse. */
 const TOO_LATE_MS = 300;
 /** Encoding puts a few hundredths of a second of silence in front. */
 const SILENCE = 0.003;
 
+const inRange = (volume: number): number => Math.min(1, Math.max(0, volume));
+
 /** `localStorage` can be missing or refuse. Then the choice only lasts until the app closes. */
-function remembered(): boolean {
+function remembered(): number {
   try {
-    return localStorage.getItem(KEY) !== 'off';
+    const stored = localStorage.getItem(KEY);
+    // `Number` reads a blank string as 0, which would silence the phone over nothing.
+    if (stored !== null && stored.trim() !== '' && Number.isFinite(Number(stored)))
+      return inRange(Number(stored));
+    return localStorage.getItem(OLD_KEY) === 'off' ? 0 : 1;
   } catch {
-    return true;
+    return 1;
   }
 }
 
@@ -38,8 +46,12 @@ function startOf(buffer: AudioBuffer): number {
 
 /** The sound effects through Web Audio. Anything that goes wrong means silence, never an error. */
 export function createSound(): SoundService {
-  let on = remembered();
+  let volume = remembered();
   let context: AudioContext | null = null;
+  /** Every sound passes through this one node. */
+  let master: GainNode | null = null;
+  // Squared, because ears do not hear evenly: so the middle of the slider sounds about half as loud.
+  const gain = () => volume * volume;
   const ready = new Map<SoundName, Promise<{ buffer: AudioBuffer; start: number } | null>>();
 
   const load = async (ctx: AudioContext, name: SoundName) => {
@@ -54,42 +66,50 @@ export function createSound(): SoundService {
   };
 
   /** The browser lets sound start only from a tap, so the first tap gets everything ready. */
-  const wake = (): AudioContext | null => {
+  const wake = (): { ctx: AudioContext; out: GainNode } | null => {
     try {
-      if (context === null) {
+      if (context === null || master === null) {
         const ctx = new AudioContext();
+        const out = ctx.createGain();
+        out.gain.value = gain();
+        out.connect(ctx.destination);
         context = ctx;
+        master = out;
         for (const name of NAMES) ready.set(name, load(ctx, name));
       }
       // iPhones stop it after a call or a while in the background.
       if (context.state !== 'running') void context.resume().catch(() => undefined);
-      return context;
+      return { ctx: context, out: master };
     } catch {
       return null;
     }
   };
 
   return {
-    enabled: () => on,
-    setEnabled(next) {
-      on = next;
+    volume: () => volume,
+    setVolume(next) {
+      if (!Number.isFinite(next)) return;
+      volume = inRange(next);
+      if (master !== null) master.gain.value = gain();
       try {
-        localStorage.setItem(KEY, next ? 'on' : 'off');
+        localStorage.setItem(KEY, String(volume));
       } catch {
         // Not remembered; see above.
       }
     },
     play(name, delayMs = 0) {
-      if (!on) return;
-      const ctx = wake();
-      if (ctx === null) return;
+      if (volume === 0) return;
+      const audio = wake();
+      if (audio === null) return;
+      const { ctx, out } = audio;
       const due = performance.now() + delayMs;
       void ready.get(name)?.then((sound) => {
         const wait = due - performance.now();
-        if (sound === null || wait < -TOO_LATE_MS || ctx.state === 'closed') return;
+        // Turned all the way down while it was loading: nothing starts.
+        if (sound === null || volume === 0 || wait < -TOO_LATE_MS || ctx.state === 'closed') return;
         const source = ctx.createBufferSource();
         source.buffer = sound.buffer;
-        source.connect(ctx.destination);
+        source.connect(out);
         source.start(ctx.currentTime + Math.max(0, wait) / 1000, sound.start);
       });
     },

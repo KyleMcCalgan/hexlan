@@ -58,10 +58,12 @@ export type SoundName =
   | 'turn'
   | 'win';
 
-/** Short sound effects. The choice for on or off is remembered on this device. */
+/** Short sound effects. The volume is remembered on this device. */
 export interface SoundService {
-  enabled(): boolean;
-  setEnabled(on: boolean): void;
+  /** From 0, silent, to 1, full. */
+  volume(): number;
+  /** Works at once, also on a sound that is playing. */
+  setVolume(volume: number): void;
   /** Never throws and never waits; silent until the first tap, as browsers demand. */
   play(name: SoundName, delayMs?: number): void;
 }

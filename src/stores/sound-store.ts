@@ -3,9 +3,10 @@ import type { SoundName, SoundService } from '../platform';
 
 interface SoundState {
   service: SoundService | null;
-  on: boolean;
+  /** From 0, silent, to 1, full. */
+  volume: number;
   setService: (service: SoundService) => void;
-  setOn: (on: boolean) => void;
+  setVolume: (volume: number) => void;
   /** Plays a sound now, or a moment later so that it fits what is on the screen. */
   play: (name: SoundName, delayMs?: number) => void;
 }
@@ -13,13 +14,13 @@ interface SoundState {
 /** Sound effects (D-077). `src/app` puts the platform's player here; without one everything is silent. */
 export const useSoundStore = create<SoundState>((set, get) => ({
   service: null,
-  on: false,
+  volume: 0,
   setService: (service) => {
-    set({ service, on: service.enabled() });
+    set({ service, volume: service.volume() });
   },
-  setOn: (on) => {
-    get().service?.setEnabled(on);
-    set({ on });
+  setVolume: (volume) => {
+    get().service?.setVolume(volume);
+    set({ volume });
   },
   play: (name, delayMs) => {
     get().service?.play(name, delayMs);

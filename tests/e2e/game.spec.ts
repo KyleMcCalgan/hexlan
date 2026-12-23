@@ -797,8 +797,9 @@ test('the turn timer rolls by itself, both see it, and both phones play the soun
 
   // Turned off, this phone is silent. (Nobody holds enough cards yet for a 7 to open a dialog.)
   await host.getByRole('button', { name: 'Menu' }).click();
-  await host.getByRole('button', { name: 'Sound: on' }).click();
-  await expect(host.getByRole('button', { name: 'Sound: off' })).toBeVisible();
+  const volume = host.getByRole('slider', { name: 'Volume' });
+  await volume.press('Home');
+  await expect(volume).toHaveAttribute('aria-valuetext', 'Off');
   const quiet = await host.evaluate(() => Number(Reflect.get(window, 'soundsPlayed')));
   await host.getByRole('button', { name: 'Resume' }).click();
   await host.waitForTimeout(300);
