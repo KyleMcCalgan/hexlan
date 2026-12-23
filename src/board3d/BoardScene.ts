@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { ModelUrl } from './assets';
 import { BoardCamera } from './BoardCamera';
+import { extentOf, shadowBox, type Extent } from './extent';
 import type { ScreenPoint, ScreenRect } from './framing';
 import { DROP_MS, dropAt } from './drop';
 import { Dust } from './Dust';
@@ -21,6 +22,8 @@ import { TILE_HEIGHT, TerrainRenderer } from './TerrainRenderer';
 /** Height of the ground that pieces and tokens stand on. Tiles have a circumradius of 1. */
 export const TILE_TOP = TILE_HEIGHT;
 const SIZE = 1;
+/** From the board to the sun. */
+const SUN = new THREE.Vector3(9, 16, 7);
 /** The buried part of the tiles is cut off, which leaves slabs. */
 const CUT = TILE_HEIGHT - 0.27;
 
@@ -81,6 +84,7 @@ export class BoardScene {
   private falling: { pieces: Piece[]; parts: THREE.Group[]; since: number } | null = null;
   private dust: Dust | null = null;
   private dirty = true;
+  private boardTurn = 0;
   private robberTurn = 0;
   private disposed = false;
   private width = 1;
@@ -122,36 +126,35 @@ export class BoardScene {
     });
     if (background !== null) this.scene.background = new THREE.Color(background);
 
-    this.cameraRig = new BoardCamera(options.surface ?? canvas, SIZE * Math.sqrt(3) * 2.5);
+    this.cameraRig = new BoardCamera(options.surface ?? canvas);
     this.terrain = new TerrainRenderer(SIZE, options.groundPatterns ?? true);
     this.tokenStyle = options.tokenStyle ?? 'card';
     this.tokens = new TokenRenderer(this.tokenStyle);
 
     this.scene.add(new THREE.HemisphereLight(0xbfe6ff, 0x6a5a48, 0.9));
-    this.sun.position.set(9, 16, 7);
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
-    const reach = 6.5; // a tight fit gives sharp shadows
-    this.sun.shadow.camera.left = -reach;
-    this.sun.shadow.camera.right = reach;
-    this.sun.shadow.camera.top = reach;
-    this.sun.shadow.camera.bottom = -reach;
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.02;
     // A soft cool fill from the camera side, so faces turned away from the sun are shaded, not black.
     const fill = new THREE.DirectionalLight(0xb9dcff, 0.7);
     fill.position.set(-6, 5, 12);
-    this.scene.add(this.sun, fill);
+    this.scene.add(this.sun, this.sun.target, fill);
   }
 
-  /** Loads the models that exist, then builds the board. Anything missing falls back to a greybox. */
+  /**
+   * Loads the models that exist, then builds the board. Anything missing falls back to a greybox. Another board may
+   * take its place later; the view is only framed anew when that one has another shape.
+   */
   async setBoard(data: BoardData, modelUrl: ModelUrl): Promise<ModelReport> {
+    const turn = (this.boardTurn += 1);
     const [terrain, tokens, pieces] = await Promise.all([
       this.terrain.loadModels(modelUrl),
       this.tokens.load(modelUrl),
       this.pieces.load(modelUrl),
     ]);
-    if (!this.disposed) {
+    if (!this.disposed && turn === this.boardTurn) {
+      const before = this.data;
+      this.removeBoard();
       this.data = data;
       this.modelUrl = modelUrl;
       const board = new THREE.Group();
@@ -163,11 +166,50 @@ export class BoardScene {
       board.add(harbours);
       this.scene.add(board);
       this.outline = this.outlineOf(data);
+      const extent = extentOf(data.tiles, SIZE);
+      this.placeSun(extent);
       this.setPieces(data.pieces);
-      this.resize();
-      this.resetCamera();
+      const shapeOf = ({ tiles, harbours }: BoardData) =>
+        JSON.stringify([tiles.map((t) => [t.q, t.r]), harbours.map((h) => [h.hex, h.edge])]);
+      if (before === null || shapeOf(before) !== shapeOf(data)) {
+        this.cameraRig.setExtent(extent);
+        this.resize();
+        this.resetCamera();
+      }
     }
     return { terrain, tokens, pieces };
+  }
+
+  private removeBoard(): void {
+    const old = this.scene.getObjectByName('board');
+    if (old === undefined) return;
+    release(old, false);
+    const faces = old.getObjectByName('token-faces');
+    if (faces) release(faces, true); // the only part of a board that is made for it alone
+    old.removeFromParent();
+  }
+
+  /** Puts the sun over the middle of the board and fits its shadows around the outline. */
+  private placeSun({ x, z }: Extent): void {
+    const { sun } = this;
+    sun.target.position.set(x, 0, z);
+    sun.position.copy(SUN).add(sun.target.position);
+    const { shadow } = sun;
+    shadow.camera.position.copy(sun.position);
+    shadow.camera.lookAt(sun.target.position);
+    shadow.camera.updateMatrixWorld();
+    const seen = this.outline.map((p) => p.clone().applyMatrix4(shadow.camera.matrixWorldInverse));
+    const box = shadowBox(seen, Math.min(4096, this.renderer.capabilities.maxTextureSize));
+    shadow.camera.left = box.left;
+    shadow.camera.right = box.right;
+    shadow.camera.top = box.top;
+    shadow.camera.bottom = box.bottom;
+    shadow.camera.updateProjectionMatrix();
+    if (shadow.mapSize.x !== box.width || shadow.mapSize.y !== box.height) {
+      shadow.mapSize.set(box.width, box.height);
+      shadow.dispose();
+      shadow.map = null; // made anew in the new size
+    }
   }
 
   /** Replaces the roads, houses and cities. Those in `dropped` fall into place. */
@@ -264,6 +306,11 @@ export class BoardScene {
     return this.cameraRig.project(x, y, z, this.width, this.height);
   }
 
+  /** The size of a tile on the screen, in CSS pixels, in the middle of the view. */
+  tileSize(): number {
+    return this.cameraRig.unit(TILE_HEIGHT, this.height) * SIZE;
+  }
+
   /** Call after changing anything in `scene`: the picture and its shadows are only redrawn when needed. */
   invalidate(): void {
     this.dirty = true;
@@ -293,6 +340,7 @@ export class BoardScene {
   }
 
   resetCamera(): void {
+    if (this.outline.length === 0) return; // no board yet
     this.cameraRig.frame(this.outline, this.width, this.height, this.obstacles());
     this.dirty = true;
   }

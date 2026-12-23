@@ -1,11 +1,17 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { STANDARD_RADIUS, type Extent } from './extent';
 import { fitPoints, type ScreenPoint, type ScreenRect } from './framing';
 import { twoFingerMove } from './gesture';
 
 /** How steeply the default view looks down (90 would be straight down). */
 const ELEVATION = THREE.MathUtils.degToRad(58);
-const TARGET = new THREE.Vector3(0, 0.5, 0);
+/** The camera looks at a point this high above the sea. */
+const TARGET_HEIGHT = 0.5;
+/** Closest view: the same on every board, so a tile can be made as large on a big one. */
+const MIN_DISTANCE = STANDARD_RADIUS * 0.9;
+/** Points beside or behind the camera are treated as if they were this far in front of it. */
+const NEAREST = 0.05;
 
 /**
  * Perspective camera that works like a map (D-065). One finger moves the board; two fingers pinch to zoom, twist
@@ -19,31 +25,30 @@ export class BoardCamera {
   moved = false;
   onMoved: (() => void) | null = null;
   private interacting = false;
+  /** The wheel moves the camera at once, between two frames; the next frame has to know. */
+  private changed = false;
   private shift = { x: 0, y: 0 };
+  private middle = new THREE.Vector3(0, TARGET_HEIGHT, 0);
+  private radius = STANDARD_RADIUS;
   private readonly scratch = new THREE.Vector3();
   private readonly ray = new THREE.Raycaster();
-  private readonly ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -TARGET.y);
+  private readonly ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -TARGET_HEIGHT);
   /** Fingers on the surface, in pixels from its top left, and where the first two were at the last frame. */
   private readonly fingers = new Map<number, ScreenPoint>();
   private lastPair: [ScreenPoint, ScreenPoint] | null = null;
   private readonly listening = new AbortController();
 
   /** `surface` receives the touches; it may be a parent of the canvas that also holds buttons. */
-  constructor(
-    private readonly surface: HTMLElement,
-    boardRadius: number,
-  ) {
+  constructor(private readonly surface: HTMLElement) {
     this.controls = new OrbitControls(this.camera, surface);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.12;
     this.controls.maxPolarAngle = Math.PI * 0.46;
     this.controls.minPolarAngle = Math.PI * 0.02;
-    this.controls.minDistance = boardRadius * 0.9;
-    this.controls.maxDistance = boardRadius * 12;
+    this.controls.minDistance = MIN_DISTANCE;
     this.controls.screenSpacePanning = false;
     this.controls.zoomToCursor = true;
-    this.controls.cursor.copy(TARGET);
-    this.controls.maxTargetRadius = boardRadius;
+    this.setExtent({ x: 0, z: 0, radius: STANDARD_RADIUS });
     this.controls.mouseButtons = {
       LEFT: THREE.MOUSE.PAN,
       MIDDLE: THREE.MOUSE.DOLLY,
@@ -53,6 +58,7 @@ export class BoardCamera {
     this.controls.touches = { ONE: THREE.TOUCH.PAN, TWO: null };
     this.listenToFingers();
     this.controls.addEventListener('change', () => {
+      this.changed = true;
       if (this.moved || !this.interacting) return;
       this.moved = true;
       this.onMoved?.();
@@ -62,10 +68,34 @@ export class BoardCamera {
     });
   }
 
-  /** Where a world point is on the screen, in CSS pixels from the top left of the surface. */
+  /** How far the board reaches: it decides how far the view can move and zoom out. */
+  setExtent({ x, z, radius }: Extent): void {
+    this.middle.set(x, TARGET_HEIGHT, z);
+    this.radius = radius;
+    this.controls.cursor.copy(this.middle);
+    this.controls.maxTargetRadius = radius;
+    this.controls.maxDistance = Math.max(radius, STANDARD_RADIUS) * 12;
+    this.camera.far = Math.max(200, this.controls.maxDistance * 1.5);
+    this.camera.updateProjectionMatrix();
+  }
+
+  /**
+   * Where a world point is on the screen, in CSS pixels from the top left of the surface. On a big board some points
+   * are behind the camera: those come out far off the screen, on the side where they are.
+   */
   project(x: number, y: number, z: number, width: number, height: number): ScreenPoint {
-    const p = this.scratch.set(x, y, z).project(this.camera);
+    const p = this.scratch.set(x, y, z).applyMatrix4(this.camera.matrixWorldInverse);
+    p.z = Math.min(p.z, -NEAREST);
+    p.applyMatrix4(this.camera.projectionMatrix);
     return { x: ((p.x + 1) / 2) * width, y: ((1 - p.y) / 2) * height };
+  }
+
+  /** How many pixels a length of 1 across the screen has, at height `y` in the middle of the view. */
+  unit(y: number, height: number): number {
+    const { x, z } = this.controls.target;
+    const depth = -this.scratch.set(x, y, z).applyMatrix4(this.camera.matrixWorldInverse).z;
+    const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    return height / (2 * half * Math.max(depth, NEAREST));
   }
 
   /** Default view: the outline as large as possible without going under the obstacles. */
@@ -79,7 +109,7 @@ export class BoardCamera {
     this.moved = false;
     this.camera.clearViewOffset();
     this.camera.aspect = width / height;
-    let distance = 20;
+    let distance = (20 * this.radius) / STANDARD_RADIUS;
     let fit = { scale: 1, dx: 0, dy: 0 };
     // Perspective is not quite proportional to distance, so a few rounds settle it.
     for (let round = 0; round < 4; round += 1) {
@@ -103,12 +133,23 @@ export class BoardCamera {
   /** Returns true while the view is still moving. */
   update(): boolean {
     this.followFingers();
-    return this.controls.update();
+    const moving = this.controls.update() || this.changed;
+    this.changed = false;
+    this.keepDepth();
+    return moving;
   }
 
   dispose(): void {
     this.listening.abort();
     this.controls.dispose();
+  }
+
+  /** Far away, depth is too coarse to tell a token from its tile, unless the picture also starts further away. */
+  private keepDepth(): void {
+    const near = Math.max(0.1, this.controls.getDistance() * 0.02);
+    if (Math.abs(near - this.camera.near) < 0.01) return;
+    this.camera.near = near;
+    this.camera.updateProjectionMatrix();
   }
 
   private listenToFingers(): void {
@@ -188,11 +229,12 @@ export class BoardCamera {
   }
 
   private place(distance: number): void {
-    this.controls.target.copy(TARGET);
+    const { x, y, z } = this.middle;
+    this.controls.target.copy(this.middle);
     this.camera.position.set(
-      TARGET.x,
-      TARGET.y + distance * Math.sin(ELEVATION),
-      TARGET.z + distance * Math.cos(ELEVATION),
+      x,
+      y + distance * Math.sin(ELEVATION),
+      z + distance * Math.cos(ELEVATION),
     );
     this.camera.updateProjectionMatrix();
     this.controls.update();

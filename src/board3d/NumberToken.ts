@@ -318,7 +318,10 @@ export class TokenRenderer {
     const positions = new Float32Array(count * withToken.length * 3);
     const normals = new Float32Array(count * withToken.length * 3);
     const uvs = new Float32Array(count * withToken.length * 2);
-    const indices = new Uint16Array(index.count * withToken.length);
+    const vertices = count * withToken.length;
+    const indices = new (vertices > 65_535 ? Uint32Array : Uint16Array)(
+      index.count * withToken.length,
+    );
     const v = new THREE.Vector3();
     withToken.forEach((tile, t) => {
       const p = hexToWorld(tile, size);

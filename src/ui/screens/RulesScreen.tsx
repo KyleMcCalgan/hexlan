@@ -15,6 +15,7 @@ import { MenuPage } from '../components/MenuPage';
 import { Count, Fold, TileChoice, Toggle } from '../components/Options';
 import { RESOURCE_LIST } from '../game/format';
 import { useObservable } from '../hooks/use-observable';
+import { SuppliesSection } from '../rules/SuppliesSection';
 
 export function RulesScreen() {
   const session = useSessionStore((s) => s.session);
@@ -206,6 +207,7 @@ export function RulesScreen() {
           update({ portRates: { specific: Number(v) } });
         }}
       />
+      <SuppliesSection config={config} locked={locked} update={update} />
     </>
   );
 

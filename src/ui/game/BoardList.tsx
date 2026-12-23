@@ -6,10 +6,13 @@ import { harbourName, seatName } from './format';
 /** The board as plain text (accessibility, and a fallback if the picture is hard to read). */
 export function BoardList({ view }: { view: GameView }) {
   const rows = new Map<number, string[]>();
-  for (const id of Object.keys(view.board.hexes).sort()) {
-    const c = parseHex(id);
-    const cell = view.board.hexes[id];
-    if (c === null || cell === undefined) continue;
+  const tiles = Object.entries(view.board.hexes)
+    .flatMap(([id, cell]) => {
+      const c = parseHex(id);
+      return c === null ? [] : [{ id, cell, ...c }];
+    })
+    .sort((a, b) => a.q - b.q);
+  for (const { id, cell, r } of tiles) {
     const terrain = t(`terrain.${cell.terrain}`);
     const label =
       id === view.robberHex
@@ -17,7 +20,7 @@ export function BoardList({ view }: { view: GameView }) {
         : cell.token === null
           ? t('board.hexNoToken', { terrain })
           : t('board.hex', { terrain, token: cell.token });
-    rows.set(c.r, [...(rows.get(c.r) ?? []), label]);
+    rows.set(r, [...(rows.get(r) ?? []), label]);
   }
   const buildings = Object.values(view.pieces.buildings);
   const roads = Object.values(view.pieces.roads);
