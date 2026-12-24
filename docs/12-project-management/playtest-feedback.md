@@ -30,6 +30,7 @@ Sizes compare the items with each other. "Same app needed" means every phone mus
 | [PF-09](#pf-08-to-pf-11-second-round) | 2026-12-24 | Leaving a menu looks different everywhere: big arrow, small button, red cross | Change | DONE (D-103), to try on phones | Yes | Medium | No |
 | [PF-10](#pf-08-to-pf-11-second-round) | 2026-12-24 | A livelier home screen: big cards for Play, Maps and Replays to swipe between | Change | DONE (D-100), to try on phones | Yes | Large | No |
 | [PF-11](#pf-08-to-pf-11-second-round) | 2026-12-24 | The art of the development cards feels cheap and out of place | Change | DONE (D-101), to try on phones | Yes | Large | No |
+| [PF-12](#pf-12-achievements) | 2026-12-24 | Achievements, with a special one for a game that nobody can win any more | Wish | NEW, for later | Yes, most from what is saved already | Medium | No |
 
 **All seven were built on 2026-12-23 (D-090 to D-098).** What to try on phones stands with each item.
 
@@ -176,6 +177,49 @@ Built on 2026-12-24 and checked in tests and browsers only. **To try on phones:*
 2. **Home screen:** swiping, and that the keyboard stays away from Host and Join when the name is known.
 3. **Development cards:** whether each is recognised at a glance, and whether dealing, buying and playing run smoothly.
 4. **Rulebook:** reading a chapter during a game and finding the game as it was.
+
+## PF-12 Achievements
+
+**Wish (owner, 2026-12-24):** achievements to unlock. It came up with the games for two that get stuck ([stuck games](../06-application-features/playing-against-the-computer.md#stuck-games)): whoever manages that should get a special one. **For later; nothing is started.**
+
+**Decided by the owner (2026-12-24):**
+
+- Every achievement can be earned **again and again**, and the number is shown, to boast with: "Photo Finish x7".
+- Games against the computer earn only **some** of them. The real ones are earned only by playing a real person.
+
+**First ideas.** Names, numbers and the split are suggestions. "People" means only in games between people.
+
+| Name | Earned each time you... | Where | From saved games? |
+|---|---|---|---|
+| Landfall | finish a game | Both | Yes |
+| City Planner | have 4 cities at the end | Both | Yes |
+| Long Way Home | build a road of 10 or more | Both | Yes |
+| At Ease, General | play 5 knights in one game | Both | Yes |
+| Lucky Seven? | roll five 7s in one game | Both | Yes |
+| Island Maker | finish a game on a map you drew | Both | Partly: the map's id is saved, not who drew it |
+| Outsmarted | beat the calculated computer opponent | Computer | Once it exists |
+| King of the Hill | win a game | People | Yes |
+| On a Roll | win 3 in a row; the count then starts again | People | Yes |
+| Photo Finish | win by one point | People | Yes |
+| Landslide | win with twice the points of everybody else | People | Yes |
+| Double Crown | win with both Longest Road and Largest Army | People | Yes |
+| Up My Sleeve | win with 2 or more hidden point cards | People | Yes |
+| Against the Odds | win although the dice brought you clearly less than expected | People | Yes |
+| Light Fingers | steal 10 cards in one game | People | Yes |
+| **Nobody's Island** (special) | play to the point where nobody can win any more | People | No, see below |
+
+The idea behind the split: what you do on the island counts anywhere, but beating or robbing somebody counts only when it is a person.
+
+**What we know already:**
+
+- The record of every finished game (`src/engine/record.ts`) holds the points, awards, longest road, knights, luck, 7s and stolen cards of each player. Most achievements can be counted from it, **also for games already played**.
+- **Nobody's Island** needs more: the game must notice that it is stuck, and such a game has no winner and so leaves no record. It depends on Q-34 in [open-questions](open-questions.md). Both players should get it.
+- Achievements stay on the phone, like the leaderboard. No account and no server; whoever loses the app's data loses what cannot be counted again.
+
+- A game against the computer can be told apart by the opponent's fixed player id ([plan](../06-application-features/playing-against-the-computer.md)).
+- Showing them on your own phone needs nothing new between phones. **Showing them to other players**, in the lobby or on the winner screen, means sending them: a new protocol version, so everybody needs the same app.
+
+**To decide when it is its turn:** whether other players see them, whether achievements not earned yet are shown or stay secret (the special one could stay secret), and where they are shown (the leaderboard page is one place).
 
 ## Related Documents
 

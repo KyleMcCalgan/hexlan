@@ -33,7 +33,7 @@ DECIDED from handoff section 16 unless noted.
 - Paid hosting or any server infrastructure.
 - Native iOS app or App Store / Play Store distribution (RECOMMENDED: not planned; direct APK only).
 - Host migration (DEFERRED; see [architecture-review F-12](../00-review/architecture-review.md)).
-- AI opponents as a shipped feature (DEFERRED). Bots **are** built for testing and simulation ([simulation-and-bots](../03-game-engine/simulation-and-bots.md)) and may later power a practice mode.
+- Computer players in a game with other people (DEFERRED). A game of one person against the computer **is planned** since D-104 ([playing-against-the-computer](../06-application-features/playing-against-the-computer.md)).
 - Expansion rules, 5 to 6 players, scenarios (DEFERRED).
 - Spectators (DEFERRED).
 - Voice or text chat. Players are in the same room.

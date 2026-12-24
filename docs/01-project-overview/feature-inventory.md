@@ -48,7 +48,8 @@ Every feature with its release scope, delivery phase and documentation home. Use
 | Supplies as a rule (bank, pieces, development cards) | Built (D-084); not yet tried on a device | | [configurable-rules](../03-game-engine/configurable-rules.md) |
 | Accessibility: colour-blind safe, reduced motion, large text | v1.0 | 4 | [accessibility-and-i18n](../05-interface-and-design/accessibility-and-i18n.md) |
 | Localisation scaffold | v1.0 (English only) | 4 | [accessibility-and-i18n](../05-interface-and-design/accessibility-and-i18n.md) |
-| Bots (random, heuristic) | Test-only (Later: practice mode) | 3 | [simulation-and-bots](../03-game-engine/simulation-and-bots.md) |
+| Bots (random, heuristic) | Test-only | 3 | [simulation-and-bots](../03-game-engine/simulation-and-bots.md) |
+| Playing against the computer, two opponents | Planned (D-104), not started | after S1 | [playing-against-the-computer](../06-application-features/playing-against-the-computer.md) |
 | Host migration | Later | | [future-enhancements](../12-project-management/future-enhancements.md) |
 | 5-6 players, expansions, spectators | Later | | [future-enhancements](../12-project-management/future-enhancements.md) |
 | Undo | Later (OPEN) | | [future-enhancements](../12-project-management/future-enhancements.md) |

@@ -1,6 +1,6 @@
 # Milestone Tracker
 
-> **Maturity:** Planning baseline v0.1 · **Area:** Project management · **Phases:** all · **Last reviewed:** 2026-12-22
+> **Maturity:** Planning baseline v0.1 · **Area:** Project management · **Phases:** all · **Last reviewed:** 2026-12-24
 
 ## Purpose
 
@@ -116,6 +116,34 @@ The visual overhaul planned for after S1-G was done early, as S1-UI. Final rende
 | P6-M5 | Documentation sync | NOT STARTED | |
 | P6-M6 | Release | NOT STARTED | |
 | **G6** | Release | NOT STARTED | |
+
+## Playing against the computer (D-104)
+
+The plan and the criteria are in [playing-against-the-computer](../06-application-features/playing-against-the-computer.md).
+
+| Milestone | Title | Status | Evidence / report |
+|---|---|---|---|
+| BOT-M0 | Decisions and documents | NOT STARTED | Plan written and checked against the code (D-104, D-105); the ADR is the first step |
+| BOT-M1 | Module and simulation | NOT STARTED | |
+| BOT-M2 | Shared knowledge | NOT STARTED | |
+| BOT-M3 | The sharp opponent | NOT STARTED | |
+| BOT-M4 | The relaxed opponent | NOT STARTED | |
+| BOT-M5 | In the session | NOT STARTED | |
+| BOT-M6 | Screens | NOT STARTED | |
+| BOT-M7 | Around the game | NOT STARTED | |
+| BOT-M8 | Tuning and release | NOT STARTED | |
+
+## Feature trailer
+
+Stages, results and next steps are in [trailer-production](../13-assets-and-branding/trailer-production.md). **Paused by the owner on 2026-12-24.**
+
+| Stage | Title | Status | Evidence / report |
+|---|---|---|---|
+| 0 | Proof | DONE | A 5-second piece, seen by the owner |
+| 1 | Making | DONE | 43 recorded clips, ten scenes, music "Cat Walk" |
+| 2 | Edit | DONE | First full cut of 60 seconds, delivered 2026-12-24 |
+| 3 | Review | NOT STARTED | Waits for the owner's notes |
+| 4 | Finish | NOT STARTED | 30-second version, approval, and the conditions for publishing |
 
 ## Update rules
 

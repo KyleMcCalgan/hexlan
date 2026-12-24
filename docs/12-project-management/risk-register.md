@@ -32,6 +32,7 @@ Scales: Likelihood and Impact are L / M / H. Score: H×H highest. Status: OPEN, 
 | R-18 | **Documentation drift** from implementation | H | M | Docs contradicted by code or tests | Doc updates required by PR template; consistency checks; sync milestone P6-M5 | Freeze and re-baseline docs | all | OPEN |
 | R-19 | **Hidden information leak** through state, events or logs (F-11) | M | H | Secrecy test failures; devtools shows other hands | Per-seat projection allow-list, redacted events, exhaustive tests, network capture review | Patch and bump rules/protocol version | 3, 5 | OPEN |
 | R-20 | **Save corruption or loss** on kill/crash | M | H | Kill tests fail; corrupt saves | Double-slot writes, checksums, validation, export | Fall back to previous slot; recover from log | 4, 5 | OPEN |
+| R-21 | **Computer opponent is no fun**, too weak or seems to cheat | M | M | Owner notes strange moves; win shares in simulation outside the goals | Fairness test, simulation, weights apart from logic, playtests ([playing-against-the-computer](../06-application-features/playing-against-the-computer.md)) | Release only the opponent that is good enough | after S1 | OPEN |
 
 ## Top risks to watch
 

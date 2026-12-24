@@ -20,6 +20,8 @@ The **default rules** for two are DECIDED by the owner (D-080): most games will 
 
 Fifteen points need more than buildings: 5 settlements and 4 cities give 13. The rest has to come from Longest Road, Largest Army or victory point cards. Whether this makes games too long is for the playtest.
 
+Some games for two can end up in a position nobody can win (Q-34, measured in [playing-against-the-computer](../06-application-features/playing-against-the-computer.md#stuck-games)).
+
 Whether games for two are balanced is still OPEN (Q-05). The engine ships with `playerCount: 2` flagged **experimental** until the criteria below are met. v1.0 is acceptable with 2-player marked experimental in the UI.
 
 ## Candidate adaptations (config-driven)

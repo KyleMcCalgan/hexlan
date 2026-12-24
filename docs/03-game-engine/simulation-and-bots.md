@@ -25,7 +25,7 @@ Bots use the same `getLegalActions` and a **separate** PRNG (not the game's), so
 | **Greedy** | Heuristic scoring: prefers city > settlement (best pips) > dev card > road toward good spots; trades with the bank when it enables a build; robber on the leader; discards least useful | Realistic game length, balance statistics, 2-player evaluation |
 | **Scripted** | Replays a fixed action list | Regression scenarios and tutorials |
 
-A stronger AI opponent is a post-v1.0 option ([future-enhancements](../12-project-management/future-enhancements.md)).
+An opponent for people to play against is planned since D-104, with an interface and a simulation of its own: [playing-against-the-computer](../06-application-features/playing-against-the-computer.md). Where the two differ, that plan holds once its step BOT-M0 is done.
 
 ## Simulation harness (`tools/simulate`)
 

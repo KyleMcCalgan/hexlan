@@ -28,6 +28,7 @@ Every unresolved question in one place, with a **working default** so work is ne
 | ID | Question | Why it matters | Working default | Needed by | Owner | Status |
 |---|---|---|---|---|---|---|
 | Q-05 | **Two-player rules** which adaptation set (Options A–E) to ship, and whether to ship as experimental. | REQ-ENG-10; game balance | Ship 2-player as **experimental**; choose option by simulation (first-player win rate 50% ±3%). The **defaults are chosen by the owner** (D-080): 15 points, discard limit 9, 30 s per turn, bank 4:1, trading between players on. Buildings alone give at most 13 points, so 15 needs an award or point cards; watch the length of games in the playtest. Balance and the experimental label stay open, see [two-player-rules](../03-game-engine/two-player-rules.md#status) | P3-M8, final at P6-M4 | Owner | OPEN |
+| Q-34 | **Games nobody can win:** with 15 points for two, both players can run out of roads, places and cards. Should the game notice and end, and who wins then? | Found in 1 of 600 simulated games with a very simple player; people can reach it too. Ending such a game would be a new rule | No new rule: the player leaves the game. The simulation counts how often it happens. The owner would like a special achievement for it ([PF-12](playtest-feedback.md#pf-12-achievements)) | BOT-M8 | Owner | OPEN |
 | Q-13 | Allow **trades between non-active seats**? Allow **counter-offers**? | Trading UX/engine | No trades between non-active players; counter-offers allowed as a new offer | P3-M6 | Owner | OPEN |
 | Q-26 | Can the **text form of the pairing code be short** (the owner asked for 4 digits)? | Pairing UX | No: the code is the connection (fingerprint 32 bytes, user name, password, address); 4 digits is 13 bits. It stays a long text, with Copy, Share and Paste buttons and a live check. A short code would need a rendezvous server, which breaks the offline design. Alternatives to discuss: a one-tap "send to the other phone" through the OS share sheet, or a second QR in the other direction replacing the paste step | S1-G | Owner | OPEN |
 | Q-14 | Add a **hard board-fairness rule** (no adjacent 6/8, optionally no equal neighbours)? | Generation cost and feel | Adjacent 6/8 forbidden (accepted ≈13.7% of tries); equal neighbours allowed as a soft preference | P3-M2 | Owner | OPEN |
@@ -66,6 +67,8 @@ The engine follows the proposed values in [rules-reference](../03-game-engine/ru
 | Q-29 | Length of the splash screen | About 1.5 seconds; a tap skips it. | [D-088](decision-log.md) |
 | Q-30 | Hidden cards in replays | Everybody's cards and points are shown from the first move on. | [D-089](decision-log.md) |
 | Q-31 | Replays: build the saving before the screen? | Yes, saving first, then the screens, both in one task. | [D-096](decision-log.md) |
+| Q-33 | Names and looks of the two computer opponents | "Relaxed" and "Sharp", each with a colour of its own and a small sign for the computer. | [D-105](decision-log.md) |
+| Q-35 | Do games against the computer count on the leaderboard? | Yes, under a heading of their own; the home screen shows only the score against people. | [D-105](decision-log.md) |
 
 ## Related Documents
 

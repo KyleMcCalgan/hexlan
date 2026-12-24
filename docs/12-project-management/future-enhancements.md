@@ -13,7 +13,7 @@ Ideas that are deliberately **not** in v1.0, why, and what would need to change.
 | FE-01 | **Host migration** (another device takes over when the host leaves) | Complex; needs full state at all clients, which conflicts with hidden information (F-12) | Encrypted state escrow or a trusted-host handoff; design ADR | [host-lifecycle](../04-networking/host-lifecycle.md) |
 | FE-02 | **Faster rejoin** (one scan instead of two; pre-issued rejoin codes) | Needs PoC evidence about what is possible without a server | Investigation after G2 | R-13 |
 | FE-03 | **Extra expansions or scenarios** (5-6 players, seafarer-like variants) | Scope; IP-sensitive; rules complexity | Rules config extension; board generator support; IP review | [configurable-rules](../03-game-engine/configurable-rules.md) |
-| FE-04 | **Stronger bots** for solo play | v1.0 bots exist only for testing | Heuristic evaluation, difficulty levels, UI | [simulation-and-bots](../03-game-engine/simulation-and-bots.md) |
+| FE-04 | **Stronger bots** for solo play | PROMOTED (D-104), planned | | [playing-against-the-computer](../06-application-features/playing-against-the-computer.md) |
 | FE-05 | **Online play** through a relay server | Contradicts G-1 and G-7 | Server, cost, privacy review, new ADR | |
 | FE-06 | **Native iOS app** | Cost and distribution (US$99 per year); only if G2 fails or PWA limits bite | New ADR, Apple account | [technology-stack](../02-architecture/technology-stack.md) |
 | FE-07 | **Native Android helpers** (candidate injection, local network APIs) | Only if the WebView limits connectivity | Capacitor plugin; new ADR | [roadmap](../01-project-overview/roadmap.md#if-gate-g2-fails) |
@@ -21,7 +21,7 @@ Ideas that are deliberately **not** in v1.0, why, and what would need to change.
 | FE-09 | **Dark theme and more themes** | Design effort | Tokens exist | Q-10 |
 | FE-10 | **Interactive tutorial** | Scope | Scripted scenarios on `LocalSession` | Q-08 |
 | FE-11 | **Spectators** (read-only seat) | Scope; projection needs a "public" view | Public projection exists; UI and lobby | [game-state](../03-game-engine/game-state.md) |
-| FE-12 | **Statistics and achievements** (local) | Scope | Persistence schema | [persistence-overview](../08-storage-and-data/persistence-overview.md) |
+| FE-12 | **Statistics and achievements** (local) | Scope; first ideas in [PF-12](playtest-feedback.md#pf-12-achievements) | Persistence schema | [persistence-overview](../08-storage-and-data/persistence-overview.md) |
 | FE-13 | **Chat and emotes** | Moderation, scope, validation surface | Protocol messages, UI | [message-protocol](../04-networking/message-protocol.md) |
 | FE-14 | **Replay viewer** | Built (D-096 to D-098) | | [replays](../06-application-features/replays.md) |
 | FE-15 | **Play Store release** | Cost and policy; APK only for v1.0 | Developer account, policy compliance | ADR-008 |

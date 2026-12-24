@@ -57,7 +57,7 @@ Icon generation (`tools/make-icons`) turns the master picture into all sizes; fo
 
 ## Related Documents
 
-[application-icons](application-icons.md) · [licensing-and-attribution](licensing-and-attribution.md) · [visual-direction](../05-interface-and-design/visual-direction.md)
+[application-icons](application-icons.md) · [trailer-production](trailer-production.md) · [licensing-and-attribution](licensing-and-attribution.md) · [visual-direction](../05-interface-and-design/visual-direction.md)
 
 ## Open Questions
 
