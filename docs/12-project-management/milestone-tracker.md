@@ -123,7 +123,7 @@ The plan and the criteria are in [playing-against-the-computer](../06-applicatio
 
 | Milestone | Title | Status | Evidence / report |
 |---|---|---|---|
-| BOT-M0 | Decisions and documents | NOT STARTED | Plan written and checked against the code (D-104, D-105); the ADR is the first step |
+| BOT-M0 | Decisions and documents | DONE | 2026-12-25: ADR-012 (approved by the owner in advance, follows the plan), D-106, REQ-BOT-01 to 07, boundaries in AGENTS.md and application-structure, session-abstraction and simulation-and-bots brought in line; `check:docs` and `check:banned` pass |
 | BOT-M1 | Module and simulation | NOT STARTED | |
 | BOT-M2 | Shared knowledge | NOT STARTED | |
 | BOT-M3 | The sharp opponent | NOT STARTED | |

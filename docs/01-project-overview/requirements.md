@@ -65,6 +65,20 @@ Functional and non-functional requirements for v1.0. Rules detail lives in [03-g
 | REQ-ENG-10 | Two-player rules are chosen by simulation and playtest; until then 2-player is flagged experimental. | SHOULD | OPEN | H6.14 | 3, 6 |
 | REQ-ENG-11 | Game history is an append-only event log usable for the activity feed, replay and recovery. | SHOULD | RECOMMENDED | H6.12 | 3 |
 
+## REQ-BOT: Playing against the computer
+
+Decided in D-104 and D-105; the plan is [playing-against-the-computer](../06-application-features/playing-against-the-computer.md).
+
+| ID | Requirement | Pri | Status | Src | Ph |
+|---|---|---|---|---|---|
+| REQ-BOT-01 | One person can play a game for two against the computer, on one phone, without internet or a second device. | MUST | DECIDED | D-104 | after S1 |
+| REQ-BOT-02 | There are two opponents, Relaxed and Sharp, that play noticeably differently. | MUST | DECIDED | D-104 | after S1 |
+| REQ-BOT-03 | An opponent gets only what a person in its seat could see, never the game's seed, and the dice are not bent. | MUST | DECIDED | ADR-012 | after S1 |
+| REQ-BOT-04 | The computer trades only with the bank and harbours; 15 points win. | MUST | DECIDED | D-104 | after S1 |
+| REQ-BOT-05 | An opponent that fails never stops the game and never acts for the person. | MUST | DECIDED | ADR-012 | after S1 |
+| REQ-BOT-06 | A computer game is saved and resumed like any other, without waiting for anybody, and leaves a record and a replay. | MUST | DECIDED | D-104 | after S1 |
+| REQ-BOT-07 | One decision takes at most 50 ms on a phone in 99 of 100 cases. | SHOULD | PROPOSED | | after S1 |
+
 ## REQ-UI: Interface and experience
 
 | ID | Requirement | Pri | Status | Src | Ph |

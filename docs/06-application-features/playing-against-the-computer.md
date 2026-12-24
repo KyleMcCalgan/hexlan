@@ -1,12 +1,12 @@
 # Playing Against the Computer
 
-> **Maturity:** Plan v0.2, checked against the code, nothing built · **Area:** Features · **Phases:** after S1 · **Last reviewed:** 2026-12-24
+> **Maturity:** Plan v0.3, being built (see the [milestone-tracker](../12-project-management/milestone-tracker.md#playing-against-the-computer-d-104)) · **Area:** Features · **Phases:** after S1 · **Last reviewed:** 2026-12-25
 
 ## Purpose
 
-The complete plan for a one-against-one game with a computer player: what the owner decided, how it fits the code, how the two opponents think, and every step from the first document to the release. **No code exists yet, and work starts only when the owner says so.**
+The complete plan for a one-against-one game with a computer player: what the owner decided, how it fits the code, how the two opponents think, and every step from the first document to the release. The owner gave the word to build BOT-M0 to BOT-M5 on 2026-12-24; after BOT-M5 the owner plays it before any screen is made.
 
-Status labels: the owner's choices are DECIDED ([D-104](../12-project-management/decision-log.md)). Everything technical below is PROPOSED until step BOT-M0 is done.
+Status labels: the owner's choices are DECIDED ([D-104](../12-project-management/decision-log.md)). The architecture is DECIDED in [ADR-012](../02-architecture/architecture-decisions/adr-012-computer-opponent.md). Numbers and weights below are PROPOSED until they are measured.
 
 ## What the owner decided
 
@@ -89,7 +89,7 @@ src/ui/             the third choice, the opponent window, small changes to exis
 tools/sim/          thousands of games without a screen
 ```
 
-- **`src/bot` is a new module** and may import only the engine, through its index. `session` may import only its types. This changes the boundaries in AGENTS.md section 3, so it needs **a new ADR** first (step BOT-M0).
+- **`src/bot` is a new module** and may import only the engine, through its index. `session` may import only its types. This changes the boundaries in AGENTS.md section 3, which [ADR-012](../02-architecture/architecture-decisions/adr-012-computer-opponent.md) decides.
 - **Why not in the engine:** [engine-overview](../03-game-engine/engine-overview.md) keeps strategy out of it, and the rules must not change when an opponent is tuned.
 - **Why not a pretended second phone** (a `ClientSession` over the in-memory link): it would need a pairing, a rejoin after every resume and messages nobody reads. A seat inside the host's session needs none of that. The in-memory table stays a test tool, as D-051 says.
 - **No hot-seat:** D-051 stays. One person still plays on one phone.

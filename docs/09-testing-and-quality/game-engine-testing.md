@@ -16,7 +16,7 @@ How to make the rules engine trustworthy: example tests per rule, properties ove
 | **Determinism tests** | Same `(seed, config, log)` → same hash; replay equals live | Vitest |
 | **Projection tests** | No private data in other seats' views/events | `fast-check` + deep scan |
 | **Board tests** | Topology counts, generation validity over 100,000 seeds, distribution | Vitest |
-| **Simulation** | Thousands of bot games per configuration | `tools/simulate` |
+| **Simulation** | Thousands of bot games per configuration | `tools/sim` |
 | **Golden tests** | Boards for fixed seeds, PRNG vectors, state hashes | Fixtures |
 
 ## Test naming

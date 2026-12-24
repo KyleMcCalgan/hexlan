@@ -4,30 +4,29 @@
 
 ## Purpose
 
-Bots exist **to test the engine and to choose the 2-player rules**, not (in v1.0) to be an opponent feature. They give automated end-to-end coverage that no hand-written unit test can match, and they enable hot-seat testing in Phase 4.
+Computer players do two jobs: they **test the engine** and help to judge the rules for two, and since D-104 two of them are **opponents for people**. This document covers the interface and the simulation. How the opponents think, and the steps to build them, are in [playing-against-the-computer](../06-application-features/playing-against-the-computer.md).
 
-## Bot interface
+## Interface (ADR-012)
 
-```ts
-interface Bot {
-  name: string;
-  choose(view: GameView, legal: LegalActions, rng: BotRng): Action;   // sees only its own view
-}
-```
+`src/bot` exports `createBot(level, seat, random)`, which returns a `BotPlayer`:
 
-Bots use the same `getLegalActions` and a **separate** PRNG (not the game's), so adding a bot never changes game outcomes for a given seed. Bots see only their projection (so they cannot cheat and they test the projection's sufficiency).
+- `notice(events, view)` shows it everything its seat may see of what happened.
+- `decide(view)` returns one action, or null when the game is not waiting for this seat.
 
-## Bot tiers
+The types are in the [plan](../06-application-features/playing-against-the-computer.md#the-interface-of-an-opponent). The rules that keep it honest:
 
-| Bot | Behaviour | Use |
+- It sees only its own projection, **without the game's seed**. `getLegalActions` takes the full state, so it uses `hintsFromView` instead.
+- Its random numbers come from a separate generator, so adding an opponent never changes the dice of a given seed.
+
+## Players
+
+| Player | Behaviour | Use |
 |---|---|---|
-| **Random** | Picks a uniformly random legal action; ends the turn with fixed probability | Fuzzing, invariant checking, crash finding |
-| **Greedy** | Heuristic scoring: prefers city > settlement (best pips) > dev card > road toward good spots; trades with the bank when it enables a build; robber on the leader; discards least useful | Realistic game length, balance statistics, 2-player evaluation |
-| **Scripted** | Replays a fixed action list | Regression scenarios and tutorials |
+| **Random** (`src/engine/testing/bot.ts`) | Mostly plausible moves, some illegal ones. Works on the full state | Fuzzing, invariant checks |
+| **Simple** (tests and simulation only) | Builds the best thing it can pay | Measuring stick for the two opponents |
+| **Relaxed**, **Sharp** (`src/bot`) | See the plan | Opponents for people; `sharp` on both sides for the balance of games for two (Q-05) |
 
-An opponent for people to play against is planned since D-104, with an interface and a simulation of its own: [playing-against-the-computer](../06-application-features/playing-against-the-computer.md). Where the two differ, that plan holds once its step BOT-M0 is done.
-
-## Simulation harness (`tools/simulate`)
+## Simulation harness (`tools/sim`)
 
 Node CLI, no browser:
 

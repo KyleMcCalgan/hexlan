@@ -21,6 +21,7 @@ An ADR records one significant, hard-to-reverse decision, its context and its co
 | [ADR-009](adr-009-original-ip-and-branding.md) | Original IP and centralised branding | RECOMMENDED | Q-01 |
 | [ADR-010](adr-010-protocol-may-import-engine-schemas.md) | The protocol may import engine schemas | DECIDED | D-053 |
 | [ADR-011](adr-011-3d-board-in-the-app.md) | The game board is drawn in 3D with three.js | DECIDED | D-063; phone test outstanding |
+| [ADR-012](adr-012-computer-opponent.md) | The computer opponent is a module of its own, seated inside the host's session | DECIDED | D-106 |
 
 Statuses use the shared labels in the [docs index](../../README.md#status-labels). An accepted ADR is not edited in substance; a new ADR supersedes it and the old one is marked `SUPERSEDED by ADR-nnn`.
 

@@ -57,7 +57,7 @@ Return types and error codes use the structured `RejectReason` from the engine a
 3. `view` is always already filtered for the seat(s) the device owns. In hot-seat, the session builds views per active seat.
 4. `HostSession` implements the host's own seat through the same code path as remote seats (a loopback "virtual client"), so the host cannot do anything a client cannot.
 5. `ClientSession.legalActions` is **advisory**; the host's answer is final.
-6. `LocalSession` can attach bots (see [simulation-and-bots](../03-game-engine/simulation-and-bots.md)) to any seat.
+6. A computer opponent sits inside `HostSession`, not in a session of its own ([below](#a-computer-seat-adr-012)).
 7. A `SessionFactory` creates sessions: `createLocal(config)`, `createHost(config, saveId?)`, `joinAsClient(pairingDriver)`.
 
 ## Implementation (S1-M3)
@@ -87,6 +87,15 @@ Built in `src/session/turn-clock.ts` and `HostSession`; tested in memory only. O
 - The forced moves are ordinary actions through the engine, so they are always legal and everybody sees them.
 - While the game is paused the time stands still. It goes on with at least 5 s.
 - Clients get `CLOCK` with the time left, not a time of day, because the phones' clocks differ. They only show it.
+
+## A computer seat (ADR-012)
+
+Planned in BOT-M5, not built yet. The other seat of a `HostSession` can be the computer ([playing-against-the-computer](../06-application-features/playing-against-the-computer.md#the-computer-seat-in-the-session)). The UI needs nothing new: it still talks to one `GameSession` with one seat.
+
+- `SessionDeps.loadBot` fetches the opponent. The session knows only its types.
+- After every accepted action the session waits a moment, shows the opponent its own view without the seed, and plays the answer with `runAction`.
+- If there is no usable answer it plays the safe move of the turn timer, for the computer's own seat only.
+- The seat is always connected and ready, and is never paired, renamed by hand, kicked or called back.
 
 ## State machine
 
