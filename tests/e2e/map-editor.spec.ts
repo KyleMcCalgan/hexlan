@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import type { StoredMap } from '../../src/persistence';
-import { enterName } from './support/home';
+import { enterName, mapsCard } from './support/home';
 
 /** Drawing the shape of a map (D-084), with the mouse, two fingers and the keyboard. */
 test.beforeEach(async ({ request }) => {
@@ -21,15 +21,12 @@ async function openEditor(page: Page, size = SIZES[2]) {
   if (size !== undefined) await page.setViewportSize(size);
   await page.goto('./');
   await enterName(page, 'Ana');
-  await goTo(page, 'map-editor');
+  await mapsCard(page).click();
+  await press(page, 'Draw a map');
   await expect(page.getByTestId('map-editor')).toBeVisible();
   // The map is drawn once the screen has been measured.
   await expect(page.locator('[data-testid="map-grid"] svg')).toBeVisible();
 }
-const goTo = (page: Page, screen: string) =>
-  page.evaluate((name) => {
-    dispatchEvent(new PopStateEvent('popstate', { state: { screen: name } }));
-  }, screen);
 
 const grid = (page: Page) => page.getByTestId('map-grid');
 const count = (page: Page) => page.getByTestId('tile-count');
@@ -137,7 +134,7 @@ test('draws, undoes, adds harbours and stores the map', async ({ page }) => {
   expect(stored?.map.tiles).toHaveLength(12);
 
   // The next one starts empty.
-  await goTo(page, 'map-editor');
+  await press(page, 'Draw a map');
   await expect(count(page)).toContainText('0/60');
 });
 
@@ -148,7 +145,7 @@ test('keeps a drawing that was left without saving', async ({ page }) => {
   await expect(count(page)).toContainText('28/60');
   await press(page, 'Back to the maps');
   await expect(page.getByTestId('map-editor')).toHaveCount(0);
-  await goTo(page, 'map-editor');
+  await press(page, 'Draw a map');
   await expect(count(page)).toContainText('28/60');
   await expect(page.getByTestId('editor-message')).toContainText('still here');
   await press(page, 'Start over');

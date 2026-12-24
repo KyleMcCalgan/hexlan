@@ -50,7 +50,19 @@ flowchart LR
 
 ## Back button
 
-Back-button rules: from Home it exits (Android) or does nothing (iOS PWA); from a sheet it closes the sheet; from Game it opens the Pause sheet (never leaves the game directly); from Lobby it asks to leave.
+One way to leave each kind of place (D-103):
+
+| Place | Control | Leads |
+|---|---|---|
+| A full page | Round arrow at the top left (`BackButton`; `onBack` of `MenuPage`). The replay page held upright keeps it beside the playback controls | To where the page was opened |
+| A dialog or sheet | Red cross at the top right | To what lies underneath; Esc and the phone's back button go one step back when the dialog has steps |
+| Lobby, joining, pairing | Red button at the bottom that says what it does (`onLeave` of `MenuPage`) | Home or the lobby. Closing a lobby asks first when somebody has joined |
+
+Gold is never used for going back.
+
+**The phone's back button does the same as the control on the screen.** Whatever is open registers how it is left with `useBack` (`src/stores/back-store.ts`); a dialog comes before the page under it. In a game with nothing open the button takes a chosen spot away, or else opens the menu; it never leaves the game. At Home it leaves the app (Android) or does nothing (iOS PWA).
+
+The browser's history holds no screens, only a few spare entries that each press uses up (`src/app/history.ts`). Browsers skip entries that were made without a touch, so they are made in advance. Checked in Chromium; the gesture on a real phone is to be tried.
 
 **Orientation (D-087, DECIDED):** menus, lobby and pairing are portrait. The game has two layouts, sideways and upright, and follows the phone; turning it loses nothing.
 

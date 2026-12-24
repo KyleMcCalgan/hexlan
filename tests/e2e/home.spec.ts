@@ -235,15 +235,9 @@ test('a name is asked for once, where it is needed', async ({ page }) => {
 
   await hostGame(page);
   await expect(page.getByTestId('seat-s0')).toContainText('Ana');
+  // Nobody has joined, so going back closes the lobby without a question.
   await page.goBack();
-  // The running game is the first thing on the screen, and Play leads to it as well.
-  await expect(page.getByRole('heading', { name: 'Your game' })).toBeVisible();
-  await expect(playCard(page)).toContainText('Return to your game');
-  await playCard(page).click();
-  await expect(page.getByRole('heading', { name: 'Lobby' })).toBeVisible();
-  await page.goBack();
-  await page.locator('.home-now').getByRole('button', { name: 'Return to your game' }).click();
-  await expect(page.getByRole('heading', { name: 'Lobby' })).toBeVisible();
+  await expect(playCard(page)).toContainText('Host or join a game');
 });
 
 test('the pictures are there without internet', async ({ page, context }) => {

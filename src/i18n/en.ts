@@ -354,7 +354,7 @@ export const en = {
 
   'menu.title': 'Menu',
   'menu.resume': 'Resume',
-  'menu.rules': 'Rules',
+  'menu.rules': 'Game options',
   'menu.costs': 'Costs',
   'menu.boardText': 'Board as text',
   'menu.boardFlat': 'Flat board',
@@ -1034,7 +1034,6 @@ export const en = {
 
   // The rulebook (D-099); its long text is in help-en.ts
   'help.title': 'Rulebook',
-  'help.about': 'All rules, and help with connecting',
 
   'stepper.decrease': 'Decrease',
   'stepper.increase': 'Increase',

@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { enterName, joinGame } from './support/home';
 import { RULES_VERSION, presetConfig, startStats, type DevCardType } from '../../src/engine';
 import { createLobby } from '../../src/protocol';
 import { SAVE_FORMAT_VERSION, packSave } from '../../src/session/saved-game';
@@ -108,7 +109,7 @@ async function resumed(browser: Browser) {
   const [host, guest] = await Promise.all(contexts.map((c) => c.newPage()));
   if (host === undefined || guest === undefined) throw new Error('two pages');
   await host.goto('./');
-  await host.getByLabel('Your name').fill('Ana');
+  await enterName(host, 'Ana');
   await expect
     .poll(() => host.evaluate(async () => (await indexedDB.databases()).map((d) => d.name)))
     .toContain('app');
@@ -131,8 +132,7 @@ async function resumed(browser: Browser) {
   await host.getByRole('button', { name: 'Resume' }).click();
   await expect(host.getByRole('heading', { name: 'Call Ben back' })).toBeVisible();
   await guest.goto('./');
-  await guest.getByLabel('Your name').fill('Ben');
-  await guest.getByRole('button', { name: 'Join a game' }).click();
+  await joinGame(guest, 'Ben');
   await pair(host, guest);
   for (const p of [host, guest])
     await expect(p.getByTestId('board')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });

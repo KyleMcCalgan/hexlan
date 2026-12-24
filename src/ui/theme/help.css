@@ -461,3 +461,17 @@
     font-size: var(--text-lg);
   }
 }
+
+/* Nothing in the bar at the bottom: it takes no room, but can still say that it is the reader's move. */
+.help[data-reading='false'] .help-foot:not(:has(> .help-move:not(:empty))) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+@media (min-width: 760px) {
+  .help .help-foot:not(:has(> .help-move:not(:empty))) {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+}

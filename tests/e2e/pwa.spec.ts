@@ -113,8 +113,8 @@ test('the browser back button moves between screens without changing the URL', a
   expect(page.url()).toBe(start);
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Hexlan', level: 1 })).toBeVisible();
-  await page.goForward();
-  await expect(page.getByTestId('commit')).toBeVisible();
+  // Nothing is left behind: the next press leaves the app instead of opening the page again.
+  await expect.poll(() => page.evaluate(() => history.state as unknown)).toBeNull();
 });
 
 test('fits a 360 x 640 phone without horizontal scrolling', async ({ page }) => {

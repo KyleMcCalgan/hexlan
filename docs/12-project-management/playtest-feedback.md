@@ -26,6 +26,10 @@ Sizes compare the items with each other. "Same app needed" means every phone mus
 | [PF-05](#pf-05-own-player-colours) | 2026-12-23 | Players choose any colour for their pieces before the game, with a colour picker | Wish | DONE (D-090), to try on phones | Yes | Medium to large | **Yes** |
 | [PF-06](#pf-06-splash-screen) | 2026-12-23 | A splash screen while the app opens | Wish | DONE (D-095), to try on phones | Yes, with limits | Medium | No |
 | [PF-07](#pf-07-replays) | 2026-12-23 | Replays: keep finished games and step through every move. After the items above | Wish | DONE (D-096 to D-098), to try on phones | Yes, for games played from then on | Large | **Yes** |
+| [PF-08](#pf-08-to-pf-11-second-round) | 2026-12-24 | A detailed help and rules page; the game should feel more formal | Wish | DONE (D-099), to try on phones | Yes | Large | No |
+| [PF-09](#pf-08-to-pf-11-second-round) | 2026-12-24 | Leaving a menu looks different everywhere: big arrow, small button, red cross | Change | DONE (D-103), to try on phones | Yes | Medium | No |
+| [PF-10](#pf-08-to-pf-11-second-round) | 2026-12-24 | A livelier home screen: big cards for Play, Maps and Replays to swipe between | Change | DONE (D-100), to try on phones | Yes | Large | No |
+| [PF-11](#pf-08-to-pf-11-second-round) | 2026-12-24 | The art of the development cards feels cheap and out of place | Change | DONE (D-101), to try on phones | Yes | Large | No |
 
 **All seven were built on 2026-12-23 (D-090 to D-098).** What to try on phones stands with each item.
 
@@ -163,6 +167,15 @@ The limit of 0.12 is a first value, to be set by looking at houses on the board.
 3. Pause a game, close the host's app, resume and finish it: the replay should start with the very first move.
 4. Watch a long game upright and sideways, with the 3D and the flat board: is the 3D board smooth when the bar is dragged, are the open cards readable, does the thumb reach the controls?
 5. Close the app and open it again: are the games and the chosen view still there?
+
+## PF-08 to PF-11 Second round
+
+Built on 2026-12-24 and checked in tests and browsers only. **To try on phones:**
+
+1. **Back button or back gesture** in a dialog, a lobby, while joining and in a game; several times in a row without touching the screen. It must never close the app or lose the game.
+2. **Home screen:** swiping, and that the keyboard stays away from Host and Join when the name is known.
+3. **Development cards:** whether each is recognised at a glance, and whether dealing, buying and playing run smoothly.
+4. **Rulebook:** reading a chapter during a game and finding the game as it was.
 
 ## Related Documents
 

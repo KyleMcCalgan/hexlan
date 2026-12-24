@@ -17,6 +17,7 @@ import { ResumeCard } from '../components/ResumeCard';
 import { OfflineBadge } from '../components/StatusBadge';
 import { UpdateChip } from '../components/UpdateChip';
 import { VolumeSlider } from '../components/VolumeSlider';
+import { HelpButton } from '../help/HelpButton';
 import { Carousel } from '../home/Carousel';
 import { HomeCard } from '../home/HomeCard';
 import { PlayDialog } from '../home/PlayDialog';
@@ -136,6 +137,7 @@ export function HomeScreen({ onApplyUpdate }: HomeScreenProps) {
         {/* The smaller ways on, side by side: as many as there are share the width. */}
         <div className="home-links">
           <LeaderboardButton />
+          <HelpButton />
         </div>
         <div className="menu-foot home-foot">
           <OfflineBadge />

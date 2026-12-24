@@ -23,13 +23,8 @@
       order: 2;
       grid-column: 1 / -1;
     }
-    .upright [data-testid='menu'] .dialog-body > :last-child > :last-child,
-    .upright [data-testid='menu'] .dialog-body > .contents + span {
+    .upright [data-testid='menu'] .dialog-body > :last-child > :last-child {
       order: 1;
-      grid-column: 1 / -1;
-    }
-    /* Without a drawn map there are seven small buttons: the last takes the whole row. */
-    .upright [data-testid='menu'] .dialog-body:has(> .contents) .menu-grid > :last-child {
       grid-column: 1 / -1;
     }
 

@@ -17,8 +17,7 @@ export function HelpButton() {
     >
       <HelpMark size={34} />
       <span className="flex min-w-0 grow flex-col text-left">
-        <span className="text-lg font-extrabold">{t('help.title')}</span>
-        <span className="text-sm text-ink-700">{t('help.about')}</span>
+        <span className="tally-name">{t('help.title')}</span>
       </span>
       <Art name="chevron" size={18} />
     </button>

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { playCard } from './support/home';
 import { PORTRAIT, pieceCount, placeOne, startGame, turnIsMine } from './support/game';
 
 /** The rulebook (D-099): every chapter on every size of screen, and the way in from a running game. */
@@ -39,16 +40,9 @@ test.beforeEach(async ({ request }) => {
   await request.get(`http://localhost:${process.env.E2E_PORT ?? '4173'}/__switch/v1`);
 });
 
-/**
- * Opens the page the way the browser's forward button does: the app takes the screen from the history. It does not
- * depend on where the home screen puts its button.
- */
 async function openHelp(page: Page): Promise<void> {
   await page.goto('./');
-  await expect(page.getByLabel('Your name')).toBeVisible();
-  await page.evaluate(() => {
-    dispatchEvent(new PopStateEvent('popstate', { state: { screen: 'help' } }));
-  });
+  await page.getByTestId('help-button').click();
   await expect(page.getByRole('heading', { level: 1, name: 'Rulebook' })).toBeVisible();
   await expect(page.getByTestId('help-to-quick')).toBeVisible();
 }
@@ -63,7 +57,8 @@ async function problems(page: Page): Promise<string[]> {
         found.push(`small target: ${el.textContent}`);
     }
     for (const el of document.querySelectorAll('.help *')) {
-      if (el.closest('.sr-only, svg') !== null || el.clientWidth === 0) continue;
+      // A card cuts off the light that runs over it; cards.spec.ts looks at what is on them.
+      if (el.closest('.sr-only, svg, .dev-card') !== null || el.clientWidth === 0) continue;
       if (el.scrollWidth > el.clientWidth + 1)
         found.push(`too wide: ${String(el.getAttribute('class'))} ${el.textContent.slice(0, 40)}`);
     }
@@ -107,7 +102,7 @@ for (const size of SIZES)
       else await toContents.click();
     }
     await page.getByRole('button', { name: 'Back', exact: true }).click();
-    await expect(page.getByLabel('Your name')).toBeVisible();
+    await expect(playCard(page)).toBeVisible();
   });
 
 test('the rulebook can be read from chapter to chapter with the keyboard', async ({ page }) => {
@@ -193,7 +188,7 @@ test('a player looks up a rule in a running game and finds the game as it was', 
   await close();
 });
 
-test('a half-made trade, a chosen discard and an open code survive the rulebook', async ({
+test('a half-made trade and a chosen discard survive the rulebook, and back puts an open code away', async ({
   browser,
 }) => {
   test.setTimeout(300_000);
@@ -204,7 +199,8 @@ test('a half-made trade, a chosen discard and an open code survive the rulebook'
     for (const p of pages) await expect.poll(() => pieceCount(p), { timeout: 15_000 }).toBe(i + 1);
   }
   const read = async (p: Page) => {
-    await p.getByRole('button', { name: 'Menu' }).click();
+    // A paused game has a second one, in its window; both open the same menu.
+    await p.getByRole('button', { name: 'Menu' }).last().click();
     await p.getByRole('button', { name: 'Rulebook' }).click();
     await expect(p.getByTestId('help-to-quick')).toBeVisible();
     await p.getByRole('button', { name: 'Back to the game' }).click();
@@ -252,19 +248,15 @@ test('a half-made trade, a chosen discard and an open code survive the rulebook'
   }
   expect(discarded).toBe(true);
 
-  // The code that calls a player back covers the menu, but the browser's forward button can still open the rulebook.
+  // The code that calls a player back is put away by the phone's back button, and the game is still there (D-103).
   await guest.close();
   await host.getByRole('button', { name: 'Reconnect Ben' }).click({ timeout: 40_000 });
   const sheet = host.getByTestId('pairing-sheet');
   await expect(sheet).toBeVisible();
-  const code = await sheet.locator('svg').first().innerHTML();
-  await host.evaluate(() => {
-    dispatchEvent(new PopStateEvent('popstate', { state: { screen: 'help' } }));
-  });
-  await expect(sheet).toBeHidden();
-  await expect(host.getByRole('heading', { level: 1, name: 'Rulebook' })).toBeInViewport();
-  await host.getByRole('button', { name: 'Back to the game' }).click();
-  await expect(sheet).toBeVisible();
-  expect(await sheet.locator('svg').first().innerHTML()).toBe(code);
+  await host.goBack();
+  await expect(sheet).toHaveCount(0);
+  await expect(host.getByRole('button', { name: 'Reconnect Ben' })).toBeVisible();
+  await read(host);
+  await expect(host.getByRole('button', { name: 'Reconnect Ben' })).toBeVisible();
   await close();
 });

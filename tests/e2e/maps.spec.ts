@@ -341,16 +341,10 @@ test('the host picks a map, both see it, and the guest saves it from the menu', 
   await guest.getByRole('button', { name: 'Back' }).click();
 
   // Another one straight from the collection, and back.
-  const home = host.getByRole('button', { name: 'Return to your game', exact: true });
-  await expect
-    .poll(async () => {
-      if (!(await home.isVisible())) await host.goBack();
-      return home.isVisible();
-    })
-    .toBe(true);
   for (const name of ['Snake', 'Two bays']) {
-    if (name === 'Two bays') await host.goBack();
-    else await mapsCard(host).click();
+    await host.getByTestId('lobby-map').click();
+    await host.getByTestId('map-picker').getByRole('button', { name: 'Draw a map' }).click();
+    await host.getByRole('button', { name: 'Back to the maps' }).click();
     await card(host, name).click();
     if (name === 'Snake') await look(host, 'details-lobby');
     await host.getByRole('button', { name: 'Play this map' }).click();

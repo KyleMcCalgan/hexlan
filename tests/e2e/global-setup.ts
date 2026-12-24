@@ -3,6 +3,8 @@ import { rmSync } from 'node:fs';
 
 /** Builds the app twice (different commit strings) so the update flow can be tested. */
 export default function globalSetup(): void {
+  // Several runs side by side, each with its own port, share one build (E2E_BUILT=1).
+  if (process.env.E2E_BUILT === '1') return;
   rmSync('.e2e', { recursive: true, force: true });
   for (const version of ['v1', 'v2']) {
     execSync(`npx vite build --mode web --outDir .e2e/${version} --emptyOutDir`, {

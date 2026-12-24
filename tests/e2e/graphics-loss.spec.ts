@@ -1,6 +1,6 @@
 import { chromium, expect, test, type Browser, type Page } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
-import { enterName } from './support/home';
+import { enterName, mapsCard } from './support/home';
 
 /**
  * The painted ground, harbour signs and numbers after the browser has lost its graphics process (PF-01).
@@ -37,9 +37,8 @@ async function openEditor(page: Page): Promise<void> {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.goto('./');
   await enterName(page, 'Ana');
-  await page.evaluate(() => {
-    dispatchEvent(new PopStateEvent('popstate', { state: { screen: 'map-editor' } }));
-  });
+  await mapsCard(page).click();
+  await press(page, 'Draw a map');
   await expect(page.locator('[data-testid="map-grid"] svg')).toBeVisible();
   await press(page, 'Shapes');
   await page.getByRole('button', { name: 'Lake' }).click();

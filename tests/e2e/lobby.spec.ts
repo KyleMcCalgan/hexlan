@@ -205,7 +205,17 @@ test('a client sees the host close the lobby', async ({ browser }, info) => {
   await pasteCode(host, 'answer-input', answer);
   await expect(guest.getByRole('heading', { name: 'Lobby' })).toBeVisible({ timeout: 30_000 });
 
+  // The phone's back button asks the same question as the red button, and takes it away again (D-103).
+  const question = host.getByTestId('close-lobby');
+  await host.goBack();
+  await expect(question).toBeVisible();
+  await host.goBack();
+  await expect(question).toHaveCount(0);
   await host.getByRole('button', { name: 'Close the lobby' }).click();
+  await question.getByRole('button', { name: 'Keep it open' }).click();
+  await expect(guest.getByRole('heading', { name: 'Lobby' })).toBeVisible();
+  await host.getByRole('button', { name: 'Close the lobby' }).click();
+  await question.getByRole('button', { name: 'Close the lobby' }).click();
   await expect(guest.getByText('The host closed the game.')).toBeVisible({ timeout: 15_000 });
   await guest.getByRole('button', { name: 'Back to the home screen' }).click();
   await expect(playCard(guest)).toBeVisible();
@@ -543,7 +553,7 @@ test('any colour can be picked, and one too close to another player has a way ou
   await dialog.getByRole('slider', { name: 'Hue' }).fill('101');
   await square.press('Home');
   for (let n = 0; n < 5; n += 1) await square.press('PageDown');
-  await dialog.getByRole('button', { name: 'Back' }).click();
+  await guest.goBack();
   await expect(dialog.getByRole('button', { name: 'Any colour' })).toBeFocused();
   await expect(host.getByTestId('seat-s1')).toContainText('Teal'); // nothing was sent
 

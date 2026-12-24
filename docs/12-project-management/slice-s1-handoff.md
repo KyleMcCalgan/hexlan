@@ -18,6 +18,8 @@ The owner's first list of playtest notes is built (D-090 to D-095, 2026-12-23): 
 
 Replays (PF-07, D-096 to D-098, 2026-12-23) finish that list: every finished game is kept on every player's phone and can be watched move by move with all cards open ([replays](../06-application-features/replays.md)). It brought `PROTOCOL_VERSION` 8 and save format 2; unfinished games from before still open. Checked in tests and browsers only. **Next** is the owner's next list of notes.
 
+The second round (PF-08 to PF-11, D-099 to D-103, 2026-12-24): the rulebook, a home screen of three cards, development cards with rendered scenes, and one way to leave every kind of page, which the phone's back button follows ([layout-and-navigation](../05-interface-and-design/layout-and-navigation.md#back-button)). Neither the protocol nor the saves changed. The scenes of the cards are made with Blender 5.1 (`tools/card-pictures/scenes.py`). Checked in tests and browsers only; what to try on phones is in [playtest-feedback](playtest-feedback.md#pf-08-to-pf-11-second-round). The rulebook describes what the engine does; where rules docs say otherwise, see Q-32.
+
 **When work resumes:** start with the owner's playtest notes in [playtest-feedback](playtest-feedback.md); new notes go there too. Record each round as one decision-log row, as D-074 and D-075 do, and update the "As built" part of the feature's doc. After that, still open: recorded device tests, the Android APK (see "Still to do").
 
 **What the owner has asked for so far, and what should stay true:** few taps and no confirmation questions while playing; things happen by themselves where they can; every screen looks like the rest of the game and is easy on a phone, sideways and upright; thorough statistics at the end.
