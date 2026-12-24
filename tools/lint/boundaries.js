@@ -9,10 +9,19 @@ import tseslint from 'typescript-eslint';
  */
 const ALLOWED = {
   engine: {},
+  // ADR-012: the computer opponent is pure and knows the engine only.
+  bot: { engine: 'value' },
   // ADR-010: the protocol reuses the engine's Zod schemas (values), through engine/index.ts only.
   protocol: { engine: 'value' },
   transport: { protocol: 'value' },
-  session: { engine: 'value', protocol: 'value', transport: 'value', persistence: 'value' },
+  session: {
+    engine: 'value',
+    protocol: 'value',
+    transport: 'value',
+    persistence: 'value',
+    // ADR-012: types only; `app` hands the session a loader for the code.
+    bot: 'types',
+  },
   persistence: { engine: 'types', protocol: 'types', platform: 'value' },
   platform: {},
   stores: {
@@ -41,6 +50,7 @@ const ALLOWED = {
 };
 const MODULES = [
   'engine',
+  'bot',
   'protocol',
   'transport',
   'session',
@@ -54,6 +64,12 @@ const MODULES = [
   'app',
 ];
 
+/**
+ * The engine's own random test player is a file called `bot`, not the module.
+ * @param {string} to
+ */
+const notThese = (to) => (to === 'bot' ? ['!**/testing/bot'] : []);
+
 /** @param {string} from */
 function patternsFor(from) {
   const rules = ALLOWED[from] ?? {};
@@ -63,7 +79,7 @@ function patternsFor(from) {
     const kind = rules[to];
     if (kind === undefined) {
       patterns.push({
-        group: [`@/${to}`, `@/${to}/**`, `**/${to}`, `**/${to}/**`],
+        group: [`@/${to}`, `@/${to}/**`, `**/${to}`, `**/${to}/**`, ...notThese(to)],
         caseSensitive: true,
         message: `${from} must not import ${to} (docs/02-architecture/application-structure.md).`,
       });
@@ -76,7 +92,7 @@ function patternsFor(from) {
     });
     if (kind === 'types') {
       patterns.push({
-        group: [`@/${to}`, `**/${to}`],
+        group: [`@/${to}`, `**/${to}`, ...notThese(to)],
         caseSensitive: true,
         allowTypeImports: true,
         message: `${from} may only use \`import type\` from ${to}.`,
@@ -101,7 +117,7 @@ const PURE_GLOBALS = [
   'process',
 ].map((name) => ({
   name,
-  message: `Not allowed in engine/protocol: they must be pure and deterministic.`,
+  message: `Not allowed in engine, protocol or bot: they must be pure and deterministic.`,
 }));
 
 export const boundaryConfigs = [
@@ -112,14 +128,14 @@ export const boundaryConfigs = [
     rules: { '@typescript-eslint/no-restricted-imports': ['error', { patterns: patternsFor(m) }] },
   })),
   {
-    name: 'purity/engine-protocol',
-    files: ['src/engine/**/*.ts', 'src/protocol/**/*.ts'],
+    name: 'purity/engine-protocol-bot',
+    files: ['src/engine/**/*.ts', 'src/protocol/**/*.ts', 'src/bot/**/*.ts'],
     plugins: { '@typescript-eslint': tseslint.plugin },
     rules: {
       'no-restricted-globals': ['error', ...PURE_GLOBALS],
       'no-restricted-properties': [
         'error',
-        { object: 'Math', property: 'random', message: 'Use the engine PRNG held in state.' },
+        { object: 'Math', property: 'random', message: 'Use the PRNG that is handed in.' },
       ],
       '@typescript-eslint/no-non-null-assertion': 'error',
     },

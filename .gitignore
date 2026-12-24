@@ -20,3 +20,6 @@ references/
 
 # Pictures of work in progress for the owner (AGENTS.md section 9)
 previews/
+
+# Output of the computer opponent's simulation (npm run sim)
+.sim/

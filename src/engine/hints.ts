@@ -49,7 +49,10 @@ export interface GameHints {
   waitingFor: SeatId[];
 }
 
-export function factsOfView(view: GameView): Facts {
+/** A view without the seed is enough for every hint: the computer opponent gets no more (ADR-012). */
+type SeedlessView = Omit<GameView, 'seed'>;
+
+export function factsOfView(view: SeedlessView): Facts {
   const seat = (id: SeatId) => view.seats[id];
   return {
     pieces: view.pieces,
@@ -63,7 +66,7 @@ export function factsOfView(view: GameView): Facts {
   };
 }
 
-export function hintsFromView(view: GameView): GameHints {
+export function hintsFromView(view: SeedlessView): GameHints {
   const f = factsOfView(view);
   const me = view.forSeat === 'public' ? null : view.forSeat;
   const t = view.turn;
@@ -142,7 +145,7 @@ export function hintsFromView(view: GameView): GameHints {
 }
 
 /** Seats that would be robbed if the robber moved to `hex` (public information only). */
-export function victimsAt(view: GameView, hex: HexId): SeatId[] {
+export function victimsAt(view: SeedlessView, hex: HexId): SeatId[] {
   const me = view.forSeat === 'public' ? view.turn.activeSeat : view.forSeat;
   return stealVictims(factsOfView(view), hex, me);
 }

@@ -1,0 +1,4 @@
+import { createBot } from '../bot';
+import type { BotPlayer } from '../bot';
+
+export const make = (): BotPlayer => createBot('sharp', 's1', () => 0);

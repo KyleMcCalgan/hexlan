@@ -1,0 +1,9 @@
+import { HostSession } from '../session';
+import { App } from '../ui';
+import { factsOfView } from '../engine/hints';
+import { projectFor } from '../engine';
+import type { GameView } from '../engine';
+
+export function bad(view: GameView): unknown {
+  return [HostSession, App, factsOfView, projectFor, view, Date.now(), Math.random()];
+}

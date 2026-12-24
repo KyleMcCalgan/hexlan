@@ -26,17 +26,25 @@ The types are in the [plan](../06-application-features/playing-against-the-compu
 | **Simple** (tests and simulation only) | Builds the best thing it can pay | Measuring stick for the two opponents |
 | **Relaxed**, **Sharp** (`src/bot`) | See the plan | Opponents for people; `sharp` on both sides for the balance of games for two (Q-05) |
 
-## Simulation harness (`tools/sim`)
+## Simulation (`tools/sim`)
 
-Node CLI, no browser:
+`npm run sim` plays games for two without a screen, on several processor cores, through Vitest with a configuration of its own (`npm test` does not start it). Options are environment variables:
 
-```text
-npm run sim -- --games 10000 --players 4 --bots random,greedy --seed-base 1 --config preset:standard --turn-cap 400 --out reports/sim-standard-4p.json
-```
+| Variable | Meaning | Default |
+|---|---|---|
+| `SIM_GAMES` | Number of games. Every seed is played twice with the sides swapped, so luck and going first cancel out | see `tools/sim/options.ts` |
+| `SIM_A`, `SIM_B` | `simple`, `relaxed` or `sharp` | |
+| `SIM_SEED` | First seed. Tune on some seeds and judge on others | 1 |
+| `SIM_RULES` | A name from `tools/sim/rules.ts`, `standard` or `all` | `standard` |
+| `SIM_TURNS` | Turn limit | 400 |
+| `SIM_CHECK` | 1: check the engine's invariants after every action | |
+| `SIM_WORKERS`, `SIM_OUT` | Processes; output folder (`.sim/`, ignored by git) | half the cores |
 
-Per game: play to `GAME_OVER` or turn cap, check invariants I-1 to I-12 after every action (a mode with `--check-every 1`), log failures with `(seed, config, action log)` for exact replay. Outputs a JSON report: winners by seat position, game length distribution, VP distribution, award changes, shortages, time per game.
+The loop is the one the session runs, without its waiting: each player gets its own view and events, and a missing or refused move is counted and replaced by the safe move, for that seat only. The report has wins, wins of the first seat, turns, points by source, awards changing hands, stuck games, games at the turn limit, forced, missing, failed and refused moves, and the time per decision. Apart from the times, the same options give the same report whatever the number of processes.
 
-Runs are deterministic: the same `--seed-base` gives the same report. Games run in worker threads or a simple loop; 10,000 random-bot games should take minutes on a laptop (budget in [performance-budgets](../09-testing-and-quality/performance-budgets.md)).
+Every game that went wrong, got stuck or reached the limit is saved with seed, rules and moves; `tools/sim/replay.ts` plays such a file up to any move. The run fails when an invariant broke or a move was forced or refused. Reaching the turn limit is not a failure.
+
+**Baseline (2026-12-25, `simple` on both sides, desktop):** 10,000 standard games with no broken invariant and no refused or forced move; the first seat wins 52.7% (±1.0); median 92 turns, 95% within 132; no stuck game. With 20 points to win, and with the fewest pieces and cards, about half and three quarters of its games reach the turn limit: this player does not go for the last points.
 
 ## Use in the project
 

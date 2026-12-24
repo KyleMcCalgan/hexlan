@@ -9,6 +9,12 @@
     "tsBuildInfoFile": "../node_modules/.cache/tsc/app.tsbuildinfo"
   },
   "include": ["../src"],
-  "exclude": ["../src/engine", "../src/protocol", "../src/**/*.test.ts", "../src/**/*.test.tsx"],
+  "exclude": [
+    "../src/engine",
+    "../src/protocol",
+    "../src/bot",
+    "../src/**/*.test.ts",
+    "../src/**/*.test.tsx"
+  ],
   "references": [{ "path": "./tsconfig.pure.json" }]
 }

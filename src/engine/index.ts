@@ -141,5 +141,19 @@ export {
 export type { DevCardType, EdgeId, Hand, HexId, Terrain, VertexId } from './ids';
 export { COSTS } from './hand';
 export type { GameState, SeatSetup, SeatState, TradeOffer, TurnPhase, TurnState } from './types';
-export { hintsFromView, victimsAt } from './hints';
+export { factsOfView, hintsFromView, victimsAt } from './hints';
 export type { GameHints } from './hints';
+
+// What the computer opponent (src/bot, ADR-012) and its simulation judge a position with.
+export {
+  bankRate,
+  legalCityVertices,
+  legalRoadEdges,
+  legalRobberHexes,
+  legalSettlementVertices,
+  roadIssue,
+  settlementIssue,
+} from './placement';
+export type { Facts } from './placement';
+export { addHand, canPay, emptyHand, handTotal, subHand } from './hand';
+export { longestRoadLength } from './scoring';

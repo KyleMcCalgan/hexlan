@@ -124,7 +124,7 @@ The plan and the criteria are in [playing-against-the-computer](../06-applicatio
 | Milestone | Title | Status | Evidence / report |
 |---|---|---|---|
 | BOT-M0 | Decisions and documents | DONE | 2026-12-25: ADR-012 (approved by the owner in advance, follows the plan), D-106, REQ-BOT-01 to 07, boundaries in AGENTS.md and application-structure, session-abstraction and simulation-and-bots brought in line; `check:docs` and `check:banned` pass |
-| BOT-M1 | Module and simulation | NOT STARTED | |
+| BOT-M1 | Module and simulation | DONE | 2026-12-25: `src/bot`, `tools/sim`, `tests/bot`. 10,000 games simple against simple with invariants checked: 0 broken, 0 refused, 0 forced. Same report with 5 and 8 processes, and a test that repeats a run. 12 rule sets x 100 games: no failure (some reach the turn limit, see [simulation-and-bots](../03-game-engine/simulation-and-bots.md)). The fairness test fails when the seed is left in the view or in the events |
 | BOT-M2 | Shared knowledge | NOT STARTED | |
 | BOT-M3 | The sharp opponent | NOT STARTED | |
 | BOT-M4 | The relaxed opponent | NOT STARTED | |

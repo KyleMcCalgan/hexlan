@@ -34,7 +34,10 @@ export function totalVp(state: GameState, seat: SeatState): number {
  * except its two ends, so of all other corners with an odd number each leaves one road out. With up to 50 roads for
  * each player (D-084) that matters.
  */
-export function longestRoadLength(state: GameState, seat: SeatId): number {
+export function longestRoadLength(
+  state: Pick<GameState, 'board' | 'pieces'>,
+  seat: SeatId,
+): number {
   const t = topologyOf(state.board);
   const mine: EdgeId[] = Object.keys(state.pieces.roads).filter(
     (e) => state.pieces.roads[e] === seat,

@@ -17,6 +17,7 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:watch": "vitest",
+    "sim": "vitest run --config tools/sim/vitest.config.ts",
     "format": "prettier --write src tests tools config index.html vite.config.ts eslint.config.js .github package.json tsconfig.json",
     "format:check": "prettier --check src tests tools config index.html vite.config.ts eslint.config.js .github package.json tsconfig.json",
     "check:banned": "node tools/check-banned-terms.mjs",

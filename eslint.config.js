@@ -20,6 +20,8 @@ export default tseslint.config(
       'test-results',
       'playwright-report',
       'prototypes',
+      // Agents' worktrees hold whole copies of the repository, builds included.
+      '.claude',
     ],
   },
   {
@@ -77,6 +79,8 @@ export default tseslint.config(
       'eslint.config.js',
       'tests/e2e/global-setup.ts',
       'tests/e2e/playwright.config.ts',
+      'tools/sim/vitest.config.ts',
+      'tools/sim/summary.ts',
     ],
     rules: { 'import-x/no-default-export': 'off' },
   },

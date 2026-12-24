@@ -49,6 +49,7 @@ export { createLocalTable } from './local-table';
 export type { LocalTable, LocalTableOptions } from './local-table';
 export { listSavedGames, loadSavedGame, removeSavedGame } from './saved-game';
 export type { SaveProblem, SavedGameInfo } from './saved-game';
+export { computerGameConfig } from './computer';
 export { inspectPairingText } from './pairing-check';
 export type { PairingTextCheck } from './pairing-check';
 export { Store } from './observable';

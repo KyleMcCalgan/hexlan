@@ -65,6 +65,23 @@ describe('import boundaries and engine purity', () => {
     expect(board.filter((m) => m.ruleId === rule)).toHaveLength(2);
   });
 
+  it('lets the computer opponent use the engine through its index and nothing else (ADR-012)', async () => {
+    const messages = await lintFixture('bot-breaks-rules.ts.txt', 'src/bot/fixture.ts');
+    const lines = (rule: string) => messages.filter((m) => m.ruleId === rule).map((m) => m.line);
+    // session, ui and a deep engine path: forbidden. The engine's index: allowed.
+    expect(lines('@typescript-eslint/no-restricted-imports')).toEqual([1, 2, 3]);
+    expect(lines('no-restricted-globals')).toEqual([8]);
+    expect(lines('no-restricted-properties')).toEqual([8]);
+  });
+
+  it('lets the session take types from the computer opponent, and no code', async () => {
+    const messages = await lintFixture('session-imports-bot.ts.txt', 'src/session/fixture.ts');
+    const restricted = messages.filter(
+      (m) => m.ruleId === '@typescript-eslint/no-restricted-imports',
+    );
+    expect(restricted.map((m) => m.line)).toEqual([1]);
+  });
+
   it('accepts a clean engine file', async () => {
     expect(await lintFixture('engine-clean.ts.txt', 'src/engine/fixture.ts')).toEqual([]);
   });
