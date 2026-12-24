@@ -6,13 +6,13 @@
 
 How players buy, view and play development cards, and how others see it.
 
-## As built (D-071, stage 5 of the interface rebuild; playing changed by D-074)
+## As built (D-071, stage 5 of the interface rebuild; playing changed by D-074, the look of the cards by D-101)
 
 Where the plan below differs, this section is what the app does.
 
 | Part | What the app does |
 |---|---|
-| Your cards | The card stack opens a row of tiles; equal cards in the same state share one with a number. Playable ones come first. A tap chooses a card, which stands up with a green edge; what it does is said below, beside the one Play button. Cards that cannot be played can be chosen to read them, and say why not: Bought this turn (with a lock), On your turn, After the roll, Next turn (one card per turn), Hidden point, Played. A sixth tile, when one kind is there in two states, scrolls on a small phone |
+| Your cards | The card stack opens a row of tiles; equal cards in the same state share one with a number. Playable ones come first. A tap chooses a card, which stands up with a green edge; what it does is said below, beside the one Play button. Cards that cannot be played can be chosen to read them, and say why not in words, with a sign on the picture: Bought this turn (lock), On your turn, After the roll or Next turn (clock; one card per turn), Played (tick, grey and smaller). A Hidden point keeps its colours. A sixth tile, when one kind is there in two states, scrolls on a small phone |
 | Buying | In that dialog with price, deck count and what is missing, or with the plus beside the stack, which asks first |
 | The card bought | Turns over in the middle for 1.3 s, then flies to the card stack by itself; nothing has to be tapped and the board stays usable (D-072). The others only read that a card was bought |
 | Knight, Road Building | Play goes straight on to the board, without a question in between (D-074): the robber (D-067), or free roads with "2 left" in the ribbon. Road Building says so when only one road, or none, is left. Both roads have to be placed before anything else (D-072) |
@@ -20,6 +20,25 @@ Where the plan below differs, this section is what the app does.
 | Monopoly | After Play, one of five tiles; the green button names the resource |
 | Everybody sees | The played card for 1.3 s with "Took 5 grain from 2 players" (or who took what), then the cards fly to the player. A Knight or Road Building is shown to the others only |
 | Two Knights, one new | Two tiles; the older one is played |
+
+### The cards themselves (D-101)
+
+| Part | How it looks |
+|---|---|
+| A card | 2 by 3: a scene in a brass and enamel frame, and the name on the plate at its foot. `DevCard` (`src/ui/game/DevCard.tsx`) takes `type` and `large`; it is as wide as its place, 156 px when large |
+| Knight | A knight with a red plume and a star shield guards a town; behind him the robber slinks off |
+| Road Building | A paved road winds up to a town; its near end is unfinished, with a barrow of stones and a spade |
+| Year of Plenty | A harvest cart with all five resources, a sheep on top |
+| Monopoly | A merchant in purple with a big key, behind sacks with his seal |
+| Victory Point | A golden star with laurel on a monument, and flags in four player colours |
+| Back | A brass compass in a hexagon on teal enamel. Resource cards keep their own, plainer back |
+| Small and large | A small card has a frame with a taller plate, for two lines of 12 px, and comes closer to the middle of the scene |
+
+Every kind has its own main colour and silhouette (steel and red, green, gold, purple, blue with a star), so it is told apart at 60 px.
+
+**Movement** uses transform and opacity only: the hand is dealt from the left (without fading, so its words can be read at once), light runs over the chosen card, a bought card turns over in front of rays, a card that is played comes down on the table, and the back flies to the stack. With reduced motion the cards are simply there.
+
+**The pictures** are 8 WebP files of about 300 KB together in `src/ui/cards/pictures/`, precached for offline play and fetched when the game screen opens; all of them, so nothing shows who holds what. `node tools/make-card-pictures.mjs` makes them again with Blender 5.1 from `tools/card-pictures/scenes.py`, with the town, camp and robber of the 3D board. The summary shows a glimpse of the same scenes; replays, where a card is 15 px, keep the plain signs of `CARD_ART`.
 
 Not built: a card back flying to the player who buys, and a special ending when a bought point wins (the game over screen comes at once).
 

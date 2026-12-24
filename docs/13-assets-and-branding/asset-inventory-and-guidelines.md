@@ -17,7 +17,7 @@ List every asset the app needs, how each is made and tracked, and the technical 
 | Flat board pictures | 6 tiles in two sets, 12 docks, the robber (D-094) | WebP | Taken from our own 3D models by `tools/make-tile-pictures.mjs` | 4 |
 | Pieces | Road, settlement, city, in any colour | SVG | Original | 4 |
 | Resource icons | 5 + back-of-card | SVG | Original | 4 |
-| Development card art | 5 card faces + back | SVG | Original (simple, typographic) | 4/6 |
+| Development card art | 5 scenes, the back and two frames (D-101) | WebP | Rendered in Blender from our own models by `tools/make-card-pictures.mjs` | 4 |
 | UI icons | about 30 (build, trade, cards, settings, camera, QR, wifi, host, ...) | SVG | Original or permissive icon set with recorded licence | 4 |
 | Fonts | Display serif, interface sans (subsetted) | woff2 | OFL fonts, bundled | 4 |
 | Sound effects | 15 short cues (D-077, D-078, D-093) | WAV master → MP3 | Original, made by our own script | 6 |
@@ -33,7 +33,7 @@ List every asset the app needs, how each is made and tracked, and the technical 
 
 1. **Original or clearly licensed.** Permitted licences: CC0, MIT, Apache-2.0, OFL (fonts), CC-BY (with attribution shown in-app). **Not permitted:** CC-NC, CC-ND, GPL assets, "free for personal use", ripped or AI-reproduced versions of the reference game's art, assets whose origin is unknown.
 2. **Generative tools** (allowed with review, D-046; the app icon is the first such image that ships, D-076; the owner approves each use): if an AI tool is used to help create art, record the tool and terms, avoid prompts naming the reference game or its artists, and review the result for resemblance; this carries legal uncertainty (Q-20).
-3. **No raster where SVG will do.** SVG for all game graphics; PNG only for icons/splash that platforms require.
+3. **No raster where SVG will do.** SVG for all game graphics; PNG only for icons/splash that platforms require. Exceptions: the flat board (D-094) and the development cards (D-101), which are WebP pictures of our own 3D models.
 4. **Size.** Each SVG optimised (SVGO) with `viewBox`, no embedded rasters; sprite/symbol reuse; total graphics under 400 KB gzipped ([performance-budgets](../09-testing-and-quality/performance-budgets.md)).
 5. **Accessibility.** Meaningful graphics have text equivalents; decorative ones `aria-hidden`; patterns plus colour for distinctions.
 6. **Naming.** `kebab-case`, grouped by folder (`icons/`, `terrain/`, `pieces/`, `cards/`, `sounds/`); no spaces; no reference-game names.

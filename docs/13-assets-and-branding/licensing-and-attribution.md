@@ -37,6 +37,8 @@ Without a licence file, default copyright applies and others may not legally reu
 
 OFL, CC0, CC-BY, MIT, Apache only; each with its licence file copied into `licenses/` and an entry in the asset register ([asset-inventory-and-guidelines](asset-inventory-and-guidelines.md)). OFL fonts may be bundled and subsetted but not sold standalone and must keep their reserved font name rules; do not rename a modified font with its reserved name.
 
+The pictures on the development cards (D-101) are our own renders. Blender, which makes them, is GPL software, but it is only a tool here: nothing of it ships, and what it renders belongs to whoever made the scene.
+
 ## In-app attribution
 
 About → **Licences** lists: the project's own licence; "Open-source software" (generated list with licence texts); fonts; icons and illustrations; sounds; any CC-BY credits with the required wording (author, title, source, licence link). Everything works offline (static content in the bundle).
