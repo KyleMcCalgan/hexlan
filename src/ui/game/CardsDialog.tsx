@@ -65,7 +65,7 @@ export function CardsDialog(props: CardsDialogProps) {
       </Dialog>
     );
   return (
-    <Dialog key={card} game wide title={t(`dev.${card}`)} onClose={onClose}>
+    <Dialog key={card} game wide title={t(`dev.${card}`)} onClose={onClose} onStepBack={back}>
       {card === 'monopoly' ? (
         <MonopolyPicker
           view={view}

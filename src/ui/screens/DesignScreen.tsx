@@ -4,7 +4,9 @@ import { useScreenStore } from '@/stores';
 import { BoardPreview } from '../board/BoardPreview';
 import { SEATS, TERRAINS } from '../board/preview-data';
 import { TerrainDefs } from '../board/TerrainDefs';
+import { BackButton } from '../components/BackButton';
 import { Button } from '../components/Button';
+import { useBack } from '../hooks/use-back';
 import { Panel } from '../components/Panel';
 import { PlayerBadge } from '../components/PlayerBadge';
 import { ResourceChip } from '../components/ResourceChip';
@@ -40,22 +42,18 @@ const PLAYER_NAME = {
 /** A first, static look at the visual direction (D-043 to D-046). Not a production screen. */
 export function DesignScreen() {
   const navigate = useScreenStore((s) => s.navigate);
+  const leave = () => {
+    navigate('home');
+  };
+  useBack(leave);
   const [quantity, setQuantity] = useState(2);
   return (
-    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-4 p-4">
+    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-4 p-4 pt-17">
+      <BackButton onClick={leave} />
       <TerrainDefs />
       <header className="flex flex-col gap-2">
         <h1 className="text-3xl font-semibold">{t('design.title')}</h1>
         <p className="text-ink-700">{t('design.intro')}</p>
-        <div>
-          <Button
-            onClick={() => {
-              navigate('home');
-            }}
-          >
-            {t('design.back')}
-          </Button>
-        </div>
       </header>
 
       <Panel title={t('design.board')}>

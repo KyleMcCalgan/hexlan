@@ -56,7 +56,16 @@ export function MapsScreen() {
   };
 
   return (
-    <MenuPage title={t('maps.title')} wide testId="maps">
+    <MenuPage
+      title={t('maps.title')}
+      wide
+      testId="maps"
+      onBack={() => {
+        // The lobby leads on to the game when that has begun meanwhile.
+        const { mapsFrom } = useScreenStore.getState();
+        navigate(session === null ? 'home' : mapsFrom);
+      }}
+    >
       <div className="map-wide">
         {durable === false ? (
           <p role="status" className="menu-notice text-sm">
@@ -90,15 +99,6 @@ export function MapsScreen() {
         )}
         <div className="map-foot">
           <DrawButton primary />
-          <Button
-            large
-            onClick={() => {
-              // The lobby leads on to the game when that has begun meanwhile.
-              navigate(session === null ? 'home' : 'lobby');
-            }}
-          >
-            {t('common.back')}
-          </Button>
         </div>
       </div>
       {entry === undefined || open === null ? null : (

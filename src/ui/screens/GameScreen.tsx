@@ -55,6 +55,7 @@ import { NO_CARDS, type CardsForm } from '../game/dev-cards';
 import { NO_DRAFT, isMyTrade, newTrade, newsText, type TradeForm } from '../game/trade';
 import { useShow } from '../game/use-show';
 import { useUpright } from '../hooks/use-upright';
+import { useBack } from '../hooks/use-back';
 import { useObservable } from '../hooks/use-observable';
 import { usePairing } from '../hooks/use-pairing';
 import { AskBar } from '../upright/AskBar';
@@ -108,8 +109,8 @@ const NOTE_MS = 4000;
 
 function GameBody({ session }: { session: ActiveSession }) {
   const navigate = useScreenStore((s) => s.navigate);
-  /** The rulebook lies over the game: no window may open on top of it (D-099). */
-  const reading = useScreenStore((s) => s.screen === 'help');
+  /** A page to read lies over the game: no window may open on top of it (D-099). */
+  const reading = useScreenStore((s) => s.screen !== 'game');
   const discard = useSessionStore((s) => s.discard);
   const rejoin = useSessionStore((s) => s.rejoin);
   const setRejoining = useSessionStore((s) => s.setRejoining);
@@ -233,6 +234,24 @@ function GameBody({ session }: { session: ActiveSession }) {
 
   // After the end the results stay, whatever happens to the connection.
   const lost = status === 'closed' && view?.turn.phase !== 'GAME_OVER';
+  const openMenu = () => {
+    setUnderMenu(panel === 'trade' || panel === 'cards' ? panel : null);
+    setNote(null);
+    setPreview(null);
+    setTapped(null);
+    setBuying(false);
+    setPanel('menu');
+  };
+  // Dialogs and sheets answer for themselves; this is for what lies directly on the board, and then for the game.
+  useBack(() => {
+    if (reading) navigate('game');
+    else if (lost || view === null || hints === null) goHome();
+    else if (preparing || preview?.sent === true) return;
+    else if (preview !== null) setPreview(null);
+    else if (buying) setBuying(false);
+    else if (tapped !== null) setTapped(null);
+    else openMenu();
+  });
   const closed = (
     <ClosedPanel
       message={closeReason === null ? t('game.connectionLost') : closeMessage(closeReason)}
@@ -261,14 +280,16 @@ function GameBody({ session }: { session: ActiveSession }) {
     return (
       <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 p-6">
         <p role="status">{t('game.starting')}</p>
-        <Button onClick={goHome}>{t('game.leave')}</Button>
+        <Button variant="danger" onClick={goHome}>
+          {t('game.leave')}
+        </Button>
       </main>
     );
   }
 
   if (preparing) {
     return (
-      <MenuPage title={t('game.title')}>
+      <MenuPage title={t('game.title')} onLeave={() => undefined}>
         <Waiting>{t('pair.preparing')}</Waiting>
       </MenuPage>
     );
@@ -352,10 +373,6 @@ function GameBody({ session }: { session: ActiveSession }) {
   };
   const closePanel = () => {
     setPanel(null);
-  };
-  const openMenu = () => {
-    setUnderMenu(panel === 'trade' || panel === 'cards' ? panel : null);
-    open('menu')();
   };
   const openPlayer = (seat: SeatId) => {
     setAbout(seat);
@@ -851,6 +868,7 @@ function GameBody({ session }: { session: ActiveSession }) {
             </Button>
             <Button
               onClick={() => {
+                setPanel(underMenu);
                 navigate('rules');
               }}
             >

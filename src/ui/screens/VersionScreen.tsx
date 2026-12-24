@@ -1,6 +1,5 @@
 import { t } from '@/i18n';
 import { useAppInfoStore, useScreenStore, useStatusStore } from '@/stores';
-import { Button } from '../components/Button';
 import { MenuPage } from '../components/MenuPage';
 import { OfflineBadge } from '../components/StatusBadge';
 
@@ -39,7 +38,12 @@ export function VersionScreen() {
     : [];
 
   return (
-    <MenuPage title={t('about.title')}>
+    <MenuPage
+      title={t('about.title')}
+      onBack={() => {
+        navigate('home');
+      }}
+    >
       <dl className="card-row grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 p-3">
         {rows.map(([label, value, id]) => (
           <div key={id} className="contents">
@@ -57,15 +61,6 @@ export function VersionScreen() {
       </dl>
       <OfflineBadge />
       <p className="text-center text-sm text-ink-700">{t('about.codename')}</p>
-      <Button
-        variant="primary"
-        large
-        onClick={() => {
-          navigate('home');
-        }}
-      >
-        {t('about.back')}
-      </Button>
     </MenuPage>
   );
 }

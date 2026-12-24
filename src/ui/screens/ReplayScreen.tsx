@@ -5,7 +5,6 @@ import { eventsOf, replayTables, replayView, turnStarts } from '@/session';
 import { useReplayStore, useScreenStore } from '@/stores';
 import { Art, Die } from '../art';
 import { PaintScope } from '../board/SeatPaints';
-import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
 import { MenuPage, Waiting } from '../components/MenuPage';
 import { Board3D } from '../game/Board3D';
@@ -13,6 +12,7 @@ import { FlatBoard } from '../game/FlatBoard';
 import { seatName } from '../game/format';
 import { PlayerDetails } from '../game/PlayerDetails';
 import { showFrom } from '../game/show';
+import { useBack } from '../hooks/use-back';
 import { useUpright } from '../hooks/use-upright';
 import { WatchBar } from '../replays/WatchBar';
 import { DEEP_ICON, FLAT_ICON, RoundButton, Transport } from '../replays/WatchControls';
@@ -62,18 +62,18 @@ export function ReplayScreen() {
   const game = current?.game;
   if (game === undefined || game === null) {
     return (
-      <MenuPage title={t('replay.title')} testId="replay">
+      <MenuPage
+        title={t('replay.title')}
+        testId="replay"
+        onBack={back}
+        backLabel={t('replay.back')}
+      >
         {game === undefined ? (
           <Waiting>{t('replay.loading')}</Waiting>
         ) : (
-          <>
-            <p role="alert" className="menu-notice">
-              {t('replay.damaged')}
-            </p>
-            <Button large autoFocus onClick={back}>
-              {t('replay.back')}
-            </Button>
-          </>
+          <p role="alert" className="menu-notice">
+            {t('replay.damaged')}
+          </p>
         )}
       </MenuPage>
     );
@@ -86,6 +86,7 @@ export function ReplayScreen() {
 }
 
 function Watch({ game, onBack }: { game: GameReplay; onBack: () => void }) {
+  useBack(onBack);
   const tables = useMemo(() => replayTables(game), [game]);
   const starts = useMemo(() => turnStarts(tables), [tables]);
   const end = tables.length - 1;
@@ -240,7 +241,7 @@ function Watch({ game, onBack }: { game: GameReplay; onBack: () => void }) {
       </div>
       <div className="watch-foot" ref={foot}>
         <RoundButton label={t('replay.back')} className="watch-back" onClick={onBack}>
-          <Art name="arrow" size={24} className="rotate-180" />
+          <Art name="chevron" size={24} className="-scale-x-100" />
         </RoundButton>
         <div
           className="watch-caption"

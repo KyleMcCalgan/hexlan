@@ -65,7 +65,13 @@ export function HelpScreen() {
   const number = chapterNumber(shown);
 
   return (
-    <MenuPage title={t('help.title')} wide testId="help">
+    <MenuPage
+      title={t('help.title')}
+      wide
+      testId="help"
+      onBack={leave}
+      backLabel={inGame ? h('backToGame') : t('common.back')}
+    >
       <div className="help" data-reading={chapter !== null}>
         <nav ref={contents} className="help-contents" aria-label={h('contents')}>
           <p className="help-intro">{h('intro')}</p>
@@ -142,9 +148,6 @@ export function HelpScreen() {
             }}
           >
             {h('contents')}
-          </Button>
-          <Button variant="primary" large onClick={leave}>
-            {inGame ? h('backToGame') : t('common.back')}
           </Button>
         </div>
       </div>

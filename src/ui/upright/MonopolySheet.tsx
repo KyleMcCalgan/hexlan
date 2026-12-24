@@ -14,6 +14,7 @@ export function MonopolySheet({ view, form, onForm, onPlay, onClose, onBack }: C
     <Sheet
       title={t('dev.monopoly')}
       onClose={onClose}
+      onStepBack={onBack}
       testId="monopoly"
       hand={
         <HandRow

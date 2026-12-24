@@ -39,9 +39,14 @@ export function LeaderboardScreen() {
     // Home may have been scrolled down to the button.
     window.scrollTo(0, 0);
   }, []);
+  const back = () => {
+    // From the winner screen it goes back there, also when the other player has left meanwhile.
+    const over = session !== null && session.summary.get() !== null;
+    navigate(over ? 'game' : 'home');
+  };
 
   return (
-    <MenuPage title={t('leaderboard.title')} wide testId="leaderboard">
+    <MenuPage title={t('leaderboard.title')} wide testId="leaderboard" onBack={back}>
       {durable === false ? (
         <p role="status" className="menu-notice text-sm">
           {t('leaderboard.notKept')}
@@ -70,17 +75,6 @@ export function LeaderboardScreen() {
           </div>
         </details>
       ))}
-      <Button
-        variant="primary"
-        large
-        onClick={() => {
-          // From the winner screen it goes back there, also when the other player has left meanwhile.
-          const over = session !== null && session.summary.get() !== null;
-          navigate(over ? 'game' : 'home');
-        }}
-      >
-        {t('common.back')}
-      </Button>
     </MenuPage>
   );
 }

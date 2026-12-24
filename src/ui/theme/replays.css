@@ -219,16 +219,6 @@
   }
 
   /* Always in reach, however many games there are. */
-  .replay-foot {
-    position: sticky;
-    z-index: 2;
-    bottom: 0;
-    display: grid;
-    margin: 0 -4px -10px;
-    padding: 8px 4px max(10px, env(safe-area-inset-bottom));
-    background: var(--color-cream-100);
-  }
-
   @media (min-width: 560px) {
     .menu-card:has(.replay-wide) {
       max-width: 860px;
@@ -243,12 +233,5 @@
 @media (max-height: 480px) {
   .replay-picture .thumb {
     aspect-ratio: 2 / 1;
-  }
-}
-
-/* Outside the layer, like the button heights it changes. */
-@media (max-height: 480px) {
-  .replay-foot .btn.min-h-14 {
-    min-height: 48px;
   }
 }

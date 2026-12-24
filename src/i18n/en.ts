@@ -12,7 +12,6 @@ export const en = {
   'install.steps':
     'Tap the Share button, then "Add to Home Screen". Open the app from the Home Screen.',
   'about.title': 'About and versions',
-  'about.back': 'Back',
   'about.app': 'App version',
   'about.commit': 'Build commit',
   'about.protocol': 'Protocol version',
@@ -36,7 +35,6 @@ export const en = {
   'design.title': 'Design preview',
   'design.intro':
     'Work in progress. A first pass at the look: tokens, type, base components and a sample board.',
-  'design.back': 'Back',
   'design.colours': 'Colours',
   'design.colours.note': 'Terrain also has a pattern, and players also have a shape and a letter.',
   'design.type': 'Type',
@@ -132,6 +130,9 @@ export const en = {
   'lobby.start': 'Start the game',
   'lobby.leave': 'Leave',
   'lobby.closeLobby': 'Close the lobby',
+  'lobby.closeTitle': 'Close the lobby?',
+  'lobby.closeHelp': 'Everybody who has joined is disconnected.',
+  'lobby.stay': 'Keep it open',
   'lobby.kick': 'Remove',
   'lobby.rename': 'Name',
   'lobby.colour': 'Colour',

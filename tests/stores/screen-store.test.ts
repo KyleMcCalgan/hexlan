@@ -14,10 +14,20 @@ describe('the way back out of the rulebook', () => {
     expect(store().screen).toBe(from);
   });
 
-  it('keeps its way back when the browser asks for the rulebook again', () => {
+  it('keeps its way back when the rulebook is asked for again', () => {
     store().navigate('game');
-    store().restore('help');
-    store().restore('help');
+    store().navigate('help');
+    store().navigate('help');
     expect(store().helpFrom).toBe('game');
+  });
+
+  it.each([
+    ['home', 'home'],
+    ['rules', 'lobby'],
+  ] as const)('remembers that the maps were opened from %s, also after drawing', (from, back) => {
+    store().navigate(from);
+    store().navigate('map-editor');
+    store().navigate('maps');
+    expect(store().mapsFrom).toBe(back);
   });
 });

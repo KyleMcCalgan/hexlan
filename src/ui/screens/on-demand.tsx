@@ -1,7 +1,6 @@
 import { Suspense, lazy, type ComponentType } from 'react';
 import { t } from '@/i18n';
 import { useScreenStore } from '@/stores';
-import { Button } from '../components/Button';
 import { MenuPage, Waiting } from '../components/MenuPage';
 
 type Title = Parameters<typeof t>[0];
@@ -12,20 +11,18 @@ type Title = Parameters<typeof t>[0];
  */
 function onDemand(title: Title, load: () => Promise<ComponentType>): ComponentType {
   function LoadFailed() {
-    const navigate = useScreenStore((s) => s.navigate);
     return (
-      <MenuPage title={t(title)}>
+      <MenuPage
+        title={t(title)}
+        onBack={() => {
+          const { screen, navigate, leaveHelp } = useScreenStore.getState();
+          if (screen === 'help') leaveHelp();
+          else navigate('home');
+        }}
+      >
         <p role="alert" className="menu-notice">
           {t('common.loadFailed')}
         </p>
-        <Button
-          large
-          onClick={() => {
-            navigate('home');
-          }}
-        >
-          {t('common.back')}
-        </Button>
       </MenuPage>
     );
   }

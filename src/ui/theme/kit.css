@@ -278,6 +278,20 @@
       animation: none;
     }
   }
+  /* The one way back from a page (D-103): it stays in sight while the page scrolls. */
+  .back-button {
+    width: 48px;
+    min-height: 48px;
+    padding: 0;
+    border-color: var(--color-gold-500);
+    border-radius: var(--radius-full);
+  }
+  .page-back {
+    position: fixed;
+    z-index: 2;
+    top: calc(env(safe-area-inset-top) + 8px);
+    left: max(10px, var(--safe-l));
+  }
   .dialog-close {
     position: absolute;
     z-index: 3;

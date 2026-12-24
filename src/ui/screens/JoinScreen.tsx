@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { t } from '@/i18n';
 import type { ClientSession } from '@/session';
 import { useCapabilitiesStore, useScreenStore, useSessionStore } from '@/stores';
@@ -26,6 +26,14 @@ export function JoinScreen() {
   const [busy, setBusy] = useState(false);
   const scanner = useCapabilitiesStore((s) => s.scanner);
 
+  const gone = useRef(false);
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+    };
+  }, []);
+
   const client = session?.role === 'client' ? session : null;
 
   const submit = async (text: string) => {
@@ -35,7 +43,10 @@ export function JoinScreen() {
     const release = await scanner?.hold();
     try {
       const result = await join(text, playerName.trim(), { rejoin: rejoin !== null });
-      if (!result.ok) {
+      if (result.ok) {
+        // Left while the answer was being made: nobody will ever show it to the host.
+        if (gone.current) discard();
+      } else {
         const reason = result.error.code === 'REFUSED' ? result.error.reason : result.error.code;
         setError(t('join.failed', { reason }));
       }
@@ -66,7 +77,12 @@ export function JoinScreen() {
     );
   }
   return (
-    <MenuPage title={title}>
+    <MenuPage
+      title={title}
+      onBack={() => {
+        navigate('home');
+      }}
+    >
       {rejoin === null ? null : <p className="menu-notice">{t('rejoin.help')}</p>}
       {busy ? (
         <Waiting>{t('join.preparing')}</Waiting>
@@ -95,13 +111,6 @@ export function JoinScreen() {
           testId="offer-input"
         />
       </Fold>
-      <Button
-        onClick={() => {
-          navigate('home');
-        }}
-      >
-        {t('common.back')}
-      </Button>
     </MenuPage>
   );
 }
@@ -130,7 +139,7 @@ function JoinProgress({
 
   if (status === 'closed') {
     return (
-      <MenuPage title={title}>
+      <MenuPage title={title} onLeave={onLeave}>
         <p role="alert" className="menu-notice">
           {closeReason === null ? t('closed.connection_failed') : closeMessage(closeReason)}
         </p>
@@ -143,7 +152,7 @@ function JoinProgress({
     );
   }
   return (
-    <MenuPage title={title} wide>
+    <MenuPage title={title} wide onLeave={onLeave}>
       <div className="pair">
         <section className="pair-step">
           <h2 className="text-center text-xl">{t('join.step2')}</h2>

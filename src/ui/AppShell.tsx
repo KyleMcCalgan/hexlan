@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useScreenStore, useSessionStore } from '@/stores';
 import { useTapSounds } from './hooks/use-tap-sounds';
 import { HomeScreen } from './screens/HomeScreen';
@@ -30,8 +31,6 @@ function CurrentScreen({ onApplyUpdate }: AppShellProps) {
   const screen = useScreenStore((s) => s.screen);
   const helpFrom = useScreenStore((s) => s.helpFrom);
   const hasSession = useSessionStore((s) => s.session !== null);
-  // The browser back button must not strand an active session on the home screen with no way back
-  // to it other than the button there; the lobby screen is the session's home.
   switch (screen) {
     case 'join':
       return hasSession && useSessionStore.getState().session?.role === 'host' ? (
@@ -44,9 +43,15 @@ function CurrentScreen({ onApplyUpdate }: AppShellProps) {
     case 'game':
       return <Game />;
     case 'help':
-      return helpFrom === 'game' ? <Game reading /> : <HelpPage />;
-    case 'rules':
-      return <RulesScreen />;
+      return helpFrom === 'game' ? <Game over={<HelpPage />} /> : <HelpPage />;
+    case 'rules': {
+      const status = useSessionStore.getState().session?.status.get();
+      return status === 'playing' || status === 'paused' || status === 'ended' ? (
+        <Game over={<RulesScreen />} />
+      ) : (
+        <RulesScreen />
+      );
+    }
     case 'leaderboard':
       return <LeaderboardScreen />;
     case 'maps':
@@ -67,16 +72,16 @@ function CurrentScreen({ onApplyUpdate }: AppShellProps) {
 }
 
 /**
- * The game, and the rulebook over it. The game stays as it is underneath, out of sight and out of reach, so that
- * nothing half done is lost and its sounds still say when it is the player's turn.
+ * The game, and a page to read over it: the rulebook or the rules of this game. The game stays as it is underneath,
+ * out of sight and out of reach, so that nothing half done is lost and its sounds still say when it is the player's turn.
  */
-function Game({ reading = false }: { reading?: boolean }) {
+function Game({ over }: { over?: ReactNode }) {
   return (
     <>
-      <div className={reading ? 'invisible fixed inset-0 overflow-hidden' : 'contents'}>
+      <div className={over === undefined ? 'contents' : 'invisible fixed inset-0 overflow-hidden'}>
         <GameScreen />
       </div>
-      {reading ? <HelpPage /> : null}
+      {over}
     </>
   );
 }

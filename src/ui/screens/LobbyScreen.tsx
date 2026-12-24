@@ -5,6 +5,7 @@ import type { LobbySeat, LobbyState, StartBlocker } from '@/protocol';
 import { paintOf, type SessionError } from '@/session';
 import { useScreenStore, useSessionStore, type ActiveSession } from '@/stores';
 import { Button } from '../components/Button';
+import { Dialog } from '../components/Dialog';
 import { MenuPage, Waiting } from '../components/MenuPage';
 import { Art } from '../art';
 import { SeatBadge } from '../board/SeatMarker';
@@ -80,6 +81,7 @@ function LobbyView({ session }: { session: ActiveSession }) {
     if (status === 'playing' || status === 'paused' || status === 'ended') navigate('game');
   }, [status, navigate]);
   const [message, setMessage] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState(false);
   const [editing, setEditing] = useState<SeatId | null>(null);
   const rememberPaint = useRememberPaint(lobby?.seats.find((s) => s.seat === mySeat)?.paint);
 
@@ -101,7 +103,7 @@ function LobbyView({ session }: { session: ActiveSession }) {
 
   if (status === 'closed') {
     return (
-      <MenuPage title={t('lobby.title')}>
+      <MenuPage title={t('lobby.title')} onLeave={goHome}>
         <p role="alert" className="menu-notice">
           {closeReason === null ? t('closed.host_lost') : closeMessage(closeReason)}
         </p>
@@ -114,16 +116,18 @@ function LobbyView({ session }: { session: ActiveSession }) {
 
   if (lobby === null) {
     return (
-      <MenuPage title={t('lobby.title')}>
+      <MenuPage title={t('lobby.title')} onLeave={goHome}>
         <Waiting>{t('lobby.connecting')}</Waiting>
-        <Button onClick={goHome}>{t('common.cancel')}</Button>
+        <Button variant="danger" onClick={goHome}>
+          {t('common.cancel')}
+        </Button>
       </MenuPage>
     );
   }
 
   if (pairing.preparing) {
     return (
-      <MenuPage title={t('pair.title')}>
+      <MenuPage title={t('pair.title')} onLeave={() => undefined}>
         <Waiting>{t('pair.preparing')}</Waiting>
       </MenuPage>
     );
@@ -142,6 +146,11 @@ function LobbyView({ session }: { session: ActiveSession }) {
   }
 
   const isHost = session.role === 'host';
+  const leave = () => {
+    // The one question on the way out: a wrong tap would cost everybody their connection (D-103).
+    if (isHost && lobby.seats.some((s) => !s.isHost && isTaken(s))) setLeaving(true);
+    else goHome();
+  };
   // One reason at a time; the ticks in the rows show the rest.
   const blocker = session.role === 'host' ? session.startBlockers()[0] : undefined;
   const blocked = blocker === undefined ? undefined : blockerText(lobby, blocker);
@@ -154,7 +163,7 @@ function LobbyView({ session }: { session: ActiveSession }) {
   const allTaken = lobby.seats.every(isTaken);
 
   return (
-    <MenuPage title={t('lobby.title')}>
+    <MenuPage title={t('lobby.title')} onLeave={leave}>
       {connection === 'unstable' ? (
         <p role="status" className="menu-notice">
           {t('lobby.connection.unstable')}
@@ -304,9 +313,32 @@ function LobbyView({ session }: { session: ActiveSession }) {
           ) : null}
         </>
       ) : null}
-      <Button variant="quiet" onClick={goHome}>
+      <Button variant="danger" onClick={leave}>
         {isHost ? t('lobby.closeLobby') : t('lobby.leave')}
       </Button>
+      {leaving ? (
+        <Dialog
+          title={t('lobby.closeTitle')}
+          testId="close-lobby"
+          onClose={() => {
+            setLeaving(false);
+          }}
+        >
+          <p className="text-center font-bold">{t('lobby.closeHelp')}</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button variant="danger" onClick={goHome}>
+              {t('lobby.closeLobby')}
+            </Button>
+            <Button
+              onClick={() => {
+                setLeaving(false);
+              }}
+            >
+              {t('lobby.stay')}
+            </Button>
+          </div>
+        </Dialog>
+      ) : null}
       {edited === undefined ? null : (
         <SeatDialog
           key={edited.seat}

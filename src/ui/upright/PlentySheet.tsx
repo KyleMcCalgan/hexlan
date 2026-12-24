@@ -19,6 +19,7 @@ export function PlentySheet({ view, form, onForm, onPlay, onClose, onBack }: Car
     <Sheet
       title={t('dev.year_of_plenty')}
       onClose={onClose}
+      onStepBack={onBack}
       testId="plenty"
       hand={
         <HandRow

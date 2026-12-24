@@ -11,6 +11,7 @@ import { useBack } from '../hooks/use-back';
 export function Sheet({
   title,
   onClose,
+  onStepBack,
   testId,
   hand,
   actions,
@@ -19,6 +20,8 @@ export function Sheet({
   title: ReactNode;
   /** Leave it out when the player has to answer. */
   onClose?: () => void;
+  /** In a later step: Esc and the phone's back button go one step back instead of closing the sheet. */
+  onStepBack?: () => void;
   testId?: string;
   /** A HandRow. */
   hand: ReactNode;
@@ -28,21 +31,22 @@ export function Sheet({
 }) {
   const ref = useRef<HTMLElement>(null);
   const titleId = useId();
-  useBack(onClose ?? null, BACK_LEVEL.dialog);
+  useBack(onStepBack ?? onClose ?? null, BACK_LEVEL.dialog);
   useEffect(() => {
     // The sheet itself, so no button looks chosen before the player does anything.
     ref.current?.focus({ preventScroll: true });
   }, []);
   useEffect(() => {
-    if (onClose === undefined) return;
+    const back = onStepBack ?? onClose;
+    if (back === undefined) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && document.querySelector('dialog[open]') === null) onClose();
+      if (e.key === 'Escape' && document.querySelector('dialog[open]') === null) back();
     };
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
     };
-  }, [onClose]);
+  }, [onClose, onStepBack]);
   return (
     <section
       ref={ref}

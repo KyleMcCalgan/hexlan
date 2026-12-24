@@ -60,7 +60,14 @@ export function ReplaysScreen() {
   };
 
   return (
-    <MenuPage title={t('replays.title')} wide testId="replays">
+    <MenuPage
+      title={t('replays.title')}
+      wide
+      testId="replays"
+      onBack={() => {
+        navigate('home');
+      }}
+    >
       <div className="replay-wide">
         <div className="replay-top">
           <fieldset className="bar replay-looks" aria-label={t('replays.look')}>
@@ -163,16 +170,6 @@ export function ReplaysScreen() {
             </Button>
           </div>
         )}
-        <div className="replay-foot">
-          <Button
-            large
-            onClick={() => {
-              navigate('home');
-            }}
-          >
-            {t('common.back')}
-          </Button>
-        </div>
       </div>
       {game === undefined ? null : (
         <ReplayOptions

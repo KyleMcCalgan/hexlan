@@ -72,6 +72,10 @@ export function PairingSheet({ handle, who, onClose, onRetry }: PairingSheetProp
       title={who === undefined ? t('pair.title') : t('resume.callTitle', { name: who })}
       wide={phase === 'offer_ready'}
       testId="pairing-sheet"
+      onLeave={() => {
+        if (phase === 'failed') onClose();
+        else handle.cancel();
+      }}
     >
       {phase === 'offer_ready' ? (
         <div className="pair">
@@ -125,7 +129,9 @@ export function PairingSheet({ handle, who, onClose, onRetry }: PairingSheetProp
           <Button variant="primary" large onClick={onRetry}>
             {t('pair.tryAgain')}
           </Button>
-          <Button onClick={onClose}>{t('common.back')}</Button>
+          <Button variant="danger" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
           <ConnectionReport lines={handle.report()} />
         </>
       ) : null}

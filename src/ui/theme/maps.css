@@ -186,7 +186,6 @@
     z-index: 1;
     bottom: 0;
     display: grid;
-    grid-template-columns: 3fr 2fr;
     gap: 10px;
     margin: 0 -4px -10px;
     padding: 8px 4px max(10px, env(safe-area-inset-bottom));

@@ -40,9 +40,8 @@ export function RulesScreen() {
   };
   if (session === null || lobby === null) {
     return (
-      <MenuPage title={t('rules.title')}>
+      <MenuPage title={t('rules.title')} onBack={leave}>
         <p>{t('rules.unavailable')}</p>
-        <Button onClick={leave}>{t('common.back')}</Button>
       </MenuPage>
     );
   }
@@ -96,7 +95,7 @@ export function RulesScreen() {
   );
 
   return (
-    <MenuPage title={t('rules.title')} wide>
+    <MenuPage title={t('rules.title')} wide onBack={leave}>
       <div className="rules" data-testid="rules">
         {locked ? (
           <p className="rules-wide text-center text-sm text-ink-700">{t('rules.readOnly')}</p>
@@ -202,9 +201,11 @@ export function RulesScreen() {
               {t('rules.reset')}
             </Button>
           )}
-          <Button variant="primary" large onClick={leave}>
-            {locked ? t('common.back') : t('rules.done')}
-          </Button>
+          {locked ? null : (
+            <Button variant="primary" large onClick={leave}>
+              {t('rules.done')}
+            </Button>
+          )}
         </div>
       </div>
       {open === 'style' ? (

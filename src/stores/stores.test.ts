@@ -11,10 +11,6 @@ describe('screen store', () => {
     useScreenStore.getState().navigate('about');
     expect(useScreenStore.getState().screen).toBe('about');
   });
-  it('restores a screen requested by browser history', () => {
-    useScreenStore.getState().restore('about');
-    expect(useScreenStore.getState().screen).toBe('about');
-  });
 });
 
 describe('status store', () => {

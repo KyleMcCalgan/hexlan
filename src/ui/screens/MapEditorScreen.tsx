@@ -4,7 +4,9 @@ import { t } from '@/i18n';
 import { MAP_LIMITS, centredShape, mapIssues } from '@/session';
 import { useMapStore, useScreenStore, useSessionStore, useSoundStore } from '@/stores';
 import { Art } from '../art';
+import { BackButton } from '../components/BackButton';
 import { Button } from '../components/Button';
+import { useBack } from '../hooks/use-back';
 import type { FlatView } from '../game/flat-view';
 import { Contents } from '../maps/editor/Contents';
 import {
@@ -89,6 +91,11 @@ export function MapEditorScreen() {
     [key, update],
   );
 
+  const leave = () => {
+    navigate('maps');
+  };
+  useBack(leave);
+
   const strokes: Strokes = {
     begin: (hex) => {
       setReturned(false);
@@ -161,16 +168,7 @@ export function MapEditorScreen() {
       />
       <div className="ed-controls ui-scale">
         <div className="ed-top">
-          <button
-            type="button"
-            className="btn ed-icon ed-back"
-            aria-label={t('editor.back')}
-            onClick={() => {
-              navigate('maps');
-            }}
-          >
-            <Art name="chevron" size={24} className="-scale-x-100" />
-          </button>
+          <BackButton label={t('editor.back')} className="ed-back" onClick={leave} />
           <h1 className="ribbon ed-title">
             <span className="truncate">{old?.name ?? t('editor.new')}</span>
           </h1>
