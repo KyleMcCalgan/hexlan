@@ -9,7 +9,8 @@ import {
   type Hand,
   type Resource,
 } from '../engine';
-import { best, roadTowardsSpot, type Position } from './position';
+import { roadTowardsSpot, type Position } from './position';
+import { best } from './shared';
 import type { Random } from './types';
 
 /** What could be paid for now if the cards were there, in the order the simple player wants it. */

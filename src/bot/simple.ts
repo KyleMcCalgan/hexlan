@@ -10,7 +10,8 @@ import {
   type HexId,
   type SeatId,
 } from '../engine';
-import { best, pips, positionOf, roadTowardsSpot, spotValue, type Position } from './position';
+import { positionOf, roadTowardsSpot, spotValue, type Position } from './position';
+import { best, pips } from './shared';
 import { cardsToDiscard, completingTrade, monopoly, yearOfPlenty } from './spending';
 import type { BotPlayer, BotView, Random } from './types';
 

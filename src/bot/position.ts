@@ -10,6 +10,7 @@ import {
   type SeatId,
   type VertexId,
 } from '../engine';
+import { best, pips } from './shared';
 import type { BotView, Random } from './types';
 
 /** What the simple player looks at while it decides. */
@@ -23,23 +24,6 @@ export interface Position {
 
 export function positionOf(view: BotView, seat: SeatId, hand: Hand, random: Random): Position {
   return { view, facts: factsOfView(view), seat, hand, random };
-}
-
-/** The best of a list; ties go to chance, so that games differ. */
-export function best<T>(list: readonly T[], score: (item: T) => number, random: Random): T | null {
-  let found: T[] = [];
-  let top = -Infinity;
-  for (const item of list) {
-    const value = score(item);
-    if (value > top) [top, found] = [value, [item]];
-    else if (value === top) found.push(item);
-  }
-  return found[Math.floor(random() * found.length)] ?? null;
-}
-
-/** Ways in 36 to roll a number. */
-export function pips(token: number | null | undefined): number {
-  return token === null || token === undefined ? 0 : 6 - Math.abs(7 - token);
 }
 
 function resourcesAt(p: Position, vertex: VertexId): { resource: Resource; pips: number }[] {
