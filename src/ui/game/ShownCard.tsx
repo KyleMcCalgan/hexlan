@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import type { DevCardType, GameView } from '@/engine';
 import { t } from '@/i18n';
-import { Art } from '../art';
-import { DevCard } from './DevCard';
+import { DevCard, DevCardBack } from './DevCard';
 import { playedText } from './dev-cards';
 import type { Show } from './show';
 
@@ -43,7 +42,9 @@ export function PlayedCard({
 }) {
   return (
     <ShownCard text={playedText(played, view)} gone={gone} testId="played">
-      <DevCard type={played.card} large />
+      <div className="card-slap">
+        <DevCard type={played.card} large />
+      </div>
     </ShownCard>
   );
 }
@@ -55,7 +56,7 @@ export function BoughtCard({ card, gone }: { card: DevCardType; gone: boolean })
       <div className="card-reveal">
         <DevCard type={card} large />
         <span className="card-reveal-back" aria-hidden="true">
-          <Art name="cardBack" size={150} />
+          <DevCardBack />
         </span>
       </div>
     </ShownCard>

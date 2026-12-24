@@ -1,0 +1,357 @@
+/*
+ * Development cards (D-101): the card itself, the hand, and the card that turns over in the middle of the screen.
+ * The scenes, the brass frames and the back are pictures from tools/make-card-pictures.mjs; every card is 2 by 3.
+ */
+@layer components {
+  .dev-card {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    container-type: inline-size;
+    border-radius: 10% / 6.67%;
+    box-shadow:
+      0 1px 2px var(--shade),
+      0 4px 8px var(--shade);
+  }
+  .dev-card-large {
+    width: 156px;
+    box-shadow:
+      0 2px 4px var(--shade),
+      0 12px 24px rgb(0 0 0 / 0.45);
+  }
+  .dev-card img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    user-select: none;
+  }
+  .dev-card-picture {
+    position: absolute;
+    inset: 1% 1.5%;
+    overflow: hidden;
+    border-radius: 9% / 6%;
+    background: var(--color-pine-900);
+  }
+  /* A small card comes closer to what matters in the scene; its plate covers the rest. */
+  .dev-card:not(.dev-card-large) .dev-card-picture > img {
+    transform: scale(var(--near, 1));
+    transform-origin: var(--at, 50% 20%);
+  }
+  .dev-card[data-card='knight'] {
+    --near: 1.32;
+    --at: 58% 13%;
+  }
+  .dev-card[data-card='monopoly'] {
+    --near: 1.16;
+    --at: 62% 30%;
+  }
+  .dev-card[data-card='year_of_plenty'] {
+    --near: 1.08;
+    --at: 50% 45%;
+  }
+  .dev-card[data-card='victory_point'] {
+    --near: 1.1;
+    --at: 50% 25%;
+  }
+  .dev-card-frame {
+    position: absolute;
+    inset: 0;
+  }
+  .dev-card-name {
+    position: absolute;
+    right: 3%;
+    bottom: 1.5%;
+    left: 3%;
+    display: flex;
+    height: 31%;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-cream-50);
+    font-family: var(--font-display);
+    font-size: max(0.75rem, 17cqw);
+    line-height: 1.05;
+    text-align: center;
+    text-shadow: 0 1px 1px rgb(0 0 0 / 0.6);
+    text-wrap: balance;
+  }
+  .dev-card-large > .dev-card-name {
+    bottom: 1.7%;
+    height: 19.5%;
+    font-size: 12cqw;
+  }
+  .dev-card-back {
+    display: block;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    border-radius: 10% / 6.67%;
+    user-select: none;
+  }
+
+  /* The hand. The cards are dealt from the left when it opens. */
+  .dev-cards {
+    display: grid;
+    min-width: 0;
+    flex: 1;
+    align-content: start;
+    justify-content: center;
+    gap: 6px;
+    /* Room for the chosen card to stand up in. */
+    padding: 6px 2px 0;
+  }
+  .dev-cards > label {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 5px;
+    animation: deal 300ms var(--ease-out-quick) backwards;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .dev-cards > label:nth-of-type(2) {
+    animation-delay: 45ms;
+  }
+  .dev-cards > label:nth-of-type(3) {
+    animation-delay: 90ms;
+  }
+  .dev-cards > label:nth-of-type(4) {
+    animation-delay: 135ms;
+  }
+  .dev-cards > label:nth-of-type(n + 5) {
+    animation-delay: 180ms;
+  }
+  /* No fading: the words have to be readable from the first moment. */
+  @keyframes deal {
+    from {
+      transform: translate(-34px, 16px) rotate(-8deg) scale(0.9);
+    }
+  }
+  .dev-cards input {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .dev-cards .dev-card {
+    transition: transform 160ms var(--ease-out-quick);
+  }
+  /* The chosen card stands up, with a green edge like the button that plays it, and light runs over it. */
+  .dev-cards > :has(:checked) .dev-card {
+    transform: translateY(-5px) scale(1.03);
+    box-shadow:
+      0 0 0 2px var(--color-cream-50),
+      0 0 0 5px var(--color-leaf-500),
+      0 10px 14px var(--shade);
+  }
+  .dev-cards > :has(:focus-visible) {
+    border-radius: var(--radius-lg);
+    outline: 3px solid var(--color-ink-900);
+    outline-offset: 4px;
+  }
+  .dev-card-picture::after {
+    position: absolute;
+    inset: -20% -60%;
+    background: linear-gradient(
+      105deg,
+      transparent 42%,
+      rgb(255 255 255 / 0.65) 50%,
+      transparent 58%
+    );
+    content: '';
+    opacity: 0;
+  }
+  .dev-cards > :has(:checked) .dev-card-picture::after,
+  .shown-card .dev-card-picture::after {
+    animation: glint 620ms ease-in-out;
+  }
+  .shown-card .dev-card-picture::after {
+    animation-delay: 380ms;
+  }
+  @keyframes glint {
+    from {
+      opacity: 1;
+      transform: translateX(-60%);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(60%);
+    }
+  }
+
+  .dev-card-note {
+    display: flex;
+    min-height: 30px;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--text-xs);
+    font-weight: 800;
+    line-height: 1.2;
+    text-align: center;
+  }
+  /* On the picture: how many at the top right, and what is the matter with the card in the middle. */
+  .dev-card-count {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    font-size: var(--text-sm);
+  }
+  .dev-card-mark {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    width: 100%;
+    aspect-ratio: 1;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-pine-700);
+  }
+  .dev-card-mark > svg {
+    padding: 4px;
+    border: 2px solid var(--color-gold-500);
+    border-radius: var(--radius-full);
+    background: var(--color-cream-50);
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.5);
+  }
+  /* What cannot be played lies in the shade; a used card has lost its colour and lies lower. */
+  .dev-cards > :is([data-state='waiting'], [data-state='new']) .dev-card-picture > img {
+    filter: saturate(0.55) brightness(0.62);
+  }
+  .dev-cards > [data-state='played'] :is(.dev-card-picture > img, .dev-card-frame) {
+    filter: grayscale(1);
+  }
+  .dev-cards > [data-state='played'] :not(:checked) ~ .dev-card {
+    transform: scale(0.93);
+  }
+
+  /* Two rows on a small phone. */
+  .up-cards[data-many='true'] {
+    max-height: 47dvh;
+  }
+
+  /* The summary shows a glimpse of the scene. */
+  .mini-card > img {
+    width: 100%;
+    height: 100%;
+    border-radius: 5px;
+    object-fit: cover;
+    object-position: var(--at, 50% 20%);
+  }
+  .mini-card > [data-glimpse='knight'] {
+    --at: 50% 26%;
+  }
+  .mini-card > [data-glimpse='year_of_plenty'] {
+    --at: 50% 38%;
+  }
+  .mini-card > [data-glimpse='monopoly'] {
+    --at: 50% 27%;
+  }
+  .mini-card > [data-glimpse='victory_point'] {
+    --at: 50% 24%;
+  }
+  [data-fate='never'] > .mini-card > img {
+    filter: grayscale(1);
+    opacity: 0.5;
+  }
+
+  /* A card that has just been bought turns over in front of a few rays. */
+  .card-reveal {
+    position: relative;
+    display: flex;
+    flex: none;
+    justify-content: center;
+  }
+  .card-reveal::before {
+    position: absolute;
+    inset: -70px -120px;
+    background: repeating-conic-gradient(var(--color-gold-300) 0 9deg, transparent 9deg 20deg);
+    content: '';
+    mask-image: radial-gradient(closest-side, black 60%, transparent);
+    animation: rays 1500ms 240ms ease-out both;
+  }
+  .card-reveal > .dev-card {
+    animation: card-front 520ms both;
+  }
+  .card-reveal-back {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    animation: card-back 520ms;
+  }
+  @keyframes rays {
+    from {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+    25% {
+      opacity: 1;
+    }
+    to {
+      opacity: 1;
+      transform: rotate(24deg);
+    }
+  }
+  /* Two halves of a turn, without 3D: browsers differ there (D-067). */
+  @keyframes card-front {
+    0%,
+    50% {
+      transform: scaleX(0);
+    }
+    80% {
+      transform: scale(1.07);
+    }
+  }
+  @keyframes card-back {
+    0% {
+      opacity: 1;
+    }
+    50%,
+    100% {
+      opacity: 1;
+      transform: scaleX(0) scaleY(1.05) rotate(2deg);
+    }
+  }
+  /* Somebody plays a card: it comes down on the table. */
+  .card-slap {
+    animation: slap 340ms cubic-bezier(0.3, 0, 0.3, 1) both;
+  }
+  @keyframes slap {
+    0% {
+      opacity: 0;
+      transform: translateY(-46px) scale(1.4) rotate(9deg);
+    }
+    70% {
+      opacity: 1;
+      transform: scale(0.97) rotate(-2.5deg);
+    }
+    100% {
+      transform: rotate(-1.5deg);
+    }
+  }
+  /* A development card on its way to the stack shows its back. */
+  .fly-card:has(> .dev-card-back) {
+    width: calc(38px * var(--ui));
+    height: calc(57px * var(--ui));
+    border: 0;
+    border-radius: 4px;
+    background: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dev-cards > label,
+    .dev-cards .dev-card,
+    .dev-cards > :has(:checked) .dev-card-picture::after,
+    .shown-card .dev-card-picture::after,
+    .card-slap,
+    .card-reveal > .dev-card,
+    .card-reveal-back,
+    .card-reveal::before {
+      transition: none;
+      animation: none;
+    }
+  }
+}

@@ -48,8 +48,9 @@ test('every picture of the flat board is stored for offline play', async ({ page
       }),
     );
   });
-  // Six terrains both ways round, twelve directions of a dock and the robber.
-  expect(sizes).toHaveLength(25);
+  // Six terrains both ways round, twelve directions of a dock and the robber; and of the development cards
+  // five faces, the back and two frames.
+  expect(sizes).toHaveLength(25 + 8);
   expect(Math.min(...sizes)).toBeGreaterThan(0);
 });
 

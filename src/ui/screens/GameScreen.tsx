@@ -19,6 +19,7 @@ import { VolumeSlider } from '../components/VolumeSlider';
 import { closeMessage } from '../close-message';
 import { Board3D } from '../game/Board3D';
 import { BoardList } from '../game/BoardList';
+import { loadCardPictures } from '../cards/pictures';
 import { BuyCard } from '../game/BuyCard';
 import { CardsDialog } from '../game/CardsDialog';
 import { CostsPanel } from '../game/CostsPanel';
@@ -171,6 +172,7 @@ function GameBody({ session }: { session: ActiveSession }) {
     if (seat !== undefined && others.length === 0) callBack(seat);
   }, [session, takeCallBack, callBack]);
   const { show, revealed, rolling, flying, landed, news, skip } = useShow(events, view);
+  useEffect(loadCardPictures, []);
   useSounds(events, view, show, landed);
   useTicking(clock, view, hints);
   // Hooks come before the early returns below, so the placing mode is worked out here.

@@ -1,8 +1,15 @@
 import { useId } from 'react';
 import { t } from '@/i18n';
-import { Art } from '../art';
+import { Art, type ArtName } from '../art';
 import { DevCard } from './DevCard';
 import { groupKey, type CardGroup } from './dev-cards';
+
+/** A sign on the cards that cannot be played, so that nobody has to tell them by their colour. */
+const MARK: Partial<Record<CardGroup['state'], ArtName>> = {
+  waiting: 'clock',
+  new: 'lock',
+  played: 'check',
+};
 
 /** The cards in hand side by side, one of which can be chosen. `width` is the widest a card gets. */
 export function CardChoices({
@@ -28,6 +35,7 @@ export function CardChoices({
       <legend className="sr-only">{t('dev.title')}</legend>
       {groups.map((group) => {
         const { type, state, count, note } = group;
+        const mark = MARK[state];
         return (
           <label key={groupKey(group)} data-state={state}>
             <input
@@ -45,7 +53,11 @@ export function CardChoices({
                 <span className="sr-only">{t('dev.count', { n: count })}</span>
               </span>
             )}
-            {state === 'new' ? <Art name="lock" size={24} className="dev-card-lock" /> : null}
+            {mark === undefined ? null : (
+              <span className="dev-card-mark" aria-hidden="true">
+                <Art name={mark} size={32} />
+              </span>
+            )}
             <span className="dev-card-note">{note}</span>
           </label>
         );

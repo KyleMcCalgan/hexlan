@@ -127,19 +127,6 @@
     overflow-y: auto;
     padding-top: 5px;
   }
-  .up-cards .dev-card-note {
-    min-height: 30px;
-  }
-  /* A second row of cards: smaller pictures, so both fit. */
-  .up-cards[data-many='true'] .dev-card-picture {
-    height: 36px;
-  }
-  .up-cards[data-many='true'] .dev-card-count {
-    top: 52px;
-  }
-  .up-cards[data-many='true'] .dev-card-lock {
-    top: 48px;
-  }
   .up-no-cards {
     display: flex;
     min-height: 80px;

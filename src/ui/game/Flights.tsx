@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Art } from '../art';
+import { DevCardBack } from './DevCard';
 import { FLIGHT_MS, flightGap, type Flight } from './show';
 
 const centre = (selector: string) => {
@@ -45,7 +46,12 @@ function FlyingCard({ flight, wait, me }: { flight: Flight; me: string; wait: nu
   }, [hex, giver, seat, resource, me, wait]);
   return (
     <div ref={ref} className="fly-card">
-      <Art name={resource ?? 'cardBack'} size={36} />
+      {/* As above: this player knows every resource card of their own, so an unknown one is a development card. */}
+      {resource === null && seat === me && hex === null && giver === undefined ? (
+        <DevCardBack />
+      ) : (
+        <Art name={resource ?? 'cardBack'} size={36} />
+      )}
     </div>
   );
 }

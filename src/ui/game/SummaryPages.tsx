@@ -2,7 +2,7 @@ import type { GameStats, GameView, SeatId } from '@/engine';
 import { t } from '@/i18n';
 import type { GameSummary } from '@/session';
 import { Art, type ArtName } from '../art';
-import { CARD_ART } from './DevCard';
+import { DevCardGlimpse } from './DevCard';
 import { RESOURCE_LIST } from './format';
 import { Fact, SeatRows } from './SummaryRows';
 import {
@@ -126,7 +126,7 @@ export function DevCardsPage({ view, stats }: { view: GameView; stats: GameStats
           return groups.map(({ type, fate, n }) => (
             <li key={`${type}-${fate}`} className="recap-fact" data-fate={fate}>
               <span className="mini-card">
-                <Art name={CARD_ART[type]} size={28} />
+                <DevCardGlimpse type={type} />
                 {fate === 'never' ? null : (
                   <Art
                     name={fate === 'point' ? 'star' : 'check'}
