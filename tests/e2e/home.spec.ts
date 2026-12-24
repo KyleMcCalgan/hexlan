@@ -246,6 +246,22 @@ test('a name is asked for once, where it is needed', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Lobby' })).toBeVisible();
 });
 
+test('the pictures are there without internet', async ({ page, context }) => {
+  await open(page);
+  await expect(page.getByTestId('offline-status')).toHaveAttribute('data-state', 'ready', {
+    timeout: 20_000,
+  });
+  await context.setOffline(true);
+  await page.reload();
+  const pictures = page.locator('.home-scene img');
+  await expect(pictures).toHaveCount(4);
+  await expect
+    .poll(() =>
+      pictures.evaluateAll((all) => all.map((el) => (el as HTMLImageElement).naturalWidth)),
+    )
+    .toEqual([840, 840, 340, 840]);
+});
+
 test('an unfinished game has the only gold button and is one tap away', async ({ page }) => {
   await open(page);
   await enterName(page, 'Ana');

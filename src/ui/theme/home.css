@@ -306,17 +306,16 @@
     width: 24cqmin;
     filter: drop-shadow(0 4px 3px rgb(4 30 60 / 0.35));
   }
-  .home-trophy,
-  .home-again {
-    width: 27cqmin;
-    height: auto;
-  }
-  .home-trophy {
-    bottom: 2%;
-    left: 3%;
+  .home-timeline {
+    right: 0;
+    bottom: 4%;
+    left: 0;
+    width: min(74%, 100cqh);
+    margin: 0 auto;
     filter: drop-shadow(0 5px 3px rgb(4 30 60 / 0.4));
   }
   .home-again {
+    width: 26cqmin;
     top: 4%;
     right: 4%;
     filter: drop-shadow(0 5px 3px rgb(4 30 60 / 0.4));
@@ -351,8 +350,8 @@
   }
   .home-dot {
     display: flex;
-    width: 44px;
-    height: 44px;
+    width: 48px;
+    height: 48px;
     align-items: center;
     justify-content: center;
     border-radius: var(--radius-full);
@@ -371,10 +370,8 @@
     transform: scale(1.5);
   }
   .btn.home-turn {
-    width: 44px;
-    min-width: 44px;
-    min-height: 44px;
-    margin: 0 8px;
+    width: 48px;
+    margin: 0 6px;
     padding: 0;
     border-radius: var(--radius-full);
   }
@@ -504,9 +501,24 @@
     .home-players {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    /* The cards go out of sight softly, not along a line in the middle of the screen. */
+    /* The card rests at the start of its half: the one before it is wholly out of sight, not cut in open sea. */
     .home-row {
-      mask-image: linear-gradient(90deg, transparent, #000 28px);
+      padding-left: 0;
+      scroll-padding-left: 12px;
+      mask-image: linear-gradient(90deg, transparent, #000 10px);
+    }
+    .home-row::before {
+      flex-basis: 6px;
+    }
+    .home-row::after {
+      flex-basis: calc(100% - var(--card) - 18px);
+    }
+    .home-slide {
+      scroll-snap-align: start;
+      view-timeline-inset: 0 calc(100% - var(--card) - 24px);
+    }
+    .home-dots {
+      width: calc(var(--card) + 24px);
     }
     .home-foot .bubble {
       font-size: var(--text-xs);
@@ -579,6 +591,32 @@
   .home-slide[data-active='true'] .home-cloud {
     animation: home-drift 9s ease-in-out infinite alternate;
   }
+  .home-slide[data-active='true'] .home-played {
+    transform-origin: 18px 0;
+    animation: home-play 7s linear infinite;
+  }
+  .home-slide[data-active='true'] .home-knob {
+    animation: home-knob 7s linear infinite;
+  }
+  /* From the start of the bar to its end; at rest it stands at 60%. */
+  @keyframes home-play {
+    from {
+      transform: scaleX(0.05);
+    }
+    90%,
+    to {
+      transform: scaleX(1.62);
+    }
+  }
+  @keyframes home-knob {
+    from {
+      transform: translateX(-104px);
+    }
+    90%,
+    to {
+      transform: translateX(68px);
+    }
+  }
   @keyframes home-float {
     to {
       translate: 0 -8%;
@@ -601,7 +639,6 @@
         animation-timeline: --slide;
       }
       .home-scene > .home-dice,
-      .home-scene > .home-trophy,
       .home-scene > .home-compass {
         animation: home-near linear both;
         animation-timeline: --slide;

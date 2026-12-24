@@ -12,15 +12,15 @@ export interface Slide {
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** How far the row is scrolled when this slide is in the middle. */
-const middleOf = (row: HTMLElement, slide: HTMLElement) =>
-  slide.offsetLeft - (row.clientWidth - slide.offsetWidth) / 2;
+/** How far the row is scrolled when this slide is at rest, where the first one is at the start. */
+const restOf = (row: HTMLElement, slide: HTMLElement) =>
+  slide.offsetLeft - ((row.firstElementChild as HTMLElement | null)?.offsetLeft ?? 0);
 
 /** The slide last looked at, while the app is open: coming back from its screen lands on it again. */
 let last = 0;
 
 /**
- * Slides side by side, one in the middle and the next one peeping in. The browser's own scrolling and snapping do
+ * Slides side by side, one in full and the next one peeping in. The browser's own scrolling and snapping do
  * the swiping; this adds the dots, the arrows and the arrow keys.
  */
 export function Carousel({ label, slides }: { label: string; slides: Slide[] }) {
@@ -30,14 +30,14 @@ export function Carousel({ label, slides }: { label: string; slides: Slide[] }) 
 
   useLayoutEffect(() => {
     const [el, start] = [row.current, row.current?.children[last]];
-    if (el !== null && start instanceof HTMLElement) el.scrollLeft = middleOf(el, start);
+    if (el !== null && start instanceof HTMLElement) el.scrollLeft = restOf(el, start);
   }, []);
 
   const show = (i: number) => {
     const to = slide(i);
     if (row.current === null || to === undefined) return;
     row.current.scrollTo({
-      left: middleOf(row.current, to),
+      left: restOf(row.current, to),
       behavior: calm() ? 'instant' : 'smooth',
     });
   };
@@ -46,7 +46,7 @@ export function Carousel({ label, slides }: { label: string; slides: Slide[] }) 
     if (el === null) return 0;
     const off = slides.map((_, i) => {
       const s = slide(i);
-      return s === undefined ? Infinity : Math.abs(middleOf(el, s) - el.scrollLeft);
+      return s === undefined ? Infinity : Math.abs(restOf(el, s) - el.scrollLeft);
     });
     return off.indexOf(Math.min(...off));
   };
@@ -99,7 +99,7 @@ export function Carousel({ label, slides }: { label: string; slides: Slide[] }) 
           if (
             event.detail === 0 || // the keyboard or a screen reader, which has just read it out
             el.scrollWidth <= el.clientWidth || // all of them are in sight
-            Math.abs(middleOf(el, hit) - el.scrollLeft) < hit.offsetWidth / 2
+            Math.abs(restOf(el, hit) - el.scrollLeft) < hit.offsetWidth / 2
           ) {
             last = i;
             return;

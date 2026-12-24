@@ -43,6 +43,65 @@ function Compass() {
   );
 }
 
+/** Play, in an arrow that goes round to the start. */
+function Again() {
+  return (
+    <svg viewBox="-32 -32 64 64" className="home-again" focusable="false">
+      <circle r="29" fill="#14716f" stroke="#07343a" strokeWidth="5" />
+      <path
+        d="M-13 -13.500A19 19 0 1 1 -18.500 4"
+        fill="none"
+        stroke="#fbc02a"
+        strokeWidth="6"
+        strokeLinecap="round"
+      />
+      <path
+        d="M-20 -21V-5H-4z"
+        fill="#fbc02a"
+        stroke="#fbc02a"
+        strokeWidth="3"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M-5 -8L10 1L-5 10z"
+        fill="#fffaf0"
+        stroke="#fffaf0"
+        strokeWidth="3"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** The bar that moves through a game, as under a replay. */
+function Timeline() {
+  return (
+    <svg viewBox="0 0 220 40" className="home-timeline" focusable="false">
+      <rect
+        x="2"
+        y="4"
+        width="216"
+        height="32"
+        rx="16"
+        fill="#0e5557"
+        stroke="#07343a"
+        strokeWidth="4"
+      />
+      <rect x="18" y="15" width="184" height="10" rx="5" fill="#fffaf0" />
+      <rect x="18" y="15" width="110" height="10" rx="5" fill="#fbc02a" className="home-played" />
+      <g className="home-knob">
+        <path
+          d="M128 4L142 12V28L128 36L114 28V12z"
+          fill="#ffe583"
+          stroke="#07343a"
+          strokeWidth="4"
+          strokeLinejoin="round"
+        />
+      </g>
+    </svg>
+  );
+}
+
 const SCENES: Record<Scene, ReactNode> = {
   play: (
     <>
@@ -76,8 +135,8 @@ const SCENES: Record<Scene, ReactNode> = {
     <>
       <Cloud className="home-cloud-a" />
       <Isle src={replaysPicture} />
-      <Art name="trophy" size={78} className="home-trophy" />
-      <Art name="replay" size={78} className="home-again" />
+      <Again />
+      <Timeline />
     </>
   ),
 };

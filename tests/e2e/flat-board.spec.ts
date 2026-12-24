@@ -40,7 +40,10 @@ test('every picture of the flat board is stored for offline play', async ({ page
     const stored = [];
     for (const name of await caches.keys())
       for (const request of await (await caches.open(name)).keys())
-        if (new URL(request.url).pathname.endsWith('.webp')) stored.push(request.url);
+        if (
+          /\/(timber|fleece|grain|clay|stone|barren|harbour|robber)-[^/]*\.webp$/.test(request.url)
+        )
+          stored.push(request.url);
     return Promise.all(
       stored.map(async (address) => {
         const picture = await createImageBitmap(await (await fetch(address)).blob());

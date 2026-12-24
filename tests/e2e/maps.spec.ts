@@ -341,7 +341,7 @@ test('the host picks a map, both see it, and the guest saves it from the menu', 
   await guest.getByRole('button', { name: 'Back' }).click();
 
   // Another one straight from the collection, and back.
-  const home = host.getByRole('button', { name: 'Return to your game' });
+  const home = host.getByRole('button', { name: 'Return to your game', exact: true });
   await expect
     .poll(async () => {
       if (!(await home.isVisible())) await host.goBack();
