@@ -20,6 +20,8 @@ With the playtest round of 2026-12-23 (D-090 to D-095, `build:web`): precache 3,
 
 With replays (D-096 to D-098, `build:web`): first-load JS 243 KB gzip of 250 (248 before), CSS 21 KB, precache 3,057 KiB of 3,072. The replay screens, the map editor and the design preview are fetched when they are opened first (`src/ui/screens/on-demand.tsx`); they are stored for offline use like the rest. The 192 px icon and Apple's are no longer precached, for the same reason as the 512 px ones. Dragging the bar through a game of 2,904 moves on a desktop computer: half of the frames within 33 ms with the 3D board drawn without a graphics card, 17 ms with the flat one.
 
+With the second round (D-099 to D-103, 2026-12-24, `build:web`): first-load JS 246 KB gzip of 250, CSS 25 KB of 30, precache 3,604 KiB of 10,240. New in it are the development cards (8 pictures, about 300 KiB), the islands of the home screen (4 pictures, 165 KiB) and the rulebook (about 61 KiB, fetched when it is opened first). What loads first is now the tighter limit.
+
 ## Budgets
 
 ### Size and load
