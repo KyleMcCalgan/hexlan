@@ -3,6 +3,7 @@ import { totalVp } from '../../src/engine/scoring';
 import { SHAPES, configOn } from '../kit/board-map-kit';
 import { PAINTS, playedGame, type PlayedGame } from '../kit/replay-kit';
 import { axeProblems, layoutProblems } from './support/game';
+import { replaysCard } from './support/home';
 import { openWithReplays } from './support/replays';
 
 const SIZES = [
@@ -15,7 +16,7 @@ const SIZES = [
 async function watch(page: Page, game: PlayedGame, size: readonly [number, number] = SIZES[0]) {
   await page.setViewportSize({ width: size[0], height: size[1] });
   await openWithReplays(page, [{ game }]);
-  await page.getByRole('button', { name: /Replays/ }).click();
+  await replaysCard(page).click();
   await page.getByRole('button', { name: /^Watch:/ }).click();
 }
 
@@ -292,7 +293,7 @@ test('says when a replay cannot be read, and leads back', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   const broken = { ...game, replay: { ...game.replay, steps: [] } };
   await openWithReplays(page, [{ game: broken }]);
-  await page.getByRole('button', { name: /Replays/ }).click();
+  await replaysCard(page).click();
   await page.getByRole('button', { name: /^Watch:/ }).click();
   await expect(page.getByRole('alert')).toContainText('cannot be read');
   expect(await axeProblems(page)).toEqual([]);

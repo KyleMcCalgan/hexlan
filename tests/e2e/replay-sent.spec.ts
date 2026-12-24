@@ -4,6 +4,7 @@ import { createLobby } from '../../src/protocol';
 import { SAVE_FORMAT_VERSION, packSave } from '../../src/session/saved-game';
 import { playedGame, type PlayedGame } from '../kit/replay-kit';
 import { pair } from './support/two-players';
+import { enterName, joinGame } from './support/home';
 
 /**
  * A game that is resumed one move before its end and then won: the whole replay is on both phones, although only the
@@ -94,7 +95,7 @@ test('a resumed game that is won can be watched from its first move on both phon
   for (const p of [host, guest]) p.on('pageerror', (e) => problems.push(e.message));
 
   await host.goto('./');
-  await host.getByLabel('Your name').fill('Ana');
+  await enterName(host, 'Ana');
   await expect
     .poll(() => host.evaluate(async () => (await indexedDB.databases()).map((d) => d.name)))
     .toContain('app');
@@ -102,8 +103,7 @@ test('a resumed game that is won can be watched from its first move on both phon
   await host.getByRole('button', { name: 'Resume' }).click();
   await expect(host.getByRole('heading', { name: 'Call Ben back' })).toBeVisible();
   await guest.goto('./');
-  await guest.getByLabel('Your name').fill('Ben');
-  await guest.getByRole('button', { name: 'Join a game' }).click();
+  await joinGame(guest, 'Ben');
   await pair(host, guest);
   for (const p of [host, guest])
     await expect(p.getByTestId('board')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });

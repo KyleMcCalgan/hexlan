@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { inRules, timerOff } from './rules';
+import { hostGame, joinGame } from './home';
 
 // A game between two pages, and what the specs that play it have in common.
 
@@ -90,8 +91,7 @@ export async function startGame(browser: Browser, options: Options = {}) {
   test.skip(!webrtc, 'no RTCPeerConnection here');
 
   await host.goto('./');
-  await host.getByLabel('Your name').fill('Ana');
-  await host.getByRole('button', { name: 'Host a game' }).click();
+  await hostGame(host, 'Ana');
   await host.getByRole('button', { name: 'Rules and options' }).click();
   await host.getByRole('radio', { name: '2', exact: true }).check();
   if (options.timer !== true) await timerOff(host);
@@ -118,8 +118,7 @@ export async function startGame(browser: Browser, options: Options = {}) {
   await host.getByRole('button', { name: 'Add a player' }).click();
   const offer = await host.getByTestId('code-text').inputValue();
   await guest.goto('./');
-  await guest.getByLabel('Your name').fill('Ben');
-  await guest.getByRole('button', { name: 'Join a game' }).click();
+  await joinGame(guest, 'Ben');
   await pasteCode(guest, 'offer-input', offer);
   const answer = await guest.getByTestId('code-text').inputValue();
   await pasteCode(host, 'answer-input', answer);

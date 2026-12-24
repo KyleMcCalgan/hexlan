@@ -72,6 +72,15 @@ export const en = {
   'common.on': 'On',
   'common.off': 'Off',
 
+  'home.cards': 'What to do',
+  'home.play': 'Play',
+  'home.playAbout': 'Host or join a game',
+  'home.maps': 'Maps',
+  'home.show': 'Show {name}',
+  'home.previous': 'Previous card',
+  'home.next': 'Next card',
+  'home.hostHelp': 'The others scan your code',
+  'home.joinHelp': "Scan the host's code",
   'home.nameLabel': 'Your name',
   'home.nameHint': 'Up to 20 characters.',
   'home.hostButton': 'Host a game',
@@ -926,7 +935,7 @@ export const en = {
 
   // Replays (D-096)
   'replays.title': 'Replays',
-  'replays.none': 'Watch your finished games again',
+  'replays.none': 'Watch your games again',
   'replays.one': '1 game',
   'replays.count': '{n} games',
   'replays.empty': 'No replays yet',

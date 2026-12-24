@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { inRules, pickStyle } from './support/rules';
 import { pair } from './support/two-players';
+import { enterName, hostGame, joinGame, openPlay, playCard } from './support/home';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -49,8 +50,7 @@ test('two players pair by text, set rules, ready up and start', async ({ browser
 
   // Host: name and create. A new lobby is for two, with their own rules (D-080).
   await host.goto('./');
-  await host.getByLabel('Your name').fill('Ana');
-  await host.getByRole('button', { name: 'Host a game' }).click();
+  await hostGame(host, 'Ana');
   await expect(host.getByRole('heading', { name: 'Lobby' })).toBeVisible();
   await host.getByRole('button', { name: 'Rules and options' }).click();
   await expect(host.getByRole('radio', { name: '2', exact: true })).toBeChecked();
@@ -68,8 +68,7 @@ test('two players pair by text, set rules, ready up and start', async ({ browser
 
   // Guest: name, paste the offer, read the answer.
   await guest.goto('./');
-  await guest.getByLabel('Your name').fill('Ben');
-  await guest.getByRole('button', { name: 'Join a game' }).click();
+  await joinGame(guest, 'Ben');
   await pasteCode(guest, 'offer-input', offer);
   await expect(guest.getByTestId('qr-code')).toBeVisible();
   const answer = await guest.getByTestId('code-text').inputValue();
@@ -155,11 +154,9 @@ test('scanning goes on by itself: no tap between showing the host code and the l
     }),
   );
   if (host === undefined || guest === undefined) throw new Error('no pages');
-  await host.getByLabel('Your name').fill('Ana');
-  await host.getByRole('button', { name: 'Host a game' }).click();
+  await hostGame(host, 'Ana');
   await host.getByRole('button', { name: 'Add a player' }).click();
-  await guest.getByLabel('Your name').fill('Ben');
-  await guest.getByRole('button', { name: 'Join a game' }).click();
+  await joinGame(guest, 'Ben');
 
   // From here on nobody touches a screen.
   await expect(guest.getByTestId('scan-video')).toBeVisible();
@@ -198,13 +195,11 @@ test('a client sees the host close the lobby', async ({ browser }, info) => {
   test.skip(!(await hasWebRtc(host)), `${info.project.name} here has no RTCPeerConnection`);
 
   await host.goto('./');
-  await host.getByLabel('Your name').fill('Ana');
-  await host.getByRole('button', { name: 'Host a game' }).click();
+  await hostGame(host, 'Ana');
   await host.getByRole('button', { name: 'Add a player' }).click();
   const offer = await host.getByTestId('code-text').inputValue();
   await guest.goto('./');
-  await guest.getByLabel('Your name').fill('Ben');
-  await guest.getByRole('button', { name: 'Join a game' }).click();
+  await joinGame(guest, 'Ben');
   await pasteCode(guest, 'offer-input', offer);
   const answer = await guest.getByTestId('code-text').inputValue();
   await pasteCode(host, 'answer-input', answer);
@@ -213,7 +208,7 @@ test('a client sees the host close the lobby', async ({ browser }, info) => {
   await host.getByRole('button', { name: 'Close the lobby' }).click();
   await expect(guest.getByText('The host closed the game.')).toBeVisible({ timeout: 15_000 });
   await guest.getByRole('button', { name: 'Back to the home screen' }).click();
-  await expect(guest.getByRole('button', { name: 'Join a game' })).toBeVisible();
+  await expect(playCard(guest)).toBeVisible();
   await hostCtx.close();
   await guestCtx.close();
 });
@@ -248,16 +243,20 @@ test('lobby, pairing, rules and join screens fit a 360 x 640 phone and pass an a
   };
 
   await page.goto('./');
-  await page.getByLabel('Your name').fill('Ana');
+  await enterName(page, 'Ana');
   await noOverflow();
   await tallEnough();
-  await page.getByRole('button', { name: 'Join a game' }).click();
+  await openPlay(page);
+  await noOverflow();
+  await tallEnough();
+  await noViolations();
+  await joinGame(page);
   await expect(page.getByRole('heading', { name: 'Join a game' })).toBeVisible();
   await noOverflow();
   await noViolations();
   await page.getByRole('button', { name: 'Back' }).click();
 
-  await page.getByRole('button', { name: 'Host a game' }).click();
+  await hostGame(page);
   await expect(page.getByRole('heading', { name: 'Lobby' })).toBeVisible();
   await noOverflow();
   await noViolations();
@@ -323,8 +322,7 @@ test('a code is checked before it is used, and the QR can be enlarged', async ({
   const guest = await guestCtx.newPage();
 
   await host.goto('./');
-  await host.getByLabel('Your name').fill('Ana');
-  await host.getByRole('button', { name: 'Host a game' }).click();
+  await hostGame(host, 'Ana');
   await host.getByRole('button', { name: 'Add a player' }).click();
   const offer = await host.getByTestId('code-text').inputValue();
 
@@ -336,8 +334,7 @@ test('a code is checked before it is used, and the QR can be enlarged', async ({
 
   // The joining phone: rubbish is refused with a reason, the real host code is recognised.
   await guest.goto('./');
-  await guest.getByLabel('Your name').fill('Ben');
-  await guest.getByRole('button', { name: 'Join a game' }).click();
+  await joinGame(guest, 'Ben');
   await pasteCode(guest, 'offer-input', 'hello there');
   await expect(guest.getByTestId('text-check')).toContainText('not a Hexlan code');
   await expect(guest.getByRole('heading', { name: 'Join a game' })).toBeVisible();
@@ -365,13 +362,11 @@ test('the host renames and recolours a seat, and removes a player', async ({ bro
   const host = await hostCtx.newPage();
   const guest = await guestCtx.newPage();
   await host.goto('./');
-  await host.getByLabel('Your name').fill('Ana');
-  await host.getByRole('button', { name: 'Host a game' }).click();
+  await hostGame(host, 'Ana');
   await host.getByRole('button', { name: 'Add a player' }).click();
   const offer = await host.getByTestId('code-text').inputValue();
   await guest.goto('./');
-  await guest.getByLabel('Your name').fill('Ben');
-  await guest.getByRole('button', { name: 'Join a game' }).click();
+  await joinGame(guest, 'Ben');
   await pasteCode(guest, 'offer-input', offer);
   await pasteCode(host, 'answer-input', await guest.getByTestId('code-text').inputValue());
   await expect(host.getByRole('heading', { name: 'Lobby' })).toBeVisible({ timeout: 30_000 });
@@ -406,8 +401,7 @@ test('the host sets what harbours ask, and only rates that make sense are offere
 }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto('./');
-  await page.getByLabel('Your name').fill('Ana');
-  await page.getByRole('button', { name: 'Host a game' }).click();
+  await hostGame(page, 'Ana');
   await page.getByRole('button', { name: 'Rules and options' }).click();
   await page.getByTestId('rules-trade').click();
   const any = page.getByRole('group', { name: 'Harbours for any resource' });
@@ -442,8 +436,7 @@ test('the switches answer a tap on the switch itself, and points to win go from 
   page,
 }) => {
   await page.goto('./');
-  await page.getByLabel('Your name').fill('Ana');
-  await page.getByRole('button', { name: 'Host a game' }).click();
+  await hostGame(page, 'Ana');
   await page.getByRole('button', { name: 'Rules and options' }).click();
   await page.getByRole('radio', { name: '4', exact: true }).check();
   for (const [group, name] of [
@@ -490,12 +483,10 @@ test('the switches answer a tap on the switch itself, and points to win go from 
 /** Ana hosts and Ben joins, both on a small phone. */
 async function anaAndBen(host: Page, guest: Page): Promise<void> {
   await host.goto('./');
-  await host.getByLabel('Your name').fill('Ana');
-  await host.getByRole('button', { name: 'Host a game' }).click();
+  await hostGame(host, 'Ana');
   await host.getByRole('button', { name: 'Add a player' }).click();
   await guest.goto('./');
-  await guest.getByLabel('Your name').fill('Ben');
-  await guest.getByRole('button', { name: 'Join a game' }).click();
+  await joinGame(guest, 'Ben');
   await pair(host, guest);
   await expect(guest.getByTestId('seat-s1')).toContainText('Ben', { timeout: 30_000 });
   await expect(host.getByTestId('seat-s1')).toContainText('Ben', { timeout: 30_000 });
@@ -570,7 +561,7 @@ test('any colour can be picked, and one too close to another player has a way ou
   await dialog.getByRole('button', { name: 'Close' }).click();
   await guest.getByRole('button', { name: 'Leave' }).click();
   await guest.reload();
-  await guest.getByRole('button', { name: 'Host a game' }).click();
+  await hostGame(guest);
   await expect(guest.getByTestId('seat-s0')).toContainText(chosen);
   await hostCtx.close();
   await guestCtx.close();

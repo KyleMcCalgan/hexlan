@@ -1,14 +1,14 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { inRules, pickStyle } from './support/rules';
+import { hostGame } from './support/home';
 
 /** The rules page (D-086): everything on one screen, the rules themselves behind their tiles. */
 test.beforeEach(async ({ page, request }) => {
   await request.get(`http://localhost:${process.env.E2E_PORT ?? '4173'}/__switch/v1`);
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto('./');
-  await page.getByLabel('Your name').fill('Ana');
-  await page.getByRole('button', { name: 'Host a game' }).click();
+  await hostGame(page, 'Ana');
   await page.getByRole('button', { name: 'Rules and options' }).click();
 });
 

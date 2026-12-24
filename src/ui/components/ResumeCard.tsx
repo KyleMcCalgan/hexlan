@@ -6,7 +6,6 @@ import { SeatBadge } from '../board/SeatMarker';
 import { colourIndex } from '../game/format';
 import { agoText } from '../when';
 import { Button } from './Button';
-import { MenuCard } from './MenuPage';
 import { Fold } from './Options';
 
 /** True while this device has a game to go on with; the buttons for a new game are the second choice then. */
@@ -51,14 +50,13 @@ export function ResumeCard() {
         action={
           game.problem === null ? (
             <Button
-              large
               variant={first ? 'primary' : 'secondary'}
               onClick={() => void goOn(game.gameId)}
             >
               {t('resume.button')}
             </Button>
           ) : (
-            <p className="text-center font-bold">{t(`resume.${game.problem}`)}</p>
+            <p className="font-bold">{t(`resume.${game.problem}`)}</p>
           )
         }
       >
@@ -76,7 +74,6 @@ export function ResumeCard() {
           onDrop={() => drop(throwAwaySeat)}
           action={
             <Button
-              large
               variant={first ? 'primary' : 'secondary'}
               onClick={() => {
                 setRejoining(true);
@@ -87,7 +84,7 @@ export function ResumeCard() {
             </Button>
           }
         >
-          <p className="seat-name text-center">
+          <p className="home-seat">
             {rejoin.hostName === ''
               ? t('resume.seat')
               : t('resume.seatWith', { name: rejoin.hostName })}
@@ -100,7 +97,10 @@ export function ResumeCard() {
   if (newest === undefined && undo === null) return null;
 
   return (
-    <MenuCard title={<h2 className="ribbon">{t('resume.title')}</h2>}>
+    <section className="home-now" aria-labelledby="resume-title">
+      <h2 id="resume-title" className="ribbon">
+        {t('resume.title')}
+      </h2>
       {undo === null ? null : (
         <div role="status" className="menu-notice flex items-center justify-between gap-2">
           {t('resume.thrown')}
@@ -127,7 +127,7 @@ export function ResumeCard() {
           ))}
         </Fold>
       )}
-    </MenuCard>
+    </section>
   );
 }
 
@@ -150,12 +150,14 @@ function Unfinished({
   onDrop: () => Promise<void>;
 }) {
   return (
-    <section className="flex flex-col gap-2" data-testid="unfinished">
-      {children}
-      {action}
-      <div className="flex items-center justify-between gap-2 pl-2 text-sm">
+    <section className="flex flex-col" data-testid="unfinished">
+      <div className="home-game">
+        {children}
+        {action}
+      </div>
+      <div className="home-when">
         <span>{about}</span>
-        <Button variant="quiet" onClick={() => void onDrop()}>
+        <Button variant="quiet" className="home-drop" onClick={() => void onDrop()}>
           {t('resume.throwAway')}
         </Button>
       </div>
@@ -166,12 +168,15 @@ function Unfinished({
 function Players({ game }: { game: SavedGameInfo }) {
   if (game.players.length === 0) return null;
   return (
-    <ul className="card-row px-3 py-2">
+    <ul className="home-players">
       {game.players.map((p) => (
-        <li key={p.colour} className="flex min-h-8 items-center gap-2">
-          <SeatBadge seat={colourIndex(p.colour)} paint={p.paint} size={24} />
-          <span className="seat-name grow">{p.name}</span>
-          <span className="shrink-0 font-bold">{t('resume.points', { n: p.points })}</span>
+        <li key={p.colour}>
+          <SeatBadge seat={colourIndex(p.colour)} paint={p.paint} size={22} />
+          <span className="truncate">{p.name}</span>
+          <span className="font-display" aria-hidden="true">
+            {p.points}
+          </span>
+          <span className="sr-only">{t('resume.points', { n: p.points })}</span>
         </li>
       ))}
     </ul>

@@ -1,6 +1,6 @@
 # Main Menu and Settings
 
-> **Maturity:** Planning baseline v0.1 · **Area:** Features · **Phases:** 1, 4, 6 · **Last reviewed:** 2026-12-20
+> **Maturity:** Planning baseline v0.1 · **Area:** Features · **Phases:** 1, 4, 6 · **Last reviewed:** 2026-12-24
 
 > **Superseded in part by [D-051](../12-project-management/decision-log.md):** **Create game** means *Host a network game* only; there is no 'Play on one device' option.
 
@@ -12,7 +12,23 @@ Specify the home screen and the settings the app stores locally (REQ-UI-01, REQ-
 
 **Opening the app (D-095):** a blue screen with the island of the icon rising from the sea and the name, about 1.5 seconds, then it fades into Home (`src/ui/Splash.tsx`). A tap or a key skips it and presses nothing underneath. It loads the 3D board meanwhile. It does not show after a reload or an update, nor when a game was left less than an hour ago, so it is never in the way of coming back to a game. With reduced motion the finished picture stands still.
 
-Home remembers who plays on this device. The name field holds the last name, so **Host a game** and **Join a game** need no typing; a name is saved while it is typed, and also when it is changed in the lobby. The colour chosen in the lobby is asked for again next time, and given up without a word when somebody has it. Under the two buttons, once there is a name or a counted game, is **Leaderboard** with the score against the main opponent ([game-history-and-summary](game-history-and-summary.md)). Below it, **Replays** opens the finished games ([replays](replays.md), D-096). The settings screen below is not built.
+**The home screen (D-100)** is `src/ui/screens/HomeScreen.tsx` with its parts in `src/ui/home/` and `src/ui/theme/home.css`. From top to bottom, or on a phone held sideways with everything but the cards at the left:
+
+| Part | What it does |
+|---|---|
+| Menu button | Volume, about and versions, design preview, install guide |
+| Name of the game, update notice | The notice shows only when there is an update |
+| **A game to go on with** | An unfinished game (D-082), a seat in somebody else's, or the session that is open. It has the only gold button of the screen and is one tap away. Older games are in a fold; throwing one away can be undone |
+| **Play, Maps, Replays** | Three large cards. Play opens a dialog with the name, **Host a game** and **Join a game**, or leads back to the session that is open. Maps and Replays go to their screens and say how many there are |
+| Smaller ways on | A row (`home-links`) that shares its width between what is in it: **Leaderboard** with the score against the main opponent ([game-history-and-summary](game-history-and-summary.md)), once there is a name or a counted game |
+| Offline badge, Install | As before |
+
+- **Swiping** is the browser's own scrolling with snapping (`Carousel.tsx`), one card at a time, with the next card peeping in. Dots, arrow buttons and the arrow keys do the same. A tap on the edge of a neighbouring card brings it to the middle; a tap on the card in the middle opens it. Play comes first when the app opens; after that the card last looked at stays in the middle until the app is closed. From 1000 px wide all three stand side by side and there is nothing to swipe.
+- **Taps with a known name:** host 2, join 2 (1 each before D-100), resume or rejoin 1, as before.
+- **The name** is asked for in the Play dialog. The field holds the last name, so nobody types twice; only without a name does it take the focus, which opens the keyboard. A name is saved while it is typed, and also when it is changed in the lobby. The colour chosen in the lobby is asked for again next time, and given up without a word when somebody has it.
+- **The pictures** are islands photographed from our own 3D models by `tools/make-home-pictures.mjs` (WebP, `src/ui/home/pictures/`); sky, sea and what stands in front are drawn in code. The 3D board is not loaded for them. Only the card in the middle moves, and nothing does with reduced motion. Where the browser can (scroll-driven animations), the side cards step back while swiping; elsewhere they simply slide.
+
+The settings screen below is not built.
 
 ## Home screen
 

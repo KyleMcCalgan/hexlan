@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { startGame } from './support/game';
+import { playCard } from './support/home';
 
 /** The splash screen (PF-06, D-088). What the phone itself shows before the page is beyond a browser test. */
 test.beforeEach(async ({ request }) => {
@@ -8,7 +9,6 @@ test.beforeEach(async ({ request }) => {
 });
 
 const splash = (page: Page) => page.getByTestId('splash');
-const host = (page: Page) => page.getByRole('button', { name: 'Host a game' });
 
 /** How long the splash is on the screen, timed inside the page so that a slow test runner adds nothing. */
 async function timeSplash(page: Page): Promise<void> {
@@ -41,10 +41,10 @@ test('shows on opening, is gone after about 1.5 s and not again after a reload',
   const ms = await shownFor(page);
   expect(ms).toBeGreaterThan(1300);
   expect(ms).toBeLessThan(4000);
-  await expect(host(page)).toBeVisible();
+  await expect(playCard(page)).toBeVisible();
 
   await page.reload();
-  await expect(host(page)).toBeVisible();
+  await expect(playCard(page)).toBeVisible();
   await expect(splash(page)).toHaveCount(0);
 });
 
@@ -57,13 +57,14 @@ test('a tap skips it and presses nothing under it', async ({ browser }) => {
   await timeSplash(page);
   await page.goto('./');
   await expect(splash(page)).toBeVisible();
-  const box = await host(page).boundingBox();
+  const box = await playCard(page).boundingBox();
   if (box === null) throw new Error('no button under the splash');
   await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
   expect(await shownFor(page)).toBeLessThan(1400);
-  // Time enough for the lobby to have opened, had the button been pressed.
+  // Time enough for the menu to have opened, had the card been pressed.
   await page.waitForTimeout(500);
-  await expect(host(page)).toBeVisible();
+  await expect(playCard(page)).toBeVisible();
+  await expect(page.getByTestId('play')).toHaveCount(0);
   await context.close();
 });
 
@@ -136,7 +137,7 @@ test('it never flashes when the app was put aside in the middle of a game', asyn
   await ana.close({ runBeforeUnload: true });
   await gone;
   await again.goto('./');
-  await expect(host(again)).toBeVisible();
+  await expect(playCard(again)).toBeVisible();
   await expect(again.locator('html')).not.toHaveAttribute('data-splash-ms');
   await expect(splash(again)).toHaveCount(0);
   await again.context().close();

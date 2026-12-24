@@ -1,20 +1,26 @@
 import { useState } from 'react';
 import { BRAND } from '@/brand';
 import { t } from '@/i18n';
-import { useScreenStore, useSessionStore, useStatusStore } from '@/stores';
+import {
+  useMapStore,
+  useReplayStore,
+  useScreenStore,
+  useSessionStore,
+  useStatusStore,
+} from '@/stores';
 import { Art, Die } from '../art';
 import { Backdrop, Sprig } from '../art/Scenery';
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
 import { InstallGuide } from '../components/InstallGuide';
-import { MenuCard } from '../components/MenuPage';
-import { ResumeCard, useHasUnfinished } from '../components/ResumeCard';
+import { ResumeCard } from '../components/ResumeCard';
 import { OfflineBadge } from '../components/StatusBadge';
 import { UpdateChip } from '../components/UpdateChip';
 import { VolumeSlider } from '../components/VolumeSlider';
+import { Carousel } from '../home/Carousel';
+import { HomeCard } from '../home/HomeCard';
+import { PlayDialog } from '../home/PlayDialog';
 import { LeaderboardButton } from '../leaderboard/LeaderboardButton';
-import { MapsButton } from '../maps/MapsButton';
-import { ReplaysButton } from '../replays/ReplaysButton';
 
 interface HomeScreenProps {
   onApplyUpdate: () => void;
@@ -24,13 +30,18 @@ export function HomeScreen({ onApplyUpdate }: HomeScreenProps) {
   const session = useSessionStore((s) => s.session);
   const canInstall = useStatusStore((s) => s.installHint) === 'ios-share-sheet';
   const navigate = useScreenStore((s) => s.navigate);
-  const [open, setOpen] = useState<'menu' | 'install' | null>(null);
+  const maps = useMapStore((s) => s.maps.length);
+  const replays = useReplayStore((s) => s.games.length);
+  const [open, setOpen] = useState<'menu' | 'install' | 'play' | null>(null);
   const close = () => {
     setOpen(null);
   };
+  const goBack = () => {
+    navigate(session?.status.get() === 'lobby' ? 'lobby' : 'game');
+  };
 
   return (
-    <main className="menu-page">
+    <main className="menu-page home">
       <Backdrop />
       <div className="menu-corner">
         <Button
@@ -44,39 +55,102 @@ export function HomeScreen({ onApplyUpdate }: HomeScreenProps) {
           <Art name="menu" />
         </Button>
       </div>
-      <Logo />
-      <UpdateChip onApply={onApplyUpdate} />
-      {session === null ? (
-        <>
+      <div className="home-side">
+        <Logo />
+        <UpdateChip onApply={onApplyUpdate} />
+        {session === null ? (
           <ResumeCard />
-          <StartCard />
-        </>
-      ) : (
-        <MenuCard title={<h2 className="ribbon">{t('home.sessionTitle')}</h2>}>
-          <Button
-            variant="primary"
-            large
-            onClick={() => {
-              navigate(session.status.get() === 'lobby' ? 'lobby' : 'game');
-            }}
-          >
-            {t('home.returnButton')}
-          </Button>
-          <MapsButton />
-        </MenuCard>
-      )}
-      <div className="menu-foot flex flex-col items-center gap-3">
-        <OfflineBadge />
-        {canInstall ? (
-          <Button
-            onClick={() => {
-              setOpen('install');
-            }}
-          >
-            {t('home.installButton')}
-          </Button>
-        ) : null}
+        ) : (
+          <section className="home-now" aria-labelledby="home-session">
+            <h2 id="home-session" className="ribbon">
+              {t('home.sessionTitle')}
+            </h2>
+            <Button variant="primary" large onClick={goBack}>
+              {t('home.returnButton')}
+            </Button>
+          </section>
+        )}
       </div>
+      <Carousel
+        label={t('home.cards')}
+        slides={[
+          {
+            id: 'play',
+            name: t('home.play'),
+            card: (
+              <HomeCard
+                scene="play"
+                title={t('home.play')}
+                about={session === null ? t('home.playAbout') : t('home.returnButton')}
+                popup={session === null}
+                onOpen={() => {
+                  if (session === null) setOpen('play');
+                  else goBack();
+                }}
+              />
+            ),
+          },
+          {
+            id: 'maps',
+            name: t('home.maps'),
+            card: (
+              <HomeCard
+                scene="maps"
+                title={t('home.maps')}
+                about={
+                  maps === 0
+                    ? t('maps.none')
+                    : maps === 1
+                      ? t('maps.one')
+                      : t('maps.count', { n: maps })
+                }
+                onOpen={() => {
+                  navigate('maps');
+                }}
+              />
+            ),
+          },
+          {
+            id: 'replays',
+            name: t('replays.title'),
+            card: (
+              <HomeCard
+                scene="replays"
+                title={t('replays.title')}
+                about={
+                  replays === 0
+                    ? t('replays.none')
+                    : replays === 1
+                      ? t('replays.one')
+                      : t('replays.count', { n: replays })
+                }
+                onOpen={() => {
+                  navigate('replays');
+                }}
+              />
+            ),
+          },
+        ]}
+      />
+      <div className="home-more">
+        {/* The smaller ways on, side by side: as many as there are share the width. */}
+        <div className="home-links">
+          <LeaderboardButton />
+        </div>
+        <div className="menu-foot home-foot">
+          <OfflineBadge />
+          {canInstall ? (
+            <Button
+              onClick={() => {
+                setOpen('install');
+              }}
+            >
+              {t('home.installButton')}
+            </Button>
+          ) : null}
+        </div>
+      </div>
+      {open === 'play' ? <PlayDialog onClose={close} /> : null}
       {open === 'menu' ? (
         <Dialog title={t('menu.title')} onClose={close}>
           <VolumeSlider />
@@ -127,79 +201,5 @@ function Logo() {
         <Sprig flip />
       </div>
     </div>
-  );
-}
-
-/** The name, and what to do with it: host or join. */
-function StartCard() {
-  const navigate = useScreenStore((s) => s.navigate);
-  const playerName = useSessionStore((s) => s.playerName);
-  const setPlayerName = useSessionStore((s) => s.setPlayerName);
-  const createHost = useSessionStore((s) => s.createHost);
-  const setRejoining = useSessionStore((s) => s.setRejoining);
-  const unfinished = useHasUnfinished();
-  const [error, setError] = useState<string | null>(null);
-
-  const name = playerName.trim();
-  const needName = name === '' ? t('home.nameNeeded') : undefined;
-  const join = () => {
-    setRejoining(false);
-    navigate('join');
-  };
-
-  return (
-    <MenuCard
-      title={
-        <label htmlFor="player-name" className="ribbon">
-          {t('home.nameLabel')}
-        </label>
-      }
-    >
-      <div>
-        <input
-          id="player-name"
-          type="text"
-          value={playerName}
-          maxLength={20}
-          autoComplete="nickname"
-          aria-describedby="player-name-hint"
-          onChange={(event) => {
-            setPlayerName(event.target.value);
-          }}
-          className="field text-center"
-        />
-        <p id="player-name-hint" className="mt-1 text-center text-sm text-ink-700">
-          {t('home.nameHint')}
-        </p>
-      </div>
-      {/* One gold button only: going on comes first while there is a game to go back to. */}
-      <Button
-        variant={unfinished ? 'secondary' : 'primary'}
-        large
-        disabledReason={needName}
-        onClick={() => {
-          const result = createHost(name);
-          if (result.ok) {
-            setError(null);
-            navigate('lobby');
-          } else {
-            setError(t('home.hostFailed', { reason: result.error.code }));
-          }
-        }}
-      >
-        {t('home.hostButton')}
-      </Button>
-      <Button large disabledReason={needName} onClick={join}>
-        {t('home.joinButton')}
-      </Button>
-      <LeaderboardButton />
-      <ReplaysButton />
-      <MapsButton />
-      {error === null ? null : (
-        <p role="alert" className="menu-notice">
-          {error}
-        </p>
-      )}
-    </MenuCard>
   );
 }

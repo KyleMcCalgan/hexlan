@@ -15,6 +15,7 @@ List every asset the app needs, how each is made and tracked, and the technical 
 | Terrain patterns | 6 SVG patterns | SVG | Original | 4 |
 | Board elements | Number tokens and harbour signs | SVG | Original | 4 |
 | Flat board pictures | 6 tiles in two sets, 12 docks, the robber (D-094) | WebP | Taken from our own 3D models by `tools/make-tile-pictures.mjs` | 4 |
+| Home screen pictures | 3 islands and a floating tile (D-100) | WebP | Taken from our own 3D models by `tools/make-home-pictures.mjs` | 4 |
 | Pieces | Road, settlement, city, in any colour | SVG | Original | 4 |
 | Resource icons | 5 + back-of-card | SVG | Original | 4 |
 | Development card art | 5 scenes, the back and two frames (D-101) | WebP | Rendered in Blender from our own models by `tools/make-card-pictures.mjs` | 4 |

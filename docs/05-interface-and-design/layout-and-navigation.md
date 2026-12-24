@@ -1,6 +1,6 @@
 # Layout and Navigation
 
-> **Maturity:** Planning baseline v0.1 · **Area:** Interface · **Phases:** 4 · **Last reviewed:** 2026-12-20
+> **Maturity:** Planning baseline v0.1 · **Area:** Interface · **Phases:** 4 · **Last reviewed:** 2026-12-24
 
 > **Superseded in part by [D-051](../12-project-management/decision-log.md):** remove the 'Hot-seat game setup' branch from Home. Until the visual overhaul the UI is a plain placeholder (slice S1).
 
@@ -115,7 +115,7 @@ As built (D-087), in `src/ui/upright/`. Used while the window is upright and nar
 
 | Screen | Key contents |
 |---|---|
-| Home | Large Create game, Join game, Resume; small settings, rules, about; install hint on iOS; offline-ready indicator; update notice |
+| Home | A game to go on with, then three large cards to swipe between: Play (host or join), Maps, Replays; leaderboard, menu, install hint on iOS, offline badge and update notice around them ([main-menu-and-settings](../06-application-features/main-menu-and-settings.md), D-100) |
 | Host setup | Players (2-4), colours, names, rule preset, advanced config, seed (optional), **Add player** |
 | Join | Camera view and scan flow ([qr-connection-flow](../04-networking/qr-connection-flow.md)) |
 | Lobby | Seats list, ready toggles, host controls, config summary, Start |

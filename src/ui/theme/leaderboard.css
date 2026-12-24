@@ -113,6 +113,10 @@
     gap: 10px;
     padding: 5px 12px;
   }
+  .tally-name {
+    font-size: var(--text-lg);
+    font-weight: 800;
+  }
   /* The winner screen: the running score above the buttons, or beside them where there is no height to spare. */
   .won-actions {
     display: flex;
