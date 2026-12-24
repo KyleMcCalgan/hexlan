@@ -1,6 +1,6 @@
 # Tutorial and Help
 
-> **Maturity:** Planning baseline v0.1 · **Area:** Features · **Phases:** 4, 6 · **Last reviewed:** 2026-12-20
+> **Maturity:** Planning baseline v0.1 · **Area:** Features · **Phases:** 4, 6 · **Last reviewed:** 2026-12-24
 
 ## Purpose
 
@@ -27,7 +27,20 @@ All help text lives in the i18n catalogue; images are SVG in the app bundle (off
 2. **Pick the host.** Any phone. Plug it in. Keep the app open.
 3. **Add players.** The host taps **Add player**; the new player taps **Join** and scans the host's code; then the host scans the new player's code.
 4. **Trouble?** Brightness up, hold steady, try the text option, turn off VPN, check both are on the same network, update the app on the older phone, restart the pairing.
-5. **Dropped?** Open the app and tap **Rejoin**.
+5. **Dropped?** The game pauses. The host taps **Reconnect** and shows a new code, the missing player taps **Rejoin your game** and scans it, then the host scans the answer.
+
+## As built: the rulebook
+
+`HelpScreen` (screen id `help`), with its parts in `src/ui/help/` and its style in `src/ui/theme/help.css`. Built are the quick rules, the full rules, connecting phones with troubleshooting, hosting tips and installing. Tooltips, hints and the tutorial are not part of it.
+
+- **Contents:** 19 chapters in three groups: Quick rules; chapters 1 to 14 with numbered parts; four chapters of help without numbers. A narrow screen shows the contents or one chapter, from 760 px both stand side by side.
+- **Text:** `src/i18n/help-en.ts`, a catalogue of its own that is loaded with the page and is not in the start bundle. The page is precached, so it works offline.
+- **Numbers and diagrams:** costs, supplies, limits, presets and dice chances come from the engine through `src/ui/help/facts.ts`. Diagrams are positions as data (`diagrams.ts`) drawn with the pieces of the flat board. `tests/ui/help.test.ts` checks both against the engine.
+- **The rules described are those the engine applies**, also where a rules doc still says [CONFIRM]. Whoever changes a rule changes its chapter too.
+- **From a game:** Menu, then **Rulebook**. The game stays mounted out of sight below the page, and nothing is paused. The flat-board choice, a half-made trade (upright, where the menu can be opened over it), chosen discards and an open reconnect code are still there afterwards. No game window opens over the page; a line above the back button says when the game waits for the reader. A box "In your game" shows what the host chose for the rules of that chapter.
+- **Way back:** `leaveHelp` in the screen store is the only place that decides it: to wherever the page was opened.
+- **Networking:** the guide describes the screens as they are. It says that not every combination of phones and networks has been tried; no device test is recorded.
+- **Android:** the install chapter describes the PWA in Chrome. It needs the APK steps when S1-M7 is done.
 
 ## Contextual hints
 

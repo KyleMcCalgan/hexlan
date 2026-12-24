@@ -14,6 +14,7 @@ import { SeatPaints } from '../board/SeatPaints';
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
 import { MenuPage, Waiting } from '../components/MenuPage';
+import { HelpMark } from '../help/HelpMark';
 import { KeepMap } from '../maps/KeepMap';
 import { VolumeSlider } from '../components/VolumeSlider';
 import { closeMessage } from '../close-message';
@@ -107,6 +108,8 @@ const NOTE_MS = 4000;
 
 function GameBody({ session }: { session: ActiveSession }) {
   const navigate = useScreenStore((s) => s.navigate);
+  /** The rulebook lies over the game: no window may open on top of it (D-099). */
+  const reading = useScreenStore((s) => s.screen === 'help');
   const discard = useSessionStore((s) => s.discard);
   const rejoin = useSessionStore((s) => s.rejoin);
   const setRejoining = useSessionStore((s) => s.setRejoining);
@@ -129,6 +132,8 @@ function GameBody({ session }: { session: ActiveSession }) {
   const [no3D, setNo3D] = useState(false);
   const { handle: calling, preparing, open: openPairing, close: closePairing } = usePairing();
   const [panel, setPanel] = useState<PanelId | null>(null);
+  /** The half-made trade or card that the menu was opened over: it is there again after the rulebook. */
+  const [underMenu, setUnderMenu] = useState<PanelId | null>(null);
   // Half-made choices live here and not in their windows, so that turning the phone loses nothing (D-087).
   const [tradeForm, setTradeForm] = useState<TradeForm | null>(null);
   const [cardsForm, setCardsForm] = useState<CardsForm>(NO_CARDS);
@@ -348,6 +353,10 @@ function GameBody({ session }: { session: ActiveSession }) {
   const closePanel = () => {
     setPanel(null);
   };
+  const openMenu = () => {
+    setUnderMenu(panel === 'trade' || panel === 'cards' ? panel : null);
+    open('menu')();
+  };
   const openPlayer = (seat: SeatId) => {
     setAbout(seat);
     open('player')();
@@ -385,20 +394,22 @@ function GameBody({ session }: { session: ActiveSession }) {
 
   // One dialog at a time. What the player opened comes first, so the menu can be reached while the game is paused.
   const infoPanel = INFO.has(panel) ? panel : null;
-  const dialog = lost
-    ? 'closed'
-    : (infoPanel ??
-      (over
-        ? ending === 'board'
-          ? null
-          : ending
-        : paused.length > 0
-          ? 'pause'
-          : hints.discardOwed > 0 && !rolling
-            ? 'discard'
-            : hints.stealTargets.length > 0
-              ? 'steal'
-              : panel));
+  const dialog = reading
+    ? null
+    : lost
+      ? 'closed'
+      : (infoPanel ??
+        (over
+          ? ending === 'board'
+            ? null
+            : ending
+          : paused.length > 0
+            ? 'pause'
+            : hints.discardOwed > 0 && !rolling
+              ? 'discard'
+              : hints.stealTargets.length > 0
+                ? 'steal'
+                : panel));
   /** An offer to this player that is still open for them; it has a card beside the board. */
   const offerToMe =
     offer !== null &&
@@ -621,7 +632,7 @@ function GameBody({ session }: { session: ActiveSession }) {
               timer={timer}
               messages={messages}
               onOpen={openPlayer}
-              onMenu={open('menu')}
+              onMenu={openMenu}
               onPoints={open('players')}
             />
             <Foot id={footId} onHeight={setFoot}>
@@ -636,7 +647,7 @@ function GameBody({ session }: { session: ActiveSession }) {
                 className="btn btn-round size-12"
                 aria-label={t('menu.title')}
                 data-board-avoid=""
-                onClick={open('menu')}
+                onClick={openMenu}
               >
                 <Art name="menu" size={28} />
               </button>
@@ -871,8 +882,20 @@ function GameBody({ session }: { session: ActiveSession }) {
             <VolumeSlider />
           </div>
           {/* Beside the way out, so that a drawn map does not make the menu higher than a small phone. */}
-          <div className={drawn === undefined ? 'contents' : 'menu-grid'}>
+          <div className={drawn === undefined ? 'menu-grid' : 'menu-grid grid-cols-3'}>
             {drawn === undefined ? null : <KeepMap map={drawn} />}
+            {/* Upright all buttons stand in pairs: with the map's button there is one too many. */}
+            <div className={upright && drawn !== undefined ? 'col-span-2 grid' : 'contents'}>
+              <Button
+                onClick={() => {
+                  setPanel(underMenu);
+                  navigate('help');
+                }}
+              >
+                <HelpMark size={22} />
+                {t('help.title')}
+              </Button>
+            </div>
             <Button
               variant="danger"
               className="w-full"
@@ -945,7 +968,7 @@ function GameBody({ session }: { session: ActiveSession }) {
           <PausePanel
             view={view}
             paused={paused}
-            onMenu={open('menu')}
+            onMenu={openMenu}
             error={refusal}
             onReconnect={session.role === 'host' ? callBack : null}
           />
