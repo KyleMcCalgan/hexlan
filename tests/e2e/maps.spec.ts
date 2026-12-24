@@ -5,6 +5,7 @@ import { topology } from '../../src/engine/board/topology';
 import { SHAPES, drawnMap } from '../kit/map-kit';
 import { gameRecord, pid } from '../kit/record-kit';
 import { inRules, timerOff } from './support/rules';
+import { enterName, expectName, hostGame, joinGame, mapsCard } from './support/home';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -52,7 +53,7 @@ const stored = MAPS.map((m, i) => ({
 /** Opens the app as somebody with these maps and finished games. */
 async function openAs(page: Page, name: string, maps: typeof stored, games: GameRecord[] = []) {
   await page.goto('./');
-  await page.getByLabel('Your name').fill(name);
+  await enterName(page, name);
   await expect.poll(() => count(page, 'profile')).toBe(1);
   await page.evaluate(
     ({ maps, games }) =>
@@ -74,7 +75,7 @@ async function openAs(page: Page, name: string, maps: typeof stored, games: Game
     { maps, games },
   );
   await page.reload();
-  await expect(page.getByLabel('Your name')).toHaveValue(name);
+  await expectName(page, name);
 }
 
 /** How many entries the database has, 0 while there is none. */
@@ -143,7 +144,7 @@ const card = (page: Page, name: string) =>
 test('without maps the way to the first one is there', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto('./');
-  await page.getByRole('button', { name: 'My maps' }).click();
+  await mapsCard(page).click();
   await expect(page.getByTestId('no-maps')).toBeVisible();
   await look(page, 'empty');
   await page.getByRole('button', { name: 'Draw a map' }).click();
@@ -157,9 +158,9 @@ test('finds, names, tags, copies and removes maps', async ({ page }) => {
       rules: { board: { layout: 'custom', map: { id: map.id, name: map.name } } },
     });
   await openAs(page, 'Ana', stored, [game(1, bays), game(2, bays)]);
-  await expect(page.getByRole('button', { name: 'My maps' })).toContainText('6 maps');
+  await expect(mapsCard(page)).toContainText('6 maps');
   await look(page, 'home');
-  await page.getByRole('button', { name: 'My maps' }).click();
+  await mapsCard(page).click();
   await expect(cards(page)).toHaveCount(6);
   expect((await cardNames(page))[0]).toBe('Home island');
   await expect(card(page, 'Two bays')).toContainText('Played 2 times');
@@ -211,7 +212,7 @@ test('finds, names, tags, copies and removes maps', async ({ page }) => {
 
   await expect.poll(() => count(page, 'maps')).toBe(7);
   await page.reload();
-  await page.getByRole('button', { name: 'My maps' }).click();
+  await mapsCard(page).click();
   await expect(cards(page)).toHaveCount(7);
   await expect(card(page, 'Three bays').last()).toContainText('with Ben');
   await expect(card(page, 'Three bays').last()).not.toContainText('quick game');
@@ -225,7 +226,7 @@ test('a saved map leads straight to a lobby, where another one is two taps away'
 }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await openAs(page, 'Ana', stored);
-  await page.getByRole('button', { name: 'My maps' }).click();
+  await mapsCard(page).click();
   await card(page, 'Two bays').click();
   await page.getByRole('button', { name: 'Play this map' }).click();
   await expect(page.getByRole('heading', { name: 'Lobby' })).toBeVisible();
@@ -245,8 +246,8 @@ test('a saved map leads straight to a lobby, where another one is two taps away'
   await page.getByRole('button', { name: 'Close the lobby' }).click();
 
   // Nobody can host without a name.
-  await page.getByLabel('Your name').fill('');
-  await page.getByRole('button', { name: 'My maps' }).click();
+  await enterName(page, '');
+  await mapsCard(page).click();
   await card(page, 'Two bays').click();
   await page.getByRole('button', { name: 'Play this map' }).click({ force: true });
   await expect(page.getByText('Enter a name first.')).toBeVisible();
@@ -261,7 +262,7 @@ async function lobbyOnMap(browser: Browser, quick: boolean) {
   const guest = await contexts[1].newPage();
   await openAs(host, 'Ana', stored);
   await openAs(guest, 'Ben', []);
-  await host.getByRole('button', { name: 'Host a game' }).click();
+  await hostGame(host);
   await host.getByRole('button', { name: 'Rules and options' }).click();
   await host.getByRole('radio', { name: '2', exact: true }).check();
   await timerOff(host);
@@ -300,7 +301,7 @@ async function lobbyOnMap(browser: Browser, quick: boolean) {
     await box.fill(text);
   };
   await host.getByRole('button', { name: 'Add a player' }).click();
-  await guest.getByRole('button', { name: 'Join a game' }).click();
+  await joinGame(guest);
   await paste(guest, 'offer-input', await host.getByTestId('code-text').inputValue());
   await paste(host, 'answer-input', await guest.getByTestId('code-text').inputValue());
   await expect(guest.getByTestId('lobby-map')).toHaveText('Two bays', {
@@ -349,7 +350,7 @@ test('the host picks a map, both see it, and the guest saves it from the menu', 
     .toBe(true);
   for (const name of ['Snake', 'Two bays']) {
     if (name === 'Two bays') await host.goBack();
-    else await host.getByRole('button', { name: 'My maps' }).click();
+    else await mapsCard(host).click();
     await card(host, name).click();
     if (name === 'Snake') await look(host, 'details-lobby');
     await host.getByRole('button', { name: 'Play this map' }).click();
@@ -372,7 +373,7 @@ test('the host picks a map, both see it, and the guest saves it from the menu', 
 
   await guest.setViewportSize({ width: 360, height: 640 });
   await guest.reload();
-  await guest.getByRole('button', { name: 'My maps' }).click();
+  await mapsCard(guest).click();
   await expect(card(guest, 'Two bays')).toContainText('by Ana');
   await close();
 });
@@ -482,7 +483,7 @@ test('after the end the map can be saved from the winner screen', async ({ brows
   await expect.poll(() => count(guest, 'maps')).toBe(1);
   // The finished game counts for the map, on both phones.
   await guest.getByTestId('end').getByRole('button', { name: 'Home' }).click();
-  await guest.getByRole('button', { name: 'My maps' }).click();
+  await mapsCard(guest).click();
   await expect(card(guest, 'Two bays')).toContainText('Played once');
   await close();
 });

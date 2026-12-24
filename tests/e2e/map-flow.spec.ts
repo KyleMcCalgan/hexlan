@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { board, pair, placeNext } from './support/two-players';
 import { timerOff } from './support/rules';
+import { enterName, hostGame, joinGame, mapsCard } from './support/home';
 
 /**
  * A map from the first line to a game that goes on the next day (D-084): drawn, stored, tried out, played by two, kept
@@ -37,8 +38,8 @@ test('a drawn map is played, kept by the other player, and resumed', async ({ br
 
   // Drawn.
   await host.goto('./');
-  await host.getByLabel('Your name').fill('Ana');
-  await host.getByRole('button', { name: 'My maps' }).click();
+  await enterName(host, 'Ana');
+  await mapsCard(host).click();
   await host.getByRole('button', { name: 'Draw a map' }).click();
   await host.getByRole('button', { name: 'Shapes' }).click();
   await host.getByRole('button', { name: 'Two islands' }).click();
@@ -68,7 +69,7 @@ test('a drawn map is played, kept by the other player, and resumed', async ({ br
   await host.getByRole('button', { name: 'Back' }).click();
 
   // Picked, with amounts to go with it.
-  await host.getByRole('button', { name: 'Host a game' }).click();
+  await hostGame(host);
   await host.getByRole('button', { name: 'Rules and options' }).click();
   await timerOff(host);
   await host.getByTestId('rules-board').click();
@@ -88,8 +89,7 @@ test('a drawn map is played, kept by the other player, and resumed', async ({ br
   await host.getByRole('button', { name: 'Done' }).click();
   await host.getByRole('button', { name: 'Add a player' }).click();
   await guest.goto('./');
-  await guest.getByLabel('Your name').fill('Ben');
-  await guest.getByRole('button', { name: 'Join a game' }).click();
+  await joinGame(guest, 'Ben');
   await pair(host, guest);
   await expect(guest.getByTestId('lobby-map')).toHaveText('Twins', { timeout: 30_000 });
 
@@ -116,7 +116,7 @@ test('a drawn map is played, kept by the other player, and resumed', async ({ br
   await turn(PORTRAIT);
   await host.reload();
   await guest.reload();
-  await guest.getByRole('button', { name: 'My maps' }).click();
+  await mapsCard(guest).click();
   await expect(guest.getByTestId('map-list')).toContainText('by Ana');
   await guest.getByRole('button', { name: 'Back' }).click();
   await host.getByTestId('unfinished').getByRole('button', { name: 'Resume' }).click();

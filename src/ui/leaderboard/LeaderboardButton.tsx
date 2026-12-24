@@ -23,7 +23,7 @@ export function LeaderboardButton() {
     >
       <Art name="trophy" size={34} />
       <span className="flex min-w-0 grow flex-col text-left">
-        <span className="text-lg font-extrabold">{t('leaderboard.title')}</span>
+        <span className="tally-name">{t('leaderboard.title')}</span>
         {main === undefined ? null : <ScoreLine rivalry={main} />}
       </span>
       <Art name="chevron" size={18} />

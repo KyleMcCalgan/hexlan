@@ -1,5 +1,6 @@
 import { chromium, expect, test, type Browser, type Page } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
+import { enterName } from './support/home';
 
 /**
  * The painted ground, harbour signs and numbers after the browser has lost its graphics process (PF-01).
@@ -35,7 +36,7 @@ const board = (page: Page) => preview(page).locator('.board-surface canvas');
 async function openEditor(page: Page): Promise<void> {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.goto('./');
-  await page.getByLabel('Your name').fill('Ana');
+  await enterName(page, 'Ana');
   await page.evaluate(() => {
     dispatchEvent(new PopStateEvent('popstate', { state: { screen: 'map-editor' } }));
   });

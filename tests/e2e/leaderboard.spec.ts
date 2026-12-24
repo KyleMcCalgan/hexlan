@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import type { GameRecord } from '../../src/engine';
 import { gameRecord, pid } from '../kit/record-kit';
+import { enterName, expectName, hostGame, joinGame } from './support/home';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -21,9 +22,9 @@ async function openAs(page: Page, playerId: string, name: string, games: GameRec
   await page.goto('./');
   // A name from before comes in a moment after the page: typing earlier would mix the two.
   const before = await storedName(page);
-  if (before) await expect(page.getByLabel('Your name')).toHaveValue(before);
+  if (before) await expectName(page, before);
   // The button is there once the app has opened its database and knows a name.
-  await page.getByLabel('Your name').fill(name);
+  await enterName(page, name);
   await expect(page.getByRole('button', { name: 'Leaderboard' })).toBeVisible();
   await expect.poll(() => storedName(page)).toBe(name);
   await page.evaluate(
@@ -46,7 +47,7 @@ async function openAs(page: Page, playerId: string, name: string, games: GameRec
     { profile: { key: 'me', playerId, name, colour: null }, records: games },
   );
   await page.reload();
-  await expect(page.getByLabel('Your name')).toHaveValue(name);
+  await expectName(page, name);
 }
 
 /** The name in the database, or null while there is none. */
@@ -97,14 +98,14 @@ const SIZES = [
 
 test('remembers the name and the colour, so the next game needs no typing', async ({ page }) => {
   await page.goto('./');
-  await expect(page.getByLabel('Your name')).toHaveValue('');
+  await expectName(page, '');
   await expect(page.getByRole('button', { name: 'Leaderboard' })).toHaveCount(0);
-  await page.getByLabel('Your name').fill('Ana');
+  await enterName(page, 'Ana');
   await expect.poll(() => storedName(page)).toBe('Ana');
   await page.reload();
-  await expect(page.getByLabel('Your name')).toHaveValue('Ana');
+  await expectName(page, 'Ana');
 
-  await page.getByRole('button', { name: 'Host a game' }).click();
+  await hostGame(page);
   const seat = page.getByTestId('seat-s0');
   await expect(seat).toContainText('Ana');
   await seat.getByRole('button').click();
@@ -112,7 +113,7 @@ test('remembers the name and the colour, so the next game needs no typing', asyn
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(seat).toContainText('Pink');
   await page.reload();
-  await page.getByRole('button', { name: 'Host a game' }).click();
+  await hostGame(page);
   await expect(seat).toContainText('Pink');
 });
 
@@ -167,10 +168,10 @@ test('two phones bring their scores together as soon as they are connected', asy
     if (!(await box.isVisible())) await page.getByText('Use text instead').click();
     await box.fill(text);
   };
-  await host.getByRole('button', { name: 'Host a game' }).click();
+  await hostGame(host);
   await host.getByRole('button', { name: 'Add a player' }).first().click();
   const offer = await host.getByTestId('code-text').inputValue();
-  await guest.getByRole('button', { name: 'Join a game' }).click();
+  await joinGame(guest);
   await paste(guest, 'offer-input', offer);
   await paste(host, 'answer-input', await guest.getByTestId('code-text').inputValue());
   await expect(host.getByTestId('seat-s1')).toContainText('Ben', { timeout: 30_000 });
@@ -229,10 +230,10 @@ test('a phone that has lost its data gets its score back with one tap of the hos
     if (!(await box.isVisible())) await page.getByText('Use text instead').click();
     await box.fill(text);
   };
-  await host.getByRole('button', { name: 'Host a game' }).click();
+  await hostGame(host);
   await host.getByRole('button', { name: 'Add a player' }).first().click();
   const offer = await host.getByTestId('code-text').inputValue();
-  await guest.getByRole('button', { name: 'Join a game' }).click();
+  await joinGame(guest);
   await paste(guest, 'offer-input', offer);
   await paste(host, 'answer-input', await guest.getByTestId('code-text').inputValue());
   const ask = host.getByTestId('same-player');

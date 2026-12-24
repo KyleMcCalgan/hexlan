@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import type { StoredMap } from '../../src/persistence';
+import { enterName } from './support/home';
 
 /** Drawing the shape of a map (D-084), with the mouse, two fingers and the keyboard. */
 test.beforeEach(async ({ request }) => {
@@ -19,7 +20,7 @@ const SIZES = [
 async function openEditor(page: Page, size = SIZES[2]) {
   if (size !== undefined) await page.setViewportSize(size);
   await page.goto('./');
-  await page.getByLabel('Your name').fill('Ana');
+  await enterName(page, 'Ana');
   await goTo(page, 'map-editor');
   await expect(page.getByTestId('map-editor')).toBeVisible();
   // The map is drawn once the screen has been measured.

@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import type { StoredReplay, StoredReplayData } from '../../../src/persistence';
 import { storedGame, type PlayedGame } from '../../kit/replay-kit';
+import { enterName } from './home';
 
 /**
  * Opens the app with these replays in its database. They are put there directly; that a game which is really played
@@ -11,7 +12,7 @@ export async function openWithReplays(
   games: readonly { game: PlayedGame; over?: Partial<StoredReplay> }[],
 ): Promise<void> {
   await page.goto('./');
-  await page.getByLabel('Your name').fill('Ana');
+  await enterName(page, 'Ana');
   const stored = games.map(({ game, over }) => storedGame(game, over));
   // The app makes the database when it opens; only then can something be put into it.
   await expect

@@ -14,6 +14,7 @@ import {
   turnIsMine,
   type Placed,
 } from './support/game';
+import { expectName, playCard } from './support/home';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -724,7 +725,7 @@ test('tells about a player and a tile, and says so when the host closes the game
   });
   expect(await axeProblems(guest)).toEqual([]);
   await guest.getByTestId('closed').getByRole('button', { name: 'Home' }).click();
-  await expect(guest.getByRole('button', { name: 'Host a game' })).toBeVisible();
+  await expect(playCard(guest)).toBeVisible();
   await close();
 });
 
@@ -913,7 +914,7 @@ test('a won game shows the winner to both, and the summary explains it page by p
     await board.getByRole('button', { name: 'Back' }).click();
     await expect(p.getByTestId('end')).toBeVisible();
     await p.reload();
-    await expect(p.getByLabel('Your name')).toHaveValue(me);
+    await expectName(p, me);
     await expect(p.getByRole('button', { name: 'Leaderboard' })).toContainText(score);
   }
   await close();

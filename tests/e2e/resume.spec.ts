@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { board, pair, placeNext } from './support/two-players';
 import { timerOff } from './support/rules';
+import { hostGame, joinGame } from './support/home';
 
 /**
  * Going on with a game after an app was closed (D-082): a page reload stands for the closed app. Two browser
@@ -75,16 +76,14 @@ test('both apps are closed and opened again, and the same game goes on', async (
   };
 
   await host.goto('./');
-  await host.getByLabel('Your name').fill('Ana');
-  await host.getByRole('button', { name: 'Host a game' }).click();
+  await hostGame(host, 'Ana');
   await host.getByRole('button', { name: 'Rules and options' }).click();
   await host.getByRole('radio', { name: '2', exact: true }).check();
   await timerOff(host);
   await host.getByRole('button', { name: 'Done' }).click();
   await host.getByRole('button', { name: 'Add a player' }).click();
   await guest.goto('./');
-  await guest.getByLabel('Your name').fill('Ben');
-  await guest.getByRole('button', { name: 'Join a game' }).click();
+  await joinGame(guest, 'Ben');
   await pair(host, guest);
   for (const p of pages)
     await p.getByRole('checkbox', { name: 'Ready' }).click({ timeout: 30_000 });
@@ -145,8 +144,7 @@ test('both apps are closed and opened again, and the same game goes on', async (
   // Only the guest's app is closed: the host calls them back, and the ordinary way in works as well.
   await guest.reload();
   await guest.setViewportSize(PORTRAIT);
-  await guest.getByLabel('Your name').fill('Ben');
-  await guest.getByRole('button', { name: 'Join a game' }).click();
+  await joinGame(guest, 'Ben');
   await expect(host.getByTestId('pause')).toBeVisible({ timeout: 30_000 });
   await shot(host, 'paused');
   await host.getByRole('button', { name: 'Reconnect Ben' }).click();

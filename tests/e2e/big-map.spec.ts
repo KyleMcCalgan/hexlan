@@ -5,6 +5,7 @@ import { RULES_VERSION, maxVictoryTarget, startStats, type GameState } from '../
 import { createLobby } from '../../src/protocol';
 import { SAVE_FORMAT_VERSION, packSave } from '../../src/session/saved-game';
 import { SHAPES, builtGame, type ShapeName } from '../kit/board-map-kit';
+import { enterName, hostGame, joinGame } from './support/home';
 
 /**
  * Both boards on drawn maps (D-084), and the supplies in the rules. A saved game on the map is put into the host's
@@ -128,7 +129,7 @@ async function resumed(browser: Browser, shape: ShapeName) {
   const problems: string[] = [];
   for (const p of [host, guest]) p.on('pageerror', (e) => problems.push(e.message));
   await host.goto('./');
-  await host.getByLabel('Your name').fill('Ana');
+  await enterName(host, 'Ana');
   await expect
     .poll(() => host.evaluate(async () => (await indexedDB.databases()).map((d) => d.name)))
     .toContain('app');
@@ -136,8 +137,7 @@ async function resumed(browser: Browser, shape: ShapeName) {
   await host.getByRole('button', { name: 'Resume' }).click();
   await expect(host.getByRole('heading', { name: 'Call Ben back' })).toBeVisible();
   await guest.goto('./');
-  await guest.getByLabel('Your name').fill('Ben');
-  await guest.getByRole('button', { name: 'Join a game' }).click();
+  await joinGame(guest, 'Ben');
   const paste = async (page: Page, id: string, text: string) => {
     const box = page.getByTestId(id);
     if (!(await box.isVisible())) await page.getByText('Use text instead').click();
@@ -291,8 +291,7 @@ test('the host sets the supplies, and the target follows them', async ({ page })
   test.setTimeout(90_000);
   await page.setViewportSize(PORTRAIT);
   await page.goto('./');
-  await page.getByLabel('Your name').fill('Ana');
-  await page.getByRole('button', { name: 'Host a game' }).click();
+  await hostGame(page, 'Ana');
   await page.getByRole('button', { name: 'Rules and options' }).click();
   await page.getByTestId('rules-supplies').click();
   const supplies = page.getByTestId('supplies');
