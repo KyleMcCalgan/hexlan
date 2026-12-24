@@ -32,7 +32,7 @@ With replays (D-096 to D-098, `build:web`): first-load JS 243 KB gzip of 250 (24
 | QR decoder WASM | ≤ 450 KB (lazy, cached) | Loaded when pairing starts; precached |
 | CSS (gzip) | ≤ 30 KB | |
 | Fonts | ≤ 150 KB total (subsetted, woff2) | |
-| Total precache | ≤ 3 MB | Includes icons, sounds (≤ 100 KB), flat board pictures (≤ 150 KB), help images; not the 512 px icons |
+| Total precache | ≤ 10 MB (10,240 KiB) | Was 3 MB until D-102. Includes icons, sounds (≤ 100 KB), flat board pictures (≤ 150 KB), help images; not the 512 px icons |
 | APK size | ≤ 20 MB | |
 | Cold start to interactive (installed, mid-range Android) | ≤ 2.5 s | |
 | Cold start (older iPhone) | ≤ 3.5 s | |
