@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { hostGame, joinGame, playCard } from './support/home';
 import { placeOne, startGame } from './support/game';
 
@@ -61,8 +61,12 @@ test('back in a game opens and closes the menu and never loses the game', async 
 
   // A chosen spot is given up before the menu opens.
   await expect.poll(() => placeOne([host, guest], 0), { timeout: 15_000 }).toBe(true);
-  const page = (await guest.getByTestId('target-edge').count()) > 0 ? guest : host;
-  await expect(page.getByTestId('target-edge').first()).toBeAttached();
+  // Whoever placed the settlement goes on with a road, as soon as the host has answered.
+  const edges = (p: Page) => p.getByTestId('target-edge').count();
+  await expect
+    .poll(async () => (await edges(host)) + (await edges(guest)), { timeout: 15_000 })
+    .toBeGreaterThan(0);
+  const page = (await edges(guest)) > 0 ? guest : host;
   await page.getByTestId('target-edge').first().click({ force: true });
   await expect(page.getByTestId('callout')).toBeVisible();
   await page.goBack();
