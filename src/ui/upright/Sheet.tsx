@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { t } from '@/i18n';
+import { BACK_LEVEL } from '@/stores';
 import { Art } from '../art';
+import { useBack } from '../hooks/use-back';
 
 /**
  * A cream sheet that rises around the hand (D-087). It does not darken or block the board: the board shrinks to
@@ -26,6 +28,7 @@ export function Sheet({
 }) {
   const ref = useRef<HTMLElement>(null);
   const titleId = useId();
+  useBack(onClose ?? null, BACK_LEVEL.dialog);
   useEffect(() => {
     // The sheet itself, so no button looks chosen before the player does anything.
     ref.current?.focus({ preventScroll: true });

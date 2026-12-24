@@ -1,7 +1,9 @@
 export { useCapabilitiesStore } from './capabilities-store';
 export { useAppInfoStore } from './app-info-store';
 export type { VersionInfo } from './app-info-store';
-export { isScreen, SCREENS, useScreenStore } from './screen-store';
+export { BACK_LEVEL, atTheStart, goBack, useBackStore } from './back-store';
+export type { BackLevel } from './back-store';
+export { SCREENS, useScreenStore } from './screen-store';
 export type { Screen } from './screen-store';
 export { useSoundStore } from './sound-store';
 export type { SoundName } from './sound-store';

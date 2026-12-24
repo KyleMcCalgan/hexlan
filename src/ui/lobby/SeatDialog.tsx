@@ -93,6 +93,13 @@ export function SeatDialog({
     <Dialog
       title={picking ? t('picker.any') : t(`seat.${seat.seat}`)}
       onClose={close}
+      onStepBack={
+        picking
+          ? () => {
+              setPicking(false);
+            }
+          : undefined
+      }
       testId="seat-dialog"
     >
       {notices}

@@ -2,11 +2,15 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { t } from '@/i18n';
 import { Art } from '../art';
 import { Sprig } from '../art/Scenery';
+import { BACK_LEVEL } from '@/stores';
+import { useBack } from '../hooks/use-back';
 
 interface DialogProps {
   title: ReactNode;
   /** Leave it out when the player has to answer: there is no close button and Esc does nothing. */
   onClose?: (() => void) | undefined;
+  /** In a later step of the dialog: Esc and the phone's back button go one step back instead of closing it. */
+  onStepBack?: (() => void) | undefined;
   /** On the game screen the dialog keeps clear of the resource tokens. */
   game?: boolean;
   /** For lists that need more room across. */
@@ -30,6 +34,7 @@ interface DialogProps {
 export function Dialog({
   title,
   onClose,
+  onStepBack,
   game = false,
   wide = false,
   full = false,
@@ -41,6 +46,8 @@ export function Dialog({
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const back = onStepBack ?? onClose;
+  useBack(back ?? null, BACK_LEVEL.dialog);
   useEffect(() => {
     const dialog = ref.current;
     if (dialog === null) return;
@@ -60,7 +67,14 @@ export function Dialog({
       className={`dialog ui-scale ${game ? 'dialog-game' : ''} ${wide ? 'dialog-wide' : ''} ${full ? 'dialog-full sea' : ''} ${crown === undefined ? '' : 'dialog-gold'}`}
       onCancel={(event) => {
         event.preventDefault();
-        onClose?.();
+        back?.();
+      }}
+      onClose={() => {
+        // Chrome on Android closes a dialog by itself at the second back press in a row, without asking.
+        const dialog = ref.current;
+        if (dialog === null || dialog.open) return;
+        dialog.showModal();
+        back?.();
       }}
       onClick={(event) => {
         if (event.target === ref.current) onClose?.();

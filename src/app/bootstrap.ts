@@ -13,7 +13,7 @@ import {
   useStatusStore,
 } from '@/stores';
 import { createSessionDeps } from './session-deps';
-import { syncScreenWithHistory } from './history';
+import { browserHistory, linkBackButton } from './history';
 import { openDeviceStorage } from './storage';
 import { collectVersionInfo } from './versions';
 
@@ -80,7 +80,7 @@ export function bootstrap(): { applyUpdate: () => void } {
     else void platform.keepAwake.acquire();
   });
 
-  syncScreenWithHistory();
+  linkBackButton(browserHistory());
 
   return {
     applyUpdate: () => {
