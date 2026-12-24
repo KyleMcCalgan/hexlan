@@ -1,0 +1,463 @@
+/* The rulebook (D-099), loaded with its page. Shapes and shading from kit.css, colours from tokens.css. */
+@layer components {
+  .menu-page:has(.help) {
+    --sky: 14px;
+  }
+  .help {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 12px;
+  }
+  /* A narrow screen shows the contents or a chapter. */
+  .help[data-reading='true'] > .help-contents,
+  .help[data-reading='false'] > .help-chapter {
+    display: none;
+  }
+
+  /* Contents */
+  .help-contents {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .help-intro {
+    text-align: center;
+  }
+  .help-contents ol {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+    gap: 6px;
+  }
+  .help-entry {
+    display: flex;
+    width: 100%;
+    min-height: 48px;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 12px 4px 10px;
+    font-weight: 800;
+    line-height: 1.2;
+    text-align: left;
+  }
+
+  /* A chapter. Lines stay short enough to read on a wide screen. */
+  .help-chapter {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 12px;
+    padding: 0 4px;
+    counter-reset: part;
+    line-height: 1.5;
+    overflow-wrap: break-word;
+  }
+  .help-chapter h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 8px;
+    border-bottom: 3px double var(--color-cream-300);
+    font-size: var(--text-2xl);
+  }
+  .help-chapter h2:focus-visible {
+    outline: none;
+  }
+  .help-chapter h3 {
+    font-size: var(--text-xl);
+  }
+  .help-chapter[data-numbered='true'] h3::before {
+    counter-increment: part;
+    margin-right: 0.4em;
+    content: var(--chapter) counter(part);
+    color: var(--color-pine-600);
+  }
+  .help-chapter h4 {
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: 400;
+    line-height: 1.2;
+  }
+  .help-chapter strong {
+    font-weight: 900;
+  }
+  .help-part {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .help-lead {
+    font-size: var(--text-lg);
+    line-height: 1.45;
+  }
+  .help-small {
+    color: var(--color-ink-700);
+    font-size: var(--text-sm);
+  }
+  .help-points,
+  .help-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .help-points > li,
+  .help-steps > li {
+    display: flex;
+    gap: 10px;
+  }
+  .help-points > li::before {
+    width: 8px;
+    height: 8px;
+    flex: none;
+    margin-top: 0.5em;
+    background: var(--color-pine-600);
+    content: '';
+    transform: rotate(45deg);
+  }
+  .help-steps {
+    counter-reset: step;
+  }
+  .help-steps > li::before {
+    display: flex;
+    width: 26px;
+    height: 26px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-full);
+    background: var(--color-pine-600);
+    color: var(--color-cream-50);
+    font-size: var(--text-sm);
+    font-weight: 900;
+    counter-increment: step;
+    content: counter(step);
+  }
+  .help-yours {
+    padding: 8px 12px;
+    border: 2px solid var(--color-gold-700);
+    border-radius: var(--radius-xl);
+    background: var(--color-cream-50);
+    font-size: var(--text-sm);
+  }
+  .help-yours ul {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 14px;
+    font-weight: 700;
+  }
+
+  /* Pictures */
+  .help-figure {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .help-figure figcaption {
+    max-width: 34rem;
+    color: var(--color-ink-700);
+    font-size: var(--text-sm);
+    line-height: 1.4;
+    text-align: center;
+  }
+  .help-diagram {
+    width: 100%;
+    max-width: 340px;
+    height: auto;
+    max-height: 300px;
+    border: 2px solid var(--color-pine-600);
+    border-radius: var(--radius-xl);
+    background: radial-gradient(ellipse, var(--color-ocean-400), var(--color-ocean-600));
+  }
+  .help-figure-wide .help-diagram {
+    max-width: 460px;
+    max-height: 420px;
+  }
+
+  /* Tables */
+  .help-table {
+    width: 100%;
+    border: 1px solid var(--color-cream-300);
+    border-radius: var(--radius-xl);
+    border-collapse: separate;
+    border-spacing: 0;
+    background: var(--color-cream-50);
+    box-shadow: 0 1px 2px var(--shade);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+  }
+  .help-table caption {
+    padding-bottom: 4px;
+    font-weight: 800;
+    text-align: left;
+  }
+  .help-table :is(th, td) {
+    padding: 6px 10px;
+    text-align: left;
+  }
+  .help-table thead th {
+    background: var(--color-pine-700);
+    color: var(--color-cream-50);
+    font-size: var(--text-sm);
+    font-weight: 800;
+  }
+  .help-table thead th:first-child {
+    border-top-left-radius: 13px;
+  }
+  .help-table thead th:last-child {
+    border-top-right-radius: 13px;
+  }
+  .help-table tbody tr + tr > * {
+    border-top: 1px solid var(--color-cream-200);
+  }
+  .help-table tbody th {
+    font-weight: 800;
+  }
+  .help-options {
+    font-size: var(--text-sm);
+  }
+  .help-options :is(th, td) {
+    padding: 6px;
+  }
+  .help-options td {
+    white-space: nowrap;
+  }
+  .help-thing {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .help-thing img {
+    width: clamp(30px, 10vw, 46px);
+    height: auto;
+    flex: none;
+  }
+  .help-price {
+    display: flex;
+    gap: 2px clamp(3px, 2vw, 8px);
+    font-weight: 800;
+  }
+  .help-price svg {
+    width: clamp(20px, 6vw, 26px);
+    height: auto;
+  }
+  .help-price > span:not(.sr-only) {
+    display: inline-flex;
+    align-items: center;
+  }
+  .help-chances :is(th, td) {
+    padding-block: 2px;
+  }
+  .help-chances td:last-child {
+    width: 55%;
+  }
+  .help-robber {
+    display: flex;
+    height: 38px;
+    align-items: center;
+    gap: 4px;
+    padding-left: 8px;
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: 400;
+  }
+  .help-chance {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 3em;
+    align-items: center;
+    gap: 6px;
+  }
+  .help-chance > :last-child {
+    text-align: right;
+  }
+  .help-bar {
+    height: 12px;
+    border-radius: var(--radius-full);
+    background: var(--color-pine-500);
+  }
+  .help-bar[data-best='true'] {
+    background: var(--color-berry-500);
+  }
+
+  /* The order of the opening */
+  .help-rounds {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-around;
+    gap: 10px 20px;
+    padding: 10px 12px;
+  }
+  .help-round {
+    display: block;
+    color: var(--color-ink-700);
+    font-size: var(--text-sm);
+    font-weight: 700;
+  }
+  .help-order,
+  .help-seat {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  /* Development cards */
+  .help-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .help-cards > li {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    padding: 8px;
+  }
+  .help-styles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+    gap: 6px;
+  }
+  .help-styles > div {
+    padding: 8px 12px;
+    line-height: 1.3;
+  }
+  .help-styles dt {
+    font-weight: 900;
+  }
+  .help-styles dd {
+    font-size: var(--text-sm);
+  }
+  .help-scans {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 8px;
+  }
+  .help-scan {
+    padding: 10px;
+    font-size: var(--text-sm);
+    line-height: 1.3;
+    text-align: center;
+  }
+  .help-scan svg {
+    width: 100%;
+    max-height: 150px;
+    margin-bottom: 6px;
+  }
+
+  .help-next {
+    margin-top: 8px;
+    background: var(--color-cream-200);
+  }
+  /* Always in reach, however long the chapter is. */
+  .help-foot {
+    position: sticky;
+    z-index: 2;
+    bottom: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 -4px -10px;
+    padding: 8px 4px max(10px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--color-cream-300);
+    background: var(--color-cream-100);
+  }
+  .help-foot > span {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+  .help-move {
+    width: 100%;
+    font-weight: 900;
+    text-align: center;
+  }
+  .help-move:empty {
+    display: none;
+  }
+
+  @media (min-width: 560px) {
+    .menu-card:has(.help) {
+      max-width: 1000px;
+    }
+  }
+  @media (max-width: 420px) {
+    .help-table :is(th, td) {
+      padding-inline: 6px;
+    }
+  }
+  /* Room for both: the contents stay at the side, with a chapter always open. */
+  @media (min-width: 760px) {
+    .help {
+      display: grid;
+      grid-template-columns: 250px minmax(0, 1fr);
+      column-gap: 24px;
+    }
+    .help[data-reading='true'] > .help-contents,
+    .help[data-reading='false'] > .help-contents {
+      position: sticky;
+      top: calc(var(--safe-t) + 4px);
+      display: flex;
+      max-height: calc(100dvh - 100px);
+      align-self: start;
+      gap: 10px;
+      padding: 2px 6px 8px 2px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .help[data-reading='false'] > .help-chapter {
+      display: flex;
+    }
+    .help-chapter {
+      max-width: 700px;
+    }
+    .help-intro {
+      display: none;
+    }
+    .help-contents ol {
+      gap: 4px;
+    }
+    .help-entry[data-shown='true'] {
+      border-color: var(--color-gold-700);
+      background: var(--color-gold-300);
+    }
+    .help-contents .help-entry > :last-child {
+      display: none;
+    }
+    .help-foot {
+      grid-column: 1 / -1;
+      justify-content: center;
+    }
+    .help-foot > span {
+      max-width: 320px;
+    }
+  }
+}
+
+/* Outside the layer, like the button heights they change. The way to the contents is only there when they are not. */
+.help[data-reading='false'] .help-foot > span:has(.help-to-contents) {
+  display: none;
+}
+@media (min-width: 760px) {
+  .help .help-foot > span:has(.help-to-contents) {
+    display: none;
+  }
+}
+@media (max-height: 480px) {
+  /* On one line with the buttons, which leaves more room to read. */
+  .help-foot > .help-move {
+    width: auto;
+    align-self: center;
+  }
+  .help-foot .btn.min-h-14 {
+    min-height: 48px;
+  }
+}
+@media (max-width: 420px) {
+  .help-foot .btn.min-h-14 {
+    padding-inline: 8px;
+    font-size: var(--text-lg);
+  }
+}

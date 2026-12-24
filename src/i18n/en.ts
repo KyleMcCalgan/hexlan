@@ -1022,6 +1022,10 @@ export const en = {
     'The host has another game open. Ask them to resume yours, or try again to join the one they have open.',
   'resume.otherSeat': 'That code was not for your seat. Ask the host to call you back.',
 
+  // The rulebook (D-099); its long text is in help-en.ts
+  'help.title': 'Rulebook',
+  'help.about': 'All rules, and help with connecting',
+
   'stepper.decrease': 'Decrease',
   'stepper.increase': 'Increase',
 } as const;

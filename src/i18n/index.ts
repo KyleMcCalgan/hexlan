@@ -1,12 +1,19 @@
 import { en, type StringKey } from './en';
 
 export type { StringKey } from './en';
+// Only the rulebook uses it, so the bundler keeps it out of the start bundle (checked with `build:web`).
+export { helpEn } from './help-en';
+export type { HelpKey } from './help-en';
+
+/** Fills `{name}` markers; one without a value stays visible. */
+export function fill(text: string, params: Record<string, string | number>): string {
+  return text.replace(/\{(\w+)\}/g, (whole, name: string) => String(params[name] ?? whole));
+}
 
 /** Looks up a string in the (currently only) English catalogue. `{name}` markers take `params`. */
 export function t(key: StringKey, params?: Record<string, string | number>): string {
   const text = en[key];
-  if (params === undefined) return text;
-  return text.replace(/\{(\w+)\}/g, (whole, name: string) => String(params[name] ?? whole));
+  return params === undefined ? text : fill(text, params);
 }
 
 /** True when `key` is in the catalogue (for keys built from data such as a reject code). */

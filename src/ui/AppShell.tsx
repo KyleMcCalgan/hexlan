@@ -6,7 +6,7 @@ import { GameScreen } from './screens/GameScreen';
 import { LeaderboardScreen } from './screens/LeaderboardScreen';
 import { LobbyScreen } from './screens/LobbyScreen';
 import { MapsScreen } from './screens/MapsScreen';
-import { DesignPage, MapEditorPage, ReplayPage, ReplaysPage } from './screens/on-demand';
+import { DesignPage, HelpPage, MapEditorPage, ReplayPage, ReplaysPage } from './screens/on-demand';
 import { RulesScreen } from './screens/RulesScreen';
 import { VersionScreen } from './screens/VersionScreen';
 import { Splash } from './Splash';
@@ -28,6 +28,7 @@ export function AppShell({ onApplyUpdate }: AppShellProps) {
 
 function CurrentScreen({ onApplyUpdate }: AppShellProps) {
   const screen = useScreenStore((s) => s.screen);
+  const helpFrom = useScreenStore((s) => s.helpFrom);
   const hasSession = useSessionStore((s) => s.session !== null);
   // The browser back button must not strand an active session on the home screen with no way back
   // to it other than the button there; the lobby screen is the session's home.
@@ -41,7 +42,9 @@ function CurrentScreen({ onApplyUpdate }: AppShellProps) {
     case 'lobby':
       return <LobbyScreen />;
     case 'game':
-      return <GameScreen />;
+      return <Game />;
+    case 'help':
+      return helpFrom === 'game' ? <Game reading /> : <HelpPage />;
     case 'rules':
       return <RulesScreen />;
     case 'leaderboard':
@@ -61,4 +64,19 @@ function CurrentScreen({ onApplyUpdate }: AppShellProps) {
     case 'home':
       return <HomeScreen onApplyUpdate={onApplyUpdate} />;
   }
+}
+
+/**
+ * The game, and the rulebook over it. The game stays as it is underneath, out of sight and out of reach, so that
+ * nothing half done is lost and its sounds still say when it is the player's turn.
+ */
+function Game({ reading = false }: { reading?: boolean }) {
+  return (
+    <>
+      <div className={reading ? 'invisible fixed inset-0 overflow-hidden' : 'contents'}>
+        <GameScreen />
+      </div>
+      {reading ? <HelpPage /> : null}
+    </>
+  );
 }
