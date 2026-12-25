@@ -21,9 +21,13 @@ export function useRoute(view: GameView | null) {
   return {
     shown,
     roads: shown?.route ?? NO_ROUTE,
-    /** A second tap on the shown route takes it away. */
+    /** A tap on a road of the shown route asks about that road if it has a longer one, and else takes the route away. */
     tap: (road: string) => {
-      setEdge(shown?.route.includes(road) === true ? null : road);
+      const again =
+        view !== null &&
+        shown?.route.includes(road) === true &&
+        longestRouteThrough(view, road).length <= shown.route.length;
+      setEdge(again ? null : road);
     },
     clear: () => {
       setEdge(null);

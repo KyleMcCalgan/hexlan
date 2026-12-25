@@ -109,7 +109,11 @@ function Watch({ game, onBack }: { game: GameReplay; onBack: () => void }) {
   const lit = useMemo(() => {
     const show = showFrom(eventsOf(game, position), view);
     const look = show?.kind === 'robber' ? ('robber' as const) : ('gain' as const);
-    return (show?.lit ?? []).map((id) => ({ id, look }));
+    return (show?.lit ?? []).map((id) => ({
+      id,
+      look,
+      pays: look === 'gain' && (show?.flights.length ?? 0) > 0,
+    }));
   }, [game, position, view]);
   const lines = position === 0 ? [t('replay.start')] : stepLines(events, view);
   const dice = stepDice(events);

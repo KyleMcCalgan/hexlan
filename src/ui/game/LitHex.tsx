@@ -3,6 +3,8 @@ export type HexLook = 'gain' | 'robber' | 'choice' | 'chosen' | 'info';
 export interface LitTile {
   id: string;
   look: HexLook;
+  /** Cards come from it right now: the rest of the board is dimmed. */
+  pays?: boolean;
 }
 
 /** The glowing outline of a tile. The 3D board moves the points itself, so there they are left out. */

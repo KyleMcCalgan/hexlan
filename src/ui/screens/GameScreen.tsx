@@ -236,7 +236,10 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
         look: id === preview?.target.id ? 'chosen' : 'choice',
       }));
     if (!revealed || show === null) return [];
-    return show.lit.map((id) => ({ id, look: show.kind === 'robber' ? 'robber' : 'gain' }));
+    if (show.kind === 'robber') return show.lit.map((id) => ({ id, look: 'robber' }));
+    // A number that brings nobody anything dims nothing, nor may the dark hide a piece that is being placed.
+    const pays = show.flights.length > 0 && preview === null;
+    return show.lit.map((id) => ({ id, look: 'gain', pays }));
   }, [mode, targets, preview, revealed, show, tapped]);
 
   const owed = hints?.discardOwed ?? 0;
@@ -421,6 +424,7 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
   const buyCard = () => {
     if (performance.now() - boughtAt.current < BUY_AGAIN_MS) return;
     closePanel();
+    setTapped(null);
     void once({ type: 'BUY_DEV_CARD' }).then((ok) => {
       if (ok) boughtAt.current = performance.now();
     });

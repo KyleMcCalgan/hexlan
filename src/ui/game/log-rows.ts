@@ -225,8 +225,8 @@ function drafts(e: GameEvent, view: GameView): Draft[] {
 export function logGroups(events: readonly GameEvent[], view: GameView): LogGroup[] {
   const groups: LogGroup[] = [];
   const seen = new Map<string, number>();
-  // A list that begins with the start of the game has lost nothing.
-  const first = events[0]?.type === 'GAME_STARTED' ? 'start' : 'earlier';
+  // The first action of a game makes version 1: a list that begins there has lost nothing.
+  const first = (events[0]?.version ?? 0) <= 1 ? 'start' : 'earlier';
   let current: LogGroup = {
     key: first,
     kind: first,

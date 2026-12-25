@@ -71,13 +71,21 @@ test('the flat board fits between the controls, shows its pictures and draws the
   const { host, guest, close } = await startGame(browser, { guestWithoutWebGl: true });
   await toFlat(host);
   for (let i = 0; i < 8; i += 1) {
+    // The second house brings its starting cards: the rest of the board is dark while their tiles pay, then not. That
+    // lasts about two seconds, so the watch begins before the house stands.
+    const dark =
+      i === 4
+        ? Promise.all(
+            [host, guest].map((p) =>
+              expect(p.getByTestId('tile-dim')).toHaveCount(1, { timeout: 30_000 }),
+            ),
+          )
+        : null;
     await expect.poll(() => placeOne([host, guest], i), { timeout: 15_000 }).toBe(true);
     for (const p of [host, guest])
       await expect.poll(() => pieceCount(p), { timeout: 15_000 }).toBe(i + 1);
-    // The second house brings its starting cards: the rest of the board is dark while their tiles pay, then not.
-    if (i === 4) {
-      // Both at once: it only lasts a few seconds.
-      await Promise.all([host, guest].map((p) => expect(p.getByTestId('tile-dim')).toHaveCount(1)));
+    if (dark !== null) {
+      await dark;
       for (const p of [host, guest])
         await expect(p.getByTestId('tile-dim')).toHaveCount(0, { timeout: 10_000 });
     }

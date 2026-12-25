@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { GameEvent, GameView } from '@/engine';
 import { t } from '@/i18n';
 import { Art, Die } from '../art';
@@ -78,7 +79,14 @@ function Heading({ view, group }: { view: GameView; group: LogGroup }) {
   );
 }
 
-export function EventLog({ view, events }: { view: GameView; events: readonly GameEvent[] }) {
+/** Up to 200 rows of pictures: drawn again only when something has happened, not with every flying card. */
+export const EventLog = memo(function EventLog({
+  view,
+  events,
+}: {
+  view: GameView;
+  events: readonly GameEvent[];
+}) {
   const groups = logGroups(events, view);
   return (
     <>
@@ -107,4 +115,4 @@ export function EventLog({ view, events }: { view: GameView; events: readonly Ga
       </ol>
     </>
   );
-}
+});

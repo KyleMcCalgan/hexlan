@@ -44,13 +44,22 @@ test('two players play the opening on the 3D board, roll and end turns', async (
 
   // The opening: 4 settlements and 4 roads, clicked on the highlighted spots.
   for (let i = 0; i < 8; i += 1) {
+    // The second house brings its starting cards: the rest of the board is dark while their tiles pay, then not. That
+    // lasts about two seconds, so the watch begins before the house stands.
+    const dark =
+      i === 4
+        ? Promise.all(
+            [host, guest].map((p) =>
+              expect(p.getByTestId('tile-dim')).toHaveCount(1, { timeout: 30_000 }),
+            ),
+          )
+        : null;
     await expect.poll(() => placeOne([host, guest], i), { timeout: 15_000 }).toBe(true);
     // Both screens: the next click must not use spots from a screen that has not caught up.
     for (const p of [host, guest])
       await expect.poll(() => pieceCount(p), { timeout: 15_000 }).toBe(i + 1);
-    // The second house brings its starting cards: the rest of the board is dark while their tiles pay, then not.
-    if (i === 4) {
-      await Promise.all([host, guest].map((p) => expect(p.getByTestId('tile-dim')).toHaveCount(1)));
+    if (dark !== null) {
+      await dark;
       for (const p of [host, guest])
         await expect(p.getByTestId('tile-dim')).toHaveCount(0, { timeout: 10_000 });
     }

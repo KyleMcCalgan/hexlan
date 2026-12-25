@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applyAction,
   createGame,
   eventSchema,
+  hintsFromView,
   presetConfig,
   projectEventFor,
   projectFor,
@@ -222,8 +224,22 @@ describe('log rows', () => {
     expect(groups[0]?.text).toContain('turn 2');
   });
 
+  it('puts the opening of a real game under the start: sessions never tell that a game has begun', () => {
+    const game = createGame(
+      { ...presetConfig('standard', 3), seatOrderMode: 'lobby' },
+      'log',
+      players(3),
+    );
+    const seat = game.turn.activeSeat;
+    const vertex = hintsFromView(projectFor(game, seat)).settlementVertices[0] ?? '';
+    const first = applyAction(game, { type: 'SETUP_PLACE_SETTLEMENT', vertex }, seat);
+    if (!first.ok) throw new Error(first.error);
+    expect(first.events.length).toBeGreaterThan(0);
+    expect(logGroups(first.events, view).map((g) => g.kind)).toEqual(['start']);
+  });
+
   it('keeps the rows of a turn whose start is no longer kept', () => {
-    const groups = logGroups([EVERY.DICE_ROLLED[0], turn(2)], view);
+    const groups = logGroups([{ ...EVERY.DICE_ROLLED[0], version: 57 }, turn(2)], view);
     expect(groups.map((g) => g.kind)).toEqual(['turn', 'earlier']);
     expect(groups[1]?.rows).toHaveLength(1);
     expect(logGroups([], view)).toEqual([]);

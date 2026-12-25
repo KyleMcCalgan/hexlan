@@ -8,7 +8,7 @@ import type { LitTile } from './LitHex';
 
 /** The tiles that are paying out. */
 export const payingTiles = (lit: readonly LitTile[]) =>
-  lit.filter((tile) => tile.look === 'gain').map((tile) => tile.id);
+  lit.filter((tile) => tile.pays === true).map((tile) => tile.id);
 
 /** Further than the flat board can be dragged or zoomed out, in units of its drawing. */
 const FAR = 'M-9999,-9999H9999V9999H-9999Z';
