@@ -14,6 +14,7 @@ export function TopStrip({
   gains,
   coming,
   timer,
+  route,
   messages,
   onOpen,
   onMenu,
@@ -26,6 +27,8 @@ export function TopStrip({
   /** Cards that are still in the air. */
   coming: Partial<Record<SeatId, number>>;
   timer: ReactNode;
+  /** How long the route on the board is, in the free middle beside the menu. */
+  route: ReactNode;
   /** Passing messages, over the sea under the strip. */
   messages: ReactNode;
   onOpen: (seat: SeatId) => void;
@@ -105,6 +108,7 @@ export function TopStrip({
             <span className="tabular-nums">{view.me?.totalVp ?? 0}</span>
           </button>
         </span>
+        {route}
         <span data-board-avoid="">{timer}</span>
       </div>
       <div className="up-messages">{messages}</div>

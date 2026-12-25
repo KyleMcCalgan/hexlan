@@ -20,6 +20,8 @@ import { boxOf, harbourSpots, outline, turn, unturn } from './flat-geometry';
 import { colourIndex, harbourName, harbourRate } from './format';
 import { LitHex, type LitTile } from './LitHex';
 import { CoastLight } from './SevenAlarm';
+import { roadMeant } from './road-tap';
+import { FlatRoute } from './RouteGlow';
 import { nearestSpot, tileAt, type Target } from './targets';
 import { usePlaced } from './use-placed';
 
@@ -36,6 +38,9 @@ interface BoardProps {
   turned?: boolean;
   /** The spot that was tapped, or else the tile. Both are null for a tap on the sea. */
   onPick: (target: Target | null, tile: string | null) => void;
+  /** The route to light up, and what a tap on a road piece does. Left out where roads cannot be asked about. */
+  route?: readonly string[];
+  onRoad?: (edge: string) => void;
 }
 
 /** A tap this close to a spot is meant for it, in CSS pixels. */
@@ -44,20 +49,24 @@ const REACH = 22;
 const PUFFS = 11;
 const ROBBER_BACK = HEX_SIZE * 0.2;
 
-function spotNear(
+/** What a tap beside the spots themselves is about: a spot, a road piece, or neither. */
+function meantBy(
   e: MouseEvent<SVGSVGElement>,
   targets: readonly Target[],
+  roads: readonly string[],
   tile: string | null,
   turned: boolean,
-): Target | null {
+): { spot: Target | null; road: string | null } {
   const screen = e.currentTarget.getScreenCTM();
-  if (screen === null) return null;
+  if (screen === null) return { spot: null, road: null };
   const drawn = new DOMPoint(e.clientX, e.clientY).matrixTransform(screen.inverse());
   const { x, y } = unturn(drawn, turned);
   const tap = { x: x / HEX_SIZE, y: y / HEX_SIZE };
   if (tile !== null && tileAt(tap, [{ id: tile, at: hexPoint(tile, 1) }], 1)?.onNumber === true)
-    return null;
-  return nearestSpot(tap, targets, REACH / (screen.a * HEX_SIZE));
+    return { spot: null, road: null };
+  const pixels = screen.a * HEX_SIZE;
+  const road = roadMeant(tap, roads, targets, { unit: 1, pixels, at: (p) => p });
+  return { spot: road === null ? nearestSpot(tap, targets, REACH / pixels) : null, road };
 }
 
 /** A little ring of dust when a piece lands; the 3D board does the same in Dust.ts. */
@@ -88,7 +97,17 @@ function Picture({ href, at, box }: { href: string; at: Point; box: PictureBox }
 }
 
 /** The flat board: used when the 3D one cannot be drawn, or when the player prefers it. */
-export function Board({ view, targets, chosen, lit, alarm, turned = false, onPick }: BoardProps) {
+export function Board({
+  view,
+  targets,
+  chosen,
+  lit,
+  alarm,
+  turned = false,
+  onPick,
+  route = [],
+  onRoad,
+}: BoardProps) {
   const placed = usePlaced(view.pieces);
   const hexIds = Object.keys(view.board.hexes).sort();
   const land = new Set(hexIds);
@@ -127,8 +146,10 @@ export function Board({ view, targets, chosen, lit, alarm, turned = false, onPic
         const tile = at.closest('[data-hex]')?.getAttribute('data-hex') ?? null;
         // The spots are small on a big board: a tap close to one means it, unless it is on the number of a tile.
         const aboutTile = targets.some((x) => x.kind === 'hex');
-        const spot = spotNear(e, targets, aboutTile ? null : tile, turned);
-        onPick(spot, spot === null ? tile : null);
+        const roads = onRoad === undefined || aboutTile ? [] : Object.keys(view.pieces.roads);
+        const { spot, road } = meantBy(e, targets, roads, aboutTile ? null : tile, turned);
+        if (road !== null) onRoad?.(road);
+        else onPick(spot, spot === null ? tile : null);
       }}
     >
       <g className="shallows" aria-hidden="true">
@@ -194,6 +215,12 @@ export function Board({ view, targets, chosen, lit, alarm, turned = false, onPic
       {lit.map((tile) => (
         <LitHex key={tile.id} tile={tile} points={toPoints(corners(tile.id))} />
       ))}
+
+      <FlatRoute
+        route={route}
+        unit={HEX_SIZE}
+        at={(p) => turn({ x: p.x * HEX_SIZE, y: p.y * HEX_SIZE }, turned)}
+      />
 
       {Object.entries(view.pieces.roads).map(([edge, seat]) => {
         const [a, b] = ends(edge);

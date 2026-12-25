@@ -21,6 +21,8 @@ Views show `publicVp` for others and `totalVp` for the owner (computed host-side
 
 **Algorithm (per seat):** build the graph of the seat's roads. For each vertex that is an endpoint or branch, run a depth-first search that tracks used edges, extending only through vertices not blocked by an opponent. The best length is the maximum. With at most 15 roads per seat, brute force is fast (worst case far under a millisecond in practice; cap and test).
 
+**The route through one road** (`longestRouteThrough` in `road-route.ts`, D-109) is what a tap on a road shows: the longest such path that includes this road, as a list of roads. Same rules; it plays no part in the award. The search leaves out what cannot get longer and stops after 20,000 steps, which only happened with about 50 roads of one player on the standard board; the answer was then at most two roads short where it was compared.
+
 **When recomputed:** after any road or settlement or city placement (a settlement can break an opponent's chain), for **all** seats.
 
 **Award rules (PROPOSED defaults; [CONFIRM] in Q-12):**

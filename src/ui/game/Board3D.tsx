@@ -16,6 +16,8 @@ import { boardData, piecesOf, previewPiece, standsOn } from './board-data';
 import { LitHex, type LitTile } from './LitHex';
 import { ResetView } from './ResetView';
 import { CoastLight } from './SevenAlarm';
+import { roadMeant } from './road-tap';
+import { RouteOver, moveRoute } from './RouteGlow';
 import { nearestSpot, tileAt, type Target } from './targets';
 import { CLOSE, TINY } from './tiny-tiles';
 import { usePlaced } from './use-placed';
@@ -34,10 +36,14 @@ interface Board3DProps {
   room?: number | null;
   /** The spot that was tapped, or else the tile. Both are null for a tap on the sea. */
   onPick: (target: Target | null, tile: string | null) => void;
+  /** The route to light up, and what a tap on a road piece does. Left out where roads cannot be asked about. */
+  route?: readonly string[];
+  onRoad?: (edge: string) => void;
   /** The picture cannot be drawn here: no WebGL, a failed download or a lost graphics context. */
   onFail: () => void;
 }
 
+const NO_ROUTE: readonly string[] = [];
 /** Tiles of the standard island. */
 const STANDARD_TILES = 19;
 /** A finger covers about this much (CSS pixels). */
@@ -58,6 +64,8 @@ export function Board3D({
   alarm,
   room = null,
   onPick,
+  route = NO_ROUTE,
+  onRoad,
   onFail,
 }: Board3DProps) {
   const surface = useRef<HTMLDivElement>(null);
@@ -65,6 +73,7 @@ export function Board3D({
   const tiles = useRef<SVGGElement>(null);
   const holes = useRef<SVGGElement>(null);
   const coast = useRef<SVGGElement>(null);
+  const glow = useRef<SVGGElement>(null);
   const sceneRef = useRef<BoardScene | null>(null);
   const [ready, setReady] = useState(false);
   const [moved, setMoved] = useState(false);
@@ -72,9 +81,9 @@ export function Board3D({
   const drawn = view.config.board.map !== undefined;
   const shores = useMemo(() => coastlines(land.split(' '), 1), [land]);
   const paints = usePaints();
-  const latest = useRef({ view, paints, targets, shores, onFail });
+  const latest = useRef({ view, paints, targets, shores, route, onFail });
   useLayoutEffect(() => {
-    latest.current = { view, paints, targets, shores, onFail };
+    latest.current = { view, paints, targets, shores, route, onFail };
   });
 
   /** Moves the buttons and the outlines to where their spots are on the screen now. */
@@ -112,7 +121,9 @@ export function Board3D({
       const line = closedPath((latest.current.shores[i] ?? []).map((p) => scene.project(p.x, p.y)));
       for (const path of island.children) path.setAttribute('d', line);
     });
-    for (const hole of holes.current?.children ?? []) {
+    moveRoute(glow.current, latest.current.route, unit, (p) => scene.project(p.x, p.y));
+    const housesOver = glow.current?.querySelectorAll('circle') ?? [];
+    for (const hole of [...(holes.current?.children ?? []), ...housesOver]) {
       const { x, y } = vertexPoint(hole.getAttribute('data-at') ?? '', 1);
       const at = scene.project(x, y);
       hole.setAttribute('cx', at.x.toFixed(1));
@@ -201,7 +212,7 @@ export function Board3D({
   }, [ready, robberHex]);
   useLayoutEffect(() => {
     place.current();
-  }, [ready, targets, lit, alarm]);
+  }, [ready, targets, lit, alarm, route]);
 
   useEffect(() => {
     if (ready && room !== null) sceneRef.current?.reframe();
@@ -263,6 +274,19 @@ export function Board3D({
           }
           // On the number itself a tap asks about the tile, unless the tiles are what can be chosen.
           const aboutTile = tile?.onNumber === true && !targets.some((x) => x.kind === 'hex');
+          const roads =
+            onRoad === undefined || aboutTile || targets.some((x) => x.kind === 'hex')
+              ? []
+              : Object.keys(view.pieces.roads);
+          const road = roadMeant(tap, roads, targets, {
+            unit: scene.tileSize(),
+            pixels: scene.tileSize(),
+            at: (p) => scene.project(p.x, p.y),
+          });
+          if (road !== null) {
+            onRoad?.(road);
+            return;
+          }
           const spot = aboutTile ? null : nearestSpot(tap, spots, REACH);
           onPick(spot?.target ?? null, spot === null ? (tile?.id ?? null) : null);
         }}
@@ -280,6 +304,9 @@ export function Board3D({
           <g ref={coast}>{ready && alarm ? shores.map((_, i) => <CoastLight key={i} />) : null}</g>
           <g ref={tiles} mask="url(#lit-mask)">
             {ready ? lit.map((tile) => <LitHex key={tile.id} tile={tile} />) : null}
+          </g>
+          <g ref={glow}>
+            {ready ? <RouteOver route={route} houses={Object.keys(view.pieces.buildings)} /> : null}
           </g>
         </svg>
         <div ref={layer} hidden={!ready}>

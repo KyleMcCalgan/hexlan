@@ -157,3 +157,6 @@ export {
 export type { Facts } from './placement';
 export { addHand, canPay, emptyHand, handTotal, subHand } from './hand';
 export { longestRoadLength } from './scoring';
+
+// What a tap on a road shows.
+export { longestRouteThrough } from './road-route';
