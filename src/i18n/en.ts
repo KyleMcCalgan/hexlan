@@ -600,6 +600,24 @@ export const en = {
   'stolen.other': '{to} took a card from {from}',
 
   'log.title': 'What happened',
+
+  'stats.title': 'Statistics',
+  'stats.rolls': 'Rolls so far',
+  'stats.rollsOne': '1 roll',
+  'stats.rollsMany': '{n} rolls',
+  'stats.none': 'No dice rolled yet. The statistics start with the first roll.',
+  'stats.players': 'Players so far',
+  'stats.what': 'What',
+  'stats.cards': 'Cards from dice',
+  'stats.luck': '{d} against the average',
+  'stats.blocked': 'Blocked by the robber',
+  'stats.stolen': 'Stolen from them',
+  'stats.stole': 'Stolen by them',
+  'stats.discarded': 'Thrown away after a 7',
+  'stats.trades': 'Trades with players',
+  'stats.bankTrades': 'Trades with the bank',
+  'stats.explain':
+    'Small number: more or fewer cards than the dice should have brought so far. Blocked: cards the player would have received without the robber.',
   'log.empty': 'Nothing yet.',
 
   'pause.title': 'Game paused',

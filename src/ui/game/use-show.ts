@@ -88,5 +88,7 @@ export function useShow(events: readonly GameEvent[], view: GameView | null, alo
     rolling: playing?.show.kind === 'roll' && !moment.revealed,
     news,
     skip,
+    /** New events have come and this render is about to be done again: `rolling` is not yet true to them. */
+    stale: view !== null && newest !== seen,
   };
 }

@@ -18,6 +18,7 @@ import {
   cardCount,
   diceRows,
   durationText,
+  rollRows,
   fateOf,
   highlights,
   luckOf,
@@ -177,5 +178,15 @@ describe('a tap on a tile', () => {
     expect(tileAt({ x: 5, y: 5 }, tiles, 40)).toEqual({ id: 'a', onNumber: true });
     expect(tileAt({ x: 40, y: 0 }, tiles, 40)).toEqual({ id: 'b', onNumber: false });
     expect(tileAt({ x: -60, y: 0 }, tiles, 40)).toBeNull();
+  });
+});
+
+describe('the chart of rolls during the game (D-110)', () => {
+  it('gives each total its count and the average for that many rolls', () => {
+    const rows = rollRows([1, 0, 0, 0, 0, 35, 0, 0, 0, 0, 0]);
+    expect(rows).toHaveLength(11);
+    expect(rows[0]).toEqual({ total: 2, count: 1, expected: 1 });
+    expect(rows[5]).toEqual({ total: 7, count: 35, expected: 6 });
+    expect(rows.at(-1)).toEqual({ total: 12, count: 0, expected: 1 });
   });
 });

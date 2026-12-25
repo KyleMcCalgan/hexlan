@@ -36,6 +36,7 @@ import type { LitTile } from '../game/LitHex';
 import { CardStack, OpponentPills, ResourceTokens, TurnRibbon } from '../game/Hud';
 import { PlayerDetails } from '../game/PlayerDetails';
 import { Scoreboard } from '../game/Scoreboard';
+import { StatsPage, useHeld } from '../game/StatsPage';
 import { ClosedPanel, PausePanel } from '../game/StatusPanels';
 import { SummaryDialog } from '../game/SummaryDialog';
 import { TileCard } from '../game/TileCard';
@@ -96,12 +97,13 @@ function Painted({ session }: { session: ActiveSession }) {
 }
 
 type PanelId =
-  'menu' | 'costs' | 'trade' | 'cards' | 'players' | 'player' | 'log' | 'list' | 'leave';
+  'menu' | 'costs' | 'trade' | 'cards' | 'players' | 'player' | 'stats' | 'log' | 'list' | 'leave';
 /** What a player only reads: it can be opened at any time, also while the game waits for somebody. */
 const INFO: ReadonlySet<PanelId | null> = new Set<PanelId | null>([
   'menu',
   'players',
   'player',
+  'stats',
   'costs',
   'log',
   'list',
@@ -191,9 +193,15 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
     const [seat, ...others] = session.pausedSeats.get();
     if (seat !== undefined && others.length === 0) callBack(seat);
   }, [session, takeCallBack, callBack]);
-  const { show, revealed, rolling, flying, landed, news, skip } = useShow(events, view, computer);
+  const { show, revealed, rolling, flying, landed, news, skip, stale } = useShow(
+    events,
+    view,
+    computer,
+  );
   useEffect(loadCardPictures, []);
   useSounds(events, view, show, landed);
+  // The statistics must not give a roll away while the dice are still moving.
+  const stats = useHeld(useObservable(session.stats), rolling || stale);
   useTicking(clock, view, hints);
   // Hooks come before the early returns below, so the placing mode is worked out here.
   const phase = view?.turn.phase;
@@ -887,6 +895,10 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
               <Art name="star" size={22} />
               {t('bar.players')}
             </Button>
+            <Button onClick={open('stats')}>
+              <Art name="race" size={22} />
+              {t('stats.title')}
+            </Button>
             <Button
               onClick={() => {
                 setPanel(underMenu);
@@ -938,8 +950,8 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
           {/* Beside the way out, so that a drawn map does not make the menu higher than a small phone. */}
           <div className={drawn === undefined ? 'menu-grid' : 'menu-grid grid-cols-3'}>
             {drawn === undefined ? null : <KeepMap map={drawn} />}
-            {/* Upright all buttons stand in pairs: with the map's button there is one too many. */}
-            <div className={upright && drawn !== undefined ? 'col-span-2 grid' : 'contents'}>
+            {/* Upright all buttons stand in pairs: without the map's button the rulebook would be left alone. */}
+            <div className={upright && drawn === undefined ? 'col-span-2 grid' : 'contents'}>
               <Button
                 onClick={() => {
                   setPanel(underMenu);
@@ -1005,6 +1017,11 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
                   }
             }
           />
+        </Dialog>
+      ) : null}
+      {dialog === 'stats' ? (
+        <Dialog game wide title={t('stats.title')} onClose={closePanel} testId="stats">
+          <StatsPage view={view} stats={stats} />
         </Dialog>
       ) : null}
       {dialog === 'log' ? (
