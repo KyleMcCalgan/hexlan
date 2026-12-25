@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Action, Resource, SeatId } from '@/engine';
 import { t } from '@/i18n';
 import { COSTS, computerSeat, type Pace } from '@/session';
@@ -33,7 +33,7 @@ import { EventLog } from '../game/EventLog';
 import { FlatBoard } from '../game/FlatBoard';
 import { Flights } from '../game/Flights';
 import type { LitTile } from '../game/LitHex';
-import { CardStack, OpponentPills, ResourceTokens, TurnRibbon } from '../game/Hud';
+import { CardStack, OpponentPills, QuickStats, ResourceTokens, TurnRibbon } from '../game/Hud';
 import { PlayerDetails } from '../game/PlayerDetails';
 import { Scoreboard } from '../game/Scoreboard';
 import { ClosedPanel, PausePanel } from '../game/StatusPanels';
@@ -114,6 +114,8 @@ interface Note {
   kind: 'error' | 'hint';
 }
 const NOTE_MS = 4000;
+/** A second tap on Buy this soon after a purchase is the other half of a double tap, not a second card. */
+const BUY_AGAIN_MS = 700;
 
 function GameBody({ session, computer }: { session: ActiveSession; computer: boolean }) {
   const navigate = useScreenStore((s) => s.navigate);
@@ -153,7 +155,8 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
   const [tradeForm, setTradeForm] = useState<TradeForm | null>(null);
   const [cardsForm, setCardsForm] = useState<CardsForm>(NO_CARDS);
   const [discards, setDiscards] = useState<Record<Resource, number>>(NO_DRAFT);
-  const [buying, setBuying] = useState(false);
+  /** When the last development card was bought. */
+  const boughtAt = useRef(-Infinity);
   const upright = useUpright();
   /** Height of what stands at the bottom of the upright screen. */
   const [foot, setFoot] = useState(0);
@@ -253,7 +256,6 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
     setNote(null);
     setPreview(null);
     setTapped(null);
-    setBuying(false);
     setPanel('menu');
   };
   // Dialogs and sheets answer for themselves; this is for what lies directly on the board, and then for the game.
@@ -262,7 +264,6 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
     else if (lost || view === null || hints === null) goHome();
     else if (preparing || preview?.sent === true) return;
     else if (preview !== null) setPreview(null);
-    else if (buying) setBuying(false);
     else if (tapped !== null) setTapped(null);
     else openMenu();
   });
@@ -357,7 +358,6 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
       setTapped(null);
       return;
     }
-    setBuying(false);
     setPreview(target === null ? null : { target, sent: false });
     // A tap beside a preview only takes it away; a second tap on a tile closes its card.
     setTapped(target !== null || preview !== null || tile === tapped ? null : tile);
@@ -386,7 +386,6 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
     setNote(null);
     setPreview(null);
     setTapped(null);
-    setBuying(false);
     if (id === 'cards') setCardsForm(NO_CARDS);
     setPanel(id);
   };
@@ -402,9 +401,11 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
     open('trade')();
   };
   const buyCard = () => {
+    if (performance.now() - boughtAt.current < BUY_AGAIN_MS) return;
     closePanel();
-    setBuying(false);
-    void once({ type: 'BUY_DEV_CARD' });
+    void once({ type: 'BUY_DEV_CARD' }).then((ok) => {
+      if (ok) boughtAt.current = performance.now();
+    });
   };
 
   const over = phase === 'GAME_OVER';
@@ -465,6 +466,19 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
       : null;
   const refusal = note?.kind === 'error' ? note.text : null;
   const timer = <TurnTimer clock={clock} />;
+  const mine = view.forSeat === 'public' ? undefined : view.seats[view.forSeat];
+  /** The player's own numbers, beside their own points. */
+  const myStats =
+    mine === undefined ? null : (
+      <QuickStats
+        own
+        view={view}
+        id={mine.id}
+        seat={mine}
+        coming={Object.values(inTheAir(show, landed, view.forSeat)).reduce((a, n) => a + n, 0)}
+        size={20}
+      />
+    );
   const messages = (
     <>
       {rolling || discardWait || offerToMe !== null
@@ -578,9 +592,7 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
           : hints.canRoll
             ? 'roll'
             : hints.myTurn
-              ? buying
-                ? 'buy'
-                : 'turn'
+              ? 'turn'
               : 'wait';
   const footOf = () => {
     if (footId === 'discard') return <DiscardSheet {...discarding} />;
@@ -594,7 +606,6 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
       <TurnDock
         view={view}
         hints={hints}
-        events={events}
         rolling={rolling}
         justRolled={justRolled}
         coming={inTheAir(show, landed, view.forSeat)}
@@ -609,15 +620,9 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
           ) : null
         }
         accepted={myOffer === null ? null : accepted}
-        buying={buying}
-        onBuying={(open) => {
-          setTapped(null);
-          setBuying(open);
-        }}
         onBuy={buyCard}
         onTrade={openTrade}
         onCards={open('cards')}
-        onLog={open('log')}
         onRoll={roll}
         onEnd={endTurn}
         onUnavailable={hint}
@@ -667,6 +672,7 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
               offline={paused}
               gains={arrived(show, landed)}
               coming={underway(show, landed)}
+              stats={myStats}
               timer={timer}
               messages={messages}
               onOpen={openPlayer}
@@ -704,14 +710,7 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
                   onOpen={open('cards')}
                 />
                 {canAct && dialog === null && preview === null ? (
-                  <BuyCard
-                    view={view}
-                    hints={hints}
-                    asking={buying}
-                    onAsk={setBuying}
-                    onBuy={buyCard}
-                    onUnavailable={hint}
-                  />
+                  <BuyCard view={view} hints={hints} onBuy={buyCard} onUnavailable={hint} />
                 ) : null}
               </div>
             </div>
@@ -730,6 +729,7 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
                 <span className="sr-only">{t('hud.myPoints')}</span>
                 <span className="tabular-nums">{view.me?.totalVp ?? 0}</span>
               </button>
+              {myStats}
               {timer}
             </div>
 

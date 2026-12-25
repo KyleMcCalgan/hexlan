@@ -373,10 +373,16 @@ test('a tap shows the piece first, and nothing is spent until the tick', async (
   await expect(bricks).toHaveText(String(before - 1));
   await expect(pay).toHaveCount(0);
 
-  // A card costs ore, which nobody starts with, so the plus either asks first or says what is missing.
+  // The player's own numbers stand beside their points.
+  await expect(me.getByTestId('my-stats')).toContainText(`Cards ${await cardsHeld(me)}`);
+  await expect(me.getByTestId('my-stats')).toContainText('Knights 0');
+  await expect(me.getByTestId('my-stats')).not.toContainText('Dev cards');
+  expect(await layoutProblems(me)).toEqual([]);
+
+  // A card costs ore, which nobody starts with, so the plus either buys at once or says what is missing.
   const buy = me.getByRole('button', { name: 'Buy a development card' }).first();
   await buy.click({ force: true });
-  await expect(me.getByTestId('buy').or(me.getByTestId('message'))).toBeVisible();
+  await expect(me.getByTestId('bought').or(me.getByTestId('message'))).toBeVisible();
   await close();
 });
 
@@ -569,18 +575,8 @@ test('two players trade: refused, changed, accepted and closed, then one trades 
   await expect.poll(() => held(me, 'brick')).toBe(brick - rate);
   expect(await held(me, 'ore')).toBe(ore + 1);
 
-  // With that ore a development card can be bought from the plus beside the stack; the cross spends nothing.
-  const plus = me.getByRole('button', { name: 'Buy a development card' }).first();
-  const question = me.getByTestId('buy');
-  await plus.click();
-  await expect(question).toBeInViewport({ ratio: 1 });
-  expect(await axeProblems(me)).toEqual([]);
-  await question.getByRole('button', { name: 'Not here' }).click();
-  await expect(question).toHaveCount(0);
-  expect(await held(me, 'ore')).toBe(ore + 1);
-  await plus.click();
-  await question.getByRole('button', { name: 'Buy a development card' }).click();
-  await expect(question).toHaveCount(0);
+  // With that ore a development card can be bought from the plus beside the stack, with one tap.
+  await me.getByRole('button', { name: 'Buy a development card' }).first().click();
   // The buyer sees the card for a moment; it goes to the stack by itself, without a tap.
   const bought = me.getByTestId('bought');
   await expect(bought).toContainText('You bought');

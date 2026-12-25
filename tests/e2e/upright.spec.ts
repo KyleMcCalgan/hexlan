@@ -94,10 +94,27 @@ test('a whole turn upright: opening, roll, road, trades, and turning the phone i
   await turnIsMine(me).dblclick();
   await handleSeven(me);
   await expect(me.getByTestId('prompt')).toHaveText('Your move');
-  // Whoever waits reads what happened last where the buttons are on the own turn.
+  // Whoever waits has only the stack of cards where the buttons are on the own turn.
   await rested(other);
-  await expect(other.getByTestId('last-news')).toBeVisible();
   await expect(other.getByRole('button', { name: 'End turn' })).toHaveCount(0);
+  await expect(other.getByTestId('actions').getByRole('button')).toHaveCount(1);
+  // The foot is as high as on the own turn, and a tap where Roll dice will be does not reach the board.
+  const height = async (p: Page) => (await upright(p).boundingBox())?.height;
+  expect(await height(other)).toBe(await height(me));
+  const row = await other.getByTestId('actions').boundingBox();
+  if (row === null) throw new Error('no button row');
+  const roll = { x: row.x + row.width * 0.75, y: row.y + row.height / 2 };
+  expect(
+    await other.evaluate(
+      (at) => document.elementFromPoint(at.x, at.y)?.getAttribute('data-testid'),
+      roll,
+    ),
+  ).toBe('actions');
+  await other.mouse.click(roll.x, roll.y);
+  await expect(other.getByRole('dialog')).toHaveCount(0);
+  await expect(other.getByTestId('callout')).toHaveCount(0);
+  // The player's own numbers, beside their points.
+  await expect(other.getByTestId('my-stats')).toContainText(`Cards ${await cardsHeld(other)}`);
   await sound(other);
 
   const bricks = await held(me, 'brick');

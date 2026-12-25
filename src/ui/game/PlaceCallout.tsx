@@ -20,7 +20,7 @@ interface PlaceCalloutProps {
 }
 
 /** The question itself: what it does, what it costs, a tick and a cross. */
-export function AskCard({ label, about, cost, onConfirm, onCancel }: PlaceCalloutProps) {
+function AskCard({ label, about, cost, onConfirm, onCancel }: PlaceCalloutProps) {
   return (
     <div role="group" aria-label={label} className="callout ui-scale" data-testid="callout">
       {about === undefined ? null : (

@@ -318,7 +318,6 @@ export const en = {
   // The game held upright (D-087).
   'upright.tapSpot': 'Tap a ring on the board.',
   'upright.tapTile': 'Tap the tile to block.',
-  'upright.lastNews': 'Last event. Open the log:',
   'upright.tapCards': 'Tap cards in your hand',
   'upright.fromHand': 'from your hand',
   'upright.giveMore': 'Give one more {resource}: {n} given, {left} left',

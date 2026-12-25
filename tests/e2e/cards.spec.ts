@@ -4,7 +4,7 @@ import { RULES_VERSION, presetConfig, startStats, type DevCardType } from '../..
 import { createLobby } from '../../src/protocol';
 import { SAVE_FORMAT_VERSION, packSave } from '../../src/session/saved-game';
 import { playedGame } from '../kit/replay-kit';
-import { axeProblems, layoutProblems } from './support/game';
+import { axeProblems, cardsHeld, layoutProblems } from './support/game';
 import { pair } from './support/two-players';
 
 /**
@@ -33,8 +33,8 @@ const NAME: Record<DevCardType, string> = {
 };
 const FACES = Object.keys(NAME) as DevCardType[];
 
-/** The host's turn after the roll: one of every card, a new and a used Knight, and enough for one more. */
-function save() {
+/** The host's turn after the roll: one of every card, a new and a used Knight, and enough for `spare` more. */
+function save(spare = 1) {
   const config = { ...presetConfig('standard', 2), turnTimer: false };
   for (let n = 1; n < 60; n += 1) {
     const { log, states } = playedGame({ n, config, target: 6 });
@@ -66,8 +66,8 @@ function save() {
     // The next card that is bought.
     state.devDeck.push(draw('year_of_plenty'));
     for (const r of ['wool', 'grain', 'ore'] as const) {
-      me.hand[r] += 1;
-      state.bank[r] -= 1;
+      me.hand[r] += spare;
+      state.bank[r] -= spare;
     }
     const made = createLobby({ sessionId: 's'.repeat(22), hostName: 'Ana', config: state.config });
     if (!made.ok) throw new Error('no lobby');
@@ -101,7 +101,7 @@ function save() {
   throw new Error('no such game');
 }
 
-async function resumed(browser: Browser) {
+async function resumed(browser: Browser, spare = 1) {
   const contexts = [
     await browser.newContext({ viewport: UPRIGHT }),
     await browser.newContext({ viewport: UPRIGHT }),
@@ -126,7 +126,7 @@ async function resumed(browser: Browser) {
           };
         };
       }),
-    save(),
+    save(spare),
   );
   await host.reload();
   await host.getByRole('button', { name: 'Resume' }).click();
@@ -181,7 +181,8 @@ test('every card shows its face, its name and its state at every size', async ({
     for (const type of FACES)
       await expect(cards.locator(`[data-card="${type}"]`).first()).toContainText(NAME[type]);
     expect(await cardProblems(host), `${size.width}x${size.height}`).toEqual([]);
-    expect(await layoutProblems(host)).toEqual([]);
+    // A sheet moves into its place after a change of size.
+    await expect.poll(() => layoutProblems(host), `${size.width}x${size.height}`).toEqual([]);
     // Each state has a sign and words of its own, so nobody needs the colour.
     for (const [state, words, sign] of [
       ['playable', 'Playable', 0],
@@ -258,5 +259,43 @@ test('with reduced motion a bought card is simply there', async ({ browser }, in
     .getByTestId('bought')
     .evaluate((el) => el.getAnimations({ subtree: true }).length);
   expect(moving).toBe(0);
+  await close();
+});
+
+test('one tap on the plus buys a card, a double tap only one (D-109)', async ({
+  browser,
+}, info) => {
+  test.skip(info.project.name !== 'chromium', 'two-context WebRTC pairing is Chromium-only');
+  test.setTimeout(120_000);
+  const { host, close } = await resumed(browser, 4);
+  const stack = (n: number) => host.getByRole('button', { name: `Your development cards: ${n}` });
+  const plus = host.getByRole('button', { name: 'Buy a development card' });
+  const mine = host.getByTestId('my-stats');
+  // Longer than the guard against a double tap (GameScreen.tsx).
+  const later = () => host.waitForTimeout(800);
+  const held = await cardsHeld(host);
+  await expect(mine).toContainText(`Cards ${held}`);
+  await expect(mine.locator('.quick-over')).toHaveCount(1);
+  await expect(mine).toContainText('Knights 1');
+  await expect(stack(6)).toBeVisible();
+
+  await plus.click();
+  await expect(stack(7)).toBeVisible();
+  await expect.poll(() => cardsHeld(host)).toBe(held - 3);
+  await later();
+  await plus.dblclick();
+  await expect(stack(8)).toBeVisible();
+  await later();
+  await expect(stack(8)).toBeVisible();
+  expect(await cardsHeld(host)).toBe(held - 6);
+
+  // Sideways too, and a later tap buys again.
+  await host.setViewportSize({ width: 640, height: 360 });
+  await plus.dblclick();
+  await expect(stack(9)).toBeVisible();
+  await later();
+  expect(await cardsHeld(host)).toBe(held - 9);
+  await plus.click();
+  await expect(stack(10)).toBeVisible();
   await close();
 });
