@@ -46,6 +46,20 @@ Every game that went wrong, got stuck or reached the limit is saved with seed, r
 
 **Baseline (2026-12-25, `simple` on both sides, desktop):** 10,000 standard games with no broken invariant and no refused or forced move; the first seat wins 52.7% (±1.0); median 92 turns, 95% within 132; no stuck game. With 20 points to win, and with the fewest pieces and cards, about half and three quarters of its games reach the turn limit: this player does not go for the last points.
 
+**The sharp opponent (2026-12-25, judged on seed 900001, not used for tuning):** it wins 71.2% (±2.0) of 2,000 standard games against `simple`; the target of the plan is 85%. Against itself: 1,000 games, first seat 51.8% (±3.2), median 83 turns, none stuck. In the other rule sets (200 games each) it wins 66% to 80%, except with 20 points to win (44.5% against 4%) and with the fewest pieces (51.5% against 8.5%), where about 40% of the games reach the turn limit and, at 20 points, 23 got stuck. One process: 99% of decisions within 3.7 ms.
+
+What was tried to get it higher, so that nobody repeats it (on tuning seeds; results over 2,400 games unless stated):
+
+| Tried | Result |
+|---|---|
+| Random search over the weights (smaller runs) | Levels off at 70% to 73% |
+| Weights fitted to who won 4,800 games, half against itself and half against `simple` | Names the winner better, but plays worse: 47% |
+| The same fit, mixed 10% and 25% into the present weights, whole or in parts | 48% to 72%, none better than the present weights |
+| All weights changed at random in each of 16,000 games, wins compared with the changes | No weight has a slope worth following; the step along them gives 71.1% |
+| The simple player's choice in one phase | Opening 66.6%, main phase 55.4%, robber 70.6%, discarding 72.1%: only the opening and the main phase matter |
+
+So the weights are as good as this design allows. `SIM_A=variant SIM_W='{"harm":0.8}'` plays `sharp` with other weights.
+
 ## Use in the project
 
 | Use | Phase |

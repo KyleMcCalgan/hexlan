@@ -1,6 +1,6 @@
 # Playing Against the Computer
 
-> **Maturity:** Plan v0.3, being built (see the [milestone-tracker](../12-project-management/milestone-tracker.md#playing-against-the-computer-d-104)) · **Area:** Features · **Phases:** after S1 · **Last reviewed:** 2026-12-25
+> **Maturity:** Plan v0.3, being built, waiting for the owner at BOT-M3 (see the [milestone-tracker](../12-project-management/milestone-tracker.md#playing-against-the-computer-d-104)) · **Area:** Features · **Phases:** after S1 · **Last reviewed:** 2026-12-25
 
 ## Purpose
 
