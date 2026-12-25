@@ -120,8 +120,10 @@ test('starts in three taps, is played, left and resumed', async ({ page }, info)
 
   // Four pieces each, whoever goes first.
   for (let i = 0; i < 4; i += 1) await place(page);
-  await expect.poll(() => pieces(page), { timeout: 20_000 }).toBe(8);
+  // A computer that went first also has the first turn, and may already have built a ninth.
+  await expect.poll(() => pieces(page), { timeout: 20_000 }).toBeGreaterThanOrEqual(8);
   await expect(roll(page)).toBeVisible({ timeout: 20_000 });
+  const built = await pieces(page);
   await shot(page, '4-game');
 
   const menu = await openMenu(page);
@@ -144,7 +146,7 @@ test('starts in three taps, is played, left and resumed', async ({ page }, info)
   await card.getByRole('button', { name: 'Resume' }).click();
   // Straight into the game: nobody is called back.
   await boardReady(page);
-  await expect.poll(() => pieces(page)).toBe(8);
+  await expect.poll(() => pieces(page)).toBe(built);
   await expect(roll(page)).toBeVisible({ timeout: 20_000 });
   // The pace is remembered on the device.
   await expect((await openMenu(page)).getByRole('radio', { name: 'Fast' })).toBeChecked();

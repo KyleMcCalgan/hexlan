@@ -14,14 +14,17 @@ permissions:
 
 jobs:
   e2e:
-    name: e2e (${{ matrix.browser }})
+    name: e2e (${{ matrix.browser }} ${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # One job per browser: together they no longer fit the time limit.
+    # Chromium runs every test, too many for one job within the time limit: two halves.
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, webkit]
+        include:
+          - { browser: chromium, part: 1/2, id: chromium-1 }
+          - { browser: chromium, part: 2/2, id: chromium-2 }
+          - { browser: webkit, part: 1/1, id: webkit }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,10 +41,10 @@ jobs:
       - name: Install the Playwright browser
         run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Offline, install, update and sub-path tests
-        run: npm run test:e2e -- --project=${{ matrix.browser }}
+        run: npm run test:e2e -- --project=${{ matrix.browser }} --shard=${{ matrix.part }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: playwright-results-${{ matrix.browser }}
+          name: playwright-results-${{ matrix.id }}
           path: test-results
           retention-days: 30
