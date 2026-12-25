@@ -1,5 +1,5 @@
 import type { ColourId, GameRecord, SecretId } from '@/engine';
-import { paintOf } from '@/session';
+import { computerLevel, paintOf } from '@/session';
 
 // Counts the leaderboard from the finished games (D-081), without React, so it can be tested.
 
@@ -169,7 +169,7 @@ export function couldBe(
     }
   }
   return [...found.values()]
-    .filter((p) => p.id !== playerId && !others.has(p.id))
+    .filter((p) => p.id !== playerId && !others.has(p.id) && computerLevel(p.id) === null)
     .sort((a, b) => b.games - a.games);
 }
 

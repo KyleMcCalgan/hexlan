@@ -17,16 +17,28 @@ import { browserHistory, linkBackButton } from './history';
 import { openDeviceStorage } from './storage';
 import { collectVersionInfo } from './versions';
 
-/** A phone closes an app in the background without a word, so the host writes its game whenever it is hidden. */
+/**
+ * A phone closes an app in the background without a word, so the host writes its game whenever it is hidden. Against
+ * the computer the game also stands still until the app is back.
+ */
 function saveOnHide(): void {
   const save = () => {
     const { session } = useSessionStore.getState();
     if (session?.role === 'host') void session.saveNow();
   };
+  const follow = () => {
+    const { session } = useSessionStore.getState();
+    if (session?.role === 'host') session.setHidden(document.visibilityState === 'hidden');
+  };
   document.addEventListener('visibilitychange', () => {
+    follow();
     if (document.visibilityState === 'hidden') save();
   });
   window.addEventListener('pagehide', save);
+  // A game may be opened while the app is already in the background.
+  useSessionStore.subscribe((now, before) => {
+    if (now.session !== before.session) follow();
+  });
 }
 
 /** Creates the platform and wires its events into the stores. Returns the update action. */
@@ -56,6 +68,10 @@ export function bootstrap(): { applyUpdate: () => void } {
     ...createSessionDeps(__APP_VERSION__),
     history: useHistoryStore.getState(),
     replays: useReplayStore.getState(),
+    // For browser tests of a development build: `?steady-opponent` (never in a production build).
+    ...(import.meta.env.DEV && new URLSearchParams(window.location.search).has('steady-opponent')
+      ? { fixedOpponent: { random: () => 0.5 } }
+      : {}),
   };
   useSessionStore.getState().setDeps(deps);
   recordFinishedGames();

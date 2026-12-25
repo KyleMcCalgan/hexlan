@@ -318,6 +318,8 @@ Each milestone ends with `lint`, `typecheck`, `test`, `check:docs` and `check:ba
 
 **Done when** all of these pass, no format in the table above has changed, and the owner has played a game and said whether the opponents feel right.
 
+**As built (2026-12-25), waiting for the owner:** `npm run dev`, then **Dev: play Relaxed** or **Dev: play Sharp** on the home screen. The buttons are not in the live app. Left for later: these games already count on the leaderboard and towards the replay limit like any other (BOT-M7), the texts on leaving still speak of "the others", and the lobby logic still allows renaming and recolouring the computer (BOT-M6).
+
 ### BOT-M6 Screens
 
 1. Show the owner a mockup of the opponent window before building it, sideways and upright.

@@ -9,7 +9,8 @@ function useCouldBe(lobby: LobbyState, seat: LobbySeat | undefined): KnownPlayer
   const games = useHistoryStore((s) => s.games);
   const me = useProfileStore((s) => s.playerId);
   return useMemo(() => {
-    if (me === null || seat?.playerId === undefined || seat.isHost) return [];
+    if (me === null || seat?.playerId === undefined || seat.isHost || seat.isBot === true)
+      return [];
     const seated = lobby.seats.flatMap((s) => s.playerId ?? []);
     return couldBe(games, me, seat.playerId, seated);
   }, [games, me, lobby, seat]);

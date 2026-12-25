@@ -44,12 +44,27 @@ export {
 export { ClientSession } from './client-session';
 export type { JoinOptions } from './client-session';
 export { HostSession } from './host-session';
-export type { HostSessionOptions, PairingHandle, PairingPhase } from './host-session';
+export type {
+  ComputerGameOptions,
+  HostSessionOptions,
+  PairingHandle,
+  PairingPhase,
+} from './host-session';
 export { createLocalTable } from './local-table';
 export type { LocalTable, LocalTableOptions } from './local-table';
 export { listSavedGames, loadSavedGame, removeSavedGame } from './saved-game';
 export type { SaveProblem, SavedGameInfo } from './saved-game';
-export { computerGameConfig } from './computer';
+export {
+  COMPUTER_PLAYERS,
+  computerGameConfig,
+  computerLevel,
+  computerRules,
+  computerSeat,
+} from './computer';
+export { loadOpponent } from './load-opponent';
+export type { Opponent } from './load-opponent';
+export type { Pace } from './computer';
+export type { BotLevel, BotModule } from '../bot';
 export { inspectPairingText } from './pairing-check';
 export type { PairingTextCheck } from './pairing-check';
 export { Store } from './observable';

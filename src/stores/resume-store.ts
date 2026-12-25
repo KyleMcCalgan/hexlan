@@ -1,7 +1,9 @@
 import { create } from 'zustand';
 import {
   HostSession,
+  computerSeat,
   listSavedGames,
+  loadOpponent,
   loadSavedGame,
   removeSavedGame,
   type SaveProblem,
@@ -18,7 +20,9 @@ interface ResumeState {
   callBack: boolean;
   refresh: () => Promise<void>;
   /** Makes the saved game the current session, paused until the others are back. */
-  resume: (gameId: string) => Promise<{ ok: true } | { ok: false; reason: SaveProblem }>;
+  resume: (
+    gameId: string,
+  ) => Promise<{ ok: true } | { ok: false; reason: SaveProblem | 'opponent' }>;
   /** True once after a resume. */
   takeCallBack: () => boolean;
   /** Forgets an unfinished game, and gives the way to have it back. */
@@ -51,10 +55,22 @@ export const useResumeStore = create<ResumeState>((set, get) => ({
       await leaving;
       const saved = await loadSavedGame(storage.saves, gameId);
       if (!saved.ok) return saved;
+      // The opponent's code first: without it the save stays as it is.
+      const alone = computerSeat(saved.game.lobby) !== null;
+      let opponent;
+      if (alone) {
+        try {
+          opponent = await loadOpponent(deps);
+        } catch {
+          return { ok: false, reason: 'opponent' };
+        }
+      }
       if (useSessionStore.getState().session === null) {
         const saves = () => useSessionStore.getState().storage?.saves ?? null;
-        useSessionStore.setState({ session: HostSession.resume(deps, saved, saves) });
-        set({ callBack: true });
+        const computer = opponent === undefined ? {} : { opponent };
+        useSessionStore.setState({ session: HostSession.resume(deps, saved, saves, computer) });
+        // Nobody has to be called back to a game against the computer.
+        set({ callBack: !alone });
       }
       return { ok: true };
     } catch {

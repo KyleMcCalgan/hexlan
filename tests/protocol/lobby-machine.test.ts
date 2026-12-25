@@ -4,6 +4,7 @@ import {
   CLASSIC_PAINT,
   PAINT_LIMIT,
   PROTOCOL_VERSION,
+  addBot,
   cancelStart,
   closeLobby,
   closePairing,
@@ -433,5 +434,68 @@ describe('start', () => {
     expect(
       plan.seatOrder.every((id) => h.lobby.seats.some((s) => s.seat === id && isOccupied(s))),
     ).toBe(true);
+  });
+});
+
+describe('a computer player (ADR-012)', () => {
+  const bot = { name: 'Sharp', playerId: 'computer-sharp-0000001', seatToken: token(9) };
+  const withBot = () => {
+    const made = createLobby({
+      sessionId: SESSION_ID,
+      hostName: 'Ana',
+      config: presetConfig('twoPlayer'),
+    });
+    return must(addBot(must(made).host, 's0', bot)).host;
+  };
+  const paints = (host: ReturnType<typeof withBot>) => host.lobby.seats.map((s) => s.paint ?? '');
+
+  it('takes the empty seat, ready, with a colour of its own and a token', () => {
+    const host = withBot();
+    expect(host.lobby.seats[1]).toMatchObject({
+      name: 'Sharp',
+      isBot: true,
+      ready: true,
+      state: 'connected',
+      playerId: bot.playerId,
+    });
+    expect(host.tokens.s1).toBe(bot.seatToken);
+    expect(lobbyStateSchema.safeParse(host.lobby).success).toBe(true);
+    const [mine = '', its = ''] = paints(host);
+    expect(isPaintFree(its, [mine])).toBe(true);
+    expect(addBot(host, 's0', bot)).toMatchObject({ ok: false, error: { code: 'NO_FREE_SEAT' } });
+    expect(addBot(host, 's1', bot)).toMatchObject({ ok: false, error: { code: 'NOT_HOST' } });
+  });
+
+  it('keeps clear of the colour the host has chosen', () => {
+    const made = createLobby({
+      sessionId: SESSION_ID,
+      hostName: 'Sharp',
+      hostPaint: CLASSIC_PAINT.c2,
+      config: presetConfig('twoPlayer'),
+    });
+    const host = must(addBot(must(made).host, 's0', bot)).host;
+    const [mine = '', its = ''] = paints(host);
+    expect(isPaintFree(its, [mine])).toBe(true);
+    expect(host.lobby.seats[1]?.name).toBe('Sharp 2');
+  });
+
+  it('moves to another colour when the player takes its', () => {
+    const host = withBot();
+    const [, its = ''] = paints(host);
+    const next = must(setProfile(host, 's0', 's0', { paint: its })).host;
+    const [mine = '', moved = ''] = paints(next);
+    expect(mine).toBe(its);
+    expect(isPaintFree(moved, [mine])).toBe(true);
+  });
+
+  it('cannot be removed or said to be somebody, and stays ready after a change of rules', () => {
+    const host = withBot();
+    const refused = { ok: false, error: { code: 'CANNOT_TARGET_BOT' } };
+    expect(kick(host, 's0', 's1')).toMatchObject(refused);
+    expect(linkPlayer(host, 's0', 's1', 'somebody-0000000000000')).toMatchObject(refused);
+    const changed = must(updateConfig(host, 's0', { victoryTarget: 8 })).host;
+    expect(changed.lobby.seats.map((s) => s.ready)).toEqual([false, true]);
+    expect(startBlockers(changed)).toEqual([]);
+    expect(must(start(changed, 's0', SEED)).value.seatOrder).toEqual(['s0', 's1']);
   });
 });

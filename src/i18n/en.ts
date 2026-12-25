@@ -1023,6 +1023,7 @@ export const en = {
     'This game was started with another version of the app. It cannot go on with this one.',
   'resume.damaged': 'This saved game is damaged and cannot be read.',
   'resume.missing': 'This game is no longer on this device.',
+  'resume.opponent': 'The computer opponent could not be loaded. The game is still saved.',
   'resume.callTitle': 'Call {name} back',
   'resume.callHelp':
     'On the other phone, tap "Rejoin your game" or "Join a game". Tap the code to make it bigger.',
@@ -1031,6 +1032,8 @@ export const en = {
   'resume.otherGame':
     'The host has another game open. Ask them to resume yours, or try again to join the one they have open.',
   'resume.otherSeat': 'That code was not for your seat. Ask the host to call you back.',
+  'computer.relaxed': 'Relaxed',
+  'computer.sharp': 'Sharp',
 
   // The rulebook (D-099); its long text is in help-en.ts
   'help.title': 'Rulebook',

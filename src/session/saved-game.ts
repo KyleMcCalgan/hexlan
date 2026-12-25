@@ -26,6 +26,8 @@ export const SAVE_FORMAT_VERSION = 2;
 const READABLE_VERSIONS: readonly number[] = [1, SAVE_FORMAT_VERSION];
 /** Older unfinished games go when a new one is saved. */
 export const MAX_UNFINISHED = 5;
+/** Games against the computer are counted apart, so that they never push out a game with people. */
+export const MAX_UNFINISHED_COMPUTER = 2;
 
 const ms = z.number().int().min(0);
 
@@ -198,12 +200,31 @@ export async function removeSavedGame(saves: Saves, gameId: SecretId): Promise<S
   return slots;
 }
 
-/** Keeps the game being played and the newest others. */
+const seatsSchema = z.object({
+  lobby: z.object({ seats: z.array(z.object({ isBot: z.boolean().optional() })) }),
+});
+
+/** Read without the other checks, so that a save of another version is counted with its kind too. */
+function againstComputer(slots: readonly StoredSave[]): boolean {
+  return slots.some((save) => {
+    try {
+      const read = seatsSchema.safeParse(JSON.parse(save.payload));
+      return read.success && read.data.lobby.seats.some((s) => s.isBot === true);
+    } catch {
+      return false;
+    }
+  });
+}
+
+/** Keeps the game being played and the newest others of its kind: against the computer, or with people. */
 export async function pruneSavedGames(saves: Saves, playing: SecretId): Promise<void> {
-  const others = [...byGame(await saves.all())]
-    .filter(([gameId]) => gameId !== playing)
+  const games = byGame(await saves.all());
+  const computer = againstComputer(games.get(playing) ?? []);
+  const others = [...games]
+    .filter(([gameId, slots]) => gameId !== playing && againstComputer(slots) === computer)
     .sort(([, a], [, b]) => lastSaved(b) - lastSaved(a));
-  const old = others.slice(MAX_UNFINISHED - 1).map(([gameId]) => gameId);
+  const limit = computer ? MAX_UNFINISHED_COMPUTER : MAX_UNFINISHED;
+  const old = others.slice(limit - 1).map(([gameId]) => gameId);
   if (old.length > 0)
     await saves.remove(...old.flatMap((id) => [slotKey(id, 'A'), slotKey(id, 'B')]));
 }

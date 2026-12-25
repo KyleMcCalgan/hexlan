@@ -58,5 +58,6 @@ export function createSessionDeps(appVersion: string): SessionDeps {
     randomUuid: () => crypto.randomUUID(),
     randomSeed: () => base64url(randomBytes(9)),
     appVersion,
+    loadBot: () => import('@/bot'),
   };
 }

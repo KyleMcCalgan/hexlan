@@ -1,3 +1,4 @@
+import type { BotModule, Random } from '../bot';
 import type { GameRecord, ReplayLog, SecretId } from '../engine';
 import type { SignalingLink } from '../transport';
 import type { GameHistory } from './history-exchange';
@@ -48,4 +49,8 @@ export interface SessionDeps {
   history?: GameHistory;
   /** Where replays go (D-096). Without it none are kept, but the host still sends them to the others. */
   replays?: ReplayKeeper;
+  /** Fetches the computer opponent when a game against it begins (ADR-012). Without it there is none. */
+  loadBot?(): Promise<BotModule>;
+  /** For browser tests in development builds: the opponent draws these numbers and does not wait. */
+  fixedOpponent?: { random: Random };
 }

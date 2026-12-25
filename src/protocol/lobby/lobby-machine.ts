@@ -49,6 +49,7 @@ export type LobbyErrorCode =
   | 'NO_SUCH_SEAT'
   | 'SEAT_NOT_OCCUPIED'
   | 'CANNOT_TARGET_HOST'
+  | 'CANNOT_TARGET_BOT'
   | 'BAD_NAME'
   | 'COLOUR_TAKEN'
   | 'PLAYER_SEATED'
@@ -253,6 +254,38 @@ export function createLobby(input: CreateLobbyInput): LobbyResult {
 }
 
 // ---------------------------------------------------------------------------------------------
+// The computer opponent (ADR-012)
+
+export interface BotSeatInput {
+  name: string;
+  playerId: SecretId;
+  /** Nobody uses it; a saved game needs one for every seat but the host's. */
+  seatToken: SecretId;
+}
+
+/** Seats a computer player in the first empty seat. It is there, and ready, at once. */
+export function addBot(host: HostLobby, actor: SeatId, input: BotSeatInput): LobbyResult<SeatId> {
+  const { lobby } = host;
+  if (actor !== lobby.hostSeat) return fail('NOT_HOST');
+  if (lobby.status !== 'open') return fail('NOT_OPEN');
+  const seat = lobby.seats.find((s) => s.state === 'empty')?.seat;
+  const colour = firstFreeColour(lobby);
+  if (seat === undefined || colour === null) return fail('NO_FREE_SEAT');
+  const name = normaliseName(input.name);
+  if (name === null) return fail('BAD_NAME');
+  const next = withSeat(host, seat, {
+    name: uniqueName(name, otherNames(lobby, seat)),
+    colour,
+    paint: nearestFreePaint(CLASSIC_PAINT[colour], otherPaints(lobby, seat)),
+    state: 'connected',
+    ready: true,
+    isBot: true,
+    playerId: input.playerId,
+  });
+  return success({ ...next, tokens: { ...host.tokens, [seat]: input.seatToken } }, [CHANGED], seat);
+}
+
+// ---------------------------------------------------------------------------------------------
 // Pairing and joining
 
 /** Host opens a pairing for one seat. At most one pairing at a time; the seat becomes `reserved`. */
@@ -374,12 +407,25 @@ export function setProfile(
     if (name === null) return fail('BAD_NAME');
     changes.name = uniqueName(name, otherNames(lobby, target));
   }
+  // A computer player gives way: a person may take its colour, and it moves to another.
+  let givesWay: LobbySeat | undefined;
   if (patch.paint !== undefined && patch.paint !== seat.paint) {
-    if (!isPaintFree(patch.paint, otherPaints(lobby, target))) return fail('COLOUR_TAKEN');
+    const bot = lobby.seats.find((s) => s.isBot === true && s.seat !== target);
+    const others = otherPaints({ ...lobby, seats: lobby.seats.filter((s) => s !== bot) }, target);
+    if (!isPaintFree(patch.paint, others)) return fail('COLOUR_TAKEN');
     changes.paint = patch.paint;
+    givesWay = bot;
   }
   if (changes.name === undefined && changes.paint === undefined) return success(host, []);
-  return success(withSeat(host, target, changes), [CHANGED]);
+  let next = withSeat(host, target, changes);
+  if (givesWay !== undefined && givesWay.colour !== null) {
+    const paint = paintOf({ colour: givesWay.colour, paint: givesWay.paint });
+    if (!isPaintFree(paint, otherPaints(next.lobby, givesWay.seat)))
+      next = withSeat(next, givesWay.seat, {
+        paint: nearestFreePaint(paint, otherPaints(next.lobby, givesWay.seat)),
+      });
+  }
+  return success(next, [CHANGED]);
 }
 
 /** The host says who sits there: a player from earlier games whose phone has lost its id (D-083). */
@@ -395,6 +441,7 @@ export function linkPlayer(
   const seat = seatOf(lobby, target);
   if (seat === undefined) return fail('NO_SUCH_SEAT');
   if (seat.isHost) return fail('CANNOT_TARGET_HOST');
+  if (seat.isBot === true) return fail('CANNOT_TARGET_BOT');
   if (!isOccupied(seat)) return fail('SEAT_NOT_OCCUPIED');
   if (seat.playerId === playerId) return success(host, []);
   if (lobby.seats.some((s) => s.playerId === playerId)) return fail('PLAYER_SEATED');
@@ -465,7 +512,8 @@ export function updateConfig(host: HostLobby, actor: SeatId, patch: unknown): Lo
         ...lobby,
         config,
         configVersion: lobby.configVersion + 1,
-        seats: seats.map((s) => ({ ...s, ready: false })),
+        // Nobody could tick Ready for a computer player, so it stays ready.
+        seats: seats.map((s) => ({ ...s, ready: s.isBot === true })),
       },
     },
     [CHANGED],
@@ -484,6 +532,7 @@ export function kick(host: HostLobby, actor: SeatId, target: SeatId): LobbyResul
   if (seat === undefined) return fail('NO_SUCH_SEAT');
   if (target === lobby.hostSeat) return fail('CANNOT_TARGET_HOST');
   if (!isOccupied(seat)) return fail('SEAT_NOT_OCCUPIED');
+  if (seat.isBot === true) return fail('CANNOT_TARGET_BOT');
   return success(freeSeat(host, target), [
     { kind: 'goodbye', seat: target, reason: 'kicked' },
     CHANGED,
@@ -534,8 +583,11 @@ export function startBlockers(host: HostLobby): StartBlocker[] {
     if (isOccupied(s) && s.state !== 'connected')
       blockers.push({ code: 'SEAT_NOT_CONNECTED', seat: s.seat });
   }
+  // Against the computer the host need not tick Ready: pressing Start says as much.
+  const alone = lobby.seats.some((s) => s.isBot === true);
   for (const s of lobby.seats) {
-    if (isOccupied(s) && !s.ready) blockers.push({ code: 'WAITING_READY', seat: s.seat });
+    if (isOccupied(s) && !s.ready && !(alone && s.isHost))
+      blockers.push({ code: 'WAITING_READY', seat: s.seat });
   }
   return blockers;
 }

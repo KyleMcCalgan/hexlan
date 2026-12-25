@@ -48,7 +48,9 @@ Every game that went wrong, got stuck or reached the limit is saved with seed, r
 
 **The sharp opponent (2026-12-25, judged on seed 900001, not used for tuning):** it wins 71.2% (±2.0) of 2,000 standard games against `simple`; the target of the plan is 85%. Against itself: 1,000 games, first seat 51.8% (±3.2), median 83 turns, none stuck. In the other rule sets (200 games each) it wins 66% to 80%, except with 20 points to win (44.5% against 4%) and with the fewest pieces (51.5% against 8.5%), where about 40% of the games reach the turn limit and, at 20 points, 23 got stuck. One process: 99% of decisions within 3.7 ms.
 
-What was tried to get it higher, so that nobody repeats it (on tuning seeds; results over 2,400 games unless stated):
+**The relaxed opponent (2026-12-25, seed 900001, 2,000 games each):** `sharp` wins 79.0% (±1.8) against it, and it wins 33.9% (±2.1) against `simple`. Most of the difference to `sharp` comes from not trading to finish a build: 2.9 against 6.4 points from cities a game. Against itself no game got stuck. With 20 points to win, about 30% of the games against `sharp` get stuck.
+
+What was tried to get `sharp` higher, so that nobody repeats it (on tuning seeds; results over 2,400 games unless stated):
 
 | Tried | Result |
 |---|---|

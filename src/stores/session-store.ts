@@ -6,6 +6,7 @@ import {
   HostSession,
   inspectPairingText,
   matchingPreset,
+  type BotLevel,
   type SessionDeps,
   type SessionError,
 } from '../session';
@@ -39,6 +40,12 @@ interface SessionState {
   setPlayerName: (name: string) => void;
   /** Creates a host session. Replaces nothing: the caller must have discarded the old one. */
   createHost: (name: string) => { ok: true } | { ok: false; error: SessionError };
+  /** Starts a game against the computer at once (ADR-012). */
+  playComputer: (
+    level: BotLevel,
+    name: string,
+    botName: string,
+  ) => Promise<{ ok: true } | { ok: false; error: SessionError }>;
   /** Starts joining from the host's offer text. The answer is on the returned session. */
   join: (
     offerText: string,
@@ -117,6 +124,27 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     const lobby = created.session.lobby.get();
     const style = lobby === null ? null : matchingPreset(lobby.config);
     set({ session: created.session, playerName: name, style });
+    return { ok: true };
+  },
+  playComputer: async (level, name, botName) => {
+    const { deps } = get();
+    if (deps === null) return { ok: false, error: NO_DEPS };
+    const created = await HostSession.createComputerGame(deps, {
+      hostName: name,
+      ...ownProfile(),
+      level,
+      botName,
+      saves: () => get().storage?.saves ?? null,
+    });
+    if (!created.ok) return created;
+    const { session } = created;
+    // A second tap while the opponent was loading: the first game stands.
+    const started = get().session === null ? await session.start() : null;
+    if (started?.ok !== true || get().session !== null) {
+      void session.leave();
+      return started?.ok === false ? started : { ok: true };
+    }
+    set({ session, style: null });
     return { ok: true };
   },
   join: async (offerText, name, options) => {

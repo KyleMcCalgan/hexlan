@@ -32,6 +32,7 @@ import {
   type StatsLog,
 } from '../engine';
 import {
+  addBot,
   HEARTBEAT_MS,
   HELLO_DEADLINE_MS,
   PROTOCOL_VERSION,
@@ -80,8 +81,20 @@ import {
   type HostPairing,
   type SignalingLink,
 } from '../transport';
+import type { BotLevel } from '../bot';
 import type { AppStorage } from '../persistence';
+import {
+  COMPUTER_PLAYERS,
+  COMPUTER_TOKEN,
+  computerGameConfig,
+  computerLevel,
+  computerRules,
+  computerSeat,
+  type Pace,
+} from './computer';
+import type { ComputerSeat } from './computer-seat';
 import type { SessionDeps } from './deps';
+import { loadOpponent, type Opponent } from './load-opponent';
 import { GameSaver } from './game-saver';
 import { startExchange, type HistoryExchange } from './history-exchange';
 import { Store, type Observable } from './observable';
@@ -160,6 +173,13 @@ export interface HostSessionOptions {
 }
 type SavesGetter = () => AppStorage['saves'] | null;
 
+/** A game against the computer. `botName` is what the opponent is called in the game. */
+export interface ComputerGameOptions extends HostSessionOptions {
+  level: BotLevel;
+  botName: string;
+  pace?: Pace;
+}
+
 /**
  * The host: the authoritative lobby (and, from S1-M5, game) on this device. The host plays seat s0
  * through the same lobby code path as every remote seat. Only the host saves the game.
@@ -202,6 +222,13 @@ export class HostSession implements GameSession, HostControls {
   private frozenMs: number | null = null;
   /** Finishing a turn whose time is up: the clock is set once, afterwards. */
   private forcing = false;
+  /** The opponent's code, in a game against the computer (ADR-012). */
+  private kit: Opponent | null = null;
+  private opponent: ComputerSeat | null = null;
+  /** How fast the computer moves. */
+  pace: Pace = 'normal';
+  /** The app is in the background. It only matters against the computer. */
+  private hidden = false;
   private readonly absent = new Set<SeatId>();
   private readonly answered = new Map<SeatId, Map<string, ActionOutcome>>();
   private readonly conns = new Set<Conn>();
@@ -245,15 +272,59 @@ export class HostSession implements GameSession, HostControls {
   }
 
   /**
+   * A lobby with the computer seated, for the host to press Start. The opponent's code is fetched first; without it
+   * there is no session.
+   */
+  static async createComputerGame(
+    deps: SessionDeps,
+    options: ComputerGameOptions,
+  ): Promise<{ ok: true; session: HostSession } | { ok: false; error: SessionError }> {
+    let kit: Opponent;
+    try {
+      kit = await loadOpponent(deps);
+    } catch {
+      return { ok: false, error: { code: 'REFUSED', reason: 'OPPONENT_UNAVAILABLE' } };
+    }
+    const created = HostSession.create(deps, {
+      ...options,
+      config: options.config ?? computerGameConfig(),
+    });
+    if (!created.ok) return created;
+    const { session } = created;
+    const rules = computerRules({}, session.host.lobby.config);
+    const added = rules.ok
+      ? session.apply(
+          addBot(session.host, 's0', {
+            name: options.botName,
+            playerId: COMPUTER_PLAYERS[options.level],
+            seatToken: COMPUTER_TOKEN,
+          }),
+        )
+      : session.refused({ code: 'NOT_OFFERED', issues: rules.issues });
+    if (!added.ok) {
+      void session.leave();
+      return added;
+    }
+    session.kit = kit;
+    session.pace = options.pace ?? 'normal';
+    return { ok: true, session };
+  }
+
+  /**
    * Goes on with a saved game (D-082). It starts paused with every other seat away. The session id and the seat
    * tokens are the old ones, so each player comes back the same way as after a lost connection.
+   *
+   * A game against the computer starts playing at once; `opponent` is its code, loaded beforehand.
    */
   static resume(
     deps: SessionDeps,
     saved: { game: SavedGame; slot: Slot },
     saves?: SavesGetter,
+    computer: { opponent?: Opponent; pace?: Pace } = {},
   ): HostSession {
     const { lobby, tokens, state, stats, gameId, playedMs, turnLeftMs } = saved.game;
+    const alone = computerSeat(lobby);
+    if (alone !== null && computer.opponent === undefined) throw new Error('no opponent');
     const session = new HostSession(
       deps,
       {
@@ -264,7 +335,7 @@ export class HostSession implements GameSession, HostControls {
           pairing: { open: false },
           seats: lobby.seats.map((s) => ({
             ...s,
-            state: s.isHost ? 'connected' : 'disconnected',
+            state: s.isHost || s.seat === alone?.seat ? 'connected' : 'disconnected',
           })),
         },
       },
@@ -280,10 +351,20 @@ export class HostSession implements GameSession, HostControls {
     if (session.turnClock !== null)
       session.frozenMs = Math.max(RESUME_MIN_MS, turnLeftMs ?? session.turnClock.totalMs);
     session.saver = session.newSaver(gameId, otherSlot(saved.slot));
-    for (const s of lobby.seats) if (!s.isHost) session.absent.add(s.seat);
+    for (const s of lobby.seats)
+      if (!s.isHost && s.seat !== alone?.seat) session.absent.add(s.seat);
     session.publishView(projectFor(state, lobby.hostSeat));
     session.pausedSeats.set([...session.absent]);
-    session.status.set('paused');
+    if (alone === null) session.status.set('paused');
+    else {
+      session.kit = computer.opponent ?? null;
+      session.pace = computer.pace ?? 'normal';
+      session.playingSince = deps.now();
+      session.status.set('playing');
+      session.seatOpponent();
+      if (log !== undefined) session.opponent?.remind(log, state);
+      session.opponent?.wait([]);
+    }
     session.updateHealth();
     return session;
   }
@@ -299,6 +380,8 @@ export class HostSession implements GameSession, HostControls {
   }
 
   linkPlayer(seat: SeatId, playerId: SecretId): SessionResult {
+    // Nobody is the computer.
+    if (computerLevel(playerId) !== null) return this.refused({ code: 'CANNOT_TARGET_BOT' });
     const r = this.apply(linkPlayer(this.host, 's0', seat, playerId));
     if (!r.ok) return r;
     // The earlier games can go over now.
@@ -313,6 +396,11 @@ export class HostSession implements GameSession, HostControls {
   }
 
   updateConfig(patch: GameConfigPatch): Promise<SessionResult> {
+    if (computerSeat(this.host.lobby) !== null) {
+      const rules = computerRules(patch, this.host.lobby.config);
+      if (!rules.ok)
+        return Promise.resolve(this.refused({ code: 'NOT_OFFERED', issues: rules.issues }));
+    }
     return Promise.resolve(this.apply(updateConfig(this.host, 's0', patch)));
   }
 
@@ -327,6 +415,8 @@ export class HostSession implements GameSession, HostControls {
   }
 
   private replaceConfig(c: GameConfig): Promise<SessionResult> {
+    // A preset brings trading between players and the timer, which a computer game does not offer.
+    const alone = computerSeat(this.host.lobby) !== null;
     return this.updateConfig({
       playerCount: c.playerCount,
       seatOrderMode: c.seatOrderMode,
@@ -342,10 +432,10 @@ export class HostSession implements GameSession, HostControls {
       startingMode: c.startingMode,
       ...(c.fixedHand === undefined ? {} : { fixedHand: c.fixedHand }),
       friendlyRobber: c.friendlyRobber,
-      tradeMode: c.tradeMode,
+      tradeMode: alone ? 'bankOnly' : c.tradeMode,
       longestRoadMin: c.longestRoadMin,
       largestArmyMin: c.largestArmyMin,
-      turnTimer: c.turnTimer,
+      turnTimer: alone ? false : c.turnTimer,
       rollSeconds: c.rollSeconds,
       turnSeconds: c.turnSeconds,
       portRates: c.portRates,
@@ -380,7 +470,27 @@ export class HostSession implements GameSession, HostControls {
     this.startPlan.set(r.value);
     this.beginGame(r.value);
     this.status.set('playing');
+    this.opponent?.wait([]);
     return Promise.resolve({ ok: true });
+  }
+
+  /**
+   * The app has gone to the background or has come back. Against the computer nothing moves and no time counts while
+   * it is away, so that no move is missed; with people nothing changes.
+   */
+  setHidden(hidden: boolean): void {
+    if (hidden === this.hidden) return;
+    this.hidden = hidden;
+    if (computerSeat(this.host.lobby) === null || this.status.get() !== 'playing') return;
+    if (hidden) {
+      this.playedMs = this.played();
+      this.playingSince = null;
+      this.opponent?.stop();
+      void this.saveNow();
+    } else {
+      this.playingSince = this.deps.now();
+      this.opponent?.wait([]);
+    }
   }
 
   clearRejection(): void {
@@ -407,7 +517,11 @@ export class HostSession implements GameSession, HostControls {
   async reconnectSeat(
     seat: SeatId,
   ): Promise<{ ok: true; handle: PairingHandle } | { ok: false; error: SessionError }> {
-    if (this.engine === null || !this.absent.has(seat))
+    if (
+      this.engine === null ||
+      !this.absent.has(seat) ||
+      computerSeat(this.host.lobby)?.seat === seat
+    )
       return { ok: false, error: { code: 'NOT_IN_LOBBY' } };
     if (this.pairing !== null) this.cancelPairing(this.pairing.conn);
     return this.openOffer(seat, true);
@@ -535,6 +649,7 @@ export class HostSession implements GameSession, HostControls {
     if (this.heartbeat !== null) this.deps.timers.clearInterval(this.heartbeat);
     this.heartbeat = null;
     this.stopClock();
+    this.opponent?.stop();
     if (this.pairing !== null) this.endPairing('cancelled');
     for (const c of [...this.conns]) this.lingerClose(c);
     this.closeReason.set(reason);
@@ -600,7 +715,13 @@ export class HostSession implements GameSession, HostControls {
     }
     conn.invalidStreak = 0;
     conn.lastSeen = now;
-    const body = decoded.value as MessageBody;
+    let body = decoded.value as MessageBody;
+    // The computer's ids are its own: a phone that brings one is a guest.
+    if (body.t === 'HELLO' && computerLevel(body.d.playerId) !== null) {
+      const d = { ...body.d };
+      delete d.playerId;
+      body = { t: 'HELLO', d };
+    }
     if (body.t === 'PONG' && conn.seat !== null) {
       this.applyPresence(conn.seat, 'connected', Math.max(0, now - body.d.echo));
       return;
@@ -781,13 +902,32 @@ export class HostSession implements GameSession, HostControls {
     this.engine = engine;
     this.stats = startStats(engine);
     this.noted = { players, moves: [], bytes: 0 };
-    this.playingSince = this.deps.now();
+    this.playingSince = this.hidden && this.kit !== null ? null : this.deps.now();
     this.gameId = this.deps.randomSecretId();
     this.saver = this.newSaver(this.gameId, 'A');
     this.saver.changed();
     this.publishView(projectFor(engine, this.host.lobby.hostSeat));
     for (const c of this.conns) if (c.seat !== null) this.sendSnapshot(c, c.seat);
     this.moveClock(engine, []);
+    this.seatOpponent();
+    this.opponent?.begin(engine);
+  }
+
+  // --- the computer opponent (ADR-012) -------------------------------------------------------------
+
+  private seatOpponent(): void {
+    const found = computerSeat(this.host.lobby);
+    if (found === null || this.kit === null) return;
+    this.opponent = new this.kit.Seat({
+      module: this.kit.module,
+      level: found.level,
+      seat: found.seat,
+      person: this.host.lobby.hostSeat,
+      deps: this.deps,
+      state: () => (this.status.get() === 'playing' && !this.hidden ? this.engine : null),
+      pace: () => this.pace,
+      play: (action) => this.runAction(found.seat, action).ok,
+    });
   }
 
   act(action: Action): Promise<ActionOutcome> {
@@ -839,9 +979,12 @@ export class HostSession implements GameSession, HostControls {
         },
       });
     }
+    this.opponent?.notice(state, events);
     if (state.winner !== null) this.endGame(state);
     this.moveClock(state, events);
     this.saver?.changed();
+    if (state.winner !== null) this.opponent?.stop();
+    else if (!this.hidden) this.opponent?.wait(events);
   }
 
   // --- saving (D-082) ------------------------------------------------------------------------------

@@ -90,12 +90,14 @@ Built in `src/session/turn-clock.ts` and `HostSession`; tested in memory only. O
 
 ## A computer seat (ADR-012)
 
-Planned in BOT-M5, not built yet. The other seat of a `HostSession` can be the computer ([playing-against-the-computer](../06-application-features/playing-against-the-computer.md#the-computer-seat-in-the-session)). The UI needs nothing new: it still talks to one `GameSession` with one seat.
+Built in BOT-M5. The other seat of a `HostSession` can be the computer ([playing-against-the-computer](../06-application-features/playing-against-the-computer.md#the-computer-seat-in-the-session)). The UI needs nothing new: it still talks to one `GameSession` with one seat.
 
-- `SessionDeps.loadBot` fetches the opponent. The session knows only its types.
+- `SessionDeps.loadBot` fetches the opponent. The session knows only its types. The seat itself, with its waits, is `src/session/computer-seat.ts`; it is loaded on demand too, to keep the first download small.
 - After every accepted action the session waits a moment, shows the opponent its own view without the seed, and plays the answer with `runAction`.
 - If there is no usable answer it plays the safe move of the turn timer, for the computer's own seat only.
-- The seat is always connected and ready, and is never paired, renamed by hand, kicked or called back.
+- The seat is always connected and ready, and is never paired, kicked or called back. The lobby logic does not refuse renaming it yet; no screen offers that (BOT-M6).
+- While the app is hidden the computer does not move and the time played stands still (`HostSession.setHidden`). With people nothing changes.
+- `HostSession.createComputerGame` makes the lobby, `computerRules` refuses what is not offered, and `resume` needs the loaded opponent and shows it the saved moves again.
 
 ## State machine
 
