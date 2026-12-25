@@ -1,6 +1,6 @@
 # Playing Against the Computer
 
-> **Maturity:** Plan v0.3, being built, waiting for the owner at BOT-M3 (see the [milestone-tracker](../12-project-management/milestone-tracker.md#playing-against-the-computer-d-104)) · **Area:** Features · **Phases:** after S1 · **Last reviewed:** 2026-12-25
+> **Maturity:** Plan v0.3, being built (see the [milestone-tracker](../12-project-management/milestone-tracker.md#playing-against-the-computer-d-104)) · **Area:** Features · **Phases:** after S1 · **Last reviewed:** 2026-12-25
 
 ## Purpose
 
@@ -290,7 +290,7 @@ Each milestone ends with `lint`, `typecheck`, `test`, `check:docs` and `check:ba
 9. A test for each row of the decision table, with a position in which the right move is clear.
 10. Tune the weights by simulation. Judge on seeds that were not used for tuning.
 
-**Done when** it wins at least 85% of 2,000 games against the simple opponent, needs no forced move, and stays within the time limit on the desktop.
+**Done when** it wins at least 85% of 2,000 games against the simple opponent, needs no forced move, and stays within the time limit on the desktop. (85% was not reached; the owner accepted 71% for now, D-107.)
 
 ### BOT-M4 The relaxed opponent
 
