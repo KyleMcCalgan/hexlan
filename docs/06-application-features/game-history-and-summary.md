@@ -49,13 +49,30 @@ Rules:
 - **Guests:** a game with a player who has no id is kept on the device but not counted, because two guests with the same name cannot be told apart. This only happens when a phone's storage had not answered yet, or for a second window of the same browser.
 - Winner screen: the running score with the game just won, in one line such as "Ann 8 : 5 Bo". On a phone held sideways it is beside the buttons.
 
-## Activity log
+## Activity log (as built, D-109)
 
-- A scrolling list built from **events** received by this seat (already redacted per recipient), newest first, with the last entry mirrored in a one-line ticker on the game screen.
-- Entries are plain sentences from the i18n catalogue with player colour/shape markers: "Sam rolled 8", "Ana built a Settlement", "Raj took a card from Sam", "Ana bought a development card".
-- Private details appear only for participants (the card Ana stole is shown to Ana and Sam only).
-- Filters: All, Mine, Trades, Robber. Tap an entry to highlight the affected location on the board.
-- Length: the view keeps the last 200 entries in memory; the host keeps the full action log in the save for replay and the summary.
+Opened from the menu. It shows the events the session keeps for this seat (at most 200, already redacted), as pictures. Code: `src/ui/game/log-rows.ts` turns events into rows, `EventLog.tsx` draws them.
+
+- Newest first, grouped by turn. A heading with the player's marker, name and the turn number stays in sight while its rows scroll. What came before the first turn is under "Start"; rows of a turn whose start is no longer kept are under "Earlier". The rows of one event (one per player who received cards) stay in seat order.
+- One row per event: who did it, then pictures, with a few words only where a picture alone is unclear.
+
+| Event | Pictures |
+|---|---|
+| Roll | Both dice and the total |
+| Cards received, starting cards | Resource pictures with "+" and a number, one row per player |
+| Discard | Who owes how many; then the cards with a minus |
+| Building, opening placement | Road, house or city |
+| Development card | Bought: the card, face down for everybody but the buyer. Played: its sign and name, with what Year of Plenty or Monopoly brought and from whom |
+| Robber | Where it went (resource and number of the tile, or desert); a theft as the card, then victim, arrow, thief |
+| Trades | Cards given, trade sign, cards received; "Bank" marks a bank trade |
+| Offers, answers, withdrawals, bank shortage, game start, an award lost | Small and muted |
+| Award, win | Laurel with the award and its size; cup with the score |
+
+- A card that the event hides from this player is a face-down card with the count.
+- "Turn ended" has no row and "turn began" is the heading.
+- Every row carries the full sentence as text for screen readers; the pictures are hidden from them.
+
+Not built: filters, and highlighting a place on the board by tapping an entry.
 
 ## Dice history
 

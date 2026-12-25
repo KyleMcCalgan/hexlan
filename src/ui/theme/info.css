@@ -849,3 +849,96 @@
     }
   }
 }
+
+/* The game log (D-109): turns, and under each a row of pictures for every event. */
+@layer components {
+  .log {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: var(--text-sm);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  /* The turn's name stays in sight while its rows scroll past. It covers the padding of .dialog-body. */
+  .log-head {
+    position: sticky;
+    z-index: 1;
+    top: -6px;
+    padding: 3px 0 2px;
+    border-bottom: 2px solid var(--color-cream-300);
+    background: var(--color-cream-100);
+    font-size: var(--text-sm);
+    font-weight: 900;
+  }
+  .log-head-seen {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .log-head-seen > :last-child {
+    flex: none;
+    color: var(--color-ink-700);
+  }
+  .log-row {
+    position: relative;
+    display: flex;
+    min-height: 32px;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 0;
+    border-bottom: 1px solid var(--color-cream-200);
+  }
+  .log-row[data-muted='true'] {
+    color: var(--color-ink-500);
+  }
+  .log-row[data-muted='true'] svg {
+    opacity: 0.6;
+  }
+  /* The names stand under each other, so the pictures do too. */
+  .log-who {
+    display: flex;
+    width: 96px;
+    min-width: 0;
+    flex: none;
+  }
+  .log-what {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 8px;
+  }
+  .log-group {
+    display: inline-flex;
+    max-width: 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 5px;
+  }
+  .log-count {
+    display: inline-flex;
+    align-items: center;
+  }
+  .log-total {
+    min-width: 2ch;
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-weight: 400;
+    text-align: center;
+  }
+  .log-token {
+    display: inline-grid;
+    width: 24px;
+    height: 24px;
+    border: 1px solid var(--color-cream-300);
+    border-radius: var(--radius-full);
+    background: var(--color-cream-50);
+    place-items: center;
+  }
+  .log-token[data-hot='true'] {
+    color: var(--color-berry-500);
+  }
+}
