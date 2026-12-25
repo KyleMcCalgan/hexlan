@@ -31,6 +31,13 @@ Sizes compare the items with each other. "Same app needed" means every phone mus
 | [PF-10](#pf-08-to-pf-11-second-round) | 2026-12-24 | A livelier home screen: big cards for Play, Maps and Replays to swipe between | Change | DONE (D-100), to try on phones | Yes | Large | No |
 | [PF-11](#pf-08-to-pf-11-second-round) | 2026-12-24 | The art of the development cards feels cheap and out of place | Change | DONE (D-101), to try on phones | Yes | Large | No |
 | [PF-12](#pf-12-achievements) | 2026-12-24 | Achievements, with a special one for a game that nobody can win any more | Wish | NEW, for later | Yes, most from what is saved already | Medium | No |
+| [PF-13](#pf-13-to-pf-19-third-round) | 2026-12-25 | Buying a development card needs no confirmation | Change | IN PROGRESS (D-109) | Yes | Small | No |
+| [PF-14](#pf-13-to-pf-19-third-round) | 2026-12-25 | The strip with the latest event at the bottom of the upright screen is not useful and gets tapped by accident | Change | IN PROGRESS (D-109) | Yes | Small | No |
+| [PF-15](#pf-13-to-pf-19-third-round) | 2026-12-25 | Show your own number of cards, longest road and knights better | Change | IN PROGRESS (D-109) | Yes | Small | No |
+| [PF-16](#pf-13-to-pf-19-third-round) | 2026-12-25 | Pressing a road piece shows the longest road that includes it | Wish | IN PROGRESS (D-109) | Yes | Medium | No |
+| [PF-17](#pf-13-to-pf-19-third-round) | 2026-12-25 | Tiles that pay out after a roll are hard to see: dim the rest | Change | IN PROGRESS (D-109) | Yes | Small | No |
+| [PF-18](#pf-13-to-pf-19-third-round) | 2026-12-25 | A page with basic statistics during the game | Wish | IN PROGRESS (D-110) | Yes | Medium | **Yes** |
+| [PF-19](#pf-13-to-pf-19-third-round) | 2026-12-25 | More pictures in the log | Change | IN PROGRESS (D-109) | Yes | Small | No |
 
 **All seven were built on 2026-12-23 (D-090 to D-098).** What to try on phones stands with each item.
 
@@ -220,6 +227,16 @@ The idea behind the split: what you do on the island counts anywhere, but beatin
 - Showing them on your own phone needs nothing new between phones. **Showing them to other players**, in the lobby or on the winner screen, means sending them: a new protocol version, so everybody needs the same app.
 
 **To decide when it is its turn:** whether other players see them, whether achievements not earned yet are shown or stay secret (the special one could stay secret), and where they are shown (the leaderboard page is one place).
+
+## PF-13 to PF-19 Third round
+
+What was decided stands in D-109 and D-110 ([decision-log](decision-log.md)). **To try on phones:**
+
+1. **Tapping where Roll dice appears** while others play: nothing opens any more.
+2. **Buying a development card** with one tap; two quick taps must buy only one.
+3. **A roll:** do the tiles that pay out stand out now, on the 3D and the flat board?
+4. **Tapping roads**, small ones on a drawn map too: is the right piece hit, and does it get in the way of building?
+5. **Statistics** on a phone that has reconnected: the same numbers as on the host.
 
 ## Related Documents
 
