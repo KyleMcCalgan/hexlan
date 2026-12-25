@@ -205,6 +205,13 @@
     overflow: visible;
     pointer-events: none;
   }
+  /* The rest of the board while tiles pay out (TileDim.tsx). It comes quickly, holds still and goes at once. */
+  .tile-dim {
+    fill: var(--color-night-900);
+    fill-opacity: 0.52;
+    pointer-events: none;
+    animation: pop-in 180ms ease-out;
+  }
   .lit {
     --lit: var(--color-gold-500);
     --lit-soft: var(--color-gold-300);
@@ -450,6 +457,7 @@
     .roll-result *,
     .coast *,
     .seven-edge,
+    .tile-dim,
     .lit,
     .route,
     .route-pill,

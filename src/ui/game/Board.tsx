@@ -23,6 +23,7 @@ import { CoastLight } from './SevenAlarm';
 import { roadMeant } from './road-tap';
 import { FlatRoute } from './RouteGlow';
 import { nearestSpot, tileAt, type Target } from './targets';
+import { FlatDim, payingTiles } from './TileDim';
 import { usePlaced } from './use-placed';
 
 interface BoardProps {
@@ -210,6 +211,8 @@ export function Board({
           </g>
         );
       })}
+
+      <FlatDim holes={payingTiles(lit).map(corners)} />
 
       {/* Under the pieces, so that a house on the corner of a lit tile stays in sight. */}
       {lit.map((tile) => (
