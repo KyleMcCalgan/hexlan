@@ -1,19 +1,15 @@
 import type { ReactNode } from 'react';
-import type { GameEvent, GameHints, GameView, Resource } from '@/engine';
+import type { GameHints, GameView, Resource } from '@/engine';
 import { t } from '@/i18n';
-import { COSTS } from '@/session';
 import { Art, Die } from '../art';
 import { Button } from '../components/Button';
 import { whyNot } from '../game/CostsPanel';
 import { CardStack, TurnRibbon } from '../game/Hud';
-import { eventText } from '../game/format';
-import { AskBar } from './AskBar';
 import { HandRow } from './HandRow';
 
 export interface TurnDockProps {
   view: GameView;
   hints: GameHints;
-  events: readonly GameEvent[];
   rolling: boolean;
   justRolled: boolean;
   /** Cards still on their way to the hand, and to the stack of development cards. */
@@ -27,26 +23,12 @@ export interface TurnDockProps {
   extra: ReactNode;
   /** How many players have accepted the offer that is out; null without an offer. */
   accepted: number | null;
-  /** The question about buying a development card. */
-  buying: boolean;
-  onBuying: (open: boolean) => void;
   onBuy: () => void;
   onTrade: (resource: Resource | null) => void;
   onCards: () => void;
-  onLog: () => void;
   onRoll: () => void;
   onEnd: () => void;
   onUnavailable: (reason: string) => void;
-}
-
-/** The newest thing that can be told in words. */
-function lastNews(events: readonly GameEvent[], view: GameView): string | null {
-  for (let i = events.length - 1; i >= 0; i -= 1) {
-    const event = events[i];
-    const text = event === undefined ? null : eventText(event, view);
-    if (text !== null && text !== '') return text;
-  }
-  return null;
 }
 
 /** The bottom of the upright screen while no sheet is open: dice, whose move it is, the hand and the buttons. */
@@ -73,21 +55,10 @@ export function TurnDock(props: TurnDockProps) {
 }
 
 function Actions(props: TurnDockProps) {
-  const { view, hints, events, rolling, notNow, accepted, instead, onUnavailable } = props;
+  const { view, hints, rolling, notNow, accepted, instead, onUnavailable } = props;
   const { phase } = view.turn;
   if (instead !== null) return instead;
   const noCard = whyNot(view, hints, 'devCard');
-  if (props.buying && notNow === undefined && noCard === undefined)
-    return (
-      <AskBar
-        label={t('build.do.devCard')}
-        cost={COSTS.devCard}
-        onConfirm={props.onBuy}
-        onCancel={() => {
-          props.onBuying(false);
-        }}
-      />
-    );
   if (hints.myTurn && phase === 'SETUP')
     return <p className="bubble up-hint">{t('upright.tapSpot')}</p>;
   if (hints.robberHexes.length > 0 && !rolling)
@@ -100,27 +71,8 @@ function Actions(props: TurnDockProps) {
       onOpen={props.onCards}
     />
   );
-  if (!hints.myTurn) {
-    const news = rolling ? null : lastNews(events, view);
-    return (
-      <>
-        {stack}
-        {news === null ? null : (
-          <button
-            type="button"
-            className="bubble up-news"
-            data-testid="last-news"
-            onClick={props.onLog}
-          >
-            <Art name="scroll" size={24} className="shrink-0" />
-            <span className="sr-only">{t('upright.lastNews')}</span>
-            <span className="min-w-0 grow">{news}</span>
-            <Art name="chevron" size={12} className="shrink-0" />
-          </button>
-        )}
-      </>
-    );
-  }
+  // Nothing else stands here meanwhile. The row keeps its height and catches the taps meant for Roll dice.
+  if (!hints.myTurn) return stack;
   return (
     <>
       {stack}
@@ -131,9 +83,7 @@ function Actions(props: TurnDockProps) {
           aria-label={t('build.do.devCard')}
           disabledReason={notNow ?? noCard}
           onUnavailable={onUnavailable}
-          onClick={() => {
-            props.onBuying(true);
-          }}
+          onClick={props.onBuy}
         >
           <span aria-hidden="true">+</span>
         </Button>

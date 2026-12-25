@@ -445,7 +445,7 @@
       display: none;
     }
     .game:has(.hud-side[data-asking='true'], .hud-side[data-card='true'], .discard-wait)
-      :is(.quick-stats, .quick-toggle) {
+      :is(.quick-stats:not(.quick-own), .quick-toggle) {
       visibility: hidden;
     }
   }
@@ -475,6 +475,26 @@
     border-radius: var(--radius-full);
     background: var(--color-gold-300);
     box-shadow: 0 0 0 1px var(--color-gold-700);
+  }
+  /* The player's own, beside their points: a strip of its own, a little larger than the drawers. */
+  .quick-stats.quick-own {
+    height: 32px;
+    align-items: center;
+    gap: 2px;
+    margin: 0;
+    padding: 0 6px;
+    border-radius: var(--radius-full);
+    font-size: var(--text-sm);
+  }
+  .quick-own li {
+    min-height: 24px;
+  }
+  .quick-own .quick-over {
+    border-radius: var(--radius-full);
+    background: var(--color-berry-300);
+    box-shadow:
+      0 0 0 2px var(--color-berry-500),
+      0 0 8px 2px rgb(236 106 85 / 0.55);
   }
   /* Five of them share the height between the menu and the cards; on a very low screen they get a little lower. */
   .hand-token {

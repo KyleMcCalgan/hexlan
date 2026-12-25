@@ -13,6 +13,7 @@ export function TopStrip({
   offline,
   gains,
   coming,
+  stats: myStats,
   timer,
   messages,
   onOpen,
@@ -25,6 +26,8 @@ export function TopStrip({
   gains: Partial<Record<SeatId, number>>;
   /** Cards that are still in the air. */
   coming: Partial<Record<SeatId, number>>;
+  /** The player's own numbers. */
+  stats: ReactNode;
   timer: ReactNode;
   /** Passing messages, over the sea under the strip. */
   messages: ReactNode;
@@ -104,6 +107,7 @@ export function TopStrip({
             <span className="sr-only">{t('hud.myPoints')}</span>
             <span className="tabular-nums">{view.me?.totalVp ?? 0}</span>
           </button>
+          {myStats}
         </span>
         <span data-board-avoid="">{timer}</span>
       </div>

@@ -13,7 +13,7 @@ Where the plan below differs, this section is what the app does.
 | Part | What the app does |
 |---|---|
 | Your cards | The card stack opens a row of tiles; equal cards in the same state share one with a number. Playable ones come first. A tap chooses a card, which stands up with a green edge; what it does is said below, beside the one Play button. Cards that cannot be played can be chosen to read them, and say why not in words, with a sign on the picture: Bought this turn (lock), On your turn, After the roll or Next turn (clock; one card per turn), Played (tick, grey and smaller). A Hidden point keeps its colours. A sixth tile, when one kind is there in two states, scrolls on a small phone |
-| Buying | In that dialog with price, deck count and what is missing, or with the plus beside the stack, which asks first |
+| Buying | In that dialog with price, deck count and what is missing, or with the plus beside the stack. Both buy with one tap, without a question; a second tap within 0.7 s buys nothing more (D-109) |
 | The card bought | Turns over in the middle for 1.3 s, then flies to the card stack by itself; nothing has to be tapped and the board stays usable (D-072). The others only read that a card was bought |
 | Knight, Road Building | Play goes straight on to the board, without a question in between (D-074): the robber (D-067), or free roads with "2 left" in the ribbon. Road Building says so when only one road, or none, is left. Both roads have to be placed before anything else (D-072) |
 | Year of Plenty | After Play, five tiles with what the bank holds; "Bank empty" where it has none. With one card left in the whole bank it asks for that one |
@@ -51,7 +51,7 @@ Action bar **Cards** opens a sheet with:
 
 ## Buying
 
-Confirm shows cost, the new card appears with a reveal flip **only for the buyer**; others see a card back sliding to that player's panel and the deck count decrement. A bought victory-point card is revealed only to the owner.
+One tap buys, with no confirm step (D-109). The new card appears with a reveal flip **only for the buyer**; others see a card back sliding to that player's panel and the deck count decrement. A bought victory-point card is revealed only to the owner.
 
 ## Playing
 

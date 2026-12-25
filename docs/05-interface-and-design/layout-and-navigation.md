@@ -83,7 +83,8 @@ The browser's history holds no screens, only a few spare entries that each press
 
 - The board fills the screen behind the controls and is framed in the space they leave free ([board-rendering](board-rendering.md)).
 - The dice, their total and the turn ribbon are just above the action buttons, so nothing covers the board (D-070). A new roll is also shown large over the board for a moment.
-- Stats folds out each opponent's cards, development cards, knights and road under their pill. The plus beside the card stack buys a development card, and a tap on a resource token starts a trade with it.
+- Beside your own points stand your own numbers, always: resource cards in hand (red above the limit of a 7), knights played and longest road, gold for an award you hold. The same in both layouts (D-109).
+- Stats folds out each opponent's cards, development cards, knights and road under their pill. The plus beside the card stack buys a development card at once, and a tap on a resource token starts a trade with it.
 - On large screens the controls and dialogs are drawn 1.2 or 1.4 times larger (`--ui` in `kit.css`).
 - The action button at the bottom right is Roll dice, then End turn. Trade and the card stack open a dialog; the buttons are hidden while one is open.
 - Information opens where it is tapped: a pill for that player, your own points for the scoreboard, a tile's number for the tile ([game-board-and-player-info](../06-application-features/game-board-and-player-info.md), D-073).
@@ -99,7 +100,7 @@ As built (D-087), in `src/ui/upright/`. Used while the window is upright and nar
 ```text
 +--------------------------------+
 | Opponents, 1 to 3 side by side |  each with cards, dev cards, knights, road
-| Menu  My points          Timer |
+| Menu  Points, numbers    Timer |
 |                                |
 |             BOARD              |  everything that is left
 |                                |
@@ -111,8 +112,8 @@ As built (D-087), in `src/ui/upright/`. Used while the window is upright and nar
 
 - **One screen, two arrangements.** `GameScreen` holds everything that is half done (the previewed piece, the trade, the chosen cards, the discards) and keeps the same board; only the controls around it are arranged differently. So turning the phone loses nothing, and a change to a rule or a text reaches both.
 - **The hand never moves.** What a question is about stands above the hand, the buttons that answer it below. Trading, answering an offer, discarding, stealing and development cards are sheets around the hand (`Sheet`): a tap on a card gives, discards or pays with it. A sheet does not darken the board; the board shrinks to stay in sight above it.
-- **The question about a piece** takes the place of the buttons (`AskBar`), with the tick at the right thumb. The same goes for buying a development card.
-- **The main button** is at the bottom right: Roll dice, then End turn. While others play, the last thing that happened stands there, and a tap on it opens the log.
+- **The question about a piece** takes the place of the buttons (`AskBar`), with the tick at the right thumb. Buying a development card asks nothing: the plus buys at once, and a second tap within 0.7 s buys nothing more (D-109).
+- **The main button** is at the bottom right: Roll dice, then End turn. While others play only the card stack stands there; the row keeps its height, and a tap on its empty part does not reach the board. The log is in the menu (D-109).
 - **Double taps:** when the content of the foot changes, a second tap within 0.4 s does nothing (`Foot`), so a tick cannot end the turn.
 - Menu, scoreboard, the summary and other things to read are the same dialogs as sideways, arranged for the narrow screen. Everything keeps clear of the notch and the home bar (safe areas).
 

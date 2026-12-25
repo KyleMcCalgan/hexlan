@@ -64,13 +64,17 @@ export function TurnRibbon({
 
 type Seat = NonNullable<GameView['seats'][SeatId]>;
 
-/** Cards, development cards, knights and road of one player. Gold marks who holds the award for it. */
+/**
+ * Cards, development cards, knights and road of one player. Gold marks who holds the award for it. The player's own
+ * (`own`) leave out the development cards, which stand in their stack, and turn red above the limit of a 7.
+ */
 export function QuickStats({
   view,
   id,
   seat,
   coming,
   size = 16,
+  own = false,
 }: {
   view: GameView;
   id: SeatId;
@@ -79,6 +83,7 @@ export function QuickStats({
   coming: number;
   /** Of the pictures, in pixels. */
   size?: number;
+  own?: boolean;
 }) {
   const cards = Math.max(0, seat.handCount - coming);
   const { longestRoad, largestArmy } = view.awards;
@@ -98,10 +103,19 @@ export function QuickStats({
       longestRoad.holder === id,
     ],
   ];
+  const limit = view.config.discardLimit;
+  const over = own && cards > limit && view.turn.phase !== 'GAME_OVER';
   return (
-    <ul className="quick-stats" data-testid={`stats-${id}`}>
-      {stats.map(([art, text, n, award]) => (
-        <li key={art} className={award ? 'quick-award' : ''}>
+    <ul
+      className={`quick-stats ${own ? 'quick-own' : ''}`}
+      data-board-avoid={own ? '' : undefined}
+      data-testid={own ? 'my-stats' : `stats-${id}`}
+    >
+      {(own ? stats.filter(([art]) => art !== 'cards') : stats).map(([art, text, n, award]) => (
+        <li
+          key={art}
+          className={award ? 'quick-award' : over && art === 'hand' ? 'quick-over' : ''}
+        >
           <Art name={art} size={size} />
           <span className="sr-only">{text}</span>
           <span aria-hidden="true">{n}</span>
