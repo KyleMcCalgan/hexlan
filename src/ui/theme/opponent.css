@@ -160,23 +160,26 @@
     white-space: nowrap;
   }
 
-  /* Held sideways there is no room for one more line in the game menu: three buttons to a line, and the pace among them. */
+  /* Held sideways on a phone there is no room for a fifth line in the game menu: three buttons to a line. */
   @media (orientation: landscape) and (max-height: 540px) {
-    .dialog:has(.menu-pace) {
+    .dialog:has(.menu-grid) {
       --dialog-width: 600px;
     }
-    .menu-grid:has(.menu-pace) {
+    .menu-grid:first-child {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
+    /* Beside the volume. */
     .menu-grid > .menu-pace {
-      grid-column: auto;
+      grid-column: span 2;
     }
     .menu-pace .bar-row {
-      flex-direction: column;
-      gap: 0;
       padding-block: 2px;
-      font-size: var(--text-sm);
-      text-align: center;
+    }
+  }
+  /* In two columns the volume has a line of its own, so that no button stands alone. */
+  @media (orientation: landscape) and (min-height: 541px) {
+    .menu-grid > .volume {
+      grid-column: 1 / -1;
     }
   }
 

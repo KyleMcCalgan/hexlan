@@ -32,7 +32,7 @@ Not built: Play again, Save record, copying the seed, and statistics for a game 
 
 ## Statistics during the game (D-110)
 
-The data is built; the page that shows it is not yet described here. `GameSession.stats` holds a `LiveStats` on every phone from the start of the game, also against the computer, and keeps it after the end. The host makes it with `liveStats` (`src/engine/stats.ts`) from the log it keeps for the summary, and sends it as `GAME_STATS` when a total has changed, after a rejoin and after a resync ([message-protocol](../04-networking/message-protocol.md)). The log is saved with the game, so the totals go on after it is opened again.
+The data and the page are built (no recorded device test). `GameSession.stats` holds a `LiveStats` on every phone from the start of the game, also against the computer, and keeps it after the end. The host makes it with `liveStats` (`src/engine/stats.ts`) from the log it keeps for the summary, and sends it as `GAME_STATS` when a total has changed, after a rejoin and after a resync ([message-protocol](../04-networking/message-protocol.md)). The log is saved with the game, so the totals go on after it is opened again.
 
 | Field | Content | Why everybody may know it |
 |---|---|---|
@@ -48,6 +48,16 @@ The data is built; the page that shows it is not yet described here. `GameSessio
 - Never in it: kinds of cards, bought development cards, points. A property test keeps the same count from public events alone and gets the same totals.
 - `blocked` does not look at the bank: a card counts as blocked even when the bank could not have paid it. The summary counts the same way.
 - The log notes a blocked card only once somebody has moved the robber. Nothing is missed before that: every map has a desert, and the robber starts there (tested).
+
+### The page (as built)
+
+"Statistics" in the game menu (`src/ui/game/StatsPage.tsx`), readable at any time, also after the end, and live while it is open.
+
+- **Rolls so far:** a bar for each total from 2 to 12 with its count, a dashed line for the average of that many rolls, and the number of rolls. 6 and 8 are red and every number has its pips, as on the tokens. The chart is the one of the summary.
+- **Players:** a table with one column each, your own first. Rows: cards from dice (with the difference to the average), blocked by the robber (what the player would have received), stolen from them, stolen by them, thrown away after a 7, trades with players (not in games that trade with the bank only), trades with the bank.
+- Before the first roll the page only says that no dice have been rolled.
+- While the dice are moving on screen the page keeps the totals from before the roll.
+- A phone held upright shows the table under the chart, one held sideways beside it.
 
 ## Leaderboard (as built, D-081)
 
@@ -95,7 +105,7 @@ Not built: filters, and highlighting a place on the board by tapping an entry.
 
 ## Dice history
 
-A compact histogram of rolls 2 to 12 against the expected distribution, plus the last 10 rolls. Available during the game (scoreboard sheet) and in the summary. (As built, the counts come from the host, see [above](#statistics-during-the-game-d-110).) It is computed from `DICE_ROLLED` events, so late joiners see the history from the snapshot's included roll counts.
+A compact histogram of rolls 2 to 12 against the expected distribution, plus the last 10 rolls. Available during the game (scoreboard sheet) and in the summary. (As built: in the [statistics](#statistics-during-the-game-d-110), with counts from the host; no list of the last rolls.) It is computed from `DICE_ROLLED` events, so late joiners see the history from the snapshot's included roll counts.
 
 ## End-of-game summary
 

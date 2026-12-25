@@ -88,7 +88,11 @@ export interface DiceRow {
 /** How often each total came, for everybody or for one player. */
 export function diceRows(stats: GameStats, seat: SeatId | null): DiceRow[] {
   const from = seat === null ? Object.values(stats.seats) : [stats.seats[seat]];
-  const counts = Array.from({ length: 11 }, (_, i) => sum(from.map((s) => s?.rolls[i] ?? 0)));
+  return rollRows(Array.from({ length: 11 }, (_, i) => sum(from.map((s) => s?.rolls[i] ?? 0))));
+}
+
+/** The same from counts by total (index 0 is a 2), with the average for that many rolls. */
+export function rollRows(counts: readonly number[]): DiceRow[] {
   const all = sum(counts);
   return counts.map((count, i) => ({
     total: i + 2,
