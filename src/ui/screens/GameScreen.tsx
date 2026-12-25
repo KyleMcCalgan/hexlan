@@ -346,6 +346,8 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
     });
   };
   const hint = (text: string) => {
+    // The other half of a double tap on Buy finds the cards spent: that is nothing to complain about.
+    if (performance.now() - boughtAt.current < BUY_AGAIN_MS) return;
     setNote({ kind: 'hint', text });
   };
   // A preview lasts only as long as its spot is legal: another turn or a lost card takes it away.
