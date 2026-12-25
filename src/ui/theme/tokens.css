@@ -47,6 +47,8 @@
   --color-ocean-400: #2b8fdb;
   --color-ocean-600: #1268b8;
   --color-ocean-800: #0b4488;
+  /* The shade over the board while tiles pay out */
+  --color-night-900: #04162b;
   --color-pine-500: #1f8f8a;
   --color-pine-600: #14716f;
   --color-pine-700: #0e5557;

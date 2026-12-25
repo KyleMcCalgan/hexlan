@@ -17,6 +17,7 @@ import { LitHex, type LitTile } from './LitHex';
 import { ResetView } from './ResetView';
 import { CoastLight } from './SevenAlarm';
 import { nearestSpot, tileAt, type Target } from './targets';
+import { SceneDim, moveDim, payingTiles } from './TileDim';
 import { CLOSE, TINY } from './tiny-tiles';
 import { usePlaced } from './use-placed';
 import { watchContext } from './watch-context';
@@ -65,6 +66,7 @@ export function Board3D({
   const tiles = useRef<SVGGElement>(null);
   const holes = useRef<SVGGElement>(null);
   const coast = useRef<SVGGElement>(null);
+  const dim = useRef<SVGGElement>(null);
   const sceneRef = useRef<BoardScene | null>(null);
   const [ready, setReady] = useState(false);
   const [moved, setMoved] = useState(false);
@@ -112,7 +114,9 @@ export function Board3D({
       const line = closedPath((latest.current.shores[i] ?? []).map((p) => scene.project(p.x, p.y)));
       for (const path of island.children) path.setAttribute('d', line);
     });
-    for (const hole of holes.current?.children ?? []) {
+    if (dim.current !== null) moveDim(dim.current, (x, y) => scene.project(x, y));
+    const atBuildings = dim.current?.querySelectorAll('circle') ?? [];
+    for (const hole of [...(holes.current?.children ?? []), ...atBuildings]) {
       const { x, y } = vertexPoint(hole.getAttribute('data-at') ?? '', 1);
       const at = scene.project(x, y);
       hole.setAttribute('cx', at.x.toFixed(1));
@@ -277,6 +281,11 @@ export function Board3D({
                 : Object.keys(view.pieces.buildings).map((id) => <circle key={id} data-at={id} />)}
             </g>
           </mask>
+          <g ref={dim}>
+            {ready ? (
+              <SceneDim tiles={payingTiles(lit)} buildings={Object.keys(view.pieces.buildings)} />
+            ) : null}
+          </g>
           <g ref={coast}>{ready && alarm ? shores.map((_, i) => <CoastLight key={i} />) : null}</g>
           <g ref={tiles} mask="url(#lit-mask)">
             {ready ? lit.map((tile) => <LitHex key={tile.id} tile={tile} />) : null}

@@ -48,6 +48,12 @@ test('two players play the opening on the 3D board, roll and end turns', async (
     // Both screens: the next click must not use spots from a screen that has not caught up.
     for (const p of [host, guest])
       await expect.poll(() => pieceCount(p), { timeout: 15_000 }).toBe(i + 1);
+    // The second house brings its starting cards: the rest of the board is dark while their tiles pay, then not.
+    if (i === 4) {
+      await Promise.all([host, guest].map((p) => expect(p.getByTestId('tile-dim')).toHaveCount(1)));
+      for (const p of [host, guest])
+        await expect(p.getByTestId('tile-dim')).toHaveCount(0, { timeout: 10_000 });
+    }
   }
   for (const p of [host, guest]) {
     await expect(p.getByTestId('board')).toHaveAttribute('data-settlements', '4');

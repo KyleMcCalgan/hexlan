@@ -21,6 +21,7 @@ import { colourIndex, harbourName, harbourRate } from './format';
 import { LitHex, type LitTile } from './LitHex';
 import { CoastLight } from './SevenAlarm';
 import { nearestSpot, tileAt, type Target } from './targets';
+import { FlatDim, payingTiles } from './TileDim';
 import { usePlaced } from './use-placed';
 
 interface BoardProps {
@@ -189,6 +190,8 @@ export function Board({ view, targets, chosen, lit, alarm, turned = false, onPic
           </g>
         );
       })}
+
+      <FlatDim holes={payingTiles(lit).map(corners)} />
 
       {/* Under the pieces, so that a house on the corner of a lit tile stays in sight. */}
       {lit.map((tile) => (
