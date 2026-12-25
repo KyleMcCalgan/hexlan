@@ -29,7 +29,7 @@ export function TopStrip({
   /** The player's own numbers. */
   stats: ReactNode;
   timer: ReactNode;
-  /** Passing messages, over the sea under the strip. */
+  /** Passing messages and the length of a route, over the sea under the strip. */
   messages: ReactNode;
   onOpen: (seat: SeatId) => void;
   onMenu: () => void;

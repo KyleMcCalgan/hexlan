@@ -47,6 +47,7 @@ import { SevenEdge } from '../game/SevenAlarm';
 import { StealPanel, StolenCard } from '../game/StealPanel';
 import { OfferCard } from '../game/OfferCard';
 import { TradePanel } from '../game/TradePanel';
+import { RoutePill, RouteStatus } from '../game/RoutePill';
 import { TurnTimer } from '../game/TurnTimer';
 import { useSounds } from '../game/use-sounds';
 import { useTicking } from '../game/use-ticking';
@@ -56,6 +57,7 @@ import { targetsFor, type PlaceMode, type Target } from '../game/targets';
 import { robberText, rolledText } from '../game/turn-text';
 import { NO_CARDS, type CardsForm } from '../game/dev-cards';
 import { NO_DRAFT, isMyTrade, newTrade, newsText, type TradeForm } from '../game/trade';
+import { useRoute } from '../game/use-route';
 import { useShow } from '../game/use-show';
 import { useUpright } from '../hooks/use-upright';
 import { useBack } from '../hooks/use-back';
@@ -164,6 +166,8 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
   const [about, setAbout] = useState<SeatId | null>(null);
   /** The tile whose card is open. */
   const [tapped, setTapped] = useState<string | null>(null);
+  /** The road that was tapped, with the longest route through it. */
+  const { shown: route, roads: routeRoads, tap: tapRoad, clear: clearRoute } = useRoute(view);
   /** After the end: the winner, the summary, or the board to look at once more. */
   const [ending, setEnding] = useState<'won' | 'summary' | 'board'>('won');
   useEffect(() => {
@@ -256,6 +260,7 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
     setNote(null);
     setPreview(null);
     setTapped(null);
+    clearRoute();
     setPanel('menu');
   };
   // Dialogs and sheets answer for themselves; this is for what lies directly on the board, and then for the game.
@@ -265,6 +270,7 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
     else if (preparing || preview?.sent === true) return;
     else if (preview !== null) setPreview(null);
     else if (tapped !== null) setTapped(null);
+    else if (route !== null) clearRoute();
     else openMenu();
   });
   const closed = (
@@ -354,6 +360,7 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
   const previewed =
     targets.find((x) => x.id === preview?.target.id && x.piece === preview.target.piece) ?? null;
   const pick = (target: Target | null, tile: string | null) => {
+    clearRoute();
     if (preview?.sent === true || covered) return;
     // While the computer is waited for, a tap only ends the wait: it places and selects nothing.
     if (computer && session.role === 'host' && session.skipWait()) {
@@ -363,6 +370,14 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
     setPreview(target === null ? null : { target, sent: false });
     // A tap beside a preview only takes it away; a second tap on a tile closes its card.
     setTapped(target !== null || preview !== null || tile === tapped ? null : tile);
+  };
+  /** A road piece can be asked about at any time; here too a tap ends the wait for the computer. */
+  const pickRoad = (edge: string) => {
+    if (preview?.sent === true) return;
+    if (computer && session.role === 'host') session.skipWait();
+    setTapped(null);
+    setPreview(null);
+    tapRoad(edge);
   };
   const place = ({ piece, id }: Target) => {
     const setup = phase === 'SETUP';
@@ -388,6 +403,7 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
     setNote(null);
     setPreview(null);
     setTapped(null);
+    clearRoute();
     if (id === 'cards') setCardsForm(NO_CARDS);
     setPanel(id);
   };
@@ -650,6 +666,8 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
             alarm={alarm}
             room={upright ? foot : null}
             onPick={pick}
+            route={routeRoads}
+            onRoad={pickRoad}
           />
         ) : (
           <Board3D
@@ -661,6 +679,8 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
             alarm={alarm}
             room={upright ? foot : null}
             onPick={pick}
+            route={routeRoads}
+            onRoad={pickRoad}
             onFail={() => {
               setNo3D(true);
             }}
@@ -676,7 +696,12 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
               coming={underway(show, landed)}
               stats={myStats}
               timer={timer}
-              messages={messages}
+              messages={
+                <>
+                  <RoutePill view={view} shown={route} />
+                  {messages}
+                </>
+              }
               onOpen={openPlayer}
               onMenu={openMenu}
               onPoints={open('players')}
@@ -752,6 +777,7 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
               data-asking={(previewed !== null && preview?.sent === false) || tileCard !== null}
             >
               {messages}
+              <RoutePill view={view} shown={route} />
               <TurnRibbon view={view} hints={hints} rolling={rolling} justRolled={justRolled} />
               {offerToMe !== null && me !== null ? (
                 <OfferCard view={view} offer={offerToMe} me={me} run={trade} error={refusal} />
@@ -846,6 +872,7 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
         {rolling && hints.myTurn ? (
           <div className="absolute inset-0 z-3" data-testid="skip" onClick={skip} />
         ) : null}
+        <RouteStatus view={view} shown={route} />
         <p role="status" className="sr-only">
           {Object.keys(received).length === 0
             ? ''

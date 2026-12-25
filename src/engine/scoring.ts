@@ -26,6 +26,40 @@ export function totalVp(state: GameState, seat: SeatState): number {
   return publicVp(state, seat) + hiddenVpCards(seat);
 }
 
+export interface RoadNetwork {
+  /** The roads that meet at each corner, by their place in the list. */
+  at: number[][];
+  /** The two corners of each road. */
+  ends: [number, number][];
+}
+
+/** How these roads of a seat hang together. Roads that meet at an opponent's building do not. */
+export function roadNetwork(
+  state: Pick<GameState, 'board' | 'pieces'>,
+  seat: SeatId,
+  mine: readonly EdgeId[],
+): RoadNetwork {
+  const t = topologyOf(state.board);
+  const corners = new Map<string, number>();
+  const at: number[][] = [];
+  const ends = mine.map((e, road): [number, number] => {
+    const [a, b] = (t.edgeVertices[e] ?? []).map((v) => {
+      const building = state.pieces.buildings[v];
+      // There each road gets a corner of its own.
+      const name = building !== undefined && building.seat !== seat ? `${v} ${road}` : v;
+      const corner = corners.get(name) ?? at.length;
+      if (corner === at.length) {
+        corners.set(name, corner);
+        at.push([]);
+      }
+      at[corner]?.push(road);
+      return corner;
+    });
+    return [a ?? 0, b ?? 0];
+  });
+  return { at, ends };
+}
+
 /**
  * Longest simple path of the seat's roads. A path may not pass THROUGH a vertex holding an
  * opponent's building; it may start or end there.
@@ -38,27 +72,8 @@ export function longestRoadLength(
   state: Pick<GameState, 'board' | 'pieces'>,
   seat: SeatId,
 ): number {
-  const t = topologyOf(state.board);
-  const mine: EdgeId[] = Object.keys(state.pieces.roads).filter(
-    (e) => state.pieces.roads[e] === seat,
-  );
-  const corners = new Map<string, number>();
-  const at: number[][] = [];
-  const ends: [number, number][] = mine.map((e, road) => {
-    const [a, b] = (t.edgeVertices[e] ?? []).map((v) => {
-      const building = state.pieces.buildings[v];
-      // Roads that meet at an opponent's building do not meet: each gets a corner of its own.
-      const name = building !== undefined && building.seat !== seat ? `${v} ${road}` : v;
-      const corner = corners.get(name) ?? at.length;
-      if (corner === at.length) {
-        corners.set(name, corner);
-        at.push([]);
-      }
-      at[corner]?.push(road);
-      return corner;
-    });
-    return [a ?? 0, b ?? 0];
-  });
+  const mine = Object.keys(state.pieces.roads).filter((e) => state.pieces.roads[e] === seat);
+  const { at, ends } = roadNetwork(state, seat, mine);
   const odd = at.filter((roads) => roads.length % 2 === 1).length;
   const most = mine.length - Math.max(0, (odd - 2) / 2);
   const used = mine.map(() => false);

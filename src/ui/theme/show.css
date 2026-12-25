@@ -260,6 +260,35 @@
     }
   }
 
+  /* The longest route through a road that was tapped (RouteGlow.tsx). */
+  .route {
+    pointer-events: none;
+    animation: pop-in 160ms ease-out;
+  }
+  .route path {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .route-rim {
+    stroke: var(--color-pine-900);
+    stroke-opacity: 0.85;
+  }
+  .route-light {
+    stroke: var(--color-gold-300);
+  }
+  .route-open {
+    stroke: black;
+  }
+  .route-pill {
+    height: 40px;
+    gap: 6px;
+    padding: 0 12px 0 8px;
+    pointer-events: none;
+    white-space: nowrap;
+    animation: pop 220ms var(--ease-out-quick) both;
+  }
+
   /* Cards */
   .fly-card,
   .stolen-card {
@@ -422,6 +451,8 @@
     .coast *,
     .seven-edge,
     .lit,
+    .route,
+    .route-pill,
     .delta,
     .shown-card {
       transition: none;

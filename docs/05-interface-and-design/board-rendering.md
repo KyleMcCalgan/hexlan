@@ -22,6 +22,7 @@ The game draws its board in 3D ([ADR-011](../02-architecture/architecture-decisi
 | Preview of a drawn map | `src/ui/board/MapPreview.tsx`: the same 3D board with a possible draw and nothing built; the flat board when 3D is not available |
 | Harbours | Stand where `view.board.harbours` says; their signs show the rates of this game (`config.portRates`, D-080). `src/board3d/Ports.ts` paints a sign once per picture and rate. The flat board, its labels and the board list use `harbourRate` and `harbourName` in `format.ts` |
 | Tapping | Legal spots are HTML buttons kept over the picture, small and see-through until pointed at. A tap goes to the nearest one within 44 px; more than 10 px of movement or a second finger is not a tap |
+| Tapping a road piece (D-109) | Shows the longest route of the owner's connected roads that includes it (`longestRouteThrough`), on both boards and in any phase: a bright line along the roads (`RouteGlow.tsx`) and their number in a pill, in the row of the menu when upright and above the turn when sideways. A tap counts within 22 px of the piece, at most half a tile (`road-tap.ts`). A spot where something can be built wins unless the road is clearly nearer; while tiles can be chosen, tiles win; a tap on a number still opens the tile's card. A second tap on the route, a tap elsewhere, a preview, a panel or going back takes it away. The replay does not have it |
 | Preview | The chosen piece is drawn see-through in the player's colour, on both boards; a city preview replaces the settlement under it. A road's touch area covers its middle part, so a tap at its end means the corner. The card with tick and cross finds the spot by `data-chosen` (`PlaceCallout.tsx`): on screens up to 480 px high it stays at the right above the buttons, on larger ones beside the spot (`callout.ts`) (D-066) |
 | New roads, houses and cities | Fall onto their edge or corner, squash and spring back (`drop.ts`; `.plop` in `show.css` on the flat board). `use-placed.ts` decides what is new, so nothing drops when a board first appears or a preview is cancelled (D-070). A small ring of dust shoots out when they land and is gone after half a second (`Dust.ts`, `.puff`; D-071). Roads do the same since D-078 |
 | Flat board | Looks like the 3D board since D-094, see below. Moves with one finger or the mouse and zooms with two fingers or the wheel (`FlatSurface.tsx`, `flat-view.ts`); it does not turn (D-070) |
@@ -63,7 +64,7 @@ The view box is the bounding box of the land and the harbours; one element aroun
 2. Tiles: pictures of our own 3D tiles, back to front, so that trees stand in front of what lies behind them.
 3. Number tokens, drawn as cream cards with dots.
 4. Harbours: a picture of the dock for each of the twelve directions, with the sign drawn on it.
-5. Lit tiles, then roads, houses and cities, then the robber.
+5. Lit tiles, the route through a tapped road, then roads, houses and cities, then the robber.
 6. The spots that can be tapped, and the preview.
 
 **The pictures** are 25 small WebP files, about 122 KB, in `src/ui/board/pictures/`: six tiles in two sets (as they stand, and for a board shown a quarter turned), twelve docks and the robber. They are taken from the models by `node tools/make-tile-pictures.mjs`. **Run it by hand whenever a model in `src/board3d/models` or a painted ground changes**; a build never does. It draws in software, so it gives the same files again.
@@ -74,7 +75,7 @@ The view box is the bounding box of the land and the harbours; one element aroun
 
 ## Hit testing
 
-- Only spots that are legal now are drawn. A tap on or near one counts for the nearest spot within 22 px; a tap on a tile's number means the tile.
+- Only spots that are legal now are drawn. A tap on or near one counts for the nearest spot within 22 px; a tap on a tile's number means the tile. Road pieces: see the table above.
 - Each spot is a button with a label, reached with Tab and pressed with Enter, and carries `data-spot` with the canonical id.
 
 ## Accessibility of the board

@@ -73,7 +73,8 @@ export function targetsFor(view: GameView, hints: GameHints, mode: PlaceMode): T
 /** Only this middle part of a road spot counts, so that a tap near its end means the corner there. */
 const ROAD_PART = 0.35;
 
-function distance(p: Point, ends: readonly Point[]): number {
+/** How far a point is from a spot or a road. Of a road only the middle counts, without `skip` at both ends. */
+export function distance(p: Point, ends: readonly Point[], skip = ROAD_PART): number {
   const [from, to] = ends;
   if (from === undefined) return Infinity;
   if (to === undefined) return Math.hypot(p.x - from.x, p.y - from.y);
@@ -81,7 +82,7 @@ function distance(p: Point, ends: readonly Point[]): number {
     x: from.x + (to.x - from.x) * k,
     y: from.y + (to.y - from.y) * k,
   });
-  const [a, b] = [part(ROAD_PART), part(1 - ROAD_PART)];
+  const [a, b] = [part(skip), part(1 - skip)];
   const length = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
   const along = ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / (length || 1);
   const k = Math.min(1, Math.max(0, along));

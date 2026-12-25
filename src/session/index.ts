@@ -21,6 +21,7 @@ export {
   freePortPlaces,
   gameReplaySchema,
   hashState,
+  longestRouteThrough,
   mapIssues,
   maxVictoryTarget,
   projectFor,

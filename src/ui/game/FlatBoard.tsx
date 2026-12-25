@@ -16,6 +16,9 @@ interface FlatBoardProps {
   room: number | null;
   /** The spot that was tapped, or else the tile. Both are null for a tap on the sea. */
   onPick: (target: Target | null, tile: string | null) => void;
+  /** The route to light up, and what a tap on a road piece does. Left out where roads cannot be asked about. */
+  route?: readonly string[];
+  onRoad?: (edge: string) => void;
 }
 
 /** The flat board behind the controls, for devices that cannot draw the 3D one, or for who prefers it. */
