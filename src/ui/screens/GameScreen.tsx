@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Action, Resource, SeatId } from '@/engine';
 import { t } from '@/i18n';
-import { COSTS } from '@/session';
+import { COSTS, computerSeat, type Pace } from '@/session';
 import {
+  useProfileStore,
   useResumeStore,
   useScreenStore,
   useSessionStore,
@@ -12,6 +13,8 @@ import {
 import { Art, Die } from '../art';
 import { SeatPaints } from '../board/SeatPaints';
 import { Button } from '../components/Button';
+import { Bar } from '../components/Options';
+import { ComputerContext } from '../opponent/ComputerSign';
 import { Dialog } from '../components/Dialog';
 import { MenuPage, Waiting } from '../components/MenuPage';
 import { HelpMark } from '../help/HelpMark';
@@ -80,9 +83,14 @@ export function GameScreen() {
 }
 
 function Painted({ session }: { session: ActiveSession }) {
+  const lobby = useObservable(session.lobby);
+  const computer = useMemo(() => (lobby === null ? null : computerSeat(lobby)), [lobby]);
   return (
-    <SeatPaints lobby={useObservable(session.lobby)}>
-      <GameBody session={session} />
+    <SeatPaints lobby={lobby}>
+      <ComputerContext value={computer}>
+        {/* "Play again" brings a new game to the same screen: nothing of the old one stays. */}
+        <GameBody key={lobby?.sessionId} session={session} computer={computer !== null} />
+      </ComputerContext>
     </SeatPaints>
   );
 }
@@ -107,7 +115,7 @@ interface Note {
 }
 const NOTE_MS = 4000;
 
-function GameBody({ session }: { session: ActiveSession }) {
+function GameBody({ session, computer }: { session: ActiveSession; computer: boolean }) {
   const navigate = useScreenStore((s) => s.navigate);
   /** A page to read lies over the game: no window may open on top of it (D-099). */
   const reading = useScreenStore((s) => s.screen !== 'game');
@@ -124,6 +132,12 @@ function GameBody({ session }: { session: ActiveSession }) {
   const summary = useObservable(session.summary);
   const clock = useObservable(session.clock);
   const play = useSoundStore((s) => s.play);
+  const playAgain = useSessionStore((s) => s.playAgain);
+  const pace = useProfileStore((s) => s.pace) ?? 'normal';
+  const choosePace = (next: Pace) => {
+    useProfileStore.getState().setPace(next);
+    if (session.role === 'host') session.setPace(next);
+  };
   const [note, setNote] = useState<Note | null>(null);
   /** The spot that was tapped, and whether its piece is on its way to the host. */
   const [preview, setPreview] = useState<{ target: Target; sent: boolean } | null>(null);
@@ -177,7 +191,7 @@ function GameBody({ session }: { session: ActiveSession }) {
     const [seat, ...others] = session.pausedSeats.get();
     if (seat !== undefined && others.length === 0) callBack(seat);
   }, [session, takeCallBack, callBack]);
-  const { show, revealed, rolling, flying, landed, news, skip } = useShow(events, view);
+  const { show, revealed, rolling, flying, landed, news, skip } = useShow(events, view, computer);
   useEffect(loadCardPictures, []);
   useSounds(events, view, show, landed);
   useTicking(clock, view, hints);
@@ -338,6 +352,11 @@ function GameBody({ session }: { session: ActiveSession }) {
     targets.find((x) => x.id === preview?.target.id && x.piece === preview.target.piece) ?? null;
   const pick = (target: Target | null, tile: string | null) => {
     if (preview?.sent === true || covered) return;
+    // While the computer is waited for, a tap only ends the wait: it places and selects nothing.
+    if (computer && session.role === 'host' && session.skipWait()) {
+      setTapped(null);
+      return;
+    }
     setBuying(false);
     setPreview(target === null ? null : { target, sent: false });
     // A tap beside a preview only takes it away; a second tap on a tile closes its card.
@@ -389,6 +408,8 @@ function GameBody({ session }: { session: ActiveSession }) {
   };
 
   const over = phase === 'GAME_OVER';
+  /** Leaving ends the game for others too; against the computer there are none. */
+  const closes = session.role === 'host' && !computer;
   const drawn = view.config.board.map;
   const canAct = phase === 'MAIN' && hints.myTurn && !hints.placingFreeRoad && !rolling;
   const notNow = canAct
@@ -898,6 +919,21 @@ function GameBody({ session }: { session: ActiveSession }) {
               {t(flat || no3D ? 'menu.board3D' : 'menu.boardFlat')}
             </Button>
             <VolumeSlider />
+            {computer ? (
+              <div className="menu-pace">
+                <Bar
+                  label={t('computer.pace')}
+                  value={pace}
+                  options={(['normal', 'fast'] as const).map((value) => ({
+                    value,
+                    text: t(`computer.pace.${value}`),
+                  }))}
+                  onChange={(v) => {
+                    choosePace(v as Pace);
+                  }}
+                />
+              </div>
+            ) : null}
           </div>
           {/* Beside the way out, so that a drawn map does not make the menu higher than a small phone. */}
           <div className={drawn === undefined ? 'menu-grid' : 'menu-grid grid-cols-3'}>
@@ -920,7 +956,7 @@ function GameBody({ session }: { session: ActiveSession }) {
               onClick={over || status === 'closed' ? goHome : open('leave')}
             >
               <Art name="door" size={22} />
-              {session.role === 'host' ? t('game.close') : t('game.leave')}
+              {closes ? t('game.close') : t('game.leave')}
             </Button>
           </div>
         </Dialog>
@@ -928,16 +964,16 @@ function GameBody({ session }: { session: ActiveSession }) {
       {dialog === 'leave' ? (
         <Dialog
           game
-          title={t(session.role === 'host' ? 'leave.titleHost' : 'leave.title')}
+          title={t(closes ? 'leave.titleHost' : 'leave.title')}
           onClose={closePanel}
           testId="leave"
         >
           <p className="text-center font-bold">
-            {t(session.role === 'host' ? 'leave.helpHost' : 'leave.help')}
+            {t(computer ? 'computer.leaveHelp' : closes ? 'leave.helpHost' : 'leave.help')}
           </p>
           <div className="flex flex-wrap justify-center gap-2">
             <Button variant="danger" onClick={goHome}>
-              {session.role === 'host' ? t('game.close') : t('game.leave')}
+              {closes ? t('game.close') : t('game.leave')}
             </Button>
             <Button onClick={closePanel}>{t('leave.stay')}</Button>
           </div>
@@ -1012,6 +1048,19 @@ function GameBody({ session }: { session: ActiveSession }) {
             setEnding('summary');
           }}
           onHome={goHome}
+          {...(computer
+            ? {
+                onPlayAgain: () => {
+                  void playAgain().then((r) => {
+                    if (!r.ok)
+                      setNote({
+                        kind: 'error',
+                        text: t('computer.againFailed', { reason: r.error.code }),
+                      });
+                  });
+                },
+              }
+            : {})}
           onClose={() => {
             setEnding('board');
           }}

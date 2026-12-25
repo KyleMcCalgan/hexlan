@@ -318,7 +318,7 @@ Each milestone ends with `lint`, `typecheck`, `test`, `check:docs` and `check:ba
 
 **Done when** all of these pass, no format in the table above has changed, and the owner has played a game and said whether the opponents feel right.
 
-**As built (2026-12-25), waiting for the owner:** `npm run dev`, then **Dev: play Relaxed** or **Dev: play Sharp** on the home screen. The buttons are not in the live app. Left for later: these games already count on the leaderboard and towards the replay limit like any other (BOT-M7), the texts on leaving still speak of "the others", and the lobby logic still allows renaming and recolouring the computer (BOT-M6).
+The rough buttons of step 11 have gone: the owner asked for the real screens at once, without a round of mockups, and for both on the live app (D-108).
 
 ### BOT-M6 Screens
 
@@ -335,6 +335,8 @@ Each milestone ends with `lint`, `typecheck`, `test`, `check:docs` and `check:ba
 
 **Done when** a game can be started in at most three taps from the home screen by somebody whose name is known, everything works offline, and the owner has seen pictures of each screen.
 
+**As built (2026-12-25, D-108):** Play > Against the computer > Play. The windows are in `src/ui/opponent/` and are loaded on demand. Each opponent has a drawn portrait and a colour of its own: Relaxed turquoise, Sharp violet, both chosen to stand out from every tile (green did not: its roads vanished on the forest). With reduced motion the computer uses the Fast waits. Tried in browsers only. Not looked at by eye: the pauses on the flat board and with reduced motion, and whether Fast cuts an animation short.
+
 ### BOT-M7 Around the game
 
 1. Leaderboard: a heading of its own, the main rivalry always a person, never suggested as the same player.
@@ -344,6 +346,8 @@ Each milestone ends with `lint`, `typecheck`, `test`, `check:docs` and `check:ba
 5. The trailer: [trailer-production](../13-assets-and-branding/trailer-production.md) does not allow the claim of playing against the computer until this is released.
 
 **Done when** each place has been checked in the running app and has a test where it counts something.
+
+**As built (2026-12-25):** steps 1 to 4. The leaderboard lists the computer under a heading of its own; replays against it have the same limit but count apart, and go first when the phone is full. Step 5 is left.
 
 ### BOT-M8 Tuning and release
 

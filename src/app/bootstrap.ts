@@ -68,6 +68,7 @@ export function bootstrap(): { applyUpdate: () => void } {
     ...createSessionDeps(__APP_VERSION__),
     history: useHistoryStore.getState(),
     replays: useReplayStore.getState(),
+    calm: () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     // For browser tests of a development build: `?steady-opponent` (never in a production build).
     ...(import.meta.env.DEV && new URLSearchParams(window.location.search).has('steady-opponent')
       ? { fixedOpponent: { random: () => 0.5 } }

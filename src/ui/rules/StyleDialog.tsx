@@ -7,10 +7,13 @@ import { Dialog } from '../components/Dialog';
 /** Ready-made rules, each with what makes it different. One tap picks one and sets every rule. */
 export function StyleDialog({
   style,
+  alone,
   onPick,
   onClose,
 }: {
   style: PresetId;
+  /** Against the computer, where no description may speak of the timer. */
+  alone: boolean;
   onPick: (id: PresetId) => void;
   onClose: () => void;
 }) {
@@ -30,7 +33,9 @@ export function StyleDialog({
             <span className="block text-lg leading-tight font-extrabold">
               {t(`rules.preset.${id}`)}
             </span>
-            <span className="block text-sm">{t(`rules.style.${id}`)}</span>
+            <span className="block text-sm">
+              {t(alone && id === 'twoPlayer' ? 'rules.style.twoPlayerAlone' : `rules.style.${id}`)}
+            </span>
           </span>
           {id === style ? <Art name="check" size={22} /> : null}
         </button>

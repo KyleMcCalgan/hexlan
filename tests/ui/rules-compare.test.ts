@@ -89,3 +89,18 @@ it('says in a few words what every group is set to', () => {
   expect(groupNow('supplies', full)).toBe('Standard amounts');
   expect(groupNow('supplies', change(full, { supplies: { roads: 33 } }))).toBe('Your own amounts');
 });
+
+describe('the rules of a game against the computer', () => {
+  const alone = change(two, { tradeMode: 'bankOnly', turnTimer: false });
+
+  it('do not count missing trading and timer as changes', () => {
+    expect(changedRules(alone, 'twoPlayer', true)).toEqual([]);
+    expect(changedRules(alone, 'twoPlayer')).not.toEqual([]);
+    expect(nearestStyle(alone, true)).toBe('twoPlayer');
+  });
+
+  it('do not speak of trading between players', () => {
+    expect(groupNow('trade', alone, true)).not.toBe(groupNow('trade', alone));
+    expect(groupNow('trade', alone, true)).not.toMatch(/bank only/i);
+  });
+});

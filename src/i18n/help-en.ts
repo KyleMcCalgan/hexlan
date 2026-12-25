@@ -340,6 +340,23 @@ export const helpEn = {
   'options.trade': '**Player trading:** on, or only with the bank.',
   'options.friendly': '**Friendly Robber:** on or off.',
 
+  // Against the computer
+  'computer.title': 'Against the computer',
+  'computer.lead':
+    'You can play alone, one against one, at any time and without a connection. Tap "{uiPlay}" and then "{uiComputer}".',
+  'computer.who': 'The two opponents',
+  'computer.relaxed': '**Relaxed** builds and expands, and mostly leaves you in peace.',
+  'computer.sharp':
+    '**Sharp** plans ahead, races you to good places and sends the Robber where it hurts.',
+  'computer.differs': 'What is different',
+  'computer.differs1': 'The rules for two apply, with **{targetTwo} points** to win.',
+  'computer.differs2': 'You both trade with the bank and at harbours, not with each other.',
+  'computer.differs3':
+    'There is no turn timer, and the game waits for you. Leave whenever you like and go on later.',
+  'computer.fair': 'Does it play fair?',
+  'computer.fair1':
+    'Yes. It sees neither your cards nor the dice to come, and the dice are the same for both of you. Like an attentive player, Sharp does remember which cards you have received and spent.',
+
   // Connecting
   'connect.title': 'Connecting phones',
   'connect.lead':

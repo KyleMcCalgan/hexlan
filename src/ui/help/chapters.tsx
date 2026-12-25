@@ -35,6 +35,7 @@ export const CHAPTERS = [
   'winning',
   'two',
   'options',
+  'computer',
   'connect',
   'trouble',
   'hosting',
@@ -70,6 +71,7 @@ export const CHAPTER_ART: Record<ChapterId, ArtName | null> = {
   winning: 'trophy',
   two: 'hand',
   options: 'list',
+  computer: null,
   connect: null,
   trouble: null,
   hosting: null,
@@ -357,6 +359,20 @@ const PAGES: Record<ChapterId, () => ReactNode> = {
             'options.friendly',
           ]}
         />
+      </Part>
+    </>
+  ),
+  computer: () => (
+    <>
+      <Lead k="computer.lead" />
+      <Part title="computer.who">
+        <Items keys={['computer.relaxed', 'computer.sharp']} />
+      </Part>
+      <Part title="computer.differs">
+        <Items keys={['computer.differs1', 'computer.differs2', 'computer.differs3']} />
+      </Part>
+      <Part title="computer.fair">
+        <P k="computer.fair1" />
       </Part>
     </>
   ),

@@ -72,6 +72,7 @@ export function WonDialog({
   onSummary,
   onHome,
   onClose,
+  onPlayAgain,
 }: {
   view: GameView;
   /** Null for the moment until the host's totals are here. */
@@ -81,6 +82,8 @@ export function WonDialog({
   onSummary: () => void;
   onHome: () => void;
   onClose: () => void;
+  /** Against the computer: another game at once. It is then the main thing to do. */
+  onPlayAgain?: () => void;
 }) {
   if (view.winner === null) return null;
   const list = standings(view);
@@ -150,10 +153,19 @@ export function WonDialog({
           <KeepMap map={map} />
         </div>
       )}
-      <div className="won-actions">
+      <div className="won-actions" data-again={onPlayAgain !== undefined}>
         {summary === null ? null : <RunningScore view={view} summary={summary} />}
+        {onPlayAgain === undefined ? null : (
+          <Button variant="primary" className="won-more text-lg" onClick={onPlayAgain}>
+            {t('computer.again')}
+          </Button>
+        )}
         {summary === null ? null : (
-          <Button variant="primary" className="won-more text-lg" onClick={onSummary}>
+          <Button
+            variant={onPlayAgain === undefined ? 'primary' : 'secondary'}
+            className={onPlayAgain === undefined ? 'won-more text-lg' : 'text-lg'}
+            onClick={onSummary}
+          >
             {t('end.summary')}
           </Button>
         )}

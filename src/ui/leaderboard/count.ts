@@ -34,6 +34,8 @@ export interface Rivalry {
   games: GameRecord[];
   /** This player first, then the others by wins. */
   players: Tally[];
+  /** Against the computer: counted apart, and never the main one (D-105). */
+  computer: boolean;
   /** Who has won the latest games in a row. */
   current: Streak;
   /** The most games anybody has won in a row; the later one when two are equal. */
@@ -97,8 +99,8 @@ function tally(games: readonly GameRecord[], id: SecretId, name: string): Tally 
 }
 
 /**
- * One entry per set of opponents: the one with the most games on top, the others by their latest game. `myName` is
- * what this player is called now. Every game counts, whatever its rules (owner's decision, D-081).
+ * One entry per set of opponents: the people with the most games on top, other people by their latest game, then the
+ * computer opponents. `myName` is what this player is called now. Every game counts, whatever its rules (owner's decision, D-081).
  */
 export function rivalries(
   records: readonly GameRecord[],
@@ -127,14 +129,20 @@ export function rivalries(
           b.wins - a.wins ||
           (a.name < b.name ? -1 : 1),
       );
-    return { key, games, players, ...streaks(games) };
+    const computer = ids.some((id) => computerLevel(id) !== null);
+    return { key, games, players, computer, ...streaks(games) };
   });
   // The groups are in the order of their latest games already.
-  const main = list.reduce<Rivalry | undefined>(
+  const people = list.filter((r) => !r.computer);
+  const main = people.reduce<Rivalry | undefined>(
     (best, r) => (best === undefined || r.games.length > best.games.length ? r : best),
     undefined,
   );
-  return main === undefined ? [] : [main, ...list.filter((r) => r !== main)];
+  return [
+    ...(main === undefined ? [] : [main]),
+    ...people.filter((r) => r !== main),
+    ...list.filter((r) => r.computer),
+  ];
 }
 
 /** Somebody from earlier games who could be the player in a seat. */

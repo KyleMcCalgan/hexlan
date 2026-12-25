@@ -15,7 +15,7 @@ export const GROUP_ART: Record<Group, ArtName> = {
 };
 
 /** What a group is set to, in a few words, so that most people need not open it. */
-export function groupNow(group: Group, config: GameConfig): string {
+export function groupNow(group: Group, config: GameConfig, alone = false): string {
   switch (group) {
     case 'board': {
       const { map, layout, balance } = config.board;
@@ -33,6 +33,8 @@ export function groupNow(group: Group, config: GameConfig): string {
         : t('rules.now.timerOff');
     case 'trade': {
       const rates = { any: config.portRates.generic, one: config.portRates.specific };
+      // Against the computer there is nobody to trade with, so it is not mentioned.
+      if (alone) return t('rules.now.harbours', { ...rates, bank: baseBankRate(config) });
       return config.tradeMode === 'standard'
         ? t('rules.now.trade', { ...rates, bank: baseBankRate(config) })
         : t('rules.now.bankOnly', rates);

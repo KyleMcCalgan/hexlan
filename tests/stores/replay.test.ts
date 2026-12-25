@@ -11,6 +11,7 @@ import {
 } from '../../src/persistence';
 import { textPacker } from '../../src/platform/pack-text';
 import type { TextPacker } from '../../src/stores/replay-store';
+import { COMPUTER_PLAYERS } from '../../src/session';
 import { gameId } from '../kit/record-kit';
 import { playedGame, storedGame } from '../kit/replay-kit';
 import { parsers } from '../kit/storage-kit';
@@ -29,6 +30,14 @@ function numbered(n: number): GameRecord {
     finishedAt: game.record.finishedAt + (n - 1) * 86_400_000,
   };
 }
+/** The same against the computer. */
+function againstComputer(n: number): GameRecord {
+  const record = numbered(n);
+  const players = record.players.map((p, i) =>
+    i === 1 ? { ...p, playerId: COMPUTER_PLAYERS.sharp } : p,
+  );
+  return { ...record, players };
+}
 const ids = (list: readonly { gameId: string }[]) => list.map((g) => g.gameId);
 
 async function freshStore() {
@@ -44,6 +53,7 @@ async function openApp(storage: AppStorage, packer: TextPacker = textPacker) {
     state,
     history: useHistoryStore,
     add: (n: number) => state().add(game.log, numbered(n)),
+    addComputer: (n: number) => state().add(game.log, againstComputer(n)),
     /** Waits for everything that is queued. */
     settle: () => state().open('nothing'),
     shown: () => ids(state().games),
@@ -273,6 +283,34 @@ describe('the limit, names and deleting', () => {
     // Pushed out, so neither asked for again nor taken.
     await app.add(2);
     expect(app.shown()).toHaveLength(11);
+  });
+
+  it('counts games against the computer apart, also after a restart', async () => {
+    const app = await openApp(storage);
+    await app.state().setLimit(10);
+    await app.add(1);
+    for (let n = 2; n <= 13; n += 1) await app.addComputer(n);
+    // Two of twelve have gone, and the older game with people is still there.
+    expect(app.shown()).toEqual([13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 1].map(gameId));
+    const again = await openApp(storage);
+    again.history.setState({ games: Array.from({ length: 12 }, (_, i) => againstComputer(i + 2)) });
+    await again.add(14);
+    expect(again.shown()).toHaveLength(12);
+    for (let n = 15; n <= 23; n += 1) await again.add(n);
+    expect(again.shown()).toHaveLength(20);
+    expect(again.shown()).not.toContain(gameId(1));
+    expect(again.shown()).toContain(gameId(4));
+  });
+
+  it('lets the computer games go first on a full phone, and never a game with people for one', async () => {
+    const app = await openApp(small(storage, 2));
+    await app.add(1);
+    await app.addComputer(3);
+    await app.add(2);
+    expect(app.shown()).toEqual([2, 1].map(gameId));
+    await app.addComputer(4);
+    expect(app.shown()).toEqual([2, 1].map(gameId));
+    expect(app.state().full).toBe(true);
   });
 
   it('does not ask for or take an old game that would go at once', async () => {

@@ -55,6 +55,7 @@ export type { LocalTable, LocalTableOptions } from './local-table';
 export { listSavedGames, loadSavedGame, removeSavedGame } from './saved-game';
 export type { SaveProblem, SavedGameInfo } from './saved-game';
 export {
+  COMPUTER_PAINT,
   COMPUTER_PLAYERS,
   computerGameConfig,
   computerLevel,

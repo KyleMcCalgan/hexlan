@@ -1,4 +1,4 @@
-import { useState, type ButtonHTMLAttributes } from 'react';
+import { useState, type ButtonHTMLAttributes, type Ref } from 'react';
 
 type Variant = 'primary' | 'secondary' | 'confirm' | 'quiet' | 'danger';
 
@@ -12,6 +12,7 @@ const VARIANT: Record<Variant, string> = {
 
 interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'disabled'> {
   variant?: Variant;
+  ref?: Ref<HTMLButtonElement>;
   /** Bigger text and height, for the main action of a screen. */
   large?: boolean;
   /** A small round button: icon above a short label. */

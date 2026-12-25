@@ -4,8 +4,10 @@ import type { AppStorage, RejoinEntry } from '../persistence';
 import {
   ClientSession,
   HostSession,
+  computerSeat,
   inspectPairingText,
   matchingPreset,
+  paintOf,
   type BotLevel,
   type SessionDeps,
   type SessionError,
@@ -40,12 +42,18 @@ interface SessionState {
   setPlayerName: (name: string) => void;
   /** Creates a host session. Replaces nothing: the caller must have discarded the old one. */
   createHost: (name: string) => { ok: true } | { ok: false; error: SessionError };
-  /** Starts a game against the computer at once (ADR-012). */
+  /**
+   * Starts a game against the computer (ADR-012), or with `lobby` only opens its lobby, for the rules and the map.
+   * While one is being opened, another call gets that one. Nothing is opened when `wanted` says no by then.
+   */
   playComputer: (
     level: BotLevel,
     name: string,
     botName: string,
-  ) => Promise<{ ok: true } | { ok: false; error: SessionError }>;
+    options?: { lobby?: boolean; wanted?: () => boolean },
+  ) => Promise<Done>;
+  /** After a game against the computer: a new one with the same opponent, rules, map and seats. */
+  playAgain: () => Promise<Done>;
   /** Starts joining from the host's offer text. The answer is on the returned session. */
   join: (
     offerText: string,
@@ -56,7 +64,11 @@ interface SessionState {
   discard: () => void;
 }
 
+type Done = { ok: true } | { ok: false; error: SessionError };
+
 const NO_DEPS: SessionError = { code: 'REFUSED', reason: 'NOT_CONFIGURED' };
+/** The game against the computer that is being opened, so that a double tap starts one. */
+let opening: Promise<Done> | null = null;
 
 /** This player's id (D-081) and the colour they chose last (D-090), for a new session. */
 function ownProfile(): { playerId?: SecretId; paint?: string } {
@@ -126,26 +138,74 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     set({ session: created.session, playerName: name, style });
     return { ok: true };
   },
-  playComputer: async (level, name, botName) => {
-    const { deps } = get();
-    if (deps === null) return { ok: false, error: NO_DEPS };
-    const created = await HostSession.createComputerGame(deps, {
-      hostName: name,
-      ...ownProfile(),
-      level,
-      botName,
-      saves: () => get().storage?.saves ?? null,
+  playComputer: (level, name, botName, options = {}) => {
+    opening ??= (async (): Promise<Done> => {
+      const { deps } = get();
+      if (deps === null) return { ok: false, error: NO_DEPS };
+      const created = await HostSession.createComputerGame(deps, {
+        hostName: name,
+        ...ownProfile(),
+        level,
+        botName,
+        pace: useProfileStore.getState().pace ?? 'normal',
+        saves: () => get().storage?.saves ?? null,
+      });
+      if (!created.ok) return created;
+      const { session } = created;
+      const stale = () => get().session !== null || options.wanted?.() === false;
+      let started: Awaited<ReturnType<HostSession['start']>> = { ok: true };
+      if (!stale() && options.lobby !== true) started = await session.start();
+      if (!started.ok || stale()) {
+        void session.leave();
+        return started;
+      }
+      const lobby = session.lobby.get();
+      set({
+        session,
+        playerName: name,
+        style: lobby === null || options.lobby !== true ? null : 'twoPlayer',
+      });
+      return { ok: true };
+    })().finally(() => {
+      opening = null;
     });
-    if (!created.ok) return created;
-    const { session } = created;
-    // A second tap while the opponent was loading: the first game stands.
-    const started = get().session === null ? await session.start() : null;
-    if (started?.ok !== true || get().session !== null) {
-      void session.leave();
-      return started?.ok === false ? started : { ok: true };
-    }
-    set({ session, style: null });
-    return { ok: true };
+    return opening;
+  },
+  playAgain: () => {
+    opening ??= (async (): Promise<Done> => {
+      const { deps, session: old } = get();
+      if (deps === null || old?.role !== 'host') return { ok: false, error: NO_DEPS };
+      const lobby = old.lobby.get();
+      const bot = lobby === null ? null : computerSeat(lobby);
+      const me = lobby?.seats.find((s) => s.isHost);
+      const other = lobby?.seats.find((s) => s.seat === bot?.seat);
+      if (lobby === null || bot === null || !me?.colour || !other?.colour)
+        return { ok: false, error: NO_DEPS };
+      const created = await HostSession.createComputerGame(deps, {
+        hostName: me.name,
+        ...ownProfile(),
+        paint: paintOf({ colour: me.colour, paint: me.paint }),
+        level: bot.level,
+        botName: other.name,
+        botPaint: paintOf({ colour: other.colour, paint: other.paint }),
+        config: lobby.config,
+        pace: useProfileStore.getState().pace ?? 'normal',
+        saves: () => get().storage?.saves ?? null,
+      });
+      if (!created.ok) return created;
+      const { session } = created;
+      const started = await session.start();
+      if (!started.ok || get().session !== old) {
+        void session.leave();
+        return started;
+      }
+      // The new one takes its place at once, so that no screen finds itself without a game.
+      set({ session, leaving: old.leave() });
+      return { ok: true };
+    })().finally(() => {
+      opening = null;
+    });
+    return opening;
   },
   join: async (offerText, name, options) => {
     const { deps, rejoin } = get();

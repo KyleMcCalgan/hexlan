@@ -261,6 +261,8 @@ export interface BotSeatInput {
   playerId: SecretId;
   /** Nobody uses it; a saved game needs one for every seat but the host's. */
   seatToken: SecretId;
+  /** The colour it would like (D-105). Without one it takes that of its shape. */
+  paint?: string;
 }
 
 /** Seats a computer player in the first empty seat. It is there, and ready, at once. */
@@ -276,13 +278,40 @@ export function addBot(host: HostLobby, actor: SeatId, input: BotSeatInput): Lob
   const next = withSeat(host, seat, {
     name: uniqueName(name, otherNames(lobby, seat)),
     colour,
-    paint: nearestFreePaint(CLASSIC_PAINT[colour], otherPaints(lobby, seat)),
+    paint: nearestFreePaint(input.paint ?? CLASSIC_PAINT[colour], otherPaints(lobby, seat)),
     state: 'connected',
     ready: true,
     isBot: true,
     playerId: input.playerId,
   });
   return success({ ...next, tokens: { ...host.tokens, [seat]: input.seatToken } }, [CHANGED], seat);
+}
+
+/**
+ * Puts another opponent in the computer's seat: name, player id and colour change together. It keeps the seat, the
+ * shape and the token. A colour too near a person's gives way to the nearest free one.
+ */
+export function setBot(
+  host: HostLobby,
+  actor: SeatId,
+  input: Omit<BotSeatInput, 'seatToken'>,
+): LobbyResult {
+  const { lobby } = host;
+  if (actor !== lobby.hostSeat) return fail('NOT_HOST');
+  if (lobby.status !== 'open') return fail('NOT_OPEN');
+  const bot = lobby.seats.find((s) => s.isBot === true);
+  if (bot === undefined || bot.colour === null) return fail('NO_SUCH_SEAT');
+  const name = normaliseName(input.name);
+  if (name === null) return fail('BAD_NAME');
+  const paint = input.paint ?? CLASSIC_PAINT[bot.colour];
+  return success(
+    withSeat(host, bot.seat, {
+      name: uniqueName(name, otherNames(lobby, bot.seat)),
+      paint: nearestFreePaint(paint, otherPaints(lobby, bot.seat)),
+      playerId: input.playerId,
+    }),
+    [CHANGED],
+  );
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -401,6 +430,8 @@ export function setProfile(
   if (seat === undefined) return fail('NO_SUCH_SEAT');
   if (actor !== target && actor !== lobby.hostSeat) return fail('NOT_OWNER');
   if (!isOccupied(seat)) return fail('SEAT_NOT_OCCUPIED');
+  // The computer's name and colour follow from which opponent it is.
+  if (seat.isBot === true) return fail('CANNOT_TARGET_BOT');
   const changes: Partial<LobbySeat> = {};
   if (patch.name !== undefined) {
     const name = normaliseName(patch.name);

@@ -1,8 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import type { SeatId } from '@/engine';
 import { t } from '@/i18n';
 import type { LobbySeat, LobbyState, StartBlocker } from '@/protocol';
-import { paintOf, type SessionError } from '@/session';
+import { computerSeat, paintOf, type BotLevel, type SessionError } from '@/session';
 import { useScreenStore, useSessionStore, type ActiveSession } from '@/stores';
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
@@ -19,6 +19,8 @@ import { paintName } from '../lobby/paint-name';
 import { SeatDialog } from '../lobby/SeatDialog';
 import { useRememberPaint } from '../lobby/use-remember-paint';
 import { LobbyMap } from '../maps/LobbyMap';
+import { OpponentDialog } from '../opponent/on-demand';
+import { Portrait } from '../opponent/Portrait';
 import { PairingSheet } from './PairingSheet';
 
 export function LobbyScreen() {
@@ -146,9 +148,12 @@ function LobbyView({ session }: { session: ActiveSession }) {
   }
 
   const isHost = session.role === 'host';
+  /** The computer's seat; with one, this is a game for one person. */
+  const computer = computerSeat(lobby);
   const leave = () => {
     // The one question on the way out: a wrong tap would cost everybody their connection (D-103).
-    if (isHost && lobby.seats.some((s) => !s.isHost && isTaken(s))) setLeaving(true);
+    if (isHost && computer === null && lobby.seats.some((s) => !s.isHost && isTaken(s)))
+      setLeaving(true);
     else goHome();
   };
   // One reason at a time; the ticks in the rows show the rest.
@@ -163,7 +168,7 @@ function LobbyView({ session }: { session: ActiveSession }) {
   const allTaken = lobby.seats.every(isTaken);
 
   return (
-    <MenuPage title={t('lobby.title')} onLeave={leave}>
+    <MenuPage title={t(computer === null ? 'lobby.title' : 'computer.title')} onLeave={leave}>
       {connection === 'unstable' ? (
         <p role="status" className="menu-notice">
           {t('lobby.connection.unstable')}
@@ -196,7 +201,7 @@ function LobbyView({ session }: { session: ActiveSession }) {
         </p>
       )}
 
-      <SamePlayerNotice session={session} lobby={lobby} />
+      {computer === null ? <SamePlayerNotice session={session} lobby={lobby} /> : null}
       <ul className="flex flex-col gap-2" data-testid="seat-list" aria-label={t('lobby.seats')}>
         {lobby.seats.map((seat) => (
           <li key={seat.seat} data-testid={`seat-${seat.seat}`} className="flex flex-col">
@@ -219,7 +224,9 @@ function LobbyView({ session }: { session: ActiveSession }) {
               <SeatRow
                 seat={seat}
                 isMe={seat.seat === mySeat}
-                {...(seat.seat === mySeat && !started
+                computer={seat.seat === computer?.seat ? computer.level : null}
+                alone={computer !== null}
+                {...(seat.seat === mySeat && computer === null && !started
                   ? {
                       onReady: (ready: boolean) => {
                         void session.setReady(ready);
@@ -238,7 +245,7 @@ function LobbyView({ session }: { session: ActiveSession }) {
           </li>
         ))}
       </ul>
-      {isHost && !started && allTaken && lobby.seats.length < 4 ? (
+      {isHost && computer === null && !started && allTaken && lobby.seats.length < 4 ? (
         <p className="text-center text-sm text-ink-700">{t('lobby.full')}</p>
       ) : null}
 
@@ -275,10 +282,12 @@ function LobbyView({ session }: { session: ActiveSession }) {
                 {isHost ? t('lobby.rules') : t('lobby.rulesView')}
               </span>
               <span data-testid="rules-summary" className="text-sm text-ink-700">
-                {t('lobby.rulesSummary', {
-                  players: lobby.config.playerCount,
-                  target: lobby.config.victoryTarget,
-                })}
+                {computer === null
+                  ? t('lobby.rulesSummary', {
+                      players: lobby.config.playerCount,
+                      target: lobby.config.victoryTarget,
+                    })
+                  : t('computer.rulesSummary', { target: lobby.config.victoryTarget })}
               </span>
             </span>
             <Art name="chevron" size={18} />
@@ -339,7 +348,17 @@ function LobbyView({ session }: { session: ActiveSession }) {
           </div>
         </Dialog>
       ) : null}
-      {edited === undefined ? null : (
+      {edited === undefined ? null : edited.seat === computer?.seat && session.role === 'host' ? (
+        <Suspense fallback={null}>
+          <OpponentDialog
+            level={computer.level}
+            session={session}
+            onClose={() => {
+              setEditing(null);
+            }}
+          />
+        </Suspense>
+      ) : (
         <SeatDialog
           key={edited.seat}
           seat={edited}
@@ -362,11 +381,17 @@ function LobbyView({ session }: { session: ActiveSession }) {
 function SeatRow({
   seat,
   isMe,
+  computer,
+  alone,
   onReady,
   onEdit,
 }: {
   seat: LobbySeat;
   isMe: boolean;
+  /** Which opponent sits here, when it is the computer. */
+  computer: BotLevel | null;
+  /** A game against the computer: nobody has to say they are ready. */
+  alone: boolean;
   onReady?: (ready: boolean) => void;
   onEdit?: () => void;
 }) {
@@ -383,8 +408,14 @@ function SeatRow({
     <>
       {seat.colour === null ? (
         <span className="seat-ring" aria-hidden="true" />
-      ) : (
+      ) : computer === null ? (
         <SeatBadge seat={colourIndex(seat.colour)} size={40} />
+      ) : (
+        // Its picture, with the shape and colour of its pieces in the corner.
+        <span className="seat-computer">
+          <Portrait level={computer} size={48} />
+          <SeatBadge seat={colourIndex(seat.colour)} size={22} />
+        </span>
       )}
       <span className="flex min-w-0 flex-col items-start gap-1">
         <span className="flex w-full min-w-0 items-center gap-1">
@@ -397,7 +428,8 @@ function SeatRow({
             ? t('colour.none')
             : paintName(paintOf({ colour: seat.colour, paint: seat.paint }))}
         </span>
-        {seat.isHost || seat.state !== 'connected' ? (
+        {computer !== null ? <span className="chip px-2">{t('computer.chip')}</span> : null}
+        {(seat.isHost && !alone) || seat.state !== 'connected' ? (
           <span className="flex flex-wrap gap-1">
             {seat.isHost ? <span className="chip chip-award px-2">{t('common.host')}</span> : null}
             {seat.state === 'connected' ? null : (
@@ -420,10 +452,10 @@ function SeatRow({
       ) : (
         <button type="button" className="seat" aria-haspopup="dialog" onClick={onEdit}>
           {who}
-          <span className="sr-only">{t('lobby.edit')}</span>
+          <span className="sr-only">{t(computer === null ? 'lobby.edit' : 'computer.change')}</span>
         </button>
       )}
-      {onReady === undefined ? (
+      {alone ? null : onReady === undefined ? (
         <span className="ready">
           {tick}
           <span>{seat.ready ? t('lobby.ready') : t('lobby.notReady')}</span>

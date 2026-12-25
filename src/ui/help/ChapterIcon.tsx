@@ -2,6 +2,7 @@ import { Art } from '../art';
 import { CHAPTER_ART, type ChapterId } from './chapters';
 
 const LINES: Partial<Record<ChapterId, string>> = {
+  computer: 'M10 16h28v24H10zM24 16V8M18 26v3M30 26v3M19 35h10',
   connect: 'M8 10h11v28H8zM29 10h11v28H29zM12.5 33h2M33.5 33h2M22 20l4 4-4 4',
   trouble: 'M24 7L43 40H5zM24 19v10M24 34v.5',
   hosting: 'M6 15h32v19H6zM42 21v7M13 21v7M20 21v7M27 21v7',

@@ -79,6 +79,9 @@ export class ComputerSeat {
   private timer: unknown = null;
   /** When the running wait is over. */
   private due = 0;
+  /** What the running wait is for, and since when: a change of pace works on it. */
+  private cause: readonly GameEvent[] = [];
+  private since = 0;
 
   constructor(private readonly o: ComputerSeatOptions) {
     const random = o.deps.fixedOpponent?.random ?? (() => o.deps.random32() / 0x1_0000_0000);
@@ -123,17 +126,52 @@ export class ComputerSeat {
 
   /** Waits for what has just happened to be seen, then moves if the game is waiting for it. */
   wait(events: readonly GameEvent[]): void {
-    const { deps, person, pace } = this.o;
-    const now = deps.now();
-    const ms = deps.fixedOpponent === undefined ? waitAfter(events, person, pace()) : 0;
+    const now = this.o.deps.now();
+    const due = now + this.length(events);
     // A wait that is still running is never cut short.
-    const due = Math.max(this.timer === null ? 0 : this.due, now + ms);
+    if (this.timer !== null && this.due > due) return;
+    this.cause = events;
+    this.since = now;
+    this.run(due);
+  }
+
+  /** The pace has changed: the running wait gets its new length. */
+  repace(): void {
+    if (this.timer !== null) this.run(this.since + this.length(this.cause));
+  }
+
+  /** Moves at once, if a wait is running and the game is waiting for the computer. Says whether it did. */
+  skip(): boolean {
+    const state = this.o.state();
+    if (this.timer === null || state?.winner !== null) return false;
+    const { seat } = this.o;
+    const { phase, activeSeat, discardsOwed } = state.turn;
+    // Never in the person's own turn.
+    if (activeSeat !== seat || (phase === 'DISCARD' && (discardsOwed[seat] ?? 0) === 0))
+      return false;
+    this.stop();
+    this.move();
+    return true;
+  }
+
+  private length(events: readonly GameEvent[]): number {
+    const { deps, person, pace } = this.o;
+    if (deps.fixedOpponent !== undefined) return 0;
+    // With reduced motion there is less to watch, so the shorter waits do.
+    return waitAfter(events, person, deps.calm?.() === true ? 'fast' : pace());
+  }
+
+  private run(due: number): void {
+    const { deps } = this.o;
     this.stop();
     this.due = due;
-    this.timer = deps.timers.setTimeout(() => {
-      this.timer = null;
-      this.move();
-    }, due - now);
+    this.timer = deps.timers.setTimeout(
+      () => {
+        this.timer = null;
+        this.move();
+      },
+      Math.max(0, due - deps.now()),
+    );
   }
 
   stop(): void {

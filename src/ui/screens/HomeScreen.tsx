@@ -11,7 +11,6 @@ import {
 import { Art, Die } from '../art';
 import { Backdrop, Sprig } from '../art/Scenery';
 import { Button } from '../components/Button';
-import { DevComputer } from '../home/DevComputer';
 import { Dialog } from '../components/Dialog';
 import { InstallGuide } from '../components/InstallGuide';
 import { ResumeCard } from '../components/ResumeCard';
@@ -60,7 +59,6 @@ export function HomeScreen({ onApplyUpdate }: HomeScreenProps) {
       <div className="home-side">
         <Logo />
         <UpdateChip onApply={onApplyUpdate} />
-        {import.meta.env.DEV && session === null ? <DevComputer /> : null}
         {session === null ? (
           <ResumeCard />
         ) : (

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { GameRecord, GameReplay, ReplayLog, SecretId } from '../engine';
 import type { AppStorage, ReplayLimit, ReplaySettings, StoredReplay } from '../persistence';
-import { buildReplay, describeReplay, type ReplayKeeper } from '../session';
+import { buildReplay, computerLevel, describeReplay, type ReplayKeeper } from '../session';
 import { useHistoryStore } from './history-store';
 import { logOf, matchesRecord, packReplay, unpackReplay, type TextPacker } from './replay-data';
 
@@ -89,10 +89,20 @@ export const useReplayStore = create<ReplayState>((set, get) => {
 
   const find = (gameId: SecretId): StoredReplay | undefined =>
     get().games.find((g) => g.gameId === gameId);
-  const counted = (): number[] =>
-    get()
-      .games.filter((g) => !g.kept)
-      .map((g) => g.finishedAt);
+  /** Games against the computer that have just ended: their record may not be in the history yet. */
+  const alone = new Set<SecretId>();
+  const byComputer = (record: GameRecord): boolean =>
+    record.players.some((p) => computerLevel(p.playerId) !== null);
+  /**
+   * The games that count towards the limit, the newest first. Those against the computer count apart, so that a few
+   * evenings alone never push out a game with people.
+   */
+  const counted = (computer: boolean): StoredReplay[] => {
+    const records = useHistoryStore.getState().games.filter(byComputer);
+    const ids = new Set([...alone, ...records.map((r) => r.gameId)]);
+    return get().games.filter((g) => !g.kept && ids.has(g.gameId) === computer);
+  };
+  const times = (computer: boolean): number[] => counted(computer).map((g) => g.finishedAt);
   const show = (head: StoredReplay): void => {
     set({
       games: [head, ...get().games.filter((g) => g.gameId !== head.gameId)].sort(newestFirst),
@@ -127,9 +137,7 @@ export const useReplayStore = create<ReplayState>((set, get) => {
   };
   const prune = async (limit: ReplayLimit): Promise<boolean> => {
     if (limit === null) return false;
-    const over = get()
-      .games.filter((g) => !g.kept)
-      .slice(limit);
+    const over = [false, true].flatMap((computer) => counted(computer).slice(limit));
     for (const g of over) await discard(g.gameId);
     if (over.length > 0) await saveSettings();
     return over.length > 0;
@@ -153,7 +161,9 @@ export const useReplayStore = create<ReplayState>((set, get) => {
     const { saving, limit } = get();
     if (storage === null || packer === null || !saving) return;
     if (find(gameId) !== undefined || gone.includes(gameId)) return;
-    if (!stays(finishedAt, counted(), limit)) return;
+    const computer = byComputer(record);
+    if (computer) alone.add(gameId);
+    if (!stays(finishedAt, times(computer), limit)) return;
     await breathe();
     const game = buildReplay(gameId, log);
     if (game === null || !matchesRecord(game, record)) return;
@@ -169,9 +179,12 @@ export const useReplayStore = create<ReplayState>((set, get) => {
         await erase(gameId);
         // Only a full phone is worth older games.
         if (!isFull(error)) return;
-        const oldest = get()
-          .games.filter((g) => !g.kept && g.finishedAt < finishedAt)
-          .at(-1);
+        // Those against the computer go first, and such a game never costs one with people.
+        const older = (list: StoredReplay[]) =>
+          list.filter((g) => g.finishedAt < finishedAt).at(-1);
+        const oldest = computer
+          ? older(counted(true))
+          : (counted(true).at(-1) ?? older(counted(false)));
         if (oldest === undefined) {
           set({ full: true });
           return;
@@ -269,7 +282,10 @@ export const useReplayStore = create<ReplayState>((set, get) => {
     setLook: (look) => {
       void choose({ look });
     },
-    tooMany: (limit) => (limit === null ? 0 : Math.max(0, counted().length - limit)),
+    tooMany: (limit) =>
+      limit === null
+        ? 0
+        : [false, true].reduce((n, c) => n + Math.max(0, counted(c).length - limit), 0),
     setLimit: (limit) => {
       void choose({ limit });
       return run(async () => {
@@ -291,13 +307,14 @@ export const useReplayStore = create<ReplayState>((set, get) => {
         const at = new Map(useHistoryStore.getState().games.map((r) => [r.gameId, r.finishedAt]));
         // A game without a record here counts as new.
         const when = (id: SecretId): number => at.get(id) ?? Number.MAX_SAFE_INTEGER;
-        const times = counted();
+        // Other phones only ever have games with people.
+        const taken = times(false);
         const fits = new Set<SecretId>();
         const asked = [...new Set(gameIds)].filter((id) => !find(id) && !gone.includes(id));
         // The newest first: an older one must not take the place of a newer one asked for with it.
         for (const id of [...asked].sort((a, b) => when(b) - when(a))) {
-          if (!stays(when(id), times, limit)) break;
-          times.push(when(id));
+          if (!stays(when(id), taken, limit)) break;
+          taken.push(when(id));
           fits.add(id);
         }
         const wanted = asked.filter((id) => fits.has(id));

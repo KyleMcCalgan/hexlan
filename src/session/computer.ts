@@ -24,6 +24,12 @@ export const COMPUTER_PLAYERS: Readonly<Record<BotLevel, SecretId>> = {
   sharp: 'computer-sharp-0000001',
 };
 
+/** The colour each would like (D-105): clear of the four ready ones and of every tile, so that its roads stand out. */
+export const COMPUTER_PAINT: Readonly<Record<BotLevel, string>> = {
+  relaxed: '#16d0c8',
+  sharp: '#932dd5',
+};
+
 /** The seat token of the computer's seat. Nobody uses it; a saved game needs one. */
 export const COMPUTER_TOKEN: SecretId = 'computer-seat-token-00';
 

@@ -5,6 +5,7 @@ import { Art } from '../art';
 import { SeatBadge } from '../board/SeatMarker';
 import { QuickStats } from '../game/Hud';
 import { colourIndex } from '../game/format';
+import { ComputerSign } from '../opponent/ComputerSign';
 
 /** The top of the upright screen: the other players with all their numbers, the menu, own points and the time. */
 export function TopStrip({
@@ -63,6 +64,7 @@ export function TopStrip({
                 }}
               >
                 <SeatBadge seat={colourIndex(seat.colour)} size={one ? 28 : 22} onDark />
+                <ComputerSign seat={id} size={28} />
                 <span className={`min-w-0 grow text-left ${wraps ? 'up-long-name' : 'truncate'}`}>
                   {seat.name}
                 </span>

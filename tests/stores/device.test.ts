@@ -238,3 +238,19 @@ describe('what the device remembers', () => {
     expect(app.useHistoryStore.getState().games).toEqual([record]);
   });
 });
+
+describe('what is chosen for games against the computer', () => {
+  it('is remembered, and nothing is stored before it is chosen', async () => {
+    const storage = memoryStorage(parsers);
+    const first = await openApp();
+    await first.connectDevice(storage, newId);
+    expect(await storage.profile.get('me')).not.toHaveProperty('opponent');
+    first.useProfileStore.getState().setOpponent('sharp');
+    first.useProfileStore.getState().setPace('fast');
+    await settle();
+
+    const second = await openApp();
+    await second.connectDevice(storage, () => pid('x'));
+    expect(second.useProfileStore.getState()).toMatchObject({ opponent: 'sharp', pace: 'fast' });
+  });
+});

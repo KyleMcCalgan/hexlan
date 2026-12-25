@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { t } from '@/i18n';
 import type { GameConfigPatch } from '@/engine';
-import { CONFIG_RANGES, maxVictoryTarget, type SessionResult } from '@/session';
+import { CONFIG_RANGES, computerSeat, maxVictoryTarget, type SessionResult } from '@/session';
 import { useScreenStore, useSessionStore } from '@/stores';
 import { Art } from '../art';
 import { Button } from '../components/Button';
@@ -48,8 +48,10 @@ export function RulesScreen() {
   const config = lobby.config;
   const host = session.role === 'host' ? session : null;
   const locked = host === null || lobby.status !== 'open';
-  const style = picked ?? nearestStyle(config);
-  const changed = changedRules(config, style);
+  /** A game against the computer: what it does not offer is not shown. */
+  const alone = computerSeat(lobby) !== null;
+  const style = picked ?? nearestStyle(config, alone);
+  const changed = changedRules(config, style, alone);
 
   const report = (r: SessionResult) => {
     setError(
@@ -98,7 +100,9 @@ export function RulesScreen() {
     <MenuPage title={t('rules.title')} wide onBack={leave}>
       <div className="rules" data-testid="rules">
         {locked ? (
-          <p className="rules-wide text-center text-sm text-ink-700">{t('rules.readOnly')}</p>
+          <p className="rules-wide text-center text-sm text-ink-700">
+            {t(alone ? 'computer.rulesFixed' : 'rules.readOnly')}
+          </p>
         ) : null}
         {open === null && notice !== null ? <div className="rules-wide">{notice}</div> : null}
         <div className="rules-main">
@@ -117,30 +121,32 @@ export function RulesScreen() {
               <Art name="chevron" size={18} />
             </button>
           )}
-          <fieldset className="card-row rules-box" aria-label={t('rules.playerCount')}>
-            <span className="font-extrabold" aria-hidden={!locked}>
-              {t('rules.playerCount')}
-            </span>
-            {locked ? (
-              <strong className="text-lg">{config.playerCount}</strong>
-            ) : (
-              <span className="bar">
-                {([2, 3, 4] as const).map((n) => (
-                  <label key={n}>
-                    <input
-                      type="radio"
-                      name="players"
-                      checked={config.playerCount === n}
-                      onChange={() => {
-                        void setPlayers(n);
-                      }}
-                    />
-                    <span>{n}</span>
-                  </label>
-                ))}
+          {alone ? null : (
+            <fieldset className="card-row rules-box" aria-label={t('rules.playerCount')}>
+              <span className="font-extrabold" aria-hidden={!locked}>
+                {t('rules.playerCount')}
               </span>
-            )}
-          </fieldset>
+              {locked ? (
+                <strong className="text-lg">{config.playerCount}</strong>
+              ) : (
+                <span className="bar">
+                  {([2, 3, 4] as const).map((n) => (
+                    <label key={n}>
+                      <input
+                        type="radio"
+                        name="players"
+                        checked={config.playerCount === n}
+                        onChange={() => {
+                          void setPlayers(n);
+                        }}
+                      />
+                      <span>{n}</span>
+                    </label>
+                  ))}
+                </span>
+              )}
+            </fieldset>
+          )}
           <div className="card-row rules-box" data-changed={changed.includes('victoryTarget')}>
             <span className="font-extrabold" aria-hidden={!locked}>
               {t('rules.victoryTarget')}
@@ -161,7 +167,7 @@ export function RulesScreen() {
           </div>
         </div>
         <div className="rules-groups">
-          {GROUPS.map((group) => {
+          {GROUPS.filter((group) => !alone || group !== 'time').map((group) => {
             const n = inGroup(changed, group).length;
             return (
               <button
@@ -179,7 +185,7 @@ export function RulesScreen() {
                   <Art name={GROUP_ART[group]} size={30} />
                   <span className="leading-tight font-black">{t(`rules.group.${group}`)}</span>
                 </span>
-                <span className="rules-now">{groupNow(group, config)}</span>
+                <span className="rules-now">{groupNow(group, config, alone)}</span>
                 {n === 0 ? null : (
                   <span className="rules-count">
                     <span aria-hidden="true">{n}</span>
@@ -211,6 +217,7 @@ export function RulesScreen() {
       {open === 'style' ? (
         <StyleDialog
           style={style}
+          alone={alone}
           onPick={(id) => {
             close();
             void applyStyle(id);
@@ -222,6 +229,7 @@ export function RulesScreen() {
           group={open}
           config={config}
           style={style}
+          alone={alone}
           changed={changed}
           locked={locked}
           notice={notice}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseGameConfig, presetConfig, type GameEvent } from '../engine';
-import { computerGameConfig, computerRules } from './computer';
+import { CLASSIC_PAINT, isPaintFree } from '../protocol';
+import { COMPUTER_PAINT, computerGameConfig, computerRules } from './computer';
 import { waitAfter } from './computer-seat';
 
 describe('the rules of a computer game', () => {
@@ -72,4 +73,15 @@ describe('the wait before the computer moves', () => {
     expect(both([built, award])).toEqual([2800, 1600]);
     expect(both([ended('s0'), roll(6)])).toEqual([2600, 1600]);
   });
+});
+
+describe('the colours of the opponents', () => {
+  // Forest and its trees, pasture, hills, fields, mountains and the sea, as they look on the board.
+  const LAND = ['#0b6b4f', '#1a8f69', '#7fae1a', '#b0502a', '#e3c063', '#4a4b50', '#1b6fd0'];
+  it.each(Object.values(COMPUTER_PAINT))(
+    '%s stands out from the land and the ready colours',
+    (c) => {
+      expect(isPaintFree(c, [...LAND, ...Object.values(CLASSIC_PAINT)])).toBe(true);
+    },
+  );
 });

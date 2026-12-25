@@ -56,6 +56,9 @@ export const ReplayPage = onDemand('replays.title', () =>
 export const MapEditorPage = onDemand('editor.title', () =>
   import('./MapEditorScreen').then((m) => m.MapEditorScreen),
 );
+export const LeaderboardPage = onDemand('leaderboard.title', () =>
+  import('./LeaderboardScreen').then((m) => m.LeaderboardScreen),
+);
 export const HelpPage = onDemand('help.title', () =>
   import('./HelpScreen').then((m) => m.HelpScreen),
 );

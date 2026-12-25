@@ -26,16 +26,24 @@ export async function connectDevice(storage: AppStorage, newId: () => SecretId):
       useSessionStore.getState().setPlayerName(saved.name);
     const paint = saved.paint ?? (saved.colour === null ? null : CLASSIC_PAINT[saved.colour]);
     if (profile.paint === null && paint !== null) profile.setPaint(paint);
+    if (profile.opponent === null && saved.opponent !== undefined)
+      profile.setOpponent(saved.opponent);
+    if (profile.pace === null && saved.pace !== undefined) profile.setPace(saved.pace);
   }
   profile.setPlayerId(saved?.playerId ?? newId());
 
   const save = () => {
-    const { playerId, paint } = useProfileStore.getState();
+    const { playerId, paint, opponent, pace } = useProfileStore.getState();
     // Nothing is written over a profile that could not be read.
     if (playerId === null || !readable) return;
     const name = useSessionStore.getState().playerName.slice(0, 80);
     const mine = { key: 'me', playerId, name, colour: null } as const;
-    storage.profile.put(paint === null ? mine : { ...mine, paint }).catch(() => undefined);
+    const chosen = {
+      ...(paint === null ? {} : { paint }),
+      ...(opponent === null ? {} : { opponent }),
+      ...(pace === null ? {} : { pace }),
+    };
+    storage.profile.put({ ...mine, ...chosen }).catch(() => undefined);
   };
   save();
   useProfileStore.subscribe(save);

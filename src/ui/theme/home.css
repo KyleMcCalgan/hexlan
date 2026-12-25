@@ -501,6 +501,11 @@
     .home-players {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+    /* Two share the line as their names need it: "Relaxed" is longer than half. */
+    .home-players:not(:has(> :nth-child(3))) {
+      grid-template-columns: repeat(2, minmax(0, auto));
+      justify-content: space-between;
+    }
     /* The card rests at the start of its half: the one before it is wholly out of sight, not cut in open sea. */
     .home-row {
       padding-left: 0;

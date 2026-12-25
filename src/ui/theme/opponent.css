@@ -1,0 +1,193 @@
+/* A game against the computer (D-104): its windows, and the small signs of it elsewhere. */
+@layer components {
+  /* The three ways into a game. Sideways they stand next to each other, so that the window needs no scrolling. */
+  .play-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .play-choices .btn {
+    width: 100%;
+    height: 100%;
+  }
+  @media (orientation: landscape) and (max-height: 540px) {
+    .dialog:has(.play-choices) {
+      --dialog-width: 560px;
+    }
+    .play-choices {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: stretch;
+    }
+    .play-choices .btn.home-choice {
+      padding-inline: 8px;
+      font-size: var(--text-lg);
+      line-height: 1.15;
+    }
+  }
+
+  .opponent-step {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .opponent-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .opponent-card {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 10px 8px;
+    text-align: center;
+    cursor: pointer;
+  }
+  /* The whole card is the radio button. */
+  .opponent-card > input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    appearance: none;
+    border-radius: inherit;
+    cursor: pointer;
+  }
+  .opponent-card:has(input:checked) {
+    border-color: var(--color-gold-700);
+    box-shadow:
+      0 0 0 2px var(--color-gold-700),
+      0 3px 8px rgb(0 0 0 / 0.18);
+    background: linear-gradient(var(--color-cream-50), var(--color-gold-300));
+  }
+  .opponent-card:has(input:focus-visible) {
+    outline: 3px solid var(--color-ocean-600);
+    outline-offset: 2px;
+  }
+  .opponent-tick {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: grid;
+    width: 26px;
+    height: 26px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--color-leaf-500);
+    visibility: hidden;
+  }
+  .opponent-card:has(input:checked) .opponent-tick {
+    visibility: visible;
+  }
+  .opponent-name {
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+  }
+  .opponent-about {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 4px;
+    font-size: var(--text-sm);
+    font-weight: 700;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  .opponent-score {
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+  }
+  .opponent-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .opponent-actions .btn {
+    width: 100%;
+  }
+  @media (orientation: landscape) and (max-height: 540px) {
+    .opponent-card {
+      padding-block: 6px;
+    }
+    .opponent-card > svg {
+      width: 52px;
+      height: 52px;
+    }
+    .opponent-actions {
+      flex-direction: row;
+    }
+    .opponent-actions > * {
+      flex: 1;
+    }
+  }
+
+  /* The computer's row in the lobby: its picture, with the shape and colour of its pieces in the corner. */
+  .seat-computer {
+    position: relative;
+    display: flex;
+    flex: none;
+  }
+  .seat-computer > :last-child {
+    position: absolute;
+    right: -6px;
+    bottom: -4px;
+  }
+
+  .menu-grid > .menu-pace {
+    grid-column: 1 / -1;
+  }
+
+  /* Without the box for the number of players the points stand alone. */
+  .rules-main > .rules-box:nth-child(2):last-child {
+    grid-column: 1 / -1;
+  }
+  /* Five groups leave one alone on the last line of two columns. */
+  .rules-groups > .rules-group:last-child:nth-child(5) {
+    grid-column: span 2;
+  }
+}
+
+@layer components {
+  /* "Against the computer" on one line, also on the narrowest phone. */
+  .dialog:has(.opponent-step) .dialog-title h2 {
+    padding-inline: 10px;
+    white-space: nowrap;
+  }
+
+  /* Held sideways there is no room for one more line in the game menu: three buttons to a line, and the pace among them. */
+  @media (orientation: landscape) and (max-height: 540px) {
+    .dialog:has(.menu-pace) {
+      --dialog-width: 600px;
+    }
+    .menu-grid:has(.menu-pace) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .menu-grid > .menu-pace {
+      grid-column: auto;
+    }
+    .menu-pace .bar-row {
+      flex-direction: column;
+      gap: 0;
+      padding-block: 2px;
+      font-size: var(--text-sm);
+      text-align: center;
+    }
+  }
+
+  /* Upright, "Play again" has a line of its own above the other two ways on. */
+  @media (min-height: 481px) {
+    .won-actions[data-again='true'] > span:has(> .won-more) {
+      flex-basis: 100%;
+      align-items: center;
+    }
+    .won-actions[data-again='true'] .won-more {
+      min-width: 240px;
+    }
+  }
+}

@@ -4,6 +4,7 @@ import type { SavedGameInfo } from '@/session';
 import { useResumeStore, useScreenStore, useSessionStore } from '@/stores';
 import { SeatBadge } from '../board/SeatMarker';
 import { colourIndex } from '../game/format';
+import { Portrait } from '../opponent/Portrait';
 import { agoText } from '../when';
 import { Button } from './Button';
 import { Fold } from './Options';
@@ -171,7 +172,14 @@ function Players({ game }: { game: SavedGameInfo }) {
     <ul className="home-players">
       {game.players.map((p) => (
         <li key={p.colour}>
-          <SeatBadge seat={colourIndex(p.colour)} paint={p.paint} size={22} />
+          {p.computer === undefined ? (
+            <SeatBadge seat={colourIndex(p.colour)} paint={p.paint} size={22} />
+          ) : (
+            <>
+              <Portrait level={p.computer} size={22} />
+              <span className="sr-only">{t('computer.sign')}</span>
+            </>
+          )}
           <span className="truncate">{p.name}</span>
           <span className="font-display" aria-hidden="true">
             {p.points}

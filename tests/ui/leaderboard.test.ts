@@ -2,6 +2,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { GameRecord } from '../../src/engine';
 import { couldBe, rivalries, rivalryOf } from '../../src/ui/leaderboard/count';
+import { COMPUTER_PLAYERS } from '../../src/session';
 import { gameRecord, pid, recordPlayer } from '../kit/record-kit';
 
 const [me, bo, cy] = [pid('a'), pid('b'), pid('c')];
@@ -28,6 +29,19 @@ describe('who a phone without its id could be', () => {
 });
 
 describe('leaderboard', () => {
+  it('keeps the computer apart: never the main rivalry, and last', () => {
+    const { relaxed, sharp } = COMPUTER_PLAYERS;
+    const alone = [2, 3, 4].map((n) => gameRecord(n, [me, sharp], 0));
+    const games = [pair(1, 1), ...alone, gameRecord(5, [me, relaxed], 1)];
+    expect(rivalries(games, me).map((r) => [r.key, r.computer, r.games.length])).toEqual([
+      [bo, false, 1],
+      [relaxed, true, 1],
+      [sharp, true, 3],
+    ]);
+    expect(rivalries(alone, me).map((r) => r.computer)).toEqual([true]);
+    expect(couldBe(games, me, pid('x'), [me]).map((p) => p.id)).toEqual([bo]);
+  });
+
   it('has nothing without games or without an id', () => {
     expect(rivalries([], me)).toEqual([]);
     expect(rivalries([pair(1, 0)], null)).toEqual([]);

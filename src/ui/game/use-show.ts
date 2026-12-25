@@ -12,7 +12,7 @@ const REST: Omit<Moment, 'at'> = { revealed: true, flying: false, landed: 0 };
  * Plays the show of the newest events. Only what is on the screen waits for it: the game goes on, and a newer show
  * replaces the running one. Events that were there when the screen opened are not played.
  */
-export function useShow(events: readonly GameEvent[], view: GameView | null) {
+export function useShow(events: readonly GameEvent[], view: GameView | null, alone = false) {
   const [seen, setSeen] = useState(() => last(events));
   const [playing, setPlaying] = useState<{ show: Show; from: number } | null>(null);
   const [moment, setMoment] = useState<Omit<Moment, 'at'>>(REST);
@@ -25,6 +25,13 @@ export function useShow(events: readonly GameEvent[], view: GameView | null) {
     const fresh = events.filter((e) => e.version > seen);
     setSeen(newest);
     const show = showFrom(fresh, view);
+    // Against the computer a tap can end a turn while its dice are still shown; they must not go on into the next one.
+    if (alone && show === null && playing?.show.kind === 'roll') {
+      if (fresh.some((e) => e.type === 'TURN_ENDED')) {
+        setPlaying(null);
+        setMoment(REST);
+      }
+    }
     if (show !== null) {
       setPlaying({ show, from: 0 });
       setMoment({ ...REST, revealed: revealAt(show) === 0 });

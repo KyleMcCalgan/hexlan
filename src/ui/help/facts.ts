@@ -76,6 +76,8 @@ export const FACTS = {
   styleBusy: t('rules.preset.busyPorts'),
   uiHost: t('home.hostButton'),
   uiJoin: t('home.joinButton'),
+  uiPlay: t('home.play'),
+  uiComputer: t('leaderboard.computer'),
   uiAdd: t('lobby.addPlayer'),
   uiReady: t('lobby.ready'),
   uiStart: t('lobby.start'),

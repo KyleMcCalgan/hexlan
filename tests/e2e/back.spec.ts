@@ -30,7 +30,7 @@ test('back while showing the code to the host cancels, without a dead end', asyn
   await guest.goBack();
   await expect(guest.getByTestId('qr-big')).toHaveCount(0);
   await guest.goBack();
-  await expect(playCard(guest)).toContainText('Host or join a game');
+  await expect(playCard(guest)).toContainText('With others or against the computer');
   // And the host's code is put away in the same manner, back in the lobby.
   await host.goBack();
   await expect(host.getByRole('heading', { name: 'Lobby' })).toBeVisible();

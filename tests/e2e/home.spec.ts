@@ -237,7 +237,7 @@ test('a name is asked for once, where it is needed', async ({ page }) => {
   await expect(page.getByTestId('seat-s0')).toContainText('Ana');
   // Nobody has joined, so going back closes the lobby without a question.
   await page.goBack();
-  await expect(playCard(page)).toContainText('Host or join a game');
+  await expect(playCard(page)).toContainText('With others or against the computer');
 });
 
 test('the pictures are there without internet', async ({ page, context }) => {

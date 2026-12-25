@@ -51,9 +51,15 @@ const RULE_IDS = Object.keys(RULES) as RuleId[];
 const hand = (h: NonNullable<GameConfig['fixedHand']>): string =>
   [h.brick, h.lumber, h.wool, h.grain, h.ore].join();
 
-/** The rules that differ from a game style. */
-export function changedRules(config: GameConfig, style: PresetId): RuleId[] {
+/** What a game style sets; against the computer (`alone`) without trading between players and without the timer. */
+export function normalRules(config: GameConfig, style: PresetId, alone = false): GameConfig {
   const normal = withPreset(config, style);
+  return alone ? { ...normal, tradeMode: 'bankOnly', turnTimer: false } : normal;
+}
+
+/** The rules that differ from a game style. */
+export function changedRules(config: GameConfig, style: PresetId, alone = false): RuleId[] {
+  const normal = normalRules(config, style, alone);
   return RULE_IDS.filter((id) => RULES[id].of(config, normal) !== RULES[id].of(normal, config));
 }
 
@@ -61,7 +67,7 @@ export const inGroup = (rules: readonly RuleId[], group: Group): RuleId[] =>
   rules.filter((id) => RULES[id].group === group);
 
 /** The game style these rules are closest to, for somebody who did not pick it. */
-export function nearestStyle(config: GameConfig): PresetId {
+export function nearestStyle(config: GameConfig, alone = false): PresetId {
   // A style for another number of players is not what is being played.
   const possible = PRESET_IDS.filter(
     (id) => withPreset(config, id).playerCount === config.playerCount,
@@ -69,7 +75,8 @@ export function nearestStyle(config: GameConfig): PresetId {
   // With two players their own style comes first when others are as close.
   const order = config.playerCount === 2 ? ['twoPlayer' as const, ...possible] : possible;
   return order.reduce(
-    (best, id) => (changedRules(config, id).length < changedRules(config, best).length ? id : best),
+    (best, id) =>
+      changedRules(config, id, alone).length < changedRules(config, best, alone).length ? id : best,
     order[0] ?? 'standard',
   );
 }

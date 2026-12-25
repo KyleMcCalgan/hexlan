@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 import type { GameConfig, GameConfigPatch, PresetId, Resource } from '@/engine';
 import { t } from '@/i18n';
-import { CONFIG_RANGES, baseBankRate, withPreset } from '@/session';
+import { CONFIG_RANGES, baseBankRate } from '@/session';
 import { Dialog } from '../components/Dialog';
 import { Bar, Count, Toggle } from '../components/Options';
 import { RESOURCE_LIST } from '../game/format';
 import { BoardChoice } from '../maps/BoardChoice';
-import type { Group, RuleId } from './compare';
+import { normalRules, type Group, type RuleId } from './compare';
 import { SuppliesSection } from './SuppliesSection';
 
 interface GroupProps {
@@ -15,6 +15,8 @@ interface GroupProps {
   normal: GameConfig;
   changed: readonly RuleId[];
   locked: boolean;
+  /** Against the computer: no trading between players to choose. */
+  alone: boolean;
   update: (patch: GameConfigPatch) => void;
 }
 
@@ -25,6 +27,7 @@ export function GroupDialog({
   style,
   changed,
   locked,
+  alone,
   notice,
   update,
   onClose,
@@ -34,7 +37,8 @@ export function GroupDialog({
   notice: ReactNode;
   onClose: () => void;
 }) {
-  const props = { config, normal: withPreset(config, style), changed, locked, update };
+  const normal = normalRules(config, style, alone);
+  const props = { config, normal, changed, locked, alone, update };
   return (
     <Dialog title={t(`rules.group.${group}`)} onClose={onClose} testId="rules-dialog">
       {notice}
@@ -219,21 +223,23 @@ function TimeRules({ config, normal, changed, locked, update }: GroupProps) {
   );
 }
 
-function TradeRules({ config, normal, changed, locked, update }: GroupProps) {
+function TradeRules({ config, normal, changed, locked, alone, update }: GroupProps) {
   return (
     <>
-      <Rule id="tradeMode" changed={changed} normally={onOff(normal.tradeMode === 'standard')}>
-        <Toggle
-          label={t('rules.tradeMode')}
-          note={t('rules.tradeMode.note')}
-          checked={config.tradeMode === 'standard'}
-          states={[t('rules.tradeMode.bankOnly'), t('rules.tradeMode.standard')]}
-          locked={locked}
-          onChange={(on) => {
-            update({ tradeMode: on ? 'standard' : 'bankOnly' });
-          }}
-        />
-      </Rule>
+      {alone ? null : (
+        <Rule id="tradeMode" changed={changed} normally={onOff(normal.tradeMode === 'standard')}>
+          <Toggle
+            label={t('rules.tradeMode')}
+            note={t('rules.tradeMode.note')}
+            checked={config.tradeMode === 'standard'}
+            states={[t('rules.tradeMode.bankOnly'), t('rules.tradeMode.standard')]}
+            locked={locked}
+            onChange={(on) => {
+              update({ tradeMode: on ? 'standard' : 'bankOnly' });
+            }}
+          />
+        </Rule>
+      )}
       {config.twoPlayer === undefined ? null : (
         <Rule id="bankRate" changed={changed} normally={rate(baseBankRate(normal))}>
           <Bar

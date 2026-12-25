@@ -1,7 +1,9 @@
+import { useContext } from 'react';
 import type { DevCardType, GameView, SeatId } from '@/engine';
 import { t } from '@/i18n';
 import { Art, type ArtName } from '../art';
 import { Button } from '../components/Button';
+import { ComputerContext, ComputerSign } from '../opponent/ComputerSign';
 import { seatName } from './format';
 import { PiecesLeft } from './Scoreboard';
 
@@ -21,6 +23,7 @@ export function PlayerDetails({
   /** Null when this is the player's own page, or the game has no trading between players. */
   onTrade: (() => void) | null;
 }) {
+  const computer = useContext(ComputerContext);
   const p = view.seats[id];
   if (p === undefined) return null;
   const { longestRoad, largestArmy } = view.awards;
@@ -53,6 +56,12 @@ export function PlayerDetails({
   for (const c of p.playedDevCards) played.set(c, (played.get(c) ?? 0) + 1);
   return (
     <div className="flex flex-col gap-2" data-testid="player">
+      {computer?.seat === id ? (
+        <p className="flex items-center justify-center gap-2 font-bold">
+          <ComputerSign seat={id} size={36} />
+          <span aria-hidden="true">{t('computer.chip')}</span>
+        </p>
+      ) : null}
       {offline ? <p className="font-bold text-bad">{t('players.offline')}</p> : null}
       <ul className="facts">
         {facts.map(([art, text, award]) => (

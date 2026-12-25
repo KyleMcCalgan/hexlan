@@ -33,6 +33,7 @@ import {
 } from '../engine';
 import {
   addBot,
+  setBot,
   HEARTBEAT_MS,
   HELLO_DEADLINE_MS,
   PROTOCOL_VERSION,
@@ -84,6 +85,7 @@ import {
 import type { BotLevel } from '../bot';
 import type { AppStorage } from '../persistence';
 import {
+  COMPUTER_PAINT,
   COMPUTER_PLAYERS,
   COMPUTER_TOKEN,
   computerGameConfig,
@@ -177,6 +179,8 @@ type SavesGetter = () => AppStorage['saves'] | null;
 export interface ComputerGameOptions extends HostSessionOptions {
   level: BotLevel;
   botName: string;
+  /** Its colour in the game before; without it the one this opponent likes. */
+  botPaint?: string;
   pace?: Pace;
 }
 
@@ -298,6 +302,7 @@ export class HostSession implements GameSession, HostControls {
             name: options.botName,
             playerId: COMPUTER_PLAYERS[options.level],
             seatToken: COMPUTER_TOKEN,
+            paint: options.botPaint ?? COMPUTER_PAINT[options.level],
           }),
         )
       : session.refused({ code: 'NOT_OFFERED', issues: rules.issues });
@@ -441,6 +446,31 @@ export class HostSession implements GameSession, HostControls {
       portRates: c.portRates,
       ...(c.twoPlayer === undefined ? {} : { twoPlayer: c.twoPlayer }),
     });
+  }
+
+  /** In the lobby of a computer game: the other opponent takes the seat. */
+  setOpponent(level: BotLevel, botName: string): SessionResult {
+    return this.apply(
+      setBot(this.host, 's0', {
+        name: botName,
+        playerId: COMPUTER_PLAYERS[level],
+        paint: COMPUTER_PAINT[level],
+      }),
+    );
+  }
+
+  /** How fast the computer moves; a wait that is running changes with it. */
+  setPace(pace: Pace): void {
+    this.pace = pace;
+    this.opponent?.repace();
+  }
+
+  /**
+   * Ends the wait before the computer's next move. False, and nothing happens, when the computer is not the one the
+   * game is waiting for.
+   */
+  skipWait(): boolean {
+    return this.opponent?.skip() ?? false;
   }
 
   kick(seat: SeatId): Promise<SessionResult> {

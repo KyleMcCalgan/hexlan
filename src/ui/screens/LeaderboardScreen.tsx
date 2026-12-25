@@ -25,7 +25,7 @@ function dateText(ms: number): string {
   }).format(date);
 }
 
-/** Who has won the most (D-081): the people played with most on top, everybody else folded below. */
+/** Who has won the most (D-081): the people played with most on top, everybody else and the computer folded below. */
 export function LeaderboardScreen() {
   const navigate = useScreenStore((s) => s.navigate);
   const games = useHistoryStore((s) => s.games);
@@ -33,7 +33,9 @@ export function LeaderboardScreen() {
   const me = useProfileStore((s) => s.playerId);
   const name = useSessionStore((s) => s.playerName);
   const session = useSessionStore((s) => s.session);
-  const [main, ...others] = useMemo(() => rivalries(games, me, name.trim()), [games, me, name]);
+  const all = useMemo(() => rivalries(games, me, name.trim()), [games, me, name]);
+  const [main, ...others] = all.filter((r) => !r.computer);
+  const computer = all.filter((r) => r.computer);
 
   useEffect(() => {
     // Home may have been scrolled down to the button.
@@ -52,30 +54,41 @@ export function LeaderboardScreen() {
           {t('leaderboard.notKept')}
         </p>
       ) : null}
-      {main === undefined ? (
+      {all.length === 0 ? (
         <div className="flex flex-col items-center gap-2 py-4 text-center" data-testid="no-games">
           <Art name="trophy" size={72} />
           <p className="text-lg font-extrabold">{t('leaderboard.empty')}</p>
           <p className="text-sm text-ink-700">{t('leaderboard.emptyHelp')}</p>
         </div>
-      ) : (
-        <RivalryView rivalry={main} />
-      )}
+      ) : null}
+      {main === undefined ? null : <RivalryView rivalry={main} />}
       {others.length === 0 ? null : (
         <h2 className="group-title mt-1 mb-0">{t('leaderboard.others')}</h2>
       )}
       {others.map((r) => (
-        <details key={r.key} className="fold">
-          <summary>
-            <ScoreLine rivalry={r} />
-            <Art name="chevron" size={18} />
-          </summary>
-          <div className="fold-body">
-            <RivalryView rivalry={r} />
-          </div>
-        </details>
+        <Folded key={r.key} rivalry={r} />
+      ))}
+      {computer.length === 0 ? null : (
+        <h2 className="group-title mt-1 mb-0">{t('leaderboard.computer')}</h2>
+      )}
+      {computer.map((r) => (
+        <Folded key={r.key} rivalry={r} />
       ))}
     </MenuPage>
+  );
+}
+
+function Folded({ rivalry }: { rivalry: Rivalry }) {
+  return (
+    <details className="fold">
+      <summary>
+        <ScoreLine rivalry={rivalry} />
+        <Art name="chevron" size={18} />
+      </summary>
+      <div className="fold-body">
+        <RivalryView rivalry={rivalry} />
+      </div>
+    </details>
   );
 }
 

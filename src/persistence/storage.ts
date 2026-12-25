@@ -35,6 +35,9 @@ export const profileSchema = z.strictObject({
     .string()
     .regex(/^#[0-9a-f]{6}$/)
     .optional(),
+  /** The computer opponent chosen last, and how fast it moves. Missing until the player has chosen. */
+  opponent: z.enum(['relaxed', 'sharp']).optional(),
+  pace: z.enum(['normal', 'fast']).optional(),
 });
 export type Profile = z.infer<typeof profileSchema>;
 

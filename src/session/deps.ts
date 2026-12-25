@@ -51,6 +51,8 @@ export interface SessionDeps {
   replays?: ReplayKeeper;
   /** Fetches the computer opponent when a game against it begins (ADR-012). Without it there is none. */
   loadBot?(): Promise<BotModule>;
+  /** True while this person has asked for less motion; the computer then takes the shorter waits. */
+  calm?(): boolean;
   /** For browser tests in development builds: the opponent draws these numbers and does not wait. */
   fixedOpponent?: { random: Random };
 }

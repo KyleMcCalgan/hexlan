@@ -9,6 +9,7 @@ import {
   type SaveProblem,
   type SavedGameInfo,
 } from '../session';
+import { useProfileStore } from './profile-store';
 import { useSessionStore } from './session-store';
 
 type Undo = () => Promise<void>;
@@ -67,7 +68,8 @@ export const useResumeStore = create<ResumeState>((set, get) => ({
       }
       if (useSessionStore.getState().session === null) {
         const saves = () => useSessionStore.getState().storage?.saves ?? null;
-        const computer = opponent === undefined ? {} : { opponent };
+        const pace = useProfileStore.getState().pace ?? 'normal';
+        const computer = opponent === undefined ? {} : { opponent, pace };
         useSessionStore.setState({ session: HostSession.resume(deps, saved, saves, computer) });
         // Nobody has to be called back to a game against the computer.
         set({ callBack: !alone });

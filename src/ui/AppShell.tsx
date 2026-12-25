@@ -4,10 +4,16 @@ import { useTapSounds } from './hooks/use-tap-sounds';
 import { HomeScreen } from './screens/HomeScreen';
 import { JoinScreen } from './screens/JoinScreen';
 import { GameScreen } from './screens/GameScreen';
-import { LeaderboardScreen } from './screens/LeaderboardScreen';
 import { LobbyScreen } from './screens/LobbyScreen';
 import { MapsScreen } from './screens/MapsScreen';
-import { DesignPage, HelpPage, MapEditorPage, ReplayPage, ReplaysPage } from './screens/on-demand';
+import {
+  DesignPage,
+  HelpPage,
+  LeaderboardPage,
+  MapEditorPage,
+  ReplayPage,
+  ReplaysPage,
+} from './screens/on-demand';
 import { RulesScreen } from './screens/RulesScreen';
 import { VersionScreen } from './screens/VersionScreen';
 import { Splash } from './Splash';
@@ -53,7 +59,7 @@ function CurrentScreen({ onApplyUpdate }: AppShellProps) {
       );
     }
     case 'leaderboard':
-      return <LeaderboardScreen />;
+      return <LeaderboardPage />;
     case 'maps':
       return <MapsScreen />;
     case 'map-editor':

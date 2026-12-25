@@ -15,7 +15,10 @@ import { edit, giveHand, players } from '../../src/engine/testing/kit';
 import { memoryStorage, type StoredSave } from '../../src/persistence';
 import type { MemoryLinkHub } from '../../src/transport';
 import {
+  CLASSIC_PAINT,
+  COMPUTER_PAINT,
   COMPUTER_PLAYERS,
+  isPaintFree,
   HostSession,
   loadOpponent,
   type Pace,
@@ -560,5 +563,171 @@ describe('saved games', () => {
     }
     expect(await computer()).toHaveLength(2);
     expect(await listSavedGames(w.storage.saves)).toHaveLength(MAX_UNFINISHED + 2);
+  });
+});
+
+describe('the colour and the change of the opponent', () => {
+  const its = (host: HostSession) => host.lobby.get()?.seats[1];
+
+  it('gives each its own colour, and changes name, id and colour together', async () => {
+    const host = await lobbyOf(world(), 'relaxed');
+    expect(its(host)?.paint).toBe(COMPUTER_PAINT.relaxed);
+    const token = its(host)?.colour;
+    expect(host.setOpponent('sharp', 'Sharp')).toEqual({ ok: true });
+    expect(its(host)).toMatchObject({
+      name: 'Sharp',
+      playerId: COMPUTER_PLAYERS.sharp,
+      paint: COMPUTER_PAINT.sharp,
+      colour: token,
+      isBot: true,
+      ready: true,
+    });
+    expect(await host.start()).toEqual({ ok: true });
+    expect(host.game.get()?.seats.s1?.name).toBe('Sharp');
+    // Not in a running game.
+    expect(host.setOpponent('relaxed', 'Relaxed')).toMatchObject({ ok: false });
+  });
+
+  it('refuses a name or a colour given to the computer by hand', async () => {
+    const host = await lobbyOf(world());
+    const before = its(host);
+    for (const patch of [{ name: 'Bo' }, { paint: '#ff9600' }])
+      expect(await host.setSeatProfile('s1', patch)).toMatchObject({
+        ok: false,
+        error: { reason: 'CANNOT_TARGET_BOT' },
+      });
+    expect(its(host)).toEqual(before);
+  });
+
+  it('gives way to the colour of the person, also when the opponent is changed', async () => {
+    const host = await lobbyOf(world());
+    expect(await host.setProfile({ paint: COMPUTER_PAINT.sharp })).toEqual({ ok: true });
+    expect(host.setOpponent('sharp', 'Sharp')).toEqual({ ok: true });
+    const paint = its(host)?.paint ?? '';
+    expect(paint).not.toBe(COMPUTER_PAINT.sharp);
+    expect(isPaintFree(paint, [COMPUTER_PAINT.sharp])).toBe(true);
+  });
+
+  it('has colours that the four ready ones accept', () => {
+    for (const paint of Object.values(COMPUTER_PAINT))
+      expect(isPaintFree(paint, Object.values(CLASSIC_PAINT))).toBe(true);
+  });
+});
+
+describe('ending a wait of the computer', () => {
+  const place = async (host: HostSession) => {
+    for (let i = 0; i < 2; i += 1) await host.act(personMove(host));
+  };
+
+  it('moves at once when the computer is waited for, and only then', async () => {
+    const w = world();
+    const host = await started(w);
+    // The person's turn: nothing is waited for.
+    expect(host.skipWait()).toBe(false);
+    await host.act(personMove(host));
+    expect(host.skipWait()).toBe(false);
+    expect(version(host)).toBe(1);
+    await host.act(personMove(host));
+    expect(host.skipWait()).toBe(true);
+    expect(version(host)).toBe(3);
+  });
+
+  it('does not end a wait in the turn of the person, nor while the app is hidden', async () => {
+    const w = world();
+    const host = await started(w);
+    await place(host);
+    host.setHidden(true);
+    expect(host.skipWait()).toBe(false);
+    host.setHidden(false);
+    await playUntil(w, host, (s) => opened(s) && s.turn.activeSeat === 's0');
+    const before = version(host);
+    expect(host.skipWait()).toBe(false);
+    expect(version(host)).toBe(before);
+  });
+
+  it('changes a running wait with the pace', async () => {
+    const w = world();
+    const host = await started(w);
+    await place(host);
+    w.clock.advance(100);
+    host.setPace('fast');
+    w.clock.advance(399);
+    expect(version(host)).toBe(2);
+    w.clock.advance(1);
+    expect(version(host)).toBe(3);
+  });
+
+  it('takes the fast waits with reduced motion', async () => {
+    const w = world();
+    w.deps.calm = () => true;
+    const host = await started(w, 'relaxed', 'normal');
+    await place(host);
+    w.clock.advance(499);
+    expect(version(host)).toBe(2);
+    w.clock.advance(1);
+    expect(version(host)).toBe(3);
+  });
+});
+
+describe('opening computer games from the store', () => {
+  const reset = () => {
+    useSessionStore.setState({ deps: null, storage: null, session: null });
+  };
+
+  it('starts one game for two taps', async () => {
+    const w = world();
+    useSessionStore.setState({ deps: w.deps, storage: w.storage, session: null });
+    const { playComputer } = useSessionStore.getState();
+    const both = await Promise.all([
+      playComputer('relaxed', 'Ana', 'Relaxed'),
+      playComputer('relaxed', 'Ana', 'Relaxed'),
+    ]);
+    expect(both).toEqual([{ ok: true }, { ok: true }]);
+    await useSessionStore.getState().session?.leave();
+    await settle();
+    expect(await listSavedGames(w.storage.saves)).toHaveLength(1);
+    reset();
+  });
+
+  it('opens nothing when it is not wanted any more, and only the lobby when asked', async () => {
+    const w = world();
+    useSessionStore.setState({ deps: w.deps, storage: w.storage, session: null });
+    await useSessionStore.getState().playComputer('sharp', 'Ana', 'Sharp', { wanted: () => false });
+    expect(useSessionStore.getState().session).toBeNull();
+    await useSessionStore.getState().playComputer('sharp', 'Ana', 'Sharp', { lobby: true });
+    expect(useSessionStore.getState().session?.status.get()).toBe('lobby');
+    await useSessionStore.getState().session?.leave();
+    reset();
+  });
+
+  it('plays again with the same opponent, rules and seats', async () => {
+    const w = world();
+    useSessionStore.setState({ deps: w.deps, storage: w.storage, session: null });
+    await useSessionStore.getState().playComputer('sharp', 'Ana', 'Sharp', { lobby: true });
+    const first = useSessionStore.getState().session as HostSession;
+    await first.updateConfig({ victoryTarget: 8 });
+    await first.setProfile({ paint: '#ff9600' });
+    await first.start();
+    expect(await useSessionStore.getState().playAgain()).toEqual({ ok: true });
+    const next = useSessionStore.getState().session as HostSession;
+    expect(next).not.toBe(first);
+    expect(first.status.get()).toBe('closed');
+    expect(next.status.get()).toBe('playing');
+    expect(next.lobby.get()?.config).toEqual(first.lobby.get()?.config);
+    const seats = (s: HostSession) =>
+      s.lobby.get()?.seats.map(({ seat, name, paint, playerId }) => [seat, name, paint, playerId]);
+    expect(seats(next)).toEqual(seats(first));
+    // A new game, not the old one once more.
+    expect(stateOf(next).seed).not.toBe(stateOf(first).seed);
+    await next.leave();
+    reset();
+  });
+
+  it('says which player of an unfinished game is the computer', async () => {
+    const w = world();
+    await (await started(w, 'sharp')).leave();
+    await settle();
+    const [game] = await listSavedGames(w.storage.saves);
+    expect(game?.players.map((p) => p.computer)).toEqual([undefined, 'sharp']);
   });
 });

@@ -5,13 +5,16 @@ import { Art } from '../art';
 import { rivalries } from './count';
 import { ScoreLine } from './ScoreLine';
 
-/** The way from Home to the leaderboard, with the score against the main opponent. Hidden on a brand-new device. */
+/** The way from Home to the leaderboard, with the score against the main opponent, always a person (D-105). Hidden on a brand-new device. */
 export function LeaderboardButton() {
   const navigate = useScreenStore((s) => s.navigate);
   const games = useHistoryStore((s) => s.games);
   const me = useProfileStore((s) => s.playerId);
   const name = useSessionStore((s) => s.playerName).trim();
-  const main = useMemo(() => rivalries(games, me, name)[0], [games, me, name]);
+  const main = useMemo(
+    () => rivalries(games, me, name).find((r) => !r.computer),
+    [games, me, name],
+  );
   if (name === '' && main === undefined) return null;
   return (
     <button

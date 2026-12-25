@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import type { GameHints, GameView, Resource, SeatId } from '@/engine';
 import { t } from '@/i18n';
 import { Art, Die, type ArtName } from '../art';
 import { SeatBadge } from '../board/SeatMarker';
+import { ComputerContext, ComputerSign } from '../opponent/ComputerSign';
 import { RESOURCE_LIST, colourIndex } from './format';
 import { ribbonText, rolledText, rollingText } from './turn-text';
 import { useDelta } from './use-delta';
@@ -132,6 +133,7 @@ export function OpponentPills({
     () => window.matchMedia('(min-width: 1000px) and (min-height: 481px)').matches,
   );
   const active = view.turn.phase === 'GAME_OVER' ? null : view.turn.activeSeat;
+  const computer = useContext(ComputerContext);
   return (
     <div
       className={`flex flex-col items-end ${open ? 'gap-1' : 'gap-2'}`}
@@ -160,12 +162,13 @@ export function OpponentPills({
                 <button
                   type="button"
                   data-seat-pill={id}
-                  className={`pill relative z-1 h-10 w-36 gap-1 pr-2 pl-1 text-sm after:absolute after:-inset-1.5 ${active === id ? 'pill-active' : ''} ${away ? 'pill-empty' : ''}`}
+                  className={`pill relative z-1 h-10 ${computer?.seat === id ? 'w-48' : 'w-36'} gap-1 pr-2 pl-1 text-sm after:absolute after:-inset-1.5 ${active === id ? 'pill-active' : ''} ${away ? 'pill-empty' : ''}`}
                   onClick={() => {
                     onOpen(id);
                   }}
                 >
                   <SeatBadge seat={colourIndex(seat.colour)} size={28} onDark />
+                  <ComputerSign seat={id} size={24} />
                   <span className="min-w-0 grow truncate text-left">{seat.name}</span>
                   {away ? <span className="sr-only">{t('players.offline')}</span> : null}
                   <Art name="star" size={16} />
