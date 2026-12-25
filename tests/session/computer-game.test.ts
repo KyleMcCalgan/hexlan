@@ -240,6 +240,21 @@ describe('the computer in a running game', () => {
     },
   );
 
+  it('keeps the public totals, also after the game was opened again, and starts anew in a new game', async () => {
+    const w = world();
+    const host = await started(w);
+    await playUntil(w, host, (s) => s.turn.turnNumber > 6);
+    const before = host.stats.get();
+    expect(before?.turns).toBe(7);
+    expect(before?.rolls.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(6);
+    const again = await reopen(w, host);
+    expect(again.stats.get()).toEqual(before);
+    const next = await started(w);
+    expect(next.stats.get()).toMatchObject({ turns: 0, seats: { s0: { cards: 0 } } });
+    // The old session keeps its own.
+    expect(host.stats.get()).toEqual(before);
+  });
+
   it('neither moves nor counts time while the app is hidden', async () => {
     const w = world();
     const host = await started(w);

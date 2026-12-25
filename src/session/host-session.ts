@@ -6,6 +6,7 @@ import {
   createGame,
   finishStats,
   hashView,
+  liveStats,
   makeRecord,
   hintsFromView,
   moveSchema,
@@ -24,6 +25,7 @@ import {
   type GameRecord,
   type GameState,
   type GameView,
+  type LiveStats,
   type Move,
   type PresetId,
   type SeatId,
@@ -201,14 +203,15 @@ export class HostSession implements GameSession, HostControls {
   readonly hints = new Store<GameHints | null>(null);
   readonly events = new Store<readonly GameEvent[]>([]);
   readonly pausedSeats = new Store<readonly SeatId[]>([]);
+  readonly stats = new Store<LiveStats | null>(null);
   readonly summary = new Store<GameSummary | null>(null);
   readonly clock = new Store<TurnClock | null>(null);
 
   private host: HostLobby;
   /** The authoritative game, once started. Never leaves this class: clients get projections. */
   private engine: GameState | null = null;
-  /** The running totals for the summary. They name hidden cards, so nobody is sent them before the end. */
-  private stats: StatsLog | null = null;
+  /** The running totals. They name hidden cards: before the end others get only what `liveStats` makes of them. */
+  private statsLog: StatsLog | null = null;
   /** Time played, pauses not counted: what is behind us, and since when it runs on (null: it stands still). */
   private playedMs = 0;
   private playingSince: number | null = null;
@@ -347,7 +350,7 @@ export class HostSession implements GameSession, HostControls {
       saves,
     );
     session.engine = state;
-    session.stats = stats;
+    session.statsLog = stats;
     session.gameId = gameId;
     const { log } = saved.game;
     if (log !== undefined) session.noted = { ...log, bytes: JSON.stringify(log.moves).length };
@@ -359,6 +362,7 @@ export class HostSession implements GameSession, HostControls {
     for (const s of lobby.seats)
       if (!s.isHost && s.seat !== alone?.seat) session.absent.add(s.seat);
     session.publishView(projectFor(state, lobby.hostSeat));
+    session.publishStats(state);
     session.pausedSeats.set([...session.absent]);
     if (alone === null) session.status.set('paused');
     else {
@@ -930,7 +934,7 @@ export class HostSession implements GameSession, HostControls {
     });
     const engine = createGame(plan.config, plan.seed, players);
     this.engine = engine;
-    this.stats = startStats(engine);
+    this.statsLog = startStats(engine);
     this.noted = { players, moves: [], bytes: 0 };
     this.playingSince = this.hidden && this.kit !== null ? null : this.deps.now();
     this.gameId = this.deps.randomSecretId();
@@ -938,6 +942,7 @@ export class HostSession implements GameSession, HostControls {
     this.saver.changed();
     this.publishView(projectFor(engine, this.host.lobby.hostSeat));
     for (const c of this.conns) if (c.seat !== null) this.sendSnapshot(c, c.seat);
+    this.publishStats(engine);
     this.moveClock(engine, []);
     this.seatOpponent();
     this.opponent?.begin(engine);
@@ -992,7 +997,7 @@ export class HostSession implements GameSession, HostControls {
   /** Tells every seat what it may see of the new state, then ends the game if someone won. */
   private afterAction(state: GameState, events: readonly GameEvent[]): void {
     const hostSeat = this.host.lobby.hostSeat;
-    if (this.stats !== null) this.stats = recordStats(this.stats, state, events);
+    if (this.statsLog !== null) this.statsLog = recordStats(this.statsLog, state, events);
     this.publishView(projectFor(state, hostSeat));
     this.appendEvents(events.flatMap((e) => projectEventFor(e, hostSeat) ?? []));
     for (const c of this.conns) {
@@ -1009,6 +1014,7 @@ export class HostSession implements GameSession, HostControls {
         },
       });
     }
+    this.publishStats(state);
     this.opponent?.notice(state, events);
     if (state.winner !== null) this.endGame(state);
     this.moveClock(state, events);
@@ -1042,7 +1048,7 @@ export class HostSession implements GameSession, HostControls {
   }
 
   private savedGame(gameId: SecretId): SavedGame {
-    if (this.engine === null || this.stats === null) throw new Error('no game');
+    if (this.engine === null || this.statsLog === null) throw new Error('no game');
     const left =
       this.turnClock === null
         ? null
@@ -1055,7 +1061,7 @@ export class HostSession implements GameSession, HostControls {
       lobby: this.host.lobby,
       tokens: this.host.tokens,
       state: this.engine,
-      stats: this.stats,
+      stats: this.statsLog,
       ...(this.noted === null
         ? {}
         : { log: { players: this.noted.players, moves: this.noted.moves } }),
@@ -1142,8 +1148,8 @@ export class HostSession implements GameSession, HostControls {
 
   /** Somebody has won: everybody gets the same totals, once. */
   private endGame(state: GameState): void {
-    if (this.summary.get() === null && this.stats !== null && this.gameId !== null) {
-      const stats = finishStats(this.stats, state);
+    if (this.summary.get() === null && this.statsLog !== null && this.gameId !== null) {
+      const stats = finishStats(this.statsLog, state);
       const durationMs = Math.round(this.played());
       const playerIds: Partial<Record<SeatId, SecretId>> = {};
       const paints: Partial<Record<SeatId, string>> = {};
@@ -1190,6 +1196,20 @@ export class HostSession implements GameSession, HostControls {
   private sendSummary(conn: Conn): void {
     const summary = this.summary.get();
     if (summary !== null) this.send(conn, { t: 'GAME_SUMMARY', d: summary });
+  }
+
+  /** Tells everybody the public totals, if they have changed. Call it after the state has gone out. */
+  private publishStats(state: GameState): void {
+    if (this.statsLog === null) return;
+    const next = liveStats(this.statsLog, state.turn.turnNumber);
+    if (JSON.stringify(next) === JSON.stringify(this.stats.get())) return;
+    this.stats.set(next);
+    for (const c of this.conns) if (c.seat !== null && !c.closed) this.sendStats(c);
+  }
+
+  private sendStats(conn: Conn): void {
+    const stats = this.stats.get();
+    if (stats !== null) this.send(conn, { t: 'GAME_STATS', d: stats });
   }
 
   private publishView(view: GameView): void {
@@ -1242,6 +1262,7 @@ export class HostSession implements GameSession, HostControls {
         if (now - conn.lastResyncAt >= RESYNC_MIN_GAP_MS) {
           conn.lastResyncAt = now;
           this.sendSnapshot(conn, seat);
+          this.sendStats(conn);
           this.sendSummary(conn);
           this.sendClock(conn);
         }
@@ -1308,6 +1329,7 @@ export class HostSession implements GameSession, HostControls {
     this.applyPresence(seat, 'connected');
     // The snapshot does not say who is who.
     this.send(conn, { t: 'LOBBY_UPDATE', d: { lobby: this.host.lobby } });
+    this.sendStats(conn);
     this.syncPause(conn);
     this.shareHistory(conn);
     this.updateHealth();

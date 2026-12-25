@@ -8,7 +8,7 @@ The in-game activity log, dice history and end-of-game summary (REQ-UI-07, REQ-E
 
 ## As built (D-073, stage 6 of the interface rebuild; pages redrawn by D-075)
 
-When somebody wins, the host sends everybody the same numbers once (`GAME_SUMMARY`, [message-protocol](../04-networking/message-protocol.md)). Nothing hidden is sent before that. Two screens show them, and both stay available when the host leaves or the connection drops.
+When somebody wins, the host sends everybody the same numbers once (`GAME_SUMMARY`, [message-protocol](../04-networking/message-protocol.md)). Nothing hidden is sent before that; the public totals are ([below](#statistics-during-the-game-d-110)). Two screens show them, and both stay available when the host leaves or the connection drops.
 
 **Winner screen** (`WonDialog`): the cup between its laurels on a golden ribbon with "X wins!", everybody's points as tiles, a note when hidden victory points decided it, up to three highlights (such as Luckiest, Most robbed, Best trader), "See summary", "Home", and a cross that goes back to the board.
 
@@ -28,7 +28,26 @@ Counted but no longer shown, to keep the pages easy to read: who traded with who
 
 Where a kind of card was hidden during the game (stolen or discarded by somebody else), only the count is shown. The numbers come from `src/engine/stats.ts` and the sums for the screens from `src/ui/game/summary.ts`.
 
-Not built: Play again, Save record, copying the seed, statistics for a game that ended early, and dice history during the game. The sections below are the original plan; where they differ, this one is right.
+Not built: Play again, Save record, copying the seed, and statistics for a game that ended early. The sections below are the original plan; where they differ, this one is right.
+
+## Statistics during the game (D-110)
+
+The data is built; the page that shows it is not yet described here. `GameSession.stats` holds a `LiveStats` on every phone from the start of the game, also against the computer, and keeps it after the end. The host makes it with `liveStats` (`src/engine/stats.ts`) from the log it keeps for the summary, and sends it as `GAME_STATS` when a total has changed, after a rejoin and after a resync ([message-protocol](../04-networking/message-protocol.md)). The log is saved with the game, so the totals go on after it is opened again.
+
+| Field | Content | Why everybody may know it |
+|---|---|---|
+| `turns` | Number of the current turn; 0 in the opening | On the screen |
+| `rolls` | How often each total from 2 to 12 was rolled, all players together | Dice are open |
+| `cards` | Cards the dice brought, without the opening | Dice and board are open |
+| `expected` | What the places bring on average over the same rolls, without the robber's tile, one decimal | From the board |
+| `blocked` | Cards missed because the robber stood on the tile, whoever put it there | From the board and the dice |
+| `stolen`, `stole` | Cards lost to and taken from others with the robber | Everybody sees who takes from whom, only not which card |
+| `discarded` | Cards given up on sevens | The number is announced |
+| `trades`, `bankTrades` | Finished trades with players, and with the bank | Open |
+
+- Never in it: kinds of cards, bought development cards, points. A property test keeps the same count from public events alone and gets the same totals.
+- `blocked` does not look at the bank: a card counts as blocked even when the bank could not have paid it. The summary counts the same way.
+- The log notes a blocked card only once somebody has moved the robber. Nothing is missed before that: every map has a desert, and the robber starts there (tested).
 
 ## Leaderboard (as built, D-081)
 
@@ -59,7 +78,7 @@ Rules:
 
 ## Dice history
 
-A compact histogram of rolls 2 to 12 against the expected distribution, plus the last 10 rolls. Available during the game (scoreboard sheet) and in the summary. It is computed from `DICE_ROLLED` events, so late joiners see the history from the snapshot's included roll counts.
+A compact histogram of rolls 2 to 12 against the expected distribution, plus the last 10 rolls. Available during the game (scoreboard sheet) and in the summary. (As built, the counts come from the host, see [above](#statistics-during-the-game-d-110).) It is computed from `DICE_ROLLED` events, so late joiners see the history from the snapshot's included roll counts.
 
 ## End-of-game summary
 

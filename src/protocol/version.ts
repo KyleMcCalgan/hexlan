@@ -7,6 +7,7 @@
  * 6: drawn maps and supplies in the rules (D-084).
  * 7: free player colours in the lobby and in the finished game's record (D-090).
  * 8: REPLAY, the moves of a finished game, and `wants` in HISTORY_HAVE (D-096).
+ * 9: GAME_STATS, the public totals while the game runs (D-110).
  * See docs/04-networking/message-protocol.md.
  */
-export const PROTOCOL_VERSION = 8;
+export const PROTOCOL_VERSION = 9;

@@ -80,7 +80,10 @@ export type GameStats = z.infer<typeof gameStatsSchema>;
 /** The running totals. Only the host holds one. Plain JSON: it is saved with the game. */
 export const statsLogSchema = z.strictObject({
   stats: gameStatsSchema,
-  /** Who put the robber where it stands, and what made it move last. */
+  /**
+   * Who put the robber where it stands, and what made it move last. Null before its first move: then it is on a
+   * desert, which every board has, so it holds nothing back.
+   */
   robberBy: seatIdSchema.nullable(),
   robberCause: z.enum(['seven', 'knight']),
 });
@@ -261,6 +264,66 @@ function countBoard(d: StatsLog, state: GameState, rolled: number): void {
   }
 }
 
+const liveSeatSchema = z.strictObject({
+  /** Cards the dice brought. */
+  cards: n,
+  /** Cards the dice should have brought on average, one decimal, as in the summary. */
+  expected: z.number().min(0).max(100_000),
+  /** Cards missed because the robber stood on this seat's tile. */
+  blocked: n,
+  /** Cards others took from this seat with the robber. */
+  stolen: n,
+  /** Cards this seat took from others with the robber. */
+  stole: n,
+  /** Cards given up on sevens. */
+  discarded: n,
+  /** Finished trades with other players. */
+  trades: n,
+  bankTrades: n,
+});
+
+/**
+ * The totals everybody may see while the game runs (D-110): only what each player could have counted at the table.
+ * Never add kinds of cards, bought cards or points here: those can be hidden.
+ */
+export const liveStatsSchema = z.strictObject({
+  turns: n,
+  /** How often each total was rolled, all players together: index 0 is a 2, index 10 is a 12. */
+  rolls: z.array(n).length(11),
+  seats: z.partialRecord(seatIdSchema, liveSeatSchema),
+});
+export type LiveStats = z.infer<typeof liveStatsSchema>;
+
+const sum = (values: readonly number[]): number => values.reduce((a, b) => a + b, 0);
+const oneDecimal = (value: number): number => Math.round(value * 10) / 10;
+
+/** The public part of the running totals, built field by field. `turnNumber` is that of the current state. */
+export function liveStats(log: StatsLog, turnNumber: number): LiveStats {
+  const all = log.stats.seats;
+  const robbed = (from: SeatStats | undefined, by: SeatId): number => {
+    const taken = from?.robbedBy[by];
+    return taken === undefined ? 0 : taken.seven + taken.knight;
+  };
+  const rolls = Array.from({ length: 11 }, () => 0);
+  const seats: LiveStats['seats'] = {};
+  for (const id of seatIdSchema.options) {
+    const s = all[id];
+    if (s === undefined) continue;
+    s.rolls.forEach((times, i) => (rolls[i] = (rolls[i] ?? 0) + times));
+    seats[id] = {
+      cards: handTotal(s.produced),
+      expected: oneDecimal(s.expected),
+      blocked: sum(Object.values(s.blockedBy).map(handTotal)),
+      stolen: sum(seatIdSchema.options.map((by) => robbed(s, by))),
+      stole: sum(seatIdSchema.options.map((from) => robbed(all[from], id))),
+      discarded: s.discarded.cards,
+      trades: sum(Object.values(s.trades)),
+      bankTrades: s.bank.trades,
+    };
+  }
+  return { turns: turnNumber, rolls, seats };
+}
+
 /** The totals with everything that is read off the final position. Call it once the game is over. */
 export function finishStats(log: StatsLog, state: GameState): GameStats {
   return produce(log.stats, (d) => {
@@ -277,7 +340,7 @@ export function finishStats(log: StatsLog, state: GameState): GameStats {
         hiddenCards: hiddenVpCards(seat),
         total: totalVp(state, seat),
       };
-      s.expected = Math.round(s.expected * 10) / 10;
+      s.expected = oneDecimal(s.expected);
       s.cards = seat.devCards.map((c) => ({
         type: c.type,
         turn: c.boughtOnTurn,

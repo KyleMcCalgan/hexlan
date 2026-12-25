@@ -7,6 +7,7 @@ import {
   gameRecordSchema,
   gameStatsSchema,
   gameViewSchema,
+  liveStatsSchema,
   moveSchema,
   paintSchema,
   rejectReasonSchema,
@@ -154,6 +155,8 @@ const data = {
     reason: z.string().min(1).max(64),
     seats: z.array(seatIdSchema).max(4).optional(),
   }),
+  /** The totals everybody could have counted, while the game runs (D-110). Sent after the state they belong to. */
+  GAME_STATS: liveStatsSchema,
   /** Once, after somebody has won (and again on a resync after that): it names cards kept in hand. */
   GAME_SUMMARY: z.strictObject({
     stats: gameStatsSchema,
@@ -233,6 +236,7 @@ const DIRECTION: Record<MessageType, 'C' | 'H' | 'CH'> = {
   RESYNC_REQUEST: 'C',
   PAUSE: 'H',
   RESUME: 'H',
+  GAME_STATS: 'H',
   GAME_SUMMARY: 'H',
   HISTORY_HAVE: 'CH',
   HISTORY_RECORDS: 'CH',

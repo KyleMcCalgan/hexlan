@@ -9,6 +9,7 @@ import {
   type GameHints,
   type GameStatics,
   type GameView,
+  type LiveStats,
   type SecretId,
   type SeatId,
 } from '../engine';
@@ -81,6 +82,7 @@ export class ClientSession implements GameSession {
   readonly hints = new Store<GameHints | null>(null);
   readonly events = new Store<readonly GameEvent[]>([]);
   readonly pausedSeats = new Store<readonly SeatId[]>([]);
+  readonly stats = new Store<LiveStats | null>(null);
   readonly summary = new Store<GameSummary | null>(null);
   readonly clock = new Store<TurnClock | null>(null);
   /** What the connection did, for the screen that says it failed. */
@@ -333,6 +335,9 @@ export class ClientSession implements GameSession {
         return;
       case 'STATE_UPDATE':
         this.applyUpdate(body.d);
+        return;
+      case 'GAME_STATS':
+        this.stats.set(body.d);
         return;
       case 'GAME_SUMMARY':
         if (this.status.get() === 'ended') this.summary.set(body.d);

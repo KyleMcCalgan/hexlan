@@ -2,7 +2,8 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { applyAction } from './apply';
 import { topology } from './board/topology';
-import { presetConfig } from './config';
+import { centredShape } from './board/map';
+import { applyConfigPatch, presetConfig, suggestSupplies } from './config';
 import { COSTS, handOf, handTotal } from './hand';
 import type { SeatId } from './ids';
 import { createGame } from './create';
@@ -10,7 +11,16 @@ import { Rng, seedToState } from './rng';
 import type { GameEvent } from './schemas';
 import { totalVp } from './scoring';
 import { seatOf } from './seats';
-import { finishStats, gameStatsSchema, recordStats, startStats, waysToRoll } from './stats';
+import { projectEventFor } from './project';
+import {
+  finishStats,
+  gameStatsSchema,
+  liveStats,
+  liveStatsSchema,
+  recordStats,
+  startStats,
+  waysToRoll,
+} from './stats';
 import type { SeatStats, StatsLog } from './stats';
 import { boost, randomMove } from './testing/bot';
 import {
@@ -176,6 +186,152 @@ describe('statistics of cards and trades', () => {
       trades: { s0: 1 },
       offers: { made: 0, accepted: 1, declined: 0 },
     });
+  });
+});
+
+/** The state as somebody sees it who knows nobody's cards, with made-up cards in place of the hidden ones. */
+function publicOnly(state: GameState): GameState {
+  return edit(state, (d) => {
+    d.devDeck = d.devDeck.map(() => 'monopoly');
+    d.rng.s = [1, 2, 3, 4];
+    for (const id of d.seatOrder) {
+      const seat = seatOf(d, id);
+      seat.hand = { brick: handTotal(seat.hand), lumber: 0, wool: 0, grain: 0, ore: 0 };
+      for (const c of seat.devCards) if (!c.played) c.type = 'monopoly';
+    }
+  });
+}
+
+describe('the public totals during the game (D-110)', () => {
+  const total = (values: readonly number[]) => values.reduce((a, b) => a + b, 0);
+
+  it('start at zero for every seat', () => {
+    const state = createGame(presetConfig('standard', 2), 'live-seed-0001', players(2));
+    const zero = {
+      cards: 0,
+      expected: 0,
+      blocked: 0,
+      stolen: 0,
+      stole: 0,
+      discarded: 0,
+      trades: 0,
+      bankTrades: 0,
+    };
+    expect(liveStats(startStats(state), 0)).toEqual({
+      turns: 0,
+      rolls: Array.from({ length: 11 }, () => 0),
+      seats: { s0: zero, s1: zero },
+    });
+  });
+
+  it('add up who took cards from whom, and what the robber held back', () => {
+    const log = startStats(bare(3));
+    const s0 = seatStats(log, 's0');
+    s0.robbedBy = { s1: { seven: 2, knight: 1 }, s2: { seven: 0, knight: 4 } };
+    s0.blockedBy = { s1: handOf({ ore: 2, wool: 1 }), s0: handOf({ ore: 1 }) };
+    s0.trades = { s1: 2, s2: 3 };
+    s0.expected = 3.14159;
+    seatStats(log, 's1').robbedBy = { s2: { seven: 1, knight: 0 } };
+    const live = liveStats(log, 7);
+    expect(live.turns).toBe(7);
+    expect(live.seats.s0).toMatchObject({
+      stolen: 7,
+      stole: 0,
+      blocked: 4,
+      trades: 5,
+      expected: 3.1,
+    });
+    expect(live.seats.s1).toMatchObject({ stolen: 1, stole: 3 });
+    expect(live.seats.s2).toMatchObject({ stolen: 0, stole: 5 });
+  });
+
+  it('miss nothing before the robber first moves: it starts on a desert on every map', () => {
+    for (const size of [10, 19, 28, 29, 45, 60]) {
+      const tiles = Array.from(
+        { length: size },
+        (_, i) => `h${(i % 4) - (Math.floor(i / 4) >> 1)},${Math.floor(i / 4)}`,
+      );
+      const map = {
+        id: 'm'.repeat(22),
+        name: 'Map',
+        author: 'Ana',
+        tags: [],
+        ...centredShape({ tiles, ports: [] }),
+        supplies: suggestSupplies(size),
+      };
+      const r = applyConfigPatch(presetConfig('standard', 3), { board: { map } });
+      if (!r.ok) throw new Error(JSON.stringify(r.issues));
+      for (let i = 0; i < 5; i += 1) {
+        const state = createGame(r.config, `desert-seed-${size}-${i}`, players(3));
+        expect(state.board.hexes[state.robberHex]).toMatchObject({
+          terrain: 'desert',
+          token: null,
+        });
+      }
+    }
+  });
+
+  it('agree with the final statistics, and follow from public information alone', async () => {
+    await fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: 1_000_000 }),
+        fc.integer({ min: 2, max: 4 }),
+        (n, seats) => {
+          const config = { ...presetConfig('standard', seats as 2 | 3 | 4), victoryTarget: 8 };
+          let state = createGame(config, `live-seed-${n}`, players(seats));
+          const rng = new Rng(seedToState(`live-bot-${n}`));
+          let log = startStats(state);
+          // Somebody at the table who sees no hidden card, keeping the same count.
+          let outsider = startStats(publicOnly(state));
+          const seen = { rolls: 0, stolen: 0, discarded: 0, trades: 0, bank: 0 };
+          let turn = -1;
+          for (let i = 0; i < 500 && state.turn.phase !== 'GAME_OVER'; i += 1) {
+            if (state.turn.phase === 'PRE_ROLL' && state.turn.turnNumber !== turn) {
+              turn = state.turn.turnNumber;
+              state = boost(state, rng);
+            }
+            const move = randomMove(state, rng);
+            const r = applyAction(state, move.action, move.seat);
+            if (!r.ok) continue;
+            state = r.state;
+            log = recordStats(log, state, r.events);
+            const known = r.events.flatMap((e) => projectEventFor(e, 'public') ?? []);
+            outsider = recordStats(outsider, publicOnly(state), known);
+            const live = liveStats(log, state.turn.turnNumber);
+            expect(liveStats(outsider, state.turn.turnNumber)).toEqual(live);
+            for (const e of r.events) {
+              if (e.type === 'DICE_ROLLED') seen.rolls += 1;
+              if (e.type === 'STOLEN') seen.stolen += 1;
+              if (e.type === 'DISCARDED') seen.discarded += e.count;
+              if (e.type === 'TRADE_COMPLETED') seen.trades += 1;
+              if (e.type === 'BANK_TRADED') seen.bank += 1;
+            }
+          }
+          const live = liveStats(log, state.turn.turnNumber);
+          const done = finishStats(log, state);
+          expect(liveStatsSchema.safeParse(live).success).toBe(true);
+          expect(live.turns).toBe(done.turns);
+          expect(Object.keys(live.seats).sort()).toEqual([...state.seatOrder].sort());
+          for (const id of state.seatOrder) {
+            const s = done.seats[id];
+            expect(live.seats[id]).toMatchObject({
+              cards: handTotal(s?.produced ?? handOf({})),
+              expected: s?.expected,
+              discarded: s?.discarded.cards,
+              bankTrades: s?.bank.trades,
+            });
+          }
+          const all = Object.values(live.seats);
+          expect(total(live.rolls)).toBe(seen.rolls);
+          expect(total(all.map((s) => s.stolen))).toBe(seen.stolen);
+          expect(total(all.map((s) => s.stole))).toBe(seen.stolen);
+          expect(total(all.map((s) => s.discarded))).toBe(seen.discarded);
+          expect(total(all.map((s) => s.trades))).toBe(2 * seen.trades);
+          expect(total(all.map((s) => s.bankTrades))).toBe(seen.bank);
+        },
+      ),
+      { numRuns: 25 },
+    );
   });
 });
 

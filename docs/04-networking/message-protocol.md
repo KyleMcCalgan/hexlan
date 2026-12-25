@@ -10,7 +10,7 @@ The application-level protocol that runs over the data channel after pairing. `s
 
 | Constant | Value |
 |---|---|
-| `PROTOCOL_VERSION` | 8 (2: D-073, 3: D-074, 4: D-077, 5: D-080 and D-081, 6: D-084, 7: D-090, 8: D-096) |
+| `PROTOCOL_VERSION` | 9 (2: D-073, 3: D-074, 4: D-077, 5: D-080 and D-081, 6: D-084, 7: D-090, 8: D-096, 9: D-110) |
 | Max message size | 16 KiB (UTF-8 bytes of the JSON text) |
 | Heartbeat | host and client send `PING` every 3 s |
 | Presence | `online` (< 6 s since last message), `unstable` (6 to 15 s), `offline` (> 15 s) |
@@ -66,6 +66,7 @@ Receivers drop (and count) any message that fails: JSON parse, size, envelope sc
 | `PAUSE` / `RESUME` | H→C | `{ reason, seats? }` |
 | `PRESENCE` | H→C | `{ seats: Record<SeatId, 'online'|'unstable'|'offline'> }` |
 | `CLOCK` | H→C | `{ leftMs, totalMs }` the turn timer has started, changed or stopped (`leftMs` null). Sent after the state it belongs to, after a `RESUME` and after a resync (D-077) |
+| `GAME_STATS` | H→C | `{ turns, rolls, seats }` the public totals while the game runs (D-110): how often each number was rolled, and per seat only sums that everybody could have counted at the table ([what they are](../06-application-features/game-history-and-summary.md#statistics-during-the-game-d-110)). Sent after the `STATE` at the start, after a `STATE_UPDATE` that changed a total, after a rejoin, and after the `STATE` of a resync |
 | `GAME_SUMMARY` | H→C | `{ stats, durationMs, record }` the numbers of the whole game and what every phone keeps of it (D-081), sent once after somebody has won, and again after a `RESYNC_REQUEST` from then on (D-073) |
 
 ### Finished games (D-081)
@@ -108,7 +109,7 @@ Receivers drop (and count) any message that fails: JSON parse, size, envelope sc
 4. **Authority:** the sender seat is the host's record for the connection, **never** a field in the message. An action cannot name another actor.
 5. **Rate limit:** more than 30 messages per second from a client, or 10 consecutive invalid messages, disconnects it (R-12).
 6. **Size:** larger messages are never sent; receivers drop larger ones.
-7. **No secrets:** `STATE`, `STATE_UPDATE` and `WELCOME.lobby` contain only the recipient's view ([game-state](../03-game-engine/game-state.md)). Two messages hold other players' cards: `GAME_SUMMARY` (the development cards left in each hand) and `REPLAY` (all moves of the game). The host sends them only when the game is over, and a client ignores them before that (D-073, D-096).
+7. **No secrets:** `STATE`, `STATE_UPDATE` and `WELCOME.lobby` contain only the recipient's view ([game-state](../03-game-engine/game-state.md)). Two messages hold other players' cards: `GAME_SUMMARY` (the development cards left in each hand) and `REPLAY` (all moves of the game). The host sends them only when the game is over, and a client ignores them before that (D-073, D-096). `GAME_STATS` is sent during the game and holds totals only: no kinds of cards, no bought cards, no points.
 8. **Versioning:** adding an optional field is backward compatible; renaming, removing or changing semantics bumps `PROTOCOL_VERSION`. A host refuses clients with a different **major** protocol version (`VERSION_MISMATCH`); rules version must match exactly (`RULES_MISMATCH`) because it changes game outcomes. The refusal is written in the version of the phone that is refused, because an app drops messages of any other version and would otherwise only see the connection close.
 9. **Time:** no message relies on synchronised clocks; `PING.t` is only echoed back.
 
@@ -139,6 +140,8 @@ The game payloads are the engine's Zod schemas now ([D-056](../12-project-manage
 `PROTOCOL_VERSION` became 7 with the players' own colours (D-090): a seat in the lobby can have a `paint`, `HELLO` says which one the player would like, and `SET_PROFILE` changes the paint instead of the shape. **Migration:** none; all players need the same version. `RULES_VERSION`, the save format and the QR format did not change: a game saved before has no paints and shows the classic colour of each shape (tested in tests/session/saved-game.test.ts).
 
 `PROTOCOL_VERSION` became 8 with replays (D-096): `REPLAY` is new and `HISTORY_HAVE` can carry `wants`. **Migration:** none; all players need the same version. `RULES_VERSION` and the QR format did not change; unfinished saves of format 1 still open. Tested in memory and in browsers only.
+
+`PROTOCOL_VERSION` became 9 with the statistics during the game (D-110): `GAME_STATS` is new. **Migration:** none; all players need the same version. `RULES_VERSION`, the save format and the QR format did not change: the totals come from the log that is already saved with a game. The message stays under 1 KiB (tests/protocol/message-size.test.ts). Tested in memory and in browsers only.
 
 It became 3 with D-074: points to win may now be 3 to 20 instead of 8 to 15. An older app would drop such a lobby as invalid and show nothing, so it is refused at the start instead.
 

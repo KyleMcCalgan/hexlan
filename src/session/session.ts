@@ -7,6 +7,7 @@ import type {
   GameRecord,
   GameStats,
   GameView,
+  LiveStats,
   PresetId,
   RejectReason,
   SeatId,
@@ -105,6 +106,11 @@ export interface GameSession {
   readonly events: Observable<readonly GameEvent[]>;
   /** Seats that are offline while the game is paused. */
   readonly pausedSeats: Observable<readonly SeatId[]>;
+  /**
+   * The totals everybody may see, from the start of the game on; they stay after the end (D-110). Null before the
+   * start. They change after `game` does.
+   */
+  readonly stats: Observable<LiveStats | null>;
   /** The totals of the whole game. Null until somebody has won. */
   readonly summary: Observable<GameSummary | null>;
   /** The turn timer. Null when it is off, or while the game is paused or over. */

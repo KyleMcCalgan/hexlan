@@ -106,12 +106,14 @@ export { totalVp, publicVp } from './scoring';
 export {
   finishStats,
   gameStatsSchema,
+  liveStats,
+  liveStatsSchema,
   recordStats,
   startStats,
   statsLogSchema,
   waysToRoll,
 } from './stats';
-export type { GameStats, SeatStats, StatsLog } from './stats';
+export type { GameStats, LiveStats, SeatStats, StatsLog } from './stats';
 export { RECORD_SCHEMA_VERSION, gameRecordSchema, makeRecord } from './record';
 export type { GameRecord, RecordInput, RecordPlayer } from './record';
 export { STANDARD_HEXES, topology, topologyOf } from './board/topology';

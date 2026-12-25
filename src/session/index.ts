@@ -41,6 +41,7 @@ export {
   paintDistance,
   paintOf,
 } from '../protocol';
+export type { LiveStats } from '../engine';
 export { ClientSession } from './client-session';
 export type { JoinOptions } from './client-session';
 export { HostSession } from './host-session';

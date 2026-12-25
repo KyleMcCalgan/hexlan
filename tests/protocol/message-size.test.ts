@@ -8,6 +8,7 @@ import {
   createGame,
   finishStats,
   hashView,
+  liveStats,
   makeRecord,
   presetConfig,
   projectEventFor,
@@ -130,6 +131,10 @@ describe('encoded game messages stay inside the size budget', () => {
     const summary = encode(
       envelope({ t: 'GAME_SUMMARY', d: { stats: finished, durationMs, record } }, counter + 1),
     );
+    const live = encode(
+      envelope({ t: 'GAME_STATS', d: liveStats(stats, state.turn.turnNumber) }, counter + 1),
+    );
+    expect(live.ok && live.value.length).toBeLessThan(1024);
     // The exchange of old games: full messages of both kinds must fit too.
     const old = encode(
       envelope(

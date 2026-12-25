@@ -79,6 +79,17 @@ const RECORD: GameRecord = {
   rules: { ...presetConfig('standard', 2) },
 };
 
+const LIVE_SEAT = {
+  cards: 14,
+  expected: 12.6,
+  blocked: 2,
+  stolen: 1,
+  stole: 3,
+  discarded: 4,
+  trades: 2,
+  bankTrades: 1,
+};
+
 const EXAMPLES: { from: 'client' | 'host'; body: MessageBody }[] = [
   {
     from: 'client',
@@ -152,6 +163,17 @@ const EXAMPLES: { from: 'client' | 'host'; body: MessageBody }[] = [
   { from: 'client', body: { t: 'RESYNC_REQUEST', d: { haveVersion: 2 } } },
   { from: 'host', body: { t: 'PAUSE', d: { reason: 'seat_lost', seats: ['s1'] } } },
   { from: 'host', body: { t: 'RESUME', d: { reason: 'seat_back' } } },
+  {
+    from: 'host',
+    body: {
+      t: 'GAME_STATS',
+      d: {
+        turns: 12,
+        rolls: [0, 1, 0, 2, 1, 3, 2, 1, 1, 0, 1],
+        seats: { s0: LIVE_SEAT, s1: { ...LIVE_SEAT, expected: 0, stole: 0 } },
+      },
+    },
+  },
   {
     from: 'host',
     body: {
@@ -399,6 +421,17 @@ describe('game payloads', () => {
     expect(
       wire('ACTION_REJECT', { actionId: UUID, reason: 'because', version: 1 }, 'host').ok,
     ).toBe(false);
+  });
+
+  it('takes GAME_STATS from the host only, and no more in it than the public totals', () => {
+    const { d } = example('GAME_STATS');
+    expect(wire('GAME_STATS', d, 'host').ok).toBe(true);
+    expect(wire('GAME_STATS', d, 'client').ok).toBe(false);
+    for (const extra of [{ cards: [] }, { hiddenCards: 1 }, { robbedBy: {} }])
+      expect(
+        wire('GAME_STATS', { ...d, seats: { s0: { ...LIVE_SEAT, ...extra } } }, 'host').ok,
+      ).toBe(false);
+    expect(wire('GAME_STATS', { ...d, timeline: [] }, 'host').ok).toBe(false);
   });
 
   it("carries a seat's snapshot in WELCOME instead of a lobby", () => {

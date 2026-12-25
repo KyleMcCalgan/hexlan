@@ -91,7 +91,7 @@ IMPLEMENTED in unit, property and in-memory tests (no device involved; the engin
 src/engine/{rng,board,ids,hand,types,schemas,reject,scoring,placement,create,apply,legal,project,invariants,replay,hash,stats}
 ```
 
-`stats.ts` (D-073) counts the statistics of the end screens: `startStats`, `recordStats` and `finishStats` fold the events of each accepted action into a log beside the state. The log is not part of `GameState`, so rules, hashes and `RULES_VERSION` did not change. Only the host keeps it, because only the host sees every event in full. A property test checks that the log accounts for every card in every hand at the end of random games.
+`stats.ts` (D-073) counts the statistics of the end screens: `startStats`, `recordStats` and `finishStats` fold the events of each accepted action into a log beside the state. The log is not part of `GameState`, so rules, hashes and `RULES_VERSION` did not change. Only the host keeps it, because only the host sees every event in full. `liveStats` (D-110) makes the public totals of it that everybody gets during the game. A property test checks that the log accounts for every card in every hand at the end of random games.
 
 ## Dependencies
 

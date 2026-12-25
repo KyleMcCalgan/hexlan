@@ -72,6 +72,10 @@ IMPLEMENTED for the **lobby** in unit, contract and in-memory tests; there is no
 - The shared contract tests run each lobby behaviour from the host seat and from a client seat and check both devices (`tests/session/lobby-contract.test.ts`).
 - A lobby request returns once it has been **sent**; the host's refusal arrives later as `lastRejection` (and the host's own refusal is also returned).
 
+## Statistics during the game (D-110)
+
+`GameSession.stats` is an `Observable<LiveStats | null>`: null before the start, then the public totals, also after the end. It changes after `game` does. The host projects them from its private log; a client shows what `GAME_STATS` brought. The fields are in [game-history-and-summary](../06-application-features/game-history-and-summary.md#statistics-during-the-game-d-110).
+
 ## Turn timer (D-077)
 
 Built in `src/session/turn-clock.ts` and `HostSession`; tested in memory only. Only the host's clock counts. `GameSession.clock` holds when the time is up on the device's own clock, or null.
