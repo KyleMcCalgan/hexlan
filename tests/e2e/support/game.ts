@@ -172,7 +172,14 @@ export async function placeOne(pages: Page[], k: number, placed: Placed[] = []):
       const spots = page.getByTestId(kind);
       const n = await spots.count();
       if (n > 0) {
-        const spot = spots.nth((k * 7) % n);
+        let nth = (k * 7) % n;
+        // A corner with only the desert brings no cards, and some tests wait for them.
+        for (let i = 1; i < n; i += 1) {
+          if ((await spots.nth(nth).getAttribute('aria-label'))?.endsWith('beside Desert') !== true)
+            break;
+          nth = (nth + 1) % n;
+        }
+        const spot = spots.nth(nth);
         const id = (await spot.getAttribute('data-id')) ?? '';
         await spot.click({ force: true, timeout: 5_000 });
         const card = page.getByTestId('callout');
