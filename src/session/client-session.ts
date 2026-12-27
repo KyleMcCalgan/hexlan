@@ -15,6 +15,7 @@ import {
 } from '../engine';
 import {
   ACTION_RESPONSE_DEADLINE_MS,
+  EMOTE_GAP_MS,
   HEARTBEAT_MS,
   HELLO_DEADLINE_MS,
   PRESENCE_OFFLINE_MS,
@@ -25,6 +26,7 @@ import {
   envelope,
   payloadFromText,
   payloadToText,
+  type Emote,
   type GoodbyeReason,
   type LobbyRejectCode,
   type LobbyState,
@@ -35,11 +37,13 @@ import {
 import { clientAnswerReady, clientReceiveOffer, type SignalingLink } from '../transport';
 import type { SessionDeps } from './deps';
 import { startExchange, type HistoryExchange } from './history-exchange';
+import { inGame } from './in-game';
 import { Store } from './observable';
 import { ReplayInbox } from './replay-exchange';
 import type {
   ActionOutcome,
   BadgeNews,
+  EmoteNews,
   CloseReason,
   ConnectionHealth,
   GameSession,
@@ -90,6 +94,8 @@ export class ClientSession implements GameSession {
   readonly summary = new Store<GameSummary | null>(null);
   readonly clock = new Store<TurnClock | null>(null);
   readonly badgeNews = new Store<BadgeNews | null>(null);
+  readonly emoteNews = new Store<EmoteNews | null>(null);
+  private lastEmoteAt = -Infinity;
   /** What the connection did, for the screen that says it failed. */
   connectionReport(): string[] {
     return this.link.report?.() ?? [];
@@ -187,6 +193,14 @@ export class ClientSession implements GameSession {
 
   tellBadge(badge: ShownBadge): void {
     if (this.status.get() === 'ended') this.sendBody({ t: 'BADGE_EARNED', d: { badge } });
+  }
+
+  sendEmote(emote: Emote): boolean {
+    const now = this.deps.now();
+    if (!inGame(this.status.get()) || now - this.lastEmoteAt < EMOTE_GAP_MS) return false;
+    if (!this.sendBody({ t: 'EMOTE', d: { emote } })) return false;
+    this.lastEmoteAt = now;
+    return true;
   }
 
   setReady(ready: boolean): Promise<SessionResult> {
@@ -356,6 +370,11 @@ export class ClientSession implements GameSession {
         return;
       case 'BADGE_NEWS':
         if (this.status.get() === 'ended') this.badgeNews.set(body.d);
+        return;
+      case 'EMOTE_NEWS':
+        // Never one's own: this phone has shown that already.
+        if (inGame(this.status.get()) && body.d.seat !== this.mySeat.get())
+          this.emoteNews.set(body.d);
         return;
       case 'CLOCK': {
         const { leftMs, totalMs } = body.d;

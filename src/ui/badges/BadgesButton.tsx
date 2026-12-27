@@ -24,9 +24,15 @@ export function BadgesButton() {
 }
 
 /** A small island tile in a golden frame. */
-function BadgeMark() {
+export function BadgeMark({ size = 34 }: { size?: number }) {
   return (
-    <svg viewBox="-24 -26 48 52" width="34" height="34" aria-hidden="true" className="shrink-0">
+    <svg
+      viewBox="-24 -26 48 52"
+      width={size}
+      height={(size * 52) / 48}
+      aria-hidden="true"
+      className="shrink-0"
+    >
       <path
         d="M0-23L20-11.500V11.500L0 23-20 11.500V-11.500z"
         fill="#fbc02a"

@@ -43,7 +43,8 @@ describe('release notes', () => {
 
   it('say that everybody has to update only in a minor version', () => {
     const marked = releases.filter((r, i) => everyoneUpdates(r, releases[i + 1]));
-    expect(marked.slice(-5).map((r) => r.version)).toEqual([
+    expect(marked.slice(-6).map((r) => r.version)).toEqual([
+      '0.7.0',
       '0.6.0',
       '0.5.0',
       '0.4.0',

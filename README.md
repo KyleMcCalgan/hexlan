@@ -130,6 +130,7 @@ All phones in a game need matching versions. When a new version is waiting, the 
 - Statistics during the game, and ten pages afterwards
 - Replays of finished games
 - Badges you can earn again and again
+- Seven emotes with sounds, and your badges to show off during the game; each phone can turn them off
 
 </td>
 </tr>
@@ -145,6 +146,7 @@ Hexlan is playable from the first scan to the winner screen, and it is **still b
 
 | Version | Date | What it brought |
 |---|---|---|
+| **0.7** | 27 December 2026 | Emotes |
 | **0.6** | 27 December 2026 | Several bank trades at once, the flat board first, pages for trading, best moments and time |
 | **0.5** | 27 December 2026 | 28 badges |
 | **0.4** | 25 December 2026 | The computer opponents, statistics during the game, a log in pictures |
@@ -158,7 +160,6 @@ Hexlan is playable from the first scan to the winner screen, and it is **still b
 
 **Ideas, with no promises:**
 
-- Emotes at the table, perhaps to show off a badge
 - More languages
 - A dark theme
 - A tutorial you play instead of read

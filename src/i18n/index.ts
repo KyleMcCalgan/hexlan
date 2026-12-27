@@ -10,6 +10,9 @@ export type { BadgeKey } from './badges-en';
 // And for the page about the app with its release notes.
 export { aboutEn } from './about-en';
 export type { AboutKey } from './about-en';
+// And for the emotes.
+export { emotesEn } from './emotes-en';
+export type { EmoteKey } from './emotes-en';
 // And for the pages of the summary after a game.
 export { summaryEn } from './summary-en';
 export type { SummaryKey } from './summary-en';

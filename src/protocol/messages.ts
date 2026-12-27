@@ -28,6 +28,7 @@ import {
   REPLAY_MOVES_PER_PART,
 } from './constants';
 import { shownBadgeSchema, shownBadgesSchema } from './badge';
+import { emoteSchema } from './emote';
 import { turnTimesSchema } from './turn-times';
 import { lobbyStateSchema } from './lobby/lobby-types';
 import { err, ok, type Result } from './result';
@@ -212,6 +213,10 @@ const data = {
   BADGE_EARNED: z.strictObject({ badge: shownBadgeSchema }),
   /** Somebody else has. */
   BADGE_NEWS: z.strictObject({ seat: seatIdSchema, badge: shownBadgeSchema }),
+  /** Shows the others an emote or a badge for a moment, during the game or after it (D-117). */
+  EMOTE: z.strictObject({ emote: emoteSchema }),
+  /** Passes it on to everybody but the player it is from. */
+  EMOTE_NEWS: z.strictObject({ seat: seatIdSchema, emote: emoteSchema }),
   /** The turn timer has started, changed or stopped (D-077). Times are durations: the phones' clocks differ. */
   CLOCK: z.strictObject({
     /** Null when no time is running. */
@@ -259,6 +264,8 @@ const DIRECTION: Record<MessageType, 'C' | 'H' | 'CH'> = {
   REPLAY: 'CH',
   BADGE_EARNED: 'C',
   BADGE_NEWS: 'H',
+  EMOTE: 'C',
+  EMOTE_NEWS: 'H',
   CLOCK: 'H',
   PRESENCE: 'H',
   PING: 'CH',

@@ -2,6 +2,7 @@ import type { AboutKey } from '@/i18n';
 
 /** What stands beside a line: a picture of the interface, one drawn for this page (pictures.tsx), or a badge. */
 export type NotePicture =
+  | 'smile'
   | 'bank'
   | 'flat'
   | 'trade'
@@ -49,6 +50,19 @@ export interface Release {
 
 /** Every release, newest first. The first one is the app as it is built now (tests/ui/releases.test.ts). */
 export const RELEASES = [
+  {
+    version: '0.7.0',
+    date: '2026-12-27',
+    protocol: 12,
+    rules: 3,
+    picture: 'smile',
+    notes: [
+      { id: 'send', picture: 'smile' },
+      { id: 'badges', picture: 'badge-gold' },
+      { id: 'when', picture: 'trophy' },
+      { id: 'off', picture: 'check' },
+    ],
+  },
   {
     version: '0.6.0',
     date: '2026-12-27',

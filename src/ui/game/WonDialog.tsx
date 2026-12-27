@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { GameView } from '@/engine';
 import { t } from '@/i18n';
 import type { GameSummary } from '@/session';
@@ -74,6 +75,7 @@ export function WonDialog({
   onHome,
   onClose,
   onPlayAgain,
+  corner,
 }: {
   view: GameView;
   /** Null for the moment until the host's totals are here. */
@@ -85,6 +87,8 @@ export function WonDialog({
   onClose: () => void;
   /** Against the computer: another game at once. It is then the main thing to do. */
   onPlayAgain?: () => void;
+  /** The button for the emotes. */
+  corner?: ReactNode;
 }) {
   if (view.winner === null) return null;
   const list = standings(view);
@@ -104,6 +108,7 @@ export function WonDialog({
         </>
       }
       onClose={onClose}
+      corner={corner}
       testId="end"
     >
       <ul className="won-scores">

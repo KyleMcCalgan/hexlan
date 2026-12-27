@@ -178,7 +178,7 @@
   }
   /* In two columns the volume has a line of its own, so that no button stands alone. */
   @media (orientation: landscape) and (min-height: 541px) {
-    .menu-grid > .volume {
+    .menu-grid > .volume:not(:has(+ .emote-switch)) {
       grid-column: 1 / -1;
     }
   }

@@ -67,7 +67,7 @@ export async function startGame(browser: Browser, options: Options = {}) {
       ) as () => Promise<ArrayBuffer>;
       Reflect.set(Response.prototype, 'arrayBuffer', async function (this: Response) {
         const data = await read.apply(this);
-        Reflect.set(data, 'soundName', /sounds\/(\w+)\.mp3/.exec(this.url)?.[1]);
+        Reflect.set(data, 'soundName', /sounds\/([\w-]+)\.mp3/.exec(this.url)?.[1]);
         return data;
       });
       const audio = BaseAudioContext.prototype;

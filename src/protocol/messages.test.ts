@@ -238,6 +238,17 @@ const EXAMPLES: { from: 'client' | 'host'; body: MessageBody }[] = [
       d: { seat: 's1', badge: { id: 'long-way-home', grade: 4, count: 1 } },
     },
   },
+  { from: 'client', body: { t: 'EMOTE', d: { emote: { kind: 'emote', id: 'goat' } } } },
+  {
+    from: 'host',
+    body: {
+      t: 'EMOTE_NEWS',
+      d: {
+        seat: 's1',
+        emote: { kind: 'badge', badge: { id: 'long-way-home', grade: 4, count: 1 } },
+      },
+    },
+  },
   { from: 'host', body: { t: 'CLOCK', d: { leftMs: 42_000, totalMs: 60_000 } } },
   { from: 'host', body: { t: 'PRESENCE', d: { seats: { s0: 'online', s1: 'unstable' } } } },
   { from: 'client', body: { t: 'PING', d: { t: 1234 } } },

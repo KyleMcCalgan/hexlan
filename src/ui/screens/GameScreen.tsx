@@ -9,6 +9,7 @@ import {
   useSessionStore,
   useSoundStore,
   useBoardStore,
+  useEmoteStore,
   type ActiveSession,
 } from '@/stores';
 import { Art, Die } from '../art';
@@ -18,6 +19,9 @@ import { Bar } from '../components/Options';
 import { ComputerContext } from '../opponent/ComputerSign';
 import { Dialog } from '../components/Dialog';
 import { MenuPage, Waiting } from '../components/MenuPage';
+import { EmoteButton, EmoteSwitch } from '../emotes/EmoteButton';
+import { EmoteLayer } from '../emotes/on-demand';
+import { useEmotes } from '../emotes/use-emotes';
 import { HelpMark } from '../help/HelpMark';
 import { KeepMap } from '../maps/KeepMap';
 import { VolumeSlider } from '../components/VolumeSlider';
@@ -100,7 +104,12 @@ function Painted({ session }: { session: ActiveSession }) {
     <SeatPaints lobby={lobby}>
       <ComputerContext value={computer}>
         {/* "Play again" brings a new game to the same screen: nothing of the old one stays. */}
-        <GameBody key={lobby?.sessionId} session={session} computer={computer !== null} />
+        <GameBody
+          key={lobby?.sessionId}
+          game={lobby?.sessionId ?? ''}
+          session={session}
+          computer={computer !== null}
+        />
       </ComputerContext>
     </SeatPaints>
   );
@@ -129,7 +138,16 @@ const NOTE_MS = 4000;
 /** A second tap on Buy this soon after a purchase is the other half of a double tap, not a second card. */
 const BUY_AGAIN_MS = 700;
 
-function GameBody({ session, computer }: { session: ActiveSession; computer: boolean }) {
+function GameBody({
+  game,
+  session,
+  computer,
+}: {
+  /** The id of this game's session. */
+  game: string;
+  session: ActiveSession;
+  computer: boolean;
+}) {
   const navigate = useScreenStore((s) => s.navigate);
   /** A page to read lies over the game: no window may open on top of it (D-099). */
   const reading = useScreenStore((s) => s.screen !== 'game');
@@ -218,6 +236,7 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
   // The statistics must not give a roll away while the dice are still moving.
   const stats = useHeld(useObservable(session.stats), rolling || stale);
   useTicking(clock, view, hints);
+  const emotes = useEmotes(session, useObservable(session.mySeat), game, !computer);
   const ended = summary !== null;
   useEffect(() => {
     if (ended) prepareSummary();
@@ -559,6 +578,7 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
       )}
     </>
   );
+  const canShow = status === 'playing' || status === 'ended';
   const justRolled = show?.kind === 'roll' && !rolling && phase === 'MAIN';
   const roll = () => {
     void once({ type: 'ROLL_DICE' });
@@ -746,6 +766,7 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
             <Foot id={footId} onHeight={setFoot}>
               {footOf()}
             </Foot>
+            {canShow ? <EmoteButton emotes={emotes} place="foot" hidden={dialog !== null} /> : null}
           </>
         ) : (
           <div className="ui-scale pointer-events-none absolute inset-0 *:pointer-events-auto">
@@ -875,10 +896,18 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
                   )}
                 </div>
               )}
+              {canShow ? (
+                <EmoteButton
+                  emotes={emotes}
+                  place="side"
+                  hidden={dialog !== null || offerToMe !== null}
+                />
+              ) : null}
             </div>
           </div>
         )}
       </div>
+      {computer ? null : <EmoteLayer view={view} shown={emotes.shown} />}
 
       <div>
         {alarm ? <SevenEdge /> : null}
@@ -989,6 +1018,13 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
               {t(flat || no3D ? 'menu.board3D' : 'menu.boardFlat')}
             </Button>
             <VolumeSlider />
+            {computer ? null : (
+              <EmoteSwitch
+                label={t('emotes.title')}
+                on={emotes.on}
+                onChange={useEmoteStore.getState().setOn}
+              />
+            )}
             {computer ? (
               <div className="menu-pace">
                 <Bar
@@ -1008,8 +1044,12 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
           {/* Beside the way out, so that a drawn map does not make the menu higher than a small phone. */}
           <div className={drawn === undefined ? 'menu-grid' : 'menu-grid grid-cols-3'}>
             {drawn === undefined ? null : <KeepMap map={drawn} />}
-            {/* Upright all buttons stand in pairs: without the map's button the rulebook would be left alone. */}
-            <div className={upright && drawn === undefined ? 'col-span-2 grid' : 'contents'}>
+            {/* Upright all buttons stand in pairs. The emotes and a drawn map each bring one more. */}
+            <div
+              className={
+                upright && computer === (drawn === undefined) ? 'col-span-2 grid' : 'contents'
+              }
+            >
               <Button
                 onClick={() => {
                   setPanel(underMenu);
@@ -1066,6 +1106,7 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
             view={view}
             id={about}
             offline={paused.includes(about)}
+            emotes={emotes}
             tradeReason={over || paused.length > 0 ? t('reason.WRONG_PHASE') : notNow}
             onTrade={
               about === view.forSeat || view.config.tradeMode === 'bankOnly'
@@ -1123,6 +1164,7 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
             setEnding('summary');
           }}
           onHome={goHome}
+          corner={canShow ? <EmoteButton emotes={emotes} place="middle" /> : null}
           {...(computer
             ? {
                 onPlayAgain: () => {

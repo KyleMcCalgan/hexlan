@@ -53,6 +53,14 @@ export type SoundName =
   | 'card'
   | 'dice'
   | 'discard'
+  | 'emote-badge'
+  | 'emote-chest'
+  | 'emote-cloud'
+  | 'emote-coconut'
+  | 'emote-crab'
+  | 'emote-goat'
+  | 'emote-kettle'
+  | 'emote-tortoise'
   | 'gain'
   | 'offer'
   | 'robber'
@@ -85,6 +93,12 @@ export interface BoardViewService {
   setChoice(choice: BoardChoice): void;
 }
 
+/** Whether this phone shows emotes. Remembered on this device. */
+export interface EmoteSetting {
+  on(): boolean;
+  setOn(on: boolean): void;
+}
+
 export interface PlatformServices {
   readonly kind: PlatformKind;
   readonly offline: {
@@ -110,4 +124,5 @@ export interface PlatformServices {
   readonly keepAwake: KeepAwakeService;
   readonly sound: SoundService;
   readonly boardView: BoardViewService;
+  readonly emotes: EmoteSetting;
 }

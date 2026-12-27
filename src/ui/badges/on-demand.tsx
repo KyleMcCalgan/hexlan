@@ -1,35 +1,17 @@
-import { Component, Suspense, lazy, useState, type ComponentType, type ReactNode } from 'react';
+import { Suspense, useState } from 'react';
 import type { GameView } from '@/engine';
 import type { ShownBadge } from '@/protocol';
-import type { GameSummary } from '@/session';
+import type { Emote, GameSummary } from '@/session';
 import { useBadgeStore } from '@/stores';
+import { Harmless, quietly } from '../components/quietly';
 
-/**
- * The badges inside other screens. Their code and pictures are fetched when there is a badge to show; until then, and
- * when that fails, there is nothing to see and nothing in the way.
- */
-function quietly<P extends object>(load: () => Promise<ComponentType<P>>): ComponentType<P> {
-  return lazy<ComponentType<P>>(() =>
-    load().then(
-      (part): { default: ComponentType<P> } => ({ default: part }),
-      (): { default: ComponentType<P> } => ({ default: () => null }),
-    ),
-  );
-}
-
-/** A fault in a badge costs the badge and never the game around it: without this, React takes the whole page away. */
-class Harmless extends Component<{ children: ReactNode }, { failed: boolean }> {
-  override state = { failed: false };
-  static getDerivedStateFromError(): { failed: boolean } {
-    return { failed: true };
-  }
-  override render(): ReactNode {
-    return this.state.failed ? null : this.props.children;
-  }
-}
-
+// The badges inside other screens. Their code and pictures are fetched when there is a badge to show; until then, and
+// when that fails, there is nothing to see and nothing in the way.
 const Pins = quietly(() => import('./all').then((m) => m.SeatPins));
 const InGame = quietly(() => import('./all').then((m) => m.GameBadges));
+const Choice = quietly(() => import('./all').then((m) => m.BadgeChoice));
+const Shown = quietly(() => import('./all').then((m) => m.ShownBadgeArt));
+const Name = quietly(() => import('./all').then((m) => m.BadgeName));
 
 /** Up to three badges under a player's name in the lobby. */
 export function SeatBadges({
@@ -72,6 +54,38 @@ export function EarnedBadges({ view, summary }: { view: GameView; summary: GameS
     <Harmless>
       <Suspense fallback={null}>
         <InGame view={view} gameId={gameId} />
+      </Suspense>
+    </Harmless>
+  );
+}
+
+/** This player's badges, to show one to the others during a game (D-117). */
+export function BadgeChoice(props: { onBack: () => void; onSend: (emote: Emote) => void }) {
+  return (
+    <Harmless>
+      <Suspense fallback={<div className="min-h-40" />}>
+        <Choice {...props} />
+      </Suspense>
+    </Harmless>
+  );
+}
+
+/** A badge that somebody shows during a game. */
+export function ShownBadgeArt({ badge }: { badge: ShownBadge }) {
+  return (
+    <Harmless>
+      {/* The room is kept, so that the name below it does not jump. */}
+      <Suspense fallback={<span className="block h-24" />}>
+        <Shown badge={badge} />
+      </Suspense>
+    </Harmless>
+  );
+}
+export function BadgeName({ id }: { id: string }) {
+  return (
+    <Harmless>
+      <Suspense fallback={null}>
+        <Name id={id} />
       </Suspense>
     </Harmless>
   );

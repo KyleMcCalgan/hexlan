@@ -1048,6 +1048,10 @@ export const en = {
   // The badges (D-111); their names and texts are in badges-en.ts
   'badges.title': 'Badges',
 
+  // Emotes (D-117); their names and the texts of the panel are in emotes-en.ts
+  'emotes.title': 'Emotes',
+  'emotes.of': "{name}'s emotes",
+
   // The rulebook (D-099); its long text is in help-en.ts
   'help.title': 'Rulebook',
 

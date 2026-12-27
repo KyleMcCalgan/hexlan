@@ -22,7 +22,7 @@ Ideas that are deliberately **not** in v1.0, why, and what would need to change.
 | FE-10 | **Interactive tutorial** | Scope | Scripted scenarios on `LocalSession` | Q-08 |
 | FE-11 | **Spectators** (read-only seat) | Scope; projection needs a "public" view | Public projection exists; UI and lobby | [game-state](../03-game-engine/game-state.md) |
 | FE-12 | **Statistics and achievements** (local) | Built (D-110, D-111) | | [badges](../06-application-features/badges.md) |
-| FE-13 | **Chat and emotes**; one could show off your badges (owner, 2026-12-27) | Moderation, scope, validation surface | Protocol messages, UI | [message-protocol](../04-networking/message-protocol.md) |
+| FE-13 | **Chat**. Emotes are built (D-117, [emotes](../06-application-features/emotes.md)) | Moderation, scope, validation surface | Protocol messages, UI | [message-protocol](../04-networking/message-protocol.md) |
 | FE-14 | **Replay viewer** | Built (D-096 to D-098) | | [replays](../06-application-features/replays.md) |
 | FE-15 | **Play Store release** | Cost and policy; APK only for v1.0 | Developer account, policy compliance | ADR-008 |
 | FE-16 | **Auto-update check** in the APK | Network contact; privacy | Optional setting; GitHub Releases API | Q-21 |

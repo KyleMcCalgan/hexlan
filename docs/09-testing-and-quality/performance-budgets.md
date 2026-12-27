@@ -26,6 +26,8 @@ With badges (D-111, 2026-12-27, `build:web`): first-load JS 246 KB gzip of 250, 
 
 With the fourth round (D-112 to D-116, 2026-12-27, `build:web`): first-load JS 247.7 KB gzip of 250, CSS 26 KB of 30, precache 3,881 KiB of 10,240. The About page and the pages after a game are fetched when they are opened. The next feature that touches the first load has to make room first.
 
+With emotes (D-117, 2026-12-27, `build:web`): first-load JS 248.0 KB gzip of 250, CSS 26 KB of 30, precache 3,983 KiB of 10,240, sounds 159 KB of 160 (full). The drawings, the panel and their texts are a chunk of 6 KB with 4 KB of CSS, fetched when a game with other people begins.
+
 ## Budgets
 
 ### Size and load
@@ -38,7 +40,7 @@ With the fourth round (D-112 to D-116, 2026-12-27, `build:web`): first-load JS 2
 | QR decoder WASM | ≤ 450 KB (lazy, cached) | Loaded when pairing starts; precached |
 | CSS (gzip) | ≤ 30 KB | |
 | Fonts | ≤ 150 KB total (subsetted, woff2) | |
-| Total precache | ≤ 10 MB (10,240 KiB) | Was 3 MB until D-102. Includes icons, sounds (≤ 100 KB), flat board pictures (≤ 150 KB), help images; not the 512 px icons |
+| Total precache | ≤ 10 MB (10,240 KiB) | Was 3 MB until D-102. Includes icons, sounds (≤ 160 KB, D-118), flat board pictures (≤ 150 KB), help images; not the 512 px icons |
 | APK size | ≤ 20 MB | |
 | Cold start to interactive (installed, mid-range Android) | ≤ 2.5 s | |
 | Cold start (older iPhone) | ≤ 3.5 s | |
