@@ -10,14 +10,19 @@ import { RESOURCE_LIST, bundleText, colourIndex, resourceName, seatName } from '
 import { Swap } from './OfferCard';
 import {
   added,
+  bankAdd,
+  bankBack,
+  bankCost,
+  bankLabel,
   cannotAdd,
+  countOf,
   givenIn,
-  pickFor,
   putBack,
   reopened,
   toggled,
   tradeState,
   wantedIn,
+  type BankChoice,
   type Side,
   type TradeForm,
 } from './trade';
@@ -26,6 +31,8 @@ interface TradePanelProps {
   view: GameView;
   hints: GameHints;
   run: (action: Action) => void;
+  /** Sends the chosen trades with the bank, one after another. */
+  onBank: (choice: BankChoice) => void;
   /** What has been chosen so far. */
   form: TradeForm;
   onForm: (change: Partial<TradeForm>) => void;
@@ -36,9 +43,9 @@ interface TradePanelProps {
 const TABS: TradeForm['tab'][] = ['players', 'bank'];
 
 /** For the player whose turn it is: offers to the others, and trades with the bank. */
-export function TradePanel({ view, hints, run, form, onForm, error }: TradePanelProps) {
+export function TradePanel({ view, hints, run, onBank, form, onForm, error }: TradePanelProps) {
   const bankOnly = view.config.tradeMode === 'bankOnly';
-  const { tab, draft, left, give, take, refused } = form;
+  const { tab, draft, left, bankGive, bankTake, refused } = form;
   const setRefused = (reason: string | null) => {
     onForm({ refused: reason });
   };
@@ -51,9 +58,9 @@ export function TradePanel({ view, hints, run, form, onForm, error }: TradePanel
   const add = (side: Side, r: Resource) => {
     onForm(added(draft, side, r, hand, view.config.supplies.bank));
   };
-  const pick = (side: Side, r: Resource) => {
-    onForm({ refused: null, ...pickFor(form, side, r) });
-  };
+  const rates = hints.bankRates;
+  const cost = bankCost(bankGive, rates);
+  const forBank = (side: Side, r: Resource) => bankAdd(form, side, r, rates, hand, view.bankCounts);
 
   return (
     <div className="flex flex-col gap-1.5" data-testid="trade">
@@ -88,50 +95,71 @@ export function TradePanel({ view, hints, run, form, onForm, error }: TradePanel
       </div>
 
       {tab === 'bank' ? (
-        <div className="bank-trade flex flex-col gap-2.5" data-testid="bank-trade">
-          <Row label={t('trade.offerGive')}>
-            {RESOURCE_LIST.map((r) => (
-              <BankTile
-                key={r}
-                name={`${name}-give`}
-                resource={r}
-                label={t('trade.giveTile', {
+        <div className="bank-trade flex flex-col gap-1.5" data-testid="bank-trade">
+          <div className="flex flex-col gap-1">
+            <Row label={t('trade.offerGive')}>
+              {RESOURCE_LIST.map((r) => {
+                const n = cost[r] ?? 0;
+                const label = t('trade.giveTile', {
                   resource: resourceName(r),
-                  rate: hints.bankRates[r],
+                  rate: rates[r],
                   have: hand[r],
-                })}
-                chosen={give === r}
-                faded={hand[r] < hints.bankRates[r]}
-                have={hand[r]}
-                onChoose={() => {
-                  pick('give', r);
-                }}
-              >
-                <span className="flex items-center gap-0.5 text-sm">
-                  {/* Better than everybody's rate, so a harbour gives it. */}
-                  {hints.bankRates[r] < baseBankRate(view.config) ? (
-                    <Art name="harbour" size={16} />
-                  ) : null}
-                  {t('trade.rate', { rate: hints.bankRates[r] })}
-                </span>
-              </BankTile>
-            ))}
-          </Row>
-          <Row label={t('trade.offerWant')}>
-            {RESOURCE_LIST.map((r) => (
-              <BankTile
-                key={r}
-                name={`${name}-take`}
-                resource={r}
-                label={t('trade.takeTile', { resource: resourceName(r), left: view.bankCounts[r] })}
-                chosen={take === r}
-                faded={view.bankCounts[r] < 1}
-                onChoose={() => {
-                  pick('get', r);
-                }}
-              />
-            ))}
-          </Row>
+                });
+                return (
+                  <AddTile
+                    key={r}
+                    resource={r}
+                    side="give"
+                    // A tapped token may stand for a lot the hand cannot pay: nothing is shown as gone then.
+                    n={n > hand[r] ? 0 : n}
+                    have={hand[r]}
+                    off={hand[r] < rates[r]}
+                    says={n === 0 ? label : t('trade.bankGiven', { label, n, left: hand[r] - n })}
+                    onAdd={() => {
+                      onForm(forBank('give', r));
+                    }}
+                  >
+                    <span className="flex items-center gap-0.5 text-sm font-bold">
+                      {/* Better than everybody's rate, so a harbour gives it. */}
+                      {rates[r] < baseBankRate(view.config) ? (
+                        <Art name="harbour" size={16} />
+                      ) : null}
+                      {t('trade.rate', { rate: rates[r] })}
+                    </span>
+                  </AddTile>
+                );
+              })}
+            </Row>
+            <BackRow
+              has={(r) => bankGive.includes(r) || bankTake.includes(r)}
+              onBack={(r) => {
+                onForm(bankBack(form, r));
+              }}
+            />
+            <Row label={t('trade.offerWant')}>
+              {RESOURCE_LIST.map((r) => {
+                const n = countOf(bankTake, r);
+                const label = t('trade.takeTile', {
+                  resource: resourceName(r),
+                  left: view.bankCounts[r],
+                });
+                return (
+                  <AddTile
+                    key={r}
+                    resource={r}
+                    side="get"
+                    n={n}
+                    have={null}
+                    off={view.bankCounts[r] < 1}
+                    says={n === 0 ? label : t('trade.bankChosen', { label, n })}
+                    onAdd={() => {
+                      onForm(forBank('get', r));
+                    }}
+                  />
+                );
+              })}
+            </Row>
+          </div>
           <div className="self-center">
             <Button
               variant="confirm"
@@ -139,16 +167,10 @@ export function TradePanel({ view, hints, run, form, onForm, error }: TradePanel
               disabledReason={problem ?? undefined}
               onUnavailable={setRefused}
               onClick={() => {
-                if (give !== null && take !== null)
-                  run({ type: 'BANK_TRADE', give, giveCount: hints.bankRates[give], take });
+                onBank(form);
               }}
             >
-              {give === null || take === null
-                ? t('trade.title')
-                : t('trade.bankDo', {
-                    give: bundleText({ [give]: hints.bankRates[give] }),
-                    take: bundleText({ [take]: 1 }),
-                  })}
+              {bankLabel(form, rates)}
             </Button>
           </div>
         </div>
@@ -170,25 +192,12 @@ export function TradePanel({ view, hints, run, form, onForm, error }: TradePanel
                 />
               ))}
             </Row>
-            {/* A resource is on one side only, so one button between the two rows serves both. */}
-            <Row label={<Art name="trade" size={26} />}>
-              {RESOURCE_LIST.map((r) =>
-                draft[r] === 0 ? (
-                  <span key={r} className="h-12" />
-                ) : (
-                  <Button
-                    key={r}
-                    className="w-full p-0 text-xl"
-                    aria-label={t('pick.remove', { resource: resourceName(r) })}
-                    onClick={() => {
-                      onForm({ refused: null, draft: putBack(draft, r) });
-                    }}
-                  >
-                    <span aria-hidden="true">−</span>
-                  </Button>
-                ),
-              )}
-            </Row>
+            <BackRow
+              has={(r) => draft[r] !== 0}
+              onBack={(r) => {
+                onForm({ refused: null, draft: putBack(draft, r) });
+              }}
+            />
             <Row label={t('trade.offerWant')}>
               {RESOURCE_LIST.map((r) => (
                 <AddTile
@@ -303,23 +312,70 @@ function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
   );
 }
 
-/** One resource of an offer: a tap adds a card. */
+/** A resource is on one side only, so one button between the two rows serves both. */
+function BackRow({
+  has,
+  onBack,
+}: {
+  has: (resource: Resource) => boolean;
+  onBack: (resource: Resource) => void;
+}) {
+  return (
+    <Row label={<Art name="trade" size={26} />}>
+      {RESOURCE_LIST.map((r) =>
+        has(r) ? (
+          <Button
+            key={r}
+            className="w-full p-0 text-xl"
+            aria-label={t('pick.remove', { resource: resourceName(r) })}
+            onClick={() => {
+              onBack(r);
+            }}
+          >
+            <span aria-hidden="true">−</span>
+          </Button>
+        ) : (
+          <span key={r} className="h-12" />
+        ),
+      )}
+    </Row>
+  );
+}
+
+/** One resource of a trade: a tap adds a card, or for the bank a lot. */
 function AddTile({
   resource,
   side,
   n,
   have,
   off,
+  says,
   onAdd,
+  children,
 }: {
   resource: Resource;
   side: Side;
+  /** Cards chosen. */
   n: number;
   /** Cards in hand, for the side that gives. */
   have: number | null;
   off: boolean;
+  /** What a screen reader hears, when these are not the words of an offer. */
+  says?: string;
   onAdd: () => void;
+  /** Something small under the picture, such as the bank's rate. */
+  children?: ReactNode;
 }) {
+  const face = (
+    <>
+      <Art name={resource} size={34} />
+      {have === null ? null : (
+        <span className="count" aria-hidden="true">
+          {have - n}
+        </span>
+      )}
+    </>
+  );
   return (
     <button
       type="button"
@@ -328,66 +384,30 @@ function AddTile({
       data-testid={`${side}-${resource}`}
       onClick={onAdd}
     >
-      <Art name={resource} size={34} />
       <span className="sr-only">
-        {t(side === 'give' ? 'trade.addGive' : 'trade.addGet', {
-          resource: resourceName(resource),
-          n,
-        })}
+        {says ??
+          t(side === 'give' ? 'trade.addGive' : 'trade.addGet', {
+            resource: resourceName(resource),
+            n,
+          })}
       </span>
-      {have === null ? null : (
-        <span className="count" aria-hidden="true">
-          {have - n}
+      {children === undefined ? (
+        face
+      ) : (
+        <span className="flex flex-col items-center">
+          <span className="flex items-center gap-1">{face}</span>
+          {children}
         </span>
       )}
       {n === 0 ? null : (
         <span
-          className={`delta pick-badge ${side === 'give' ? 'delta-loss' : ''}`}
+          // Beside something small the count stands high up: the badge goes to the other corner.
+          className={`delta pick-badge ${side === 'give' ? 'delta-loss' : ''} ${side === 'give' && children !== undefined ? 'right-auto -left-1' : ''}`}
           aria-hidden="true"
         >
           {side === 'give' ? `−${n}` : `+${n}`}
         </span>
       )}
     </button>
-  );
-}
-
-/** One resource of a trade with the bank: exactly one per row is chosen. */
-function BankTile({
-  name,
-  resource,
-  label,
-  chosen,
-  faded,
-  have,
-  onChoose,
-  children,
-}: {
-  name: string;
-  resource: Resource;
-  label: string;
-  chosen: boolean;
-  faded: boolean;
-  /** Cards in hand, for the side that gives. */
-  have?: number;
-  onChoose: () => void;
-  children?: ReactNode;
-}) {
-  return (
-    <label className={`tile trade-tile flex-col gap-0 px-1 py-1 ${faded ? 'tile-faded' : ''}`}>
-      <input type="radio" name={name} aria-label={label} checked={chosen} onChange={onChoose} />
-      <span className="flex items-center gap-1">
-        <Art name={resource} size={34} />
-        {have === undefined ? null : (
-          <span className="count" aria-hidden="true">
-            {have}
-          </span>
-        )}
-      </span>
-      {children}
-      <span className="tile-tick" aria-hidden="true">
-        <Art name="check" size={12} />
-      </span>
-    </label>
   );
 }

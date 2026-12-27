@@ -2,57 +2,50 @@ import { t } from '@/i18n';
 import { baseBankRate } from '@/session';
 import { Art } from '../art';
 import { Button } from '../components/Button';
-import { RESOURCE_LIST, bundleText, resourceName } from '../game/format';
-import { bankProblem, pickFor } from '../game/trade';
+import { RESOURCE_LIST, resourceName } from '../game/format';
+import { bankAdd, bankBack, bankCost, bankLabel, countOf } from '../game/trade';
 import { HandRow } from './HandRow';
-import { Line, type SheetParts } from './parts';
+import { GetRow, Line, MinusRow, type SheetParts } from './parts';
 import type { TradeProps } from './trade-parts';
 
-/** A trade with the bank: the kind that is wanted on top, the kind that pays by tapping the hand. */
+/** Trades with the bank: the cards that are wanted on top, the lots that pay for them by tapping the hand. */
 export function bankParts({
   view,
   hints,
-  run,
+  onBank,
   form,
   onForm,
   state,
   message,
-  name,
-}: TradeProps & { name: string }): SheetParts {
-  const { give, take } = form;
+}: TradeProps): SheetParts {
+  const { bankGive, bankTake } = form;
   const { hand, problem } = state;
   const rates = hints.bankRates;
+  const cost = bankCost(bankGive, rates);
   const body = (
     <div className="up-stack bank-trade" data-testid="bank-trade">
       <Line title={t('trade.offerWant')}>{message}</Line>
-      <div className="up-five">
-        {RESOURCE_LIST.map((r) => (
-          <label
-            key={r}
-            className={`pick-tile up-get ${take === r ? 'pick-tile-gain' : ''} ${view.bankCounts[r] < 1 ? 'tile-faded' : ''}`}
-            data-testid={`get-${r}`}
-          >
-            <input
-              type="radio"
-              name={name}
-              aria-label={t('trade.takeTile', {
-                resource: resourceName(r),
-                left: view.bankCounts[r],
-              })}
-              checked={take === r}
-              onChange={() => {
-                onForm({ refused: null, ...pickFor(form, 'get', r) });
-              }}
-            />
-            <Art name={r} size={32} />
-            {take === r ? (
-              <span className="delta pick-badge" aria-hidden="true">
-                +1
-              </span>
-            ) : null}
-          </label>
-        ))}
-      </div>
+      <GetRow
+        count={(r) => countOf(bankTake, r)}
+        off={(r) => view.bankCounts[r] < 1}
+        label={(r, n) => {
+          const label = t('trade.takeTile', {
+            resource: resourceName(r),
+            left: view.bankCounts[r],
+          });
+          return n === 0 ? label : t('trade.bankChosen', { label, n });
+        }}
+        onTap={(r) => {
+          onForm(bankAdd(form, 'get', r, rates, hand, view.bankCounts));
+        }}
+      />
+      {/* A resource is on one side only, so one button between the two serves both. */}
+      <MinusRow
+        has={(r) => bankGive.includes(r) || bankTake.includes(r)}
+        onBack={(r) => {
+          onForm(bankBack(form, r));
+        }}
+      />
       <Line title={t('trade.offerGive')}>
         <span className="text-sm">{t('upright.fromHand')}</span>
       </Line>
@@ -63,15 +56,19 @@ export function bankParts({
     hand: (
       <HandRow
         view={view}
-        taken={give !== null && hand[give] >= rates[give] ? { [give]: rates[give] } : {}}
+        // A tapped token may stand for a lot the hand cannot pay: nothing is shown as gone then.
+        taken={Object.fromEntries(
+          RESOURCE_LIST.map((r) => [r, (cost[r] ?? 0) > hand[r] ? 0 : (cost[r] ?? 0)]),
+        )}
         off={(r) => hand[r] < rates[r]}
-        label={(r) => {
+        label={(r, left) => {
           const label = t('trade.giveTile', {
             resource: resourceName(r),
             rate: rates[r],
             have: hand[r],
           });
-          return give === r ? t('upright.chosen', { label }) : label;
+          const n = cost[r] ?? 0;
+          return n === 0 ? label : t('trade.bankGiven', { label, n, left });
         }}
         under={(r) => (
           <>
@@ -81,12 +78,7 @@ export function bankParts({
           </>
         )}
         onTap={(r) => {
-          // Too few of them: say so and keep what was chosen.
-          onForm(
-            hand[r] < rates[r]
-              ? { refused: bankProblem(r, take, rates, hand, view.bankCounts) }
-              : { refused: null, ...pickFor(form, 'give', r) },
-          );
+          onForm(bankAdd(form, 'give', r, rates, hand, view.bankCounts));
         }}
       />
     ),
@@ -99,16 +91,10 @@ export function bankParts({
           onForm({ refused: reason });
         }}
         onClick={() => {
-          if (give !== null && take !== null)
-            run({ type: 'BANK_TRADE', give, giveCount: rates[give], take });
+          onBank(form);
         }}
       >
-        {give === null || take === null
-          ? t('trade.title')
-          : t('trade.bankDo', {
-              give: bundleText({ [give]: rates[give] }),
-              take: bundleText({ [take]: 1 }),
-            })}
+        {bankLabel(form, rates)}
       </Button>
     ),
   };

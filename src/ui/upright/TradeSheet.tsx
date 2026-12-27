@@ -2,7 +2,7 @@ import { useId } from 'react';
 import type { Action, GameHints, GameView } from '@/engine';
 import { t } from '@/i18n';
 import { Art } from '../art';
-import { tradeState, type TradeForm } from '../game/trade';
+import { tradeState, type BankChoice, type TradeForm } from '../game/trade';
 import { bankParts } from './TradeBank';
 import { offerParts } from './TradeOut';
 import { playersParts } from './TradePlayers';
@@ -16,6 +16,7 @@ export function TradeSheet({
   view,
   hints,
   run,
+  onBank,
   form,
   onForm,
   error,
@@ -23,6 +24,7 @@ export function TradeSheet({
   view: GameView;
   hints: GameHints;
   run: (action: Action) => void;
+  onBank: (choice: BankChoice) => void;
   form: TradeForm;
   onForm: (change: Partial<TradeForm>) => void;
   /** Why the host refused the last try. */
@@ -43,10 +45,10 @@ export function TradeSheet({
       {state.message}
     </p>
   );
-  const props = { view, hints, run, form, onForm, state, message };
+  const props = { view, hints, run, onBank, form, onForm, state, message };
   const { body, hand, actions } =
     form.tab === 'bank'
-      ? bankParts({ ...props, name: `${name}-take` })
+      ? bankParts(props)
       : state.mine === null
         ? playersParts(props)
         : offerParts(props, state.mine);

@@ -434,9 +434,6 @@
     flex-direction: row;
     gap: 4px;
   }
-  .bank-trade .trade-tile {
-    min-height: 64px;
-  }
   .tile-faded svg {
     opacity: 0.45;
   }

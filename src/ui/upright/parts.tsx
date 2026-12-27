@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Resource } from '@/engine';
 import { t } from '@/i18n';
+import { Art } from '../art';
 import { Button } from '../components/Button';
 import { RESOURCE_LIST, resourceName } from '../game/format';
 
@@ -17,6 +18,46 @@ export function Line({ title, children }: { title: ReactNode; children?: ReactNo
     <div className="up-line">
       <span className="shrink-0 font-display">{title}</span>
       {children}
+    </div>
+  );
+}
+
+/** What is wanted: a tap on a kind asks for one more. */
+export function GetRow({
+  count,
+  off,
+  label,
+  onTap,
+}: {
+  count: (resource: Resource) => number;
+  off: (resource: Resource) => boolean;
+  /** What the tile says to a screen reader. */
+  label: (resource: Resource, n: number) => string;
+  onTap: (resource: Resource) => void;
+}) {
+  return (
+    <div className="up-five">
+      {RESOURCE_LIST.map((r) => {
+        const n = count(r);
+        return (
+          <button
+            key={r}
+            type="button"
+            className={`pick-tile up-get ${n > 0 ? 'pick-tile-gain' : ''}`}
+            aria-disabled={off(r) || undefined}
+            data-testid={`get-${r}`}
+            onClick={() => {
+              onTap(r);
+            }}
+          >
+            <Art name={r} size={32} />
+            <span className="sr-only">{label(r, n)}</span>
+            {n === 0 ? null : (
+              <span className="delta pick-badge" aria-hidden="true">{`+${n}`}</span>
+            )}
+          </button>
+        );
+      })}
     </div>
   );
 }

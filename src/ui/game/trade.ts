@@ -1,4 +1,12 @@
-import type { GameEvent, GameHints, GameView, Resource, SeatId, TradeOffer } from '@/engine';
+import type {
+  Action,
+  GameEvent,
+  GameHints,
+  GameView,
+  Resource,
+  SeatId,
+  TradeOffer,
+} from '@/engine';
 import { t } from '@/i18n';
 import { RESOURCE_LIST, bundleText, eventText, resourceName, seatName } from './format';
 
@@ -55,15 +63,19 @@ export const putBack = (draft: Draft, r: Resource): Draft => ({
 /** The side a resource starts on when a trade is begun by tapping it: cards you hold are given, others wanted. */
 export const startSide = (hand: Draft, r: Resource): Side => (hand[r] > 0 ? 'give' : 'get');
 
+/** Kinds in the order they were chosen, one kind as often as it was chosen. */
+export type Lots = readonly Resource[];
+export type BankChoice = Pick<TradeForm, 'bankGive' | 'bankTake'>;
+
 /** Everything a player has chosen while putting a trade together. The game screen keeps it, so turning the phone does not. */
 export interface TradeForm {
   tab: 'players' | 'bank';
   draft: Draft;
   /** The players the offer does not go to. */
   left: readonly SeatId[];
-  /** For the bank: the kind that is given and the kind that is taken. */
-  give: Resource | null;
-  take: Resource | null;
+  /** For the bank (D-112): one entry per lot that is given at its kind's rate, and one per card that is taken. */
+  bankGive: Lots;
+  bankTake: Lots;
   /** Why the last tap did nothing. */
   refused: string | null;
 }
@@ -75,21 +87,10 @@ export function newTrade(view: GameView, start: Resource | null, only: SeatId | 
     tab: view.config.tradeMode === 'bankOnly' ? 'bank' : 'players',
     draft: start === null || side === null ? NO_DRAFT : addOne(NO_DRAFT, side, start),
     left: only === null ? [] : view.seatOrder.filter((s) => s !== only),
-    give: side === 'give' ? start : null,
-    take: side === 'get' ? start : null,
+    bankGive: start !== null && side === 'give' ? [start] : [],
+    bankTake: start !== null && side === 'get' ? [start] : [],
     refused: null,
   };
-}
-
-/** A kind chosen for the bank. The same kind on both sides is no trade: the newer choice wins. */
-export function pickFor(
-  form: TradeForm,
-  side: Side,
-  r: Resource,
-): Pick<TradeForm, 'give' | 'take'> {
-  return side === 'give'
-    ? { give: r, take: form.take === r ? null : form.take }
-    : { take: r, give: form.give === r ? null : form.give };
 }
 
 /** Why this offer cannot be sent yet, or null. */
@@ -100,22 +101,107 @@ export function offerProblem(draft: Draft, hand: Draft, to: readonly SeatId[]): 
   return RESOURCE_LIST.some((r) => -draft[r] > hand[r]) ? t('act.need.cards') : null;
 }
 
-/** Why this trade with the bank is not possible, or null. */
+export const countOf = (lots: Lots, r: Resource): number => lots.filter((x) => x === r).length;
+const newest = (lots: Lots, n: number): Lots => lots.slice(Math.max(0, lots.length - n));
+const dropNewest = (lots: Lots, r: Resource): Lots => {
+  const at = lots.lastIndexOf(r);
+  return lots.filter((_, i) => i !== at);
+};
+
+/** The cards these lots cost. */
+export const bankCost = (give: Lots, rates: Draft): Bundle =>
+  bundleOf((r) => countOf(give, r) * rates[r]);
+
+/**
+ * A tap for the bank: one more lot to give, or one more card to get. There are as many cards to get as lots, and at
+ * least one; when that is full the newest choice takes the place of the oldest. A kind stands on one side only.
+ */
+export function bankAdd(
+  { bankGive, bankTake }: BankChoice,
+  side: Side,
+  r: Resource,
+  rates: Draft,
+  hand: Draft,
+  bank: Draft,
+): Partial<TradeForm> {
+  if (side === 'give') {
+    // A lot the hand cannot pay (from a tapped token, or cards gone since) gives way to a new choice.
+    const lots = bankGive.filter((x) => countOf(bankGive, x) * rates[x] <= hand[x]);
+    const need = (countOf(lots, r) + 1) * rates[r];
+    if (need > hand[r])
+      return {
+        refused: t('trade.need.more', { cards: bundleText({ [r]: need }), have: hand[r] }),
+      };
+    const takes = bankTake.filter((x) => x !== r);
+    return { refused: null, bankGive: [...lots, r], bankTake: newest(takes, lots.length + 1) };
+  }
+  const lots = bankGive.filter((x) => x !== r);
+  const kept = newest(bankTake, Math.max(1, lots.length) - 1);
+  if (countOf(kept, r) >= bank[r])
+    return { refused: t('trade.bankEmpty', { resource: resourceName(r) }) };
+  return { refused: null, bankGive: lots, bankTake: [...kept, r] };
+}
+
+/** One lot or card of a kind taken back. Cards to get beyond the number of lots go too, but one may stay. */
+export function bankBack({ bankGive, bankTake }: BankChoice, r: Resource): Partial<TradeForm> {
+  if (!bankGive.includes(r)) return { refused: null, bankTake: dropNewest(bankTake, r) };
+  const lots = dropNewest(bankGive, r);
+  return { refused: null, bankGive: lots, bankTake: newest(bankTake, Math.max(1, lots.length)) };
+}
+
+/** Why these trades with the bank are not possible, or null. */
 export function bankProblem(
-  give: Resource | null,
-  take: Resource | null,
+  { bankGive, bankTake }: BankChoice,
   rates: Draft,
   hand: Draft,
   bank: Draft,
 ): string | null {
-  if (give === null) return t('trade.need.give');
-  if (hand[give] < rates[give])
+  if (bankGive.length === 0) return t('trade.need.give');
+  const cost = bankCost(bankGive, rates);
+  const short = RESOURCE_LIST.find((r) => (cost[r] ?? 0) > hand[r]);
+  if (short !== undefined)
     return t('trade.need.more', {
-      cards: bundleText({ [give]: rates[give] }),
-      have: hand[give],
+      cards: bundleText({ [short]: cost[short] }),
+      have: hand[short],
     });
-  if (take === null) return t('trade.need.get');
-  return bank[take] < 1 ? t('trade.bankEmpty', { resource: resourceName(take) }) : null;
+  if (bankTake.length === 0) return t('trade.need.get');
+  const missing = bankGive.length - bankTake.length;
+  if (missing > 0)
+    return missing === 1 ? t('trade.need.oneMore') : t('trade.need.moreCards', { n: missing });
+  const empty = RESOURCE_LIST.find((r) => countOf(bankTake, r) > bank[r]);
+  return empty === undefined ? null : t('trade.bankEmpty', { resource: resourceName(empty) });
+}
+
+/** What the confirm button says. */
+export function bankLabel({ bankGive, bankTake }: BankChoice, rates: Draft): string {
+  if (bankGive.length === 0 || bankTake.length === 0) return t('trade.title');
+  return t('trade.bankDo', {
+    give: bundleText(bankCost(bankGive, rates)),
+    take: bundleText(bundleOf((r) => countOf(bankTake, r))),
+  });
+}
+
+/** The trades as the engine knows them, one per lot: the first lot buys the first card, and so on. */
+export const bankActions = ({ bankGive, bankTake }: BankChoice, rates: Draft): Action[] =>
+  bankGive.flatMap((give, i): Action[] => {
+    const take = bankTake[i];
+    return take === undefined ? [] : [{ type: 'BANK_TRADE', give, giveCount: rates[give], take }];
+  });
+
+/**
+ * One action after the other, the next only when the last was accepted. `sent` hears how many have gone through.
+ * True when all of them did.
+ */
+export async function inTurn(
+  actions: readonly Action[],
+  send: (action: Action) => Promise<boolean>,
+  sent: (count: number) => void,
+): Promise<boolean> {
+  for (const [i, action] of actions.entries()) {
+    if (!(await send(action))) return false;
+    sent(i + 1);
+  }
+  return true;
 }
 
 /** A card added to a side of the offer, or why it was not. */
@@ -158,7 +244,7 @@ export function tradeState(
   const me = hints.seat;
   const hand = view.me?.hand;
   if (me === null || hand === undefined) return null;
-  const { tab, draft, left, give, take, refused } = form;
+  const { tab, draft, left, refused } = form;
   const others = view.seatOrder.filter((s) => s !== me);
   const to = others.filter((s) => !left.includes(s));
   const mine = view.pendingTrade?.from === me ? view.pendingTrade : null;
@@ -166,7 +252,7 @@ export function tradeState(
   const nobody = answers.length > 0 && answers.every((a) => a === 'decline');
   const problem =
     tab === 'bank'
-      ? bankProblem(give, take, hints.bankRates, hand, view.bankCounts)
+      ? bankProblem(form, hints.bankRates, hand, view.bankCounts)
       : mine === null
         ? offerProblem(draft, hand, to)
         : null;

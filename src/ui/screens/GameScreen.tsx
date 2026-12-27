@@ -55,7 +55,16 @@ import { arrived, inTheAir, underway, sevenPending } from '../game/show';
 import { targetsFor, type PlaceMode, type Target } from '../game/targets';
 import { robberText, rolledText } from '../game/turn-text';
 import { NO_CARDS, type CardsForm } from '../game/dev-cards';
-import { NO_DRAFT, isMyTrade, newTrade, newsText, type TradeForm } from '../game/trade';
+import {
+  NO_DRAFT,
+  bankActions,
+  inTurn,
+  isMyTrade,
+  newTrade,
+  newsText,
+  type BankChoice,
+  type TradeForm,
+} from '../game/trade';
 import { useRoute } from '../game/use-route';
 import { useShow } from '../game/use-show';
 import { useUpright } from '../hooks/use-upright';
@@ -361,7 +370,19 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
   /** A finished trade closes the dialog, so the player sees their cards change. */
   const trade = (action: Action) => {
     void once(action).then((ok) => {
-      if (ok && (action.type === 'BANK_TRADE' || action.type === 'CONFIRM_TRADE')) setPanel(null);
+      if (ok && action.type === 'CONFIRM_TRADE') setPanel(null);
+    });
+  };
+  /** One BANK_TRADE per lot (D-112). What has been traded leaves the form, so after a refusal only the rest stands. */
+  const tradeWithBank = (choice: BankChoice) => {
+    if (asked) return;
+    setAsked(true);
+    void inTurn(bankActions(choice, hints.bankRates), act, (n) => {
+      const rest = { bankGive: choice.bankGive.slice(n), bankTake: choice.bankTake.slice(n) };
+      setTradeForm((f) => (f === null ? null : { ...f, ...rest }));
+    }).then((all) => {
+      setAsked(false);
+      if (all) setPanel((p) => (p === 'trade' ? null : p));
     });
   };
   const hint = (text: string) => {
@@ -582,6 +603,7 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
           view,
           hints,
           run: trade,
+          onBank: tradeWithBank,
           form: tradeForm,
           onForm: (change: Partial<TradeForm>) => {
             setTradeForm((f) => (f === null ? null : { ...f, ...change }));
