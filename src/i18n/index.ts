@@ -10,6 +10,9 @@ export type { BadgeKey } from './badges-en';
 // And for the page about the app with its release notes.
 export { aboutEn } from './about-en';
 export type { AboutKey } from './about-en';
+// And for the pages of the summary after a game.
+export { summaryEn } from './summary-en';
+export type { SummaryKey } from './summary-en';
 
 /** Fills `{name}` markers; one without a value stays visible. */
 export function fill(text: string, params: Record<string, string | number>): string {
