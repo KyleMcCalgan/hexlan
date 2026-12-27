@@ -651,7 +651,7 @@ export const en = {
   'sum.dice.bar': '{total}: rolled {n} times, average {expected}',
   'sum.dice.average': 'Average for this many rolls',
   'sum.luck': 'Luck:',
-  'sum.luck.help': 'More or fewer cards than these places bring on average',
+  'sum.luck.help': 'Above or below the average for these places',
   'sum.robber.who': 'Whose losses',
   'sum.robber.note': 'Lost {lost}, took {took}',
   'sum.blocked': 'Blocked tiles',

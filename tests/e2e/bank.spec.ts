@@ -105,9 +105,8 @@ async function resumed(page: Page, size: { width: number; height: number }) {
   );
   await page.reload();
   await page.getByRole('button', { name: 'Resume' }).click();
-  await expect(page.getByTestId('board')).toHaveAttribute('data-ready', 'true', {
-    timeout: 30_000,
-  });
+  // The flat board is the default (D-113), and it is ready as soon as it is there.
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 });
 }
 
 const held = (page: Page, r: Resource) => page.getByTestId(`hand-${r}`).locator('.count');
@@ -140,6 +139,8 @@ for (const [way, size] of [
     page.on('pageerror', (e) => problems.push(e.message));
     await resumed(page, size);
     await page.getByRole('button', { name: 'Trade', exact: true }).click();
+    // Upright, a tap right after the sheet opened counts as the second half of a double tap (Foot.tsx).
+    if (way === 'upright') await page.waitForTimeout(450);
     await page.getByRole('radio', { name: 'Bank / Harbour' }).check();
     const message = page.getByTestId('trade-message');
     const sideways = way === 'sideways';
