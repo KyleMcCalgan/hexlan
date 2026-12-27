@@ -1,6 +1,6 @@
 # Playing Online
 
-> **Maturity:** Built, not online yet, checked in tests and browsers only · **Area:** Features · **Phases:** after S1 · **Last reviewed:** 2026-12-27
+> **Maturity:** Built and online, not yet played on two phones on different networks · **Area:** Features · **Phases:** after S1 · **Last reviewed:** 2026-12-27
 
 ## Purpose
 

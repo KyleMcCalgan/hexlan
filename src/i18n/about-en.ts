@@ -15,6 +15,14 @@ export const aboutEn = {
     'Phones with an older version cannot join. Update them all before you play together.',
   together: 'Plays together with version {version}, so nobody has to update first.',
 
+  '0.8.0.title': 'Play online',
+  '0.8.0.room':
+    'Play with friends who are somewhere else. Open a room under Play, and share its code or its link.',
+  '0.8.0.back': 'If a connection drops, the game waits and the phone comes back by itself.',
+  '0.8.0.free':
+    'Online play is free, with a limited time each day for all rooms together. When it is used up, the app says when it is back.',
+  '0.8.0.near': 'In one room everything works as before, without the internet.',
+
   '0.7.2.title': 'Fairer islands',
   '0.7.2.apart':
     'Two tiles of the same kind never lie next to each other, on every island and on your own maps.',

@@ -360,7 +360,7 @@ export const helpEn = {
   // Connecting
   'connect.title': 'Connecting phones',
   'connect.lead':
-    'The phones talk to each other directly, over the same Wi-Fi or over the hotspot of one of them. No account and, once the app is stored, no internet is needed.',
+    'The phones talk to each other directly, over the same Wi-Fi or over the hotspot of one of them. No account and, once the app is stored, no internet is needed. Are you not in the same place? Then tap "{uiPlay}" and "{uiOnline}".',
   'connect.network': 'Choose a network',
   'connect.network1':
     '**The same Wi-Fi:** connect every phone to it. It does not need internet access.',

@@ -139,11 +139,11 @@ The plan and the criteria are in [playing-online](../06-application-features/pla
 
 | Milestone | Title | Status | Evidence / report |
 |---|---|---|---|
-| ON-M0 | Decisions and documents | DONE, except the account | 2026-12-27: goals, AGENTS.md, requirements, privacy, threat model. The owner's Cloudflare account is missing |
+| ON-M0 | Decisions and documents | DONE | 2026-12-27: goals, AGENTS.md, requirements, privacy, threat model. The owner has made the Cloudflare account |
 | ON-M1 | Relay and transport | DONE | 2026-12-27: `relay/`, `src/transport/relay/`; `npm run check` tests the real relay on this computer |
 | ON-M2 | Joining and coming back | DONE | 2026-12-27: `tests/session/online.test.ts`, three players and a break after each of the 12 opening moves; breaks later in a game are not tested one by one |
 | ON-M3 | Screens | BUILT, waits for the owner to see it | 2026-12-27: `tests/e2e/online.spec.ts` in Chromium, 360 x 640 and 844 x 390 |
-| ON-M4 | Online, and a game on two networks | NOT STARTED |  |
+| ON-M4 | Online, and a game on two networks | IN PROGRESS | 2026-12-27: the relay is online and answers over the internet, tested from one computer; released with 0.8.0. A game on two phones on different networks is outstanding |
 | ON-M5 | Copy to another device (Q-37) | DEFERRED | The owner, 2026-12-27: not needed now |
 
 ## Feature trailer

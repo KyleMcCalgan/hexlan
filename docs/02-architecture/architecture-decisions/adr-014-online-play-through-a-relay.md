@@ -1,6 +1,6 @@
 # ADR-014: Online play is an optional extra, through a free relay
 
-> **Status:** DECIDED (the owner approved the direction on 2026-12-27, on condition that it stays completely free and simple); built, not yet online and not tested on phones · **Date:** 2026-12-27 · **Deciders:** owner · **Phases:** after S1
+> **Status:** DECIDED (the owner approved the direction on 2026-12-27, on condition that it stays completely free and simple); built and online, not yet tested on phones · **Date:** 2026-12-27 · **Deciders:** owner · **Phases:** after S1
 
 ## Context
 
