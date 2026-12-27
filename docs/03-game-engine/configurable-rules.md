@@ -13,8 +13,8 @@ interface GameConfig {
   schema: 1;
   playerCount: 2 | 3 | 4;
   seatOrderMode: 'lobby' | 'random';          // default 'random'
-  board: { layout: 'random' | 'beginner' | 'custom'; balance: 'standard' | 'strict'; harbours: 'frame';
-           terrainApart?: true;               // default true (D-120); left out when it is off
+  board: { layout: 'random' | 'beginner' | 'custom'; balance: 'standard' | 'strict'; harbours: 'frame';  // balance: default 'strict' (D-122)
+           terrainApart?: true;               // off by default (D-122), and then left out
            map?: GameMap };                   // map only and always with 'custom' (D-084)
   supplies: { bank; roads; settlements; cities; deck };  // how much of everything there is (D-084)
   victoryTarget: number;                      // 3..20, default 10 (D-074); up to 30 with more supplies
@@ -56,7 +56,7 @@ interface GameConfig {
 | Two players (experimental) | 2 players, victoryTarget 15, discardLimit 9, turnSeconds 30, friendlyRobber on (D-080, D-120; see [two-player-rules](two-player-rules.md)) |
 | Busy harbours (`busyPorts`) | portRates 2 (generic) and 1 (specific). With 2 players it also has everything from Two players |
 
-**In every preset** no two tiles of the same terrain touch (`board.terrainApart`), and with 2 players the friendly robber is on (D-120).
+**In every preset** no two equal numbers touch (`board.balance: 'strict'`) and terrain falls anywhere (D-122), and with 2 players the friendly robber is on (D-120).
 
 **A preset sets every rule, the turn timer too** (D-080; before, the timer stayed as it was). What the table does not name goes back to its default, so another preset after Two players gives 60 seconds again. A changed timer therefore also clears the mark on the preset.
 

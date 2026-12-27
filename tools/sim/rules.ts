@@ -77,7 +77,10 @@ export const RULE_SETS: readonly RuleSet[] = [
     fixedHand: { brick: 2, lumber: 2, wool: 2, grain: 2, ore: 0 },
   }),
   rules('robberAnywhere', { friendlyRobber: false }),
-  rules('terrainAnywhere', {
+  rules('terrainApart', {
+    board: { layout: 'random', balance: 'strict', harbours: 'frame', terrainApart: true },
+  }),
+  rules('equalNumbersTouch', {
     board: { layout: 'random', balance: 'standard', harbours: 'frame' },
   }),
   rules('harbourRates', { portRates: { generic: 2, specific: 1 } }),

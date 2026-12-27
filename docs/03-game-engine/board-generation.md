@@ -37,7 +37,7 @@ flowchart TD
 1. **Terrain.** Multiset: 4 forest, 4 pasture, 4 fields, 3 hills, 3 mountains, 1 desert. Fisher-Yates over the 19 positions.
 2. **Tokens.** Multiset: 2, 12 once; 3, 4, 5, 6, 8, 9, 10, 11 twice. Shuffle and assign to non-desert hexes in a fixed positional order (the order of the hex list sorted by `(r, q)`), so assignment is deterministic.
 3. **Balance rule (standard).** No two **red** tokens (6 and 8) on adjacent hexes. Measured acceptance of pure rejection sampling: **13.66%** (about 7.3 tries on average). Cap at **200 tries**, after which a deterministic repair pass swaps offending tokens with the lowest-pip neighbours until valid. Failure to repair is a bug (assert; covered by tests over 100,000 seeds).
-4. **Strict balance (option).** Additionally, no two adjacent hexes share the same number. Measured acceptance **2.50%** (about 40 tries): still well within the cap, but repair is used more often.
+4. **Strict balance (the default since D-122).** Additionally, no two adjacent hexes share the same number. Measured acceptance **2.50%** (about 40 tries): still well within the cap, but repair is used more often.
 5. **Harbours (frame).** The 9 harbours always stand in the same places, on random and beginner boards alike (DECIDED, D-080; until then the pattern started at a random place on the coast). Only the 9 types (4 generic, 5 specific) are shuffled over them. No two harbours share a vertex. The places are indexes 2, 6, 9, 12, 16, 19, 22, 26 and 29 of `topology().coastRing`:
 
    | Row from the top (0 to 4) | Tile in the row, from the left | Side of the tile |
@@ -57,7 +57,7 @@ flowchart TD
 
 ## Same terrain apart (D-120)
 
-With `terrainApart` no two tiles of the same terrain touch, deserts included. It is on in every preset, and the host can switch it off. It holds for all three layouts:
+With `terrainApart` no two tiles of the same terrain touch, deserts included. It is off in every preset (D-122; it was on in releases 0.7.2 and 0.8.0), and the host can switch it on. It holds for all three layouts:
 
 | Layout | How |
 |---|---|
@@ -90,7 +90,8 @@ The standard boards are drawn as before; the same seed still gives the same stan
 | Counts | Terrain and token multisets exact |
 | Desert | Exactly one, token null |
 | Red adjacency | No adjacent 6/8 |
-| Same terrain | None adjacent, unless switched off (D-120) |
+| Equal numbers | None adjacent, unless switched off (D-122) |
+| Same terrain | May touch, unless the host switches on `terrainApart` (D-120, D-122) |
 | Harbours | 9, each in its own place of the frame, types 4 generic + 1 of each resource |
 | Resource spread | Each resource appears on at least 2 hexes (always true) |
 | Spot quality (informational) | Compute the best opening vertices' pip totals and log the spread; not a hard rule in v1.0 |

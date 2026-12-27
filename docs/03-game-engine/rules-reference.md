@@ -154,7 +154,8 @@ A seat wins when it has **at least 10 victory points** (configurable target) at 
 | Friendly robber | on with 2 players, off with 3 or 4 (D-120) | on: robber cannot be placed on hexes of seats with 2 or fewer VP |
 | Trade restriction | Standard | Bank-only, no domestic trade |
 | Board | Random seeded | Fixed beginner layout |
-| Tiles of the same terrain | Never next to each other (D-120) | Anywhere |
+| Tiles with equal numbers | Never next to each other (D-122) | Anywhere, but 6 and 8 never touch |
+| Tiles of the same terrain | Anywhere (D-122) | Never next to each other (D-120) |
 
 ## Constraints and Limitations
 

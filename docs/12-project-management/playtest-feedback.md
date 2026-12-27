@@ -295,6 +295,8 @@ To try on phones:
 
 **Wish (owner, 2026-12-27):** by default no two of the same tiles next to each other, in all game modes; and with two players the friendly robber, which keeps off a player until they have at least 3 points. Built (D-120).
 
+**Correction (owner, 2026-12-27):** the wish was about the numbers, not the terrain: no two equal numbers next to each other, and otherwise a board as random as possible. Built (D-122, release 0.8.1).
+
 To try on phones, after every phone has updated:
 
 1. **The islands:** do they look and play better, or do they feel too even?

@@ -71,7 +71,7 @@ export const FACTS = {
   uiEnd: t('act.endTurn'),
   uiRules: t('lobby.rules'),
   uiMenuRules: t('menu.rules'),
-  uiStrict: t('rules.boardBalance.strict'),
+  uiNumbers: t('rules.boardBalance'),
   uiApart: t('rules.terrainApart'),
   styleTwo: t('rules.preset.twoPlayer'),
   styleBusy: t('rules.preset.busyPorts'),

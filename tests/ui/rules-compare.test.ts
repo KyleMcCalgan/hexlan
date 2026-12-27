@@ -23,7 +23,7 @@ describe('what differs from a game style', () => {
       victoryTarget: 12,
       portRates: { generic: 2, specific: 1 },
       friendlyRobber: false,
-      board: { balance: 'strict', terrainApart: false },
+      board: { balance: 'standard', terrainApart: true },
       seatOrderMode: 'lobby',
       twoPlayer: { bankRate: 3 },
     });
@@ -82,7 +82,7 @@ describe('the game style', () => {
 
 it('says in a few words what every group is set to', () => {
   expect(groupNow('board', two)).toBe('Random island');
-  expect(groupNow('board', change(two, { board: { balance: 'strict' } }))).toContain('apart');
+  expect(groupNow('board', change(two, { board: { balance: 'standard' } }))).toContain('may touch');
   expect(groupNow('time', two)).toBe('7 s to roll, 30 s a turn');
   expect(groupNow('trade', change(two, { tradeMode: 'bankOnly' }))).toContain('Bank only');
   const full = change(two, { board: { map: gameMap(SHAPES.full, 'Big one') } });
