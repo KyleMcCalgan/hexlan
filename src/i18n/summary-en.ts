@@ -1,0 +1,81 @@
+/**
+ * The summary after a game: its pages, trading, the best moments (D-115) and the time everybody took
+ * (D-116). Fetched with the summary and not at the
+ * start, so it has a catalogue of its own. The older texts of the pages are in en.ts under `sum.`.
+ */
+export const summaryEn = {
+  'tab.points': 'Points',
+  'tab.race': 'Race',
+  'tab.dice': 'Dice',
+  'tab.cards': 'Cards',
+  'tab.robber': 'Robber',
+  'tab.dev': 'Dev cards',
+  'tab.built': 'Builds',
+  'tab.trading': 'Trading',
+  'tab.moments': 'Moments',
+  'tab.time': 'Time',
+  'page.points': 'Final standings',
+  'page.race': 'The race for points',
+  'page.dice': 'How the dice fell',
+  'page.cards': 'Cards from the dice',
+  'page.robber': 'Lost to the Robber',
+  'page.dev': 'Development cards',
+  'page.built': 'Pieces built',
+  'page.trading': 'Trading',
+  'page.moments': 'Best moments',
+  'page.time': 'Time taken',
+
+  // Trading
+  routes: 'With each other',
+  pair: '{a} and {b}, trades: {n}',
+  pairNone: 'Nobody traded',
+  bank: 'The bank',
+  bankTrades: 'Trades',
+  bankPrice: 'Cards for 1',
+  bankNone: 'No trades',
+  given: 'Cards given',
+  offers: 'Offers',
+  offersMade: 'Made',
+  offersYes: 'Yes',
+  offersNo: 'No',
+  offersYesLong: 'Said yes to others:',
+  offersNoLong: 'Said no to others:',
+
+  // Best moments
+  roll: 'Best roll',
+  'roll.value': 'A {total} brought {n} cards',
+  'roll.none': 'The dice brought nothing',
+  road: 'Longest road',
+  'road.none': 'No roads',
+  knights: 'Most Knights',
+  'knights.none': 'Nobody played one',
+  'award.none': 'No award',
+  'award.once': 'Award won once',
+  'award.times': 'Award won {n} times',
+  lead: 'Biggest lead',
+  'lead.none': 'Level all the way',
+  'lead.once': 'Lead changed once',
+  'lead.times': 'Lead changed {n} times',
+  'lead.never': 'Lead never changed',
+  taken: 'Monopoly and Plenty',
+  'taken.none': 'No cards this time',
+  short: 'Bank ran out',
+  'short.times': '{resource}, times: {n}',
+  'short.none': 'It never did',
+
+  // Time. The titles are for the shortest and the longest turns on average.
+  'time.h': 'h',
+  'time.min': 'min',
+  'time.s': 's',
+  'time.roll': 'Before the roll',
+  'time.play': 'After the roll',
+  'time.opening': 'Without the opening',
+  'time.average': 'Average {time}',
+  'time.averageTitle': 'Average turn',
+  'time.longest': 'Longest {time}, turn {n}',
+  'time.longestTitle': 'Longest turn',
+  'time.quick': 'Swift sails',
+  'time.slow': 'Deep thinker',
+} as const;
+
+export type SummaryKey = keyof typeof summaryEn;

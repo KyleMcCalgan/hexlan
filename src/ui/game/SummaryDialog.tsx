@@ -6,8 +6,13 @@ import { Art, type ArtName } from '../art';
 import { Dialog } from '../components/Dialog';
 import { RacePage } from './PointsChart';
 import { DicePage } from './SummaryDice';
+import { MomentsPage } from './SummaryMoments';
 import { BuildsPage, CardsPage, DevCardsPage, PointsPage } from './SummaryPages';
 import { RobberPage } from './SummaryRobber';
+import { TimePage } from './SummaryTime';
+import { TradingPage } from './SummaryTrading';
+import { st } from './summary-text';
+import '../theme/summary.css';
 
 const PAGES = [
   ['points', 'star'],
@@ -17,6 +22,9 @@ const PAGES = [
   ['robber', 'robber'],
   ['dev', 'cards'],
   ['built', 'build'],
+  ['trading', 'trade'],
+  ['moments', 'trophy'],
+  ['time', 'clock'],
 ] as const satisfies readonly (readonly [string, ArtName])[];
 type PageId = (typeof PAGES)[number][0];
 
@@ -39,21 +47,23 @@ export function SummaryDialog({
   const [page, setPage] = useState<PageId>('points');
   const name = useId();
   const touch = useRef<{ x: number; y: number } | null>(null);
-  const { stats } = summary;
+  const { stats, times } = summary;
+  // A game begun before the app kept the time has none.
+  const pages = PAGES.filter(([id]) => id !== 'time' || times !== null);
   const turn = (by: number) => {
-    const next = PAGES[PAGES.findIndex(([id]) => id === page) + by];
+    const next = pages[pages.findIndex(([id]) => id === page) + by];
     if (next !== undefined) setPage(next[0]);
   };
   return (
     <Dialog
       full
-      title={t(`sum.page.${page}`)}
+      title={st(`page.${page}`)}
       onClose={onClose}
       testId="summary"
       rail={
         <fieldset className="recap-rail">
           <legend className="sr-only">{t('sum.pages')}</legend>
-          {PAGES.map(([id, art]) => (
+          {pages.map(([id, art]) => (
             <label key={id}>
               <input
                 type="radio"
@@ -65,7 +75,7 @@ export function SummaryDialog({
               />
               <span className="pill">
                 <Art name={art} size={26} />
-                <span>{t(`sum.tab.${id}`)}</span>
+                <span>{st(`tab.${id}`)}</span>
               </span>
             </label>
           ))}
@@ -103,8 +113,14 @@ export function SummaryDialog({
           <RobberPage view={view} stats={stats} />
         ) : page === 'dev' ? (
           <DevCardsPage view={view} stats={stats} />
-        ) : (
+        ) : page === 'built' ? (
           <BuildsPage view={view} stats={stats} />
+        ) : page === 'trading' ? (
+          <TradingPage view={view} stats={stats} />
+        ) : page === 'moments' ? (
+          <MomentsPage view={view} stats={stats} />
+        ) : times === null ? null : (
+          <TimePage view={view} times={times} />
         )}
       </div>
     </Dialog>

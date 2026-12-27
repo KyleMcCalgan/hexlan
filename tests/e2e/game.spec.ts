@@ -888,6 +888,9 @@ test('a won game shows the winner to both, and the summary explains it page by p
       ['Robber', 'losses'],
       ['Dev cards', 'bought-cards'],
       ['Builds', 'built'],
+      ['Trading', 'trading'],
+      ['Moments', 'moments'],
+      ['Time', 'times'],
     ] as const) {
       await summary.getByRole('radio', { name: tab, exact: true }).check();
       await expect(summary.getByTestId(shown)).toBeVisible();
