@@ -312,16 +312,25 @@ export function newsFrom(events: readonly GameEvent[], view: GameView): GameEven
   const ended = events.find((e) => e.type === 'TURN_ENDED');
   // Only the player whose turn it is makes offers.
   const proposer = ended?.type === 'TURN_ENDED' ? ended.seat : view.turn.activeSeat;
-  return events
-    .filter((e) => {
-      if (e.type === 'ROBBER_MOVED' && stolen) return false; // the stolen card says it
-      if (!WORTH_TELLING.has(e.type)) return false;
-      if (e.type === 'AWARD_CHANGED') return e.to === null; // otherwise the banner says it
-      if (e.type === 'TRADE_RESPONDED') return me === proposer && e.seat !== me;
-      if (e.type === 'TRADE_CANCELLED')
-        return e.reason === 'unaffordable' || (e.reason !== 'replaced' && me !== proposer);
-      if (e.type === 'BANK_TRADED') return true;
-      return !('seat' in e) || e.seat !== me;
-    })
-    .slice(-2);
+  return (
+    events
+      .filter((e) => {
+        if (e.type === 'ROBBER_MOVED' && stolen) return false; // the stolen card says it
+        if (!WORTH_TELLING.has(e.type)) return false;
+        if (e.type === 'AWARD_CHANGED') return e.to === null; // otherwise the banner says it
+        if (e.type === 'TRADE_RESPONDED') return me === proposer && e.seat !== me;
+        if (e.type === 'TRADE_CANCELLED')
+          return e.reason === 'unaffordable' || (e.reason !== 'replaced' && me !== proposer);
+        if (e.type === 'BANK_TRADED') return true;
+        return !('seat' in e) || e.seat !== me;
+      })
+      // Several lots at once (D-112) say "Traded with the bank" once.
+      .filter(
+        (e, i, told) =>
+          e.type !== 'BANK_TRADED' ||
+          e.seat !== me ||
+          !told.slice(i + 1).some((x) => x.type === 'BANK_TRADED' && x.seat === me),
+      )
+      .slice(-2)
+  );
 }
