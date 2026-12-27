@@ -42,6 +42,14 @@ async function openRoom(page: Page): Promise<string> {
   return code.innerText();
 }
 
+/** The 3D board has loaded and can be tapped. */
+const ready = async (...pages: Page[]) => {
+  for (const page of pages)
+    await expect(page.getByTestId('board')).toHaveAttribute('data-ready', 'true', {
+      timeout: 30_000,
+    });
+};
+
 const playing = (page: Page) =>
   expect(page.getByTestId('pause')).toHaveCount(0, { timeout: 40_000 });
 
@@ -49,7 +57,12 @@ test('a room, a link, a game, a break in the connection and the way back', async
   test.setTimeout(150_000);
   const [host, guest] = [await phone(browser), await phone(browser, 844, 390)];
   const problems: string[] = [];
-  for (const page of [host, guest]) page.on('pageerror', (e) => problems.push(e.message));
+  // WebKit reports it when a new size is handled one frame later, as the standard says. Nothing is lost by it.
+  const late = 'ResizeObserver loop completed with undelivered notifications.';
+  for (const page of [host, guest])
+    page.on('pageerror', (e) => {
+      if (e.message !== late) problems.push(e.message);
+    });
 
   const code = await openRoom(host);
   expect((await new AxeBuilder({ page: host }).analyze()).violations).toEqual([]);
@@ -72,6 +85,7 @@ test('a room, a link, a game, a break in the connection and the way back', async
     await host.screenshot({ path: `${process.env.PICTURES}/lobby-online.png` });
   await host.getByRole('button', { name: 'Start the game' }).click();
   await expect(guest.getByTestId('game')).toBeVisible({ timeout: 15_000 });
+  await ready(host, guest);
   await placeNext([host, guest], 0);
   await placeNext([host, guest], 1);
 
@@ -84,9 +98,12 @@ test('a room, a link, a game, a break in the connection and the way back', async
   await guest.getByRole('button', { name: 'Rejoin your game' }).click();
   await expect(guest.getByTestId('game')).toBeVisible({ timeout: 15_000 });
   await playing(host);
+  await ready(host, guest);
   await placeNext([host, guest], 2);
 
   // The host closes the app: the player waits, and is back as soon as the host has resumed the game.
+  // The last moves may take 2 s to be saved, and a reload does not wait for them (game-recovery.md).
+  await host.waitForTimeout(2_500);
   await host.reload();
   await expect(guest.getByTestId('pause')).toBeVisible({ timeout: 25_000 });
   await expect(guest.getByTestId('pause')).toContainText('Trying to connect again');
@@ -94,6 +111,7 @@ test('a room, a link, a game, a break in the connection and the way back', async
   await expect(host.getByTestId('game')).toBeVisible();
   await playing(host);
   await playing(guest);
+  await ready(host, guest);
   await placeNext([host, guest], 3);
   expect(problems).toEqual([]);
 });
