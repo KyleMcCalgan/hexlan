@@ -1,7 +1,6 @@
 import { t } from '@/i18n';
 import { CityShape, HouseShape, RoadShape } from '../board/PieceShapes';
-import { SeatMarker } from '../board/SeatMarker';
-import type { Seat } from '../board/preview-data';
+import { SeatMarker, type Seat } from '../board/SeatMarker';
 import { LAND, SAND, SEA } from './ground';
 
 /** A house, a city and a road as on the flat board, and the player's shape, standing on `ground`. */

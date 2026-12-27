@@ -18,7 +18,6 @@ export const SCREENS = [
   'replays',
   'replay',
   'about',
-  'design',
 ] as const;
 export type Screen = (typeof SCREENS)[number];
 

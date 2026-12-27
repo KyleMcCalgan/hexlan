@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { prefer3D } from './support/board';
 import { enterName, joinGame } from './support/home';
 import { RULES_VERSION, presetConfig, startStats, type DevCardType } from '../../src/engine';
 import { createLobby } from '../../src/protocol';
@@ -106,6 +107,7 @@ async function resumed(browser: Browser, spare = 1) {
     await browser.newContext({ viewport: UPRIGHT }),
     await browser.newContext({ viewport: UPRIGHT }),
   ];
+  for (const c of contexts) await prefer3D(c);
   const [host, guest] = await Promise.all(contexts.map((c) => c.newPage()));
   if (host === undefined || guest === undefined) throw new Error('two pages');
   await host.goto('./');

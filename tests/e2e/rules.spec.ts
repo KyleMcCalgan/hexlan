@@ -128,3 +128,21 @@ test('a game style sets the rules, and goes along with the number of players', a
   await expect(page.getByTestId('rules-time')).toContainText('30 s a turn');
   await expect(style).not.toContainText('changed');
 });
+
+test('the stepper steps once per tap and repeats while held', async ({ page }) => {
+  const group = page.getByRole('group', { name: 'Points to win' });
+  const value = group.locator('output');
+  const before = Number(await value.textContent());
+  const plus = group.getByRole('button', { name: 'Increase' });
+  await plus.click();
+  await expect(value).toHaveText(String(before + 1));
+  const box = await plus.boundingBox();
+  if (box === null) throw new Error('no box');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(1000);
+  await page.mouse.up();
+  const held = Number(await value.textContent());
+  expect(held).toBeGreaterThan(before + 3);
+  expect(held).toBeLessThanOrEqual(before + 8);
+});

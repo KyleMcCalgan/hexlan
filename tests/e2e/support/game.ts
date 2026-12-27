@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { prefer3D } from './board';
 import { inRules, timerOff } from './rules';
 import { hostGame, joinGame } from './home';
 
@@ -20,6 +21,8 @@ interface Options {
   touch?: boolean;
   /** Keeps the turn timer on; elsewhere it would play while a test is still looking. */
   timer?: boolean;
+  /** Leaves the choice of board as a new phone has it; elsewhere both have chosen 3D (see board.ts). */
+  flatBoard?: boolean;
 }
 
 /** Pastes a code. The text box is folded away where there is a camera to scan with. */
@@ -41,6 +44,7 @@ export async function startGame(browser: Browser, options: Options = {}) {
     viewport: PORTRAIT,
     hasTouch: options.touch === true,
   });
+  if (options.flatBoard !== true) for (const c of [hostCtx, guestCtx]) await prefer3D(c);
   const host = await hostCtx.newPage();
   const guest = await guestCtx.newPage();
   if (options.guestWithoutWebGl === true) {
@@ -133,9 +137,11 @@ export async function startGame(browser: Browser, options: Options = {}) {
     await expect(p.getByTestId('board')).toBeVisible();
     await p.setViewportSize(options.size ?? LANDSCAPE);
   }
-  await expect(host.getByTestId('board')).toHaveAttribute('data-ready', 'true', {
-    timeout: 30_000,
-  });
+  // Only the 3D board takes a moment to be ready.
+  if (options.flatBoard !== true)
+    await expect(host.getByTestId('board')).toHaveAttribute('data-ready', 'true', {
+      timeout: 30_000,
+    });
   return {
     host,
     guest,

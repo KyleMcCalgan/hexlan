@@ -300,3 +300,24 @@ test('says when a replay cannot be read, and leads back', async ({ page }) => {
   await press(page, 'Back to the replays');
   await expect(page.getByTestId('replays')).toBeVisible();
 });
+
+test('a fresh start shows the flat board, and the choice of 3D survives a reload', async ({
+  page,
+}) => {
+  await openWithReplays(page, [{ game: playedGame({ players: 2, target: 5 }) }], {
+    flatBoard: true,
+  });
+  const board = page.getByTestId('board');
+  const open = async () => {
+    await replaysCard(page).click();
+    await page.getByRole('button', { name: /^Watch:/ }).click();
+  };
+  await open();
+  await expect(board).toHaveAttribute('data-renderer', 'flat');
+  await press(page, '3D board');
+  await boardReady(page);
+  await expect(board).toHaveAttribute('data-renderer', '3d');
+  await page.reload();
+  await open();
+  await expect(board).toHaveAttribute('data-renderer', '3d');
+});

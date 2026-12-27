@@ -55,6 +55,7 @@ export function createFakePlatform(
       release: () => undefined,
     },
     sound: { volume: () => 0, setVolume: () => undefined, play: () => undefined },
+    boardView: { choice: () => 'flat', setChoice: () => undefined },
     setOffline(state) {
       offline = state;
       offlineListeners.forEach((cb) => {

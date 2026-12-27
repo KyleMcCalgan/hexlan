@@ -165,13 +165,6 @@ export function HomeScreen({ onApplyUpdate }: HomeScreenProps) {
           >
             {t('home.aboutButton')}
           </Button>
-          <Button
-            onClick={() => {
-              navigate('design');
-            }}
-          >
-            {t('home.designButton')}
-          </Button>
           {canInstall ? (
             <Button
               onClick={() => {

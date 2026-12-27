@@ -8,6 +8,7 @@ import {
   useScreenStore,
   useSessionStore,
   useSoundStore,
+  useBoardStore,
   type ActiveSession,
 } from '@/stores';
 import { Art, Die } from '../art';
@@ -156,7 +157,7 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
   const [preview, setPreview] = useState<{ target: Target; sent: boolean } | null>(null);
   /** A roll or a trade is on its way to the host: a second tap must not send another. */
   const [asked, setAsked] = useState(false);
-  const [flat, setFlat] = useState(false);
+  const flat = useBoardStore((s) => s.choice) === 'flat';
   const [no3D, setNo3D] = useState(false);
   const { handle: calling, preparing, open: openPairing, close: closePairing } = usePairing();
   const [panel, setPanel] = useState<PanelId | null>(null);
@@ -980,7 +981,7 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
             <Button
               disabledReason={no3D ? t('menu.no3D') : undefined}
               onClick={() => {
-                setFlat((v) => !v);
+                useBoardStore.getState().setChoice(flat ? '3d' : 'flat');
                 closePanel();
               }}
             >

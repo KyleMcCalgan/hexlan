@@ -10,6 +10,7 @@ import { addBot, createLobby } from '../../src/protocol';
 import { SAVE_FORMAT_VERSION, packSave } from '../../src/session/saved-game';
 import { COMPUTER_PAINT, COMPUTER_PLAYERS, COMPUTER_TOKEN } from '../../src/session/computer';
 import { playedGame } from '../kit/replay-kit';
+import { prefer3D } from './support/board';
 import { enterName, openPlay, playCard } from './support/home';
 import { axeProblems, layoutProblems } from './support/game';
 
@@ -57,6 +58,7 @@ const problemsOf = (page: Page) => {
 
 async function open(page: Page, size = UPRIGHT): Promise<void> {
   await page.setViewportSize(size);
+  await prefer3D(page);
   await page.goto('./?steady-opponent');
   await expect(playCard(page)).toBeVisible();
   await expect(page.getByTestId('splash')).toHaveCount(0, { timeout: 10_000 });
@@ -443,6 +445,8 @@ test('a game is started without internet', async ({ page, context, request }, in
   await request.get(`${server}/__switch/v1`);
   const problems = problemsOf(page);
   await page.setViewportSize(UPRIGHT);
+  // The 3D board has to be among what is stored, though only who chose it fetches it early.
+  await prefer3D(page);
   await page.goto('./');
   await expect(page.getByTestId('offline-status')).toHaveAttribute('data-state', 'ready', {
     timeout: 20_000,

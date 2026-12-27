@@ -1,4 +1,5 @@
-import type { Seat } from './preview-data';
+/** A player's place at the table, which gives them their shape and their first colour. */
+export type Seat = 1 | 2 | 3 | 4;
 
 const FILL: Record<Seat, string> = {
   1: 'fill-seat-1',

@@ -8,7 +8,7 @@ The tokens, primitives and component rules that make every screen consistent. Va
 
 ## Style (DECIDED, D-064)
 
-A **glossy game kit**, following the owner's mockups ([ui-mockup-review](ui-mockup-review.md)): sea background, dark green pills and ribbons with a gold edge, cream dialogs, glossy buttons. One gold primary button per screen, green confirms, red cancels or leaves, grey means unavailable and says why when tapped. Colours are in `src/ui/theme/tokens.css`, shapes and shading in `src/ui/theme/kit.css`, and pictures behind the components in `src/ui/art/`, so rendered images can replace them later. Where the older rules below on radius, borders and elevation disagree, this section wins. The portrait screens add a drawn backdrop, a page panel and form controls in `src/ui/theme/menus.css` (D-068). The design preview still has the plain look.
+A **glossy game kit**, following the owner's mockups ([ui-mockup-review](ui-mockup-review.md)): sea background, dark green pills and ribbons with a gold edge, cream dialogs, glossy buttons. One gold primary button per screen, green confirms, red cancels or leaves, grey means unavailable and says why when tapped. Colours are in `src/ui/theme/tokens.css`, shapes and shading in `src/ui/theme/kit.css`, and pictures behind the components in `src/ui/art/`, so rendered images can replace them later. Where the older rules below on radius, borders and elevation disagree, this section wins. The portrait screens add a drawn backdrop, a page panel and form controls in `src/ui/theme/menus.css` (D-068).
 
 ## Tokens
 
@@ -67,7 +67,7 @@ Durations 80, 160, 280, 480 ms; easing curves: `out-quick` and `settle`. `prefer
 | Tab bar | Maximum four items |
 | QR frame | Fixed white quiet zone, fixed size, brightness hint |
 
-A living component gallery shows every state: default, pressed, disabled, focus, error, long text, large text, reduced motion. **Today** this is the *Design preview* screen reachable from Home (the app has no URL routing, so no `/#/gallery`). It ships in web builds during Phases 1 to 5 so it can be opened on phones, and is removed from release builds in Phase 6 (D-043). Implemented so far: Button (primary, secondary, quiet, danger; a disabled button explains why when tapped), Panel, ResourceChip, PlayerBadge, Stepper (long-press repeat), Dialog, and pictures for resources and actions. Not yet: Toast, Tabs.
+A living component gallery shows every state: default, pressed, disabled, focus, error, long text, large text, reduced motion. **Today there is none**: the *Design preview* screen was removed (D-114). Implemented components: Button (primary, secondary, quiet, danger; a disabled button explains why when tapped), Stepper (long-press repeat), Dialog, and pictures for resources and actions. Not yet: Toast, Tabs.
 
 ## Iconography
 

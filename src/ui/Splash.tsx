@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { BRAND } from '@/brand';
-import { useResumeStore, useScreenStore, useSessionStore } from '@/stores';
+import { useBoardStore, useResumeStore, useScreenStore, useSessionStore } from '@/stores';
 import { leftGameAt, watchLeavingGame } from './splash/left-game';
 import { shouldShowSplash } from './splash/should-show';
 import { SplashArt } from './splash/SplashArt';
@@ -89,11 +89,12 @@ export function Splash() {
     };
     window.addEventListener('keydown', onKey, true);
 
-    // Fetch the 3D board meanwhile, after the first frame. If it fails, the board asks again itself.
+    // Fetch the 3D board meanwhile, after the first frame, for who has chosen it (D-113). If it fails, the board
+    // asks again itself.
     let preload = 0;
     const frame = window.requestAnimationFrame(() => {
       preload = window.setTimeout(() => {
-        import('@/board3d').catch(() => undefined);
+        if (useBoardStore.getState().choice === '3d') import('@/board3d').catch(() => undefined);
       }, 0);
     });
 

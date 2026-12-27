@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { prefer3D } from './support/board';
 import { board, pair, placeNext } from './support/two-players';
 import { timerOff } from './support/rules';
 import { hostGame, joinGame } from './support/home';
@@ -66,6 +67,7 @@ test('both apps are closed and opened again, and the same game goes on', async (
     await browser.newContext({ viewport: PORTRAIT }),
     await browser.newContext({ viewport: PORTRAIT }),
   ];
+  for (const c of contexts) await prefer3D(c);
   const [host, guest] = await Promise.all(contexts.map((c) => c.newPage()));
   if (host === undefined || guest === undefined) throw new Error('two pages');
   const pages = [host, guest];

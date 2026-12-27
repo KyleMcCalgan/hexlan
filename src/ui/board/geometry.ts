@@ -26,26 +26,3 @@ export function hexCorners(center: Point, size: number): Point[] {
 export function toPoints(points: Point[]): string {
   return points.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(' ');
 }
-
-/** All hexes within `radius` of the origin (19 for radius 2). */
-export function landHexes(radius: number): HexCoord[] {
-  const out: HexCoord[] = [];
-  for (let r = -radius; r <= radius; r += 1) {
-    for (let q = -radius; q <= radius; q += 1) {
-      if (Math.abs(q + r) <= radius) out.push({ q, r });
-    }
-  }
-  return out;
-}
-
-/** Axial neighbours (E, W, NE, NW, SE, SW). */
-export function neighbours({ q, r }: HexCoord): HexCoord[] {
-  return [
-    { q: q + 1, r },
-    { q: q - 1, r },
-    { q: q + 1, r: r - 1 },
-    { q, r: r - 1 },
-    { q, r: r + 1 },
-    { q: q - 1, r: r + 1 },
-  ];
-}

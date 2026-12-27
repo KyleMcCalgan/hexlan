@@ -73,7 +73,7 @@
   /* The one warm accent: primary actions only */
   --color-accent-600: #a63e20;
 
-  /* Terrain fills; each also has a pattern so terrain reads without colour */
+  /* Terrain fills for the small drawings of maps and replays */
   --color-terrain-lumber: #7c9a6e;
   --color-terrain-wool: #bccb86;
   --color-terrain-grain: #e6c96a;
