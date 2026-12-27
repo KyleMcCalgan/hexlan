@@ -185,6 +185,15 @@ const EXAMPLES: { from: 'client' | 'host'; body: MessageBody }[] = [
       d: {
         record: RECORD,
         durationMs: 60_000,
+        times: {
+          s0: {
+            openingMs: 9_000,
+            rollMs: 4_000,
+            playMs: 31_000,
+            turns: 1,
+            longest: { ms: 35_000, turn: 1 },
+          },
+        },
         stats: {
           turns: 1,
           seats: {},

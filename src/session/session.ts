@@ -22,6 +22,7 @@ import type {
   ShownBadge,
   StartPlan,
   StartBlocker,
+  TurnTimes,
 } from '../protocol';
 import type { Observable } from './observable';
 
@@ -67,6 +68,8 @@ export type ActionOutcome =
 export interface GameSummary {
   stats: GameStats;
   durationMs: number;
+  /** How long each player took (D-116). Null for a game begun before that was counted. */
+  times: TurnTimes | null;
   /** What every phone keeps of this game (D-081). */
   record: GameRecord;
 }

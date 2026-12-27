@@ -28,6 +28,7 @@ import {
   REPLAY_MOVES_PER_PART,
 } from './constants';
 import { shownBadgeSchema, shownBadgesSchema } from './badge';
+import { turnTimesSchema } from './turn-times';
 import { lobbyStateSchema } from './lobby/lobby-types';
 import { err, ok, type Result } from './result';
 import { utf8ByteLength } from './utf8';
@@ -171,6 +172,8 @@ const data = {
     stats: gameStatsSchema,
     /** From the first placement to the win, on the host's clock. */
     durationMs: z.number().int().min(0),
+    /** How long each player took (D-116). Null for a game begun before that was counted. */
+    times: turnTimesSchema.nullable(),
     /** What every phone keeps of this game. */
     record: gameRecordSchema,
   }),

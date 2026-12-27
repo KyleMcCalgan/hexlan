@@ -38,10 +38,11 @@ Sizes compare the items with each other. "Same app needed" means every phone mus
 | [PF-17](#pf-13-to-pf-19-third-round) | 2026-12-25 | Tiles that pay out after a roll are hard to see: dim the rest | Change | DONE (D-109), to try on phones | Yes | Small | No |
 | [PF-18](#pf-13-to-pf-19-third-round) | 2026-12-25 | A page with basic statistics during the game | Wish | DONE (D-110), to try on phones | Yes | Medium | **Yes** |
 | [PF-19](#pf-13-to-pf-19-third-round) | 2026-12-25 | More pictures in the log | Change | DONE (D-109), to try on phones | Yes | Small | No |
-| [PF-20](#pf-20-to-pf-23-fourth-round) | 2026-12-27 | Trading with the bank: tapping a resource twice should trade two lots at once | Change | IN PROGRESS (D-112) | Yes | Small | No |
-| [PF-21](#pf-20-to-pf-23-fourth-round) | 2026-12-27 | The flat board should be the default | Change | IN PROGRESS (D-113) | Yes | Small | No |
-| [PF-22](#pf-20-to-pf-23-fourth-round) | 2026-12-27 | About and versions redrawn, with release notes; the design preview removed; a new README | Change | IN PROGRESS (D-114) | Yes | Medium | No |
-| [PF-23](#pf-20-to-pf-23-fourth-round) | 2026-12-27 | More statistics after a game | Wish | IN PROGRESS (D-115) | Yes | Medium | No |
+| [PF-20](#pf-20-to-pf-24-fourth-round) | 2026-12-27 | Trading with the bank: tapping a resource twice should trade two lots at once | Change | IN PROGRESS (D-112) | Yes | Small | No |
+| [PF-21](#pf-20-to-pf-24-fourth-round) | 2026-12-27 | The flat board should be the default | Change | IN PROGRESS (D-113) | Yes | Small | No |
+| [PF-22](#pf-20-to-pf-24-fourth-round) | 2026-12-27 | About and versions redrawn, with release notes; the design preview removed; a new README | Change | IN PROGRESS (D-114) | Yes | Medium | No |
+| [PF-23](#pf-20-to-pf-24-fourth-round) | 2026-12-27 | More statistics after a game | Wish | IN PROGRESS (D-115) | Yes | Medium | No |
+| [PF-24](#pf-20-to-pf-24-fourth-round) | 2026-12-27 | How much time each player took, from not rolling to handing the turn on | Wish | IN PROGRESS (D-116) | Yes | Medium | **Yes** |
 
 **All seven were built on 2026-12-23 (D-090 to D-098).** What to try on phones stands with each item.
 
@@ -255,9 +256,9 @@ Built on 2026-12-25 and checked in tests and browsers only; what was decided sta
 4. **Tapping roads**, small ones on a drawn map too: is the right piece hit, and does it get in the way of building?
 5. **Statistics** on a phone that has reconnected: the same numbers as on the host.
 
-## PF-20 to PF-23 Fourth round
+## PF-20 to PF-24 Fourth round
 
-What was decided stands in D-112 to D-115 ([decision-log](decision-log.md)). For PF-23 the owner did not say which statistics; the choice in D-115 is ours and open to change.
+What was decided stands in D-112 to D-116 ([decision-log](decision-log.md)). For PF-23 the owner did not say which statistics; the choice in D-115 is ours and open to change.
 
 ## Related Documents
 
