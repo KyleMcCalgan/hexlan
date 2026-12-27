@@ -3,6 +3,8 @@ import type { DevCardType, GameView, SeatId } from '@/engine';
 import { t } from '@/i18n';
 import { Art, type ArtName } from '../art';
 import { Button } from '../components/Button';
+import { EmoteSwitch } from '../emotes/EmoteButton';
+import type { Emotes } from '../emotes/use-emotes';
 import { ComputerContext, ComputerSign } from '../opponent/ComputerSign';
 import { seatName } from './format';
 import { PiecesLeft } from './Scoreboard';
@@ -14,6 +16,7 @@ export function PlayerDetails({
   offline,
   tradeReason,
   onTrade,
+  emotes,
 }: {
   view: GameView;
   id: SeatId;
@@ -22,6 +25,8 @@ export function PlayerDetails({
   tradeReason: string | undefined;
   /** Null when this is the player's own page, or the game has no trading between players. */
   onTrade: (() => void) | null;
+  /** A replay has none. */
+  emotes?: Emotes;
 }) {
   const computer = useContext(ComputerContext);
   const p = view.seats[id];
@@ -90,13 +95,22 @@ export function PlayerDetails({
               list: [...played].map(([c, n]) => `${t(`dev.${c}`)} ×${String(n)}`).join(', '),
             })}
       </p>
-      {onTrade === null ? null : (
-        <div className="flex justify-center">
+      <div className="player-actions empty:hidden">
+        {onTrade === null ? null : (
           <Button variant="primary" disabledReason={tradeReason} onClick={onTrade}>
             {t('players.tradeWith', { name: seatName(view, id) })}
           </Button>
-        </div>
-      )}
+        )}
+        {emotes?.on === true && id !== view.forSeat ? (
+          <EmoteSwitch
+            label={t('emotes.of', { name: seatName(view, id) })}
+            on={!emotes.muted.includes(id)}
+            onChange={(on) => {
+              emotes.setMuted(id, !on);
+            }}
+          />
+        ) : null}
+      </div>
     </div>
   );
 }

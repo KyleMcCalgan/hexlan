@@ -5,6 +5,7 @@ import type { PlatformServices } from './types';
 export type {
   BoardChoice,
   BoardViewService,
+  EmoteSetting,
   InstallHint,
   KeepAwakeService,
   OfflineReadiness,

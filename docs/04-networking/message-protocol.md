@@ -70,6 +70,8 @@ Receivers drop (and count) any message that fails: JSON parse, size, envelope sc
 | `GAME_SUMMARY` | H→C | `{ stats, durationMs, times, record }` the numbers of the whole game and what every phone keeps of it (D-081), sent once after somebody has won, and again after a `RESYNC_REQUEST` from then on (D-073) |
 | `BADGE_EARNED` | C→H | `{ badge }` this player has just earned a badge that everybody should hear about. Taken only after the end, once per player and game (D-111) |
 | `BADGE_NEWS` | H→C | `{ seat, badge }` the same, passed on to everybody else |
+| `EMOTE` | C→H | `{ emote }` shows the others one of our emotes (`{ kind: 'emote', id }`) or a badge (`{ kind: 'badge', badge }`) for a moment (D-117). Taken while the game runs and after its end, not in the lobby or a pause, and once in five seconds per seat; dropped without an answer otherwise ([emotes](../06-application-features/emotes.md)) |
+| `EMOTE_NEWS` | H→C | `{ seat, emote }` the same, passed on to everybody else. Not repeated after a rejoin or a resync |
 
 ### Finished games (D-081)
 
@@ -148,6 +150,8 @@ The game payloads are the engine's Zod schemas now ([D-056](../12-project-manage
 `PROTOCOL_VERSION` became 10 with badges (D-111): a seat in the lobby, `HELLO` and `SET_PROFILE` can carry `badges`, a finished game's record can have a `badges` part, and `BADGE_EARNED` and `BADGE_NEWS` are new. **Migration:** none; all players need the same version. A badge is for show: the host checks its form and passes it on, and an app that does not know a badge leaves it out. `RULES_VERSION` and the QR format did not change; unfinished saves of formats 1 and 2 still open, but such a game counts for no badge. Tested in memory and in browsers only.
 
 `PROTOCOL_VERSION` became 11 with the turn times (D-116): `GAME_SUMMARY` has the new field `times`, how long each player took in the opening, before the roll and in the rest of their turns, in milliseconds on the host's clock; null for a game begun before. **Migration:** none; all players need the same version. Unfinished games are saved in format 4, older ones still open. Tested in memory only.
+
+`PROTOCOL_VERSION` became 12 with emotes (D-117): `EMOTE` and `EMOTE_NEWS` are new. **Migration:** none; all players need the same version. `RULES_VERSION`, the save format and the QR format did not change. Tested in memory and between two Chromium windows only.
 
 It became 3 with D-074: points to win may now be 3 to 20 instead of 8 to 15. An older app would drop such a lobby as invalid and show nothing, so it is refused at the start instead.
 

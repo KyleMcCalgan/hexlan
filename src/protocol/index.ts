@@ -2,6 +2,7 @@
 export { PROTOCOL_VERSION } from './version';
 export * from './constants';
 export * from './badge';
+export * from './emote';
 export * from './paint';
 export * from './turn-times';
 export { err, ok } from './result';

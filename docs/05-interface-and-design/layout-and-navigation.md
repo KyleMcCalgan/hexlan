@@ -114,6 +114,7 @@ As built (D-087), in `src/ui/upright/`. Used while the window is upright and nar
 - **The hand never moves.** What a question is about stands above the hand, the buttons that answer it below. Trading, answering an offer, discarding, stealing and development cards are sheets around the hand (`Sheet`): a tap on a card gives, discards or pays with it. A sheet does not darken the board; the board shrinks to stay in sight above it.
 - **The question about a piece** takes the place of the buttons (`AskBar`), with the tick at the right thumb. Buying a development card asks nothing: the plus buys at once, and a second tap within 0.7 s buys nothing more (D-109).
 - **The main button** is at the bottom right: Roll dice, then End turn. While others play only the card stack stands there; the row keeps its height, and a tap on its empty part does not reach the board. The log is in the menu (D-109).
+- **Emotes (D-117):** a round button in the free corner of the sea, upright above the dice, sideways left of Trade ([emotes](../06-application-features/emotes.md)).
 - **Double taps:** when the content of the foot changes, a second tap within 0.4 s does nothing (`Foot`), so a tick cannot end the turn.
 - Menu, scoreboard, the summary and other things to read are the same dialogs as sideways, arranged for the narrow screen. Everything keeps clear of the notch and the home bar (safe areas).
 

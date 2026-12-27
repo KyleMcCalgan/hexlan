@@ -29,6 +29,19 @@ const TILES = [
 ] as const;
 
 const OWN = {
+  smile: (
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <path
+        d="M24 5C37 5 45 12.5 45 23S37 41 24 41C21.500 41 19 40.700 17 40L7.500 45L9.500 35.500C5.500 32.500 3 28 3 23C3 12.500 11 5 24 5z"
+        fill="#fffaf0"
+        stroke="#14716f"
+        strokeWidth="3"
+      />
+      <circle cx="17" cy="20" r="3.200" fill="#07343a" />
+      <circle cx="31" cy="20" r="3.200" fill="#07343a" />
+      <path d="M14.500 28Q24 37 33.500 28" fill="none" stroke="#07343a" strokeWidth="3.400" />
+    </g>
+  ),
   flat: (
     <g strokeLinejoin="round" stroke="#fffaf0" strokeWidth="2">
       {TILES.map(([d, fill]) => (

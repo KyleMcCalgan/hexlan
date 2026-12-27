@@ -15,6 +15,15 @@ export const aboutEn = {
     'Phones with an older version cannot join. Update them all before you play together.',
   together: 'Plays together with version {version}, so nobody has to update first.',
 
+  '0.7.0.title': 'Say it with a goat',
+  '0.7.0.send':
+    'Tap the smiling button and send an emote. There are seven, each with its own movement and sound, and everybody sees who sent it.',
+  '0.7.0.badges': 'Show off: any badge you have earned can be sent as well.',
+  '0.7.0.when':
+    'Send one whenever you like, also when it is not your turn and after somebody has won. After each one you wait five seconds.',
+  '0.7.0.off':
+    'Had enough? Turn emotes off in the menu, or tap a player to turn off only theirs. Nobody is told.',
+
   '0.6.0.title': 'Quicker trades, more to look back on',
   '0.6.0.bank':
     'Trade with the bank several times in one go: with eight of a kind you get two cards at once.',

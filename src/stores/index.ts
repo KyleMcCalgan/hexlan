@@ -6,6 +6,7 @@ export type { BackLevel } from './back-store';
 export { SCREENS, useScreenStore } from './screen-store';
 export type { Screen } from './screen-store';
 export { useBoardStore } from './board-store';
+export { mutedIn, useEmoteStore } from './emote-store';
 export { useSoundStore } from './sound-store';
 export type { SoundName } from './sound-store';
 export { useStatusStore } from './status-store';

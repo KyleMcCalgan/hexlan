@@ -43,6 +43,7 @@ Sizes compare the items with each other. "Same app needed" means every phone mus
 | [PF-22](#pf-20-to-pf-24-fourth-round) | 2026-12-27 | About and versions redrawn, with release notes; the design preview removed; a new README | Change | DONE (D-114), to try on phones | Yes | Medium | No |
 | [PF-23](#pf-20-to-pf-24-fourth-round) | 2026-12-27 | More statistics after a game | Wish | DONE (D-115), to try on phones | Yes | Medium | No |
 | [PF-24](#pf-20-to-pf-24-fourth-round) | 2026-12-27 | How much time each player took, from not rolling to handing the turn on | Wish | DONE (D-116), to try on phones | Yes | Medium | **Yes** |
+| [PF-25](#pf-25-emotes) | 2026-12-27 | Emotes with movement and sound, and showing off your badges | Wish | DONE (D-117), to try on phones | Yes | Medium | **Yes** |
 
 **All seven were built on 2026-12-23 (D-090 to D-098).** What to try on phones stands with each item.
 
@@ -266,6 +267,19 @@ To try on phones, after every phone has updated:
 2. **The board:** the flat board comes first, and a phone set to 3D stays in 3D after closing the app.
 3. **About and versions** on a small phone.
 4. **Trading, Moments and Time** after a real game, on both phones. Are the times fair after a pause or a lost connection?
+
+## PF-25 Emotes
+
+**Wish (owner, 2026-12-27):** send emotes during a game that everybody sees, each with its own movement and sound; send earned badges the same way; and be able to turn them off. Designed as a mockup in two rounds (`prototypes/emotes/`), then built as approved ([emotes](../06-application-features/emotes.md), D-117).
+
+To try on phones, after every phone has updated:
+
+1. **Sending** upright and sideways: is the button easy to reach, and is it ever in the way of the board?
+2. **Sounds:** does each start together with its picture, on Android and on the iPhone? Are they too loud beside the others?
+3. **Everybody at once** with three or four players: is it still clear who sent what?
+4. **Smoothness** on the oldest phone, above all with the 3D board.
+5. **Turning off** all of them, and only one player's.
+6. **After the end,** on the winner screen.
 
 ## Related Documents
 

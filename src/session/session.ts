@@ -14,6 +14,7 @@ import type {
   SecretId,
 } from '../engine';
 import type {
+  Emote,
   GameRejectCode,
   GoodbyeReason,
   LobbyRejectCode,
@@ -87,6 +88,12 @@ export interface BadgeNews {
   badge: ShownBadge;
 }
 
+/** Another player shows something for a moment (D-117). Every one is a new object, so that the same one twice counts. */
+export interface EmoteNews {
+  seat: SeatId;
+  emote: Emote;
+}
+
 export interface ProfilePatch {
   name?: string;
   /** `#rrggbb` */
@@ -131,6 +138,14 @@ export interface GameSession {
   /** The last badge another player has told everybody about, after the end. */
   readonly badgeNews: Observable<BadgeNews | null>;
 
+  /** The last emote or badge another player has shown, during the game or after it. */
+  readonly emoteNews: Observable<EmoteNews | null>;
+
+  /**
+   * Shows the others an emote, or a badge of one's own. False when it did not go out: outside a game, while the game
+   * is paused, or sooner than EMOTE_GAP_MS after the last one.
+   */
+  sendEmote(emote: Emote): boolean;
   /** Tells the others about a badge this player has just earned. Only after the end, and once. */
   tellBadge(badge: ShownBadge): void;
   setProfile(patch: ProfilePatch): Promise<SessionResult>;

@@ -44,6 +44,8 @@ export {
   type SeatTimes,
   type TurnTimes,
 } from '../protocol';
+export { EMOTE_GAP_MS, EMOTE_IDS } from '../protocol';
+export type { Emote, EmoteId } from '../protocol';
 export type { LiveStats } from '../engine';
 export { ClientSession } from './client-session';
 export type { JoinOptions } from './client-session';
@@ -82,6 +84,7 @@ export type {
   BadgeNews,
   CloseReason,
   ConnectionHealth,
+  EmoteNews,
   GameSession,
   GameSummary,
   HostControls,

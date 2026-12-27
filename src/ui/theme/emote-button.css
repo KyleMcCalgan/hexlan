@@ -1,0 +1,99 @@
+/* The button for the emotes and the switches that turn them off (D-117). The rest is in emotes.css, loaded on demand. */
+@layer components {
+  /* Upright above the foot of the screen, sideways beside the buttons; both keep it out of the way of the board. */
+  .emote-spot {
+    position: absolute;
+    z-index: 1;
+    width: 48px;
+    height: 48px;
+    pointer-events: auto;
+  }
+  .emote-spot[data-place='foot'] {
+    bottom: calc(var(--foot) + 8px);
+    left: var(--safe-l);
+  }
+  .emote-spot[data-place='side'] {
+    right: 170px;
+    bottom: 6px;
+  }
+  .emote-spot[data-place='middle'] {
+    position: relative;
+  }
+  .emote-spot[data-hidden='true'] {
+    visibility: hidden;
+  }
+  .emote-spot > .btn {
+    width: 48px;
+    height: 48px;
+    min-height: 0;
+  }
+  .emote-wait {
+    position: absolute;
+    inset: -5px;
+    pointer-events: none;
+    transform: rotate(-90deg);
+  }
+  .emote-wait > circle {
+    fill: none;
+    stroke: var(--color-gold-500);
+    stroke-width: 4;
+    stroke-dasharray: 100;
+    animation: emote-wait linear both;
+  }
+  @keyframes emote-wait {
+    to {
+      stroke-dashoffset: 100;
+    }
+  }
+
+  .emote-switch {
+    min-width: 0;
+    gap: 4px;
+    padding-inline: 8px;
+  }
+  .emote-switch > i {
+    width: 46px;
+    height: 26px;
+    flex: none;
+    border: 2px solid var(--color-slate-700);
+    border-radius: var(--radius-full);
+    background: var(--color-slate-500);
+  }
+  .emote-switch > i::after {
+    display: block;
+    width: 20px;
+    height: 20px;
+    margin: 1px;
+    border-radius: var(--radius-full);
+    background: var(--color-cream-50);
+    content: '';
+    transition: transform var(--motion-base) var(--ease-out-quick);
+  }
+  .emote-switch[aria-checked='true'] > i {
+    border-color: var(--color-gold-700);
+    background: var(--color-gold-500);
+  }
+  .emote-switch[aria-checked='true'] > i::after {
+    transform: translateX(20px);
+  }
+  .player-actions {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+  }
+  .player-actions > * {
+    min-width: 0;
+    flex: 0 1 260px;
+  }
+  .player-actions > span > .btn {
+    height: 100%;
+  }
+  @media (orientation: portrait) and (max-width: 599px) {
+    .player-actions {
+      flex-direction: column;
+    }
+    .player-actions > * {
+      flex: none;
+    }
+  }
+}

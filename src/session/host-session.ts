@@ -42,6 +42,8 @@ import {
   addBot,
   setBot,
   HEARTBEAT_MS,
+  EMOTE_GAP_MS,
+  EMOTE_GAP_SLACK_MS,
   HELLO_DEADLINE_MS,
   PROTOCOL_VERSION,
   PRESENCE_OFFLINE_MS,
@@ -70,6 +72,7 @@ import {
   startBlockers,
   startGameMessage,
   updateConfig,
+  type Emote,
   type HostLobby,
   type LobbyRejectCode,
   type ShownBadge,
@@ -107,6 +110,7 @@ import type { SessionDeps } from './deps';
 import { loadOpponent, type Opponent } from './load-opponent';
 import { GameSaver } from './game-saver';
 import { startExchange, type HistoryExchange } from './history-exchange';
+import { inGame } from './in-game';
 import { Store, type Observable } from './observable';
 import { MAX_LOG_BYTES, replayMessages } from './replay-exchange';
 import { SAVE_FORMAT_VERSION, otherSlot, type SavedGame, type Slot } from './saved-game';
@@ -114,6 +118,7 @@ import { startTimes, timesAfter, type TimesLog } from './turn-times';
 import type {
   ActionOutcome,
   BadgeNews,
+  EmoteNews,
   CloseReason,
   ConnectionHealth,
   GameSession,
@@ -217,6 +222,7 @@ export class HostSession implements GameSession, HostControls {
   readonly summary = new Store<GameSummary | null>(null);
   readonly clock = new Store<TurnClock | null>(null);
   readonly badgeNews = new Store<BadgeNews | null>(null);
+  readonly emoteNews = new Store<EmoteNews | null>(null);
 
   private host: HostLobby;
   /** The authoritative game, once started. Never leaves this class: clients get projections. */
@@ -229,6 +235,8 @@ export class HostSession implements GameSession, HostControls {
   private times: TimesLog | null = null;
   /** Who has told the others about a badge: once per game. */
   private readonly badgeTold = new Set<SeatId>();
+  /** When each player last showed an emote (D-117). By seat, so that a new connection does not start afresh. */
+  private readonly emoteAt = new Map<SeatId, number>();
   /** Time played, pauses not counted: what is behind us, and since when it runs on (null: it stands still). */
   private playedMs = 0;
   private playingSince: number | null = null;
@@ -1234,6 +1242,28 @@ export class HostSession implements GameSession, HostControls {
   }
 
   /**
+   * Passes an emote or a badge on to everybody but the player (D-117). Too soon after the last one it is dropped, and
+   * nobody is told. Whether a badge was earned cannot be known here: the games behind it may never have been on
+   * this phone. The app offers only those on the player's own shelf.
+   */
+  private passOnEmote(seat: SeatId, emote: Emote, gapMs: number): boolean {
+    const now = this.deps.now();
+    if (!inGame(this.status.get()) || now - (this.emoteAt.get(seat) ?? -Infinity) < gapMs)
+      return false;
+    this.emoteAt.set(seat, now);
+    const news = { seat, emote };
+    if (seat !== this.host.lobby.hostSeat) this.emoteNews.set(news);
+    for (const c of this.conns)
+      if (c.seat !== null && c.seat !== seat && !c.closed)
+        this.send(c, { t: 'EMOTE_NEWS', d: news });
+    return true;
+  }
+
+  sendEmote(emote: Emote): boolean {
+    return this.passOnEmote(this.host.lobby.hostSeat, emote, EMOTE_GAP_MS);
+  }
+
+  /**
    * Keeps the finished game's moves and sends them to everybody (D-096). All parts go at once: they are in the data
    * channel's buffer (which holds megabytes, and a game is a fraction of one) before the host can tap away, ahead of
    * any goodbye. Phones do not limit what the host sends. Who misses it gets it at the next meeting.
@@ -1329,6 +1359,9 @@ export class HostSession implements GameSession, HostControls {
       }
       case 'BADGE_EARNED':
         this.passOnBadge(seat, body.d.badge);
+        return true;
+      case 'EMOTE':
+        this.passOnEmote(seat, body.d.emote, EMOTE_GAP_MS - EMOTE_GAP_SLACK_MS);
         return true;
       case 'GOODBYE':
         this.dropConn(conn);

@@ -10,6 +10,7 @@
  * 9: GAME_STATS, the public totals while the game runs (D-110).
  * 10: badges: shown in the lobby, noted in the finished game's record, and BADGE_EARNED / BADGE_NEWS (D-111).
  * 11: `times` in GAME_SUMMARY, how long each player took (D-116).
+ * 12: EMOTE / EMOTE_NEWS, a picture shown to the others for a moment (D-117).
  * See docs/04-networking/message-protocol.md.
  */
-export const PROTOCOL_VERSION = 11;
+export const PROTOCOL_VERSION = 12;

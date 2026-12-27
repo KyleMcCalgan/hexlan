@@ -1,4 +1,5 @@
 import { createBoardView } from './board-view';
+import { createEmoteSetting } from './emote-setting';
 import { browserStorage } from './browser-storage';
 import { createQrScanner } from './qr-scanner';
 import { createSound } from './sound';
@@ -29,5 +30,6 @@ export function createAndroidPlatform(): PlatformServices {
     keepAwake: createKeepAwake(),
     sound: createSound(),
     boardView: createBoardView(),
+    emotes: createEmoteSetting(),
   };
 }

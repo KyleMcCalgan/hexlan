@@ -1,5 +1,6 @@
 import { registerSW } from 'virtual:pwa-register';
 import { createBoardView } from './board-view';
+import { createEmoteSetting } from './emote-setting';
 import { browserStorage } from './browser-storage';
 import { computeInstallHint } from './install-hint';
 import { createQrScanner } from './qr-scanner';
@@ -84,6 +85,7 @@ export function createWebPlatform(): PlatformServices {
     keepAwake: createKeepAwake(),
     sound: createSound(),
     boardView: createBoardView(),
+    emotes: createEmoteSetting(),
     install: {
       hint: () =>
         computeInstallHint({
