@@ -223,7 +223,7 @@ Measured on 2026-12-24 on a desktop PC, with a very simple player on both sides 
 - **Other phones:** two phones exchange only games both took part in, so computer games stay on the phone. A test keeps it that way.
 - **Replays:** as for every game. The name shows which opponent it was. The storage setting deletes the oldest replays above a number, so games against the computer are counted apart: otherwise a few evenings alone would delete the replays of games with people. When the phone is full, they go first.
 - **Unfinished games:** at most five are kept now. Computer games get a limit of their own of two, so that they never push out a game with a person.
-- **Achievements** ([PF-12](../12-project-management/playtest-feedback.md#pf-12-achievements)) are not part of this plan. When they come, games against the computer earn only some of them; the finished record already shows such a game by the id of the opponent.
+- **Achievements** ([PF-12](../12-project-management/playtest-feedback.md#pf-12-achievements)) became the [badges](badges.md) (D-111); games against the computer earn only some of them; the finished record already shows such a game by the id of the opponent.
 
 ## Limits to keep
 

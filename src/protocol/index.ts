@@ -1,6 +1,7 @@
 // Public surface of the protocol module. See docs/04-networking/message-protocol.md.
 export { PROTOCOL_VERSION } from './version';
 export * from './constants';
+export * from './badge';
 export * from './paint';
 export { err, ok } from './result';
 export type { Result } from './result';

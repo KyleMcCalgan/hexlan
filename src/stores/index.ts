@@ -15,6 +15,8 @@ export { useMapStore } from './map-store';
 export type { MapDraft } from './map-store';
 export { useReplayStore } from './replay-store';
 export { useHistoryStore } from './history-store';
+export { useBadgeStore } from './badge-store';
+export { connectBadges } from './connect-badges';
 export { useProfileStore } from './profile-store';
 export type { ActiveSession } from './session-store';
 export { useResumeStore } from './resume-store';

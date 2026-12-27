@@ -5,17 +5,18 @@ import { HomeScreen } from './screens/HomeScreen';
 import { JoinScreen } from './screens/JoinScreen';
 import { GameScreen } from './screens/GameScreen';
 import { LobbyScreen } from './screens/LobbyScreen';
-import { MapsScreen } from './screens/MapsScreen';
 import {
+  BadgesPage,
   DesignPage,
   HelpPage,
   LeaderboardPage,
   MapEditorPage,
+  MapsPage,
   ReplayPage,
   ReplaysPage,
+  RulesPage,
+  VersionPage,
 } from './screens/on-demand';
-import { RulesScreen } from './screens/RulesScreen';
-import { VersionScreen } from './screens/VersionScreen';
 import { Splash } from './Splash';
 
 interface AppShellProps {
@@ -53,15 +54,17 @@ function CurrentScreen({ onApplyUpdate }: AppShellProps) {
     case 'rules': {
       const status = useSessionStore.getState().session?.status.get();
       return status === 'playing' || status === 'paused' || status === 'ended' ? (
-        <Game over={<RulesScreen />} />
+        <Game over={<RulesPage />} />
       ) : (
-        <RulesScreen />
+        <RulesPage />
       );
     }
     case 'leaderboard':
       return <LeaderboardPage />;
+    case 'badges':
+      return <BadgesPage />;
     case 'maps':
-      return <MapsScreen />;
+      return <MapsPage />;
     case 'map-editor':
       return <MapEditorPage />;
     case 'replays':
@@ -69,7 +72,7 @@ function CurrentScreen({ onApplyUpdate }: AppShellProps) {
     case 'replay':
       return <ReplayPage />;
     case 'about':
-      return <VersionScreen />;
+      return <VersionPage />;
     case 'design':
       return <DesignPage />;
     case 'home':

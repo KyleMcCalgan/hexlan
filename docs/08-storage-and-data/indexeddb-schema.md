@@ -18,8 +18,8 @@ Name `app` (final brand-neutral name; avoid putting the product name here so a r
 
 | Store | Key path | Value |
 |---|---|---|
-| `profile` | `key` (always `'me'`) | `{ key, playerId, name, paint? }`: the player on this device. Older profiles have a `colour` (a shape) instead, which is read as the classic colour of that shape (D-090) |
-| `records` | `gameId` | `GameRecord` (schema version 1, `src/engine/record.ts`): one finished game with its players, points, totals and rules, about 1 KB |
+| `profile` | `key` (always `'me'`) | `{ key, playerId, name, paint?, badges? }`: the player on this device; `badges` are the ids of the badges picked to show (D-111). Older profiles have a `colour` (a shape) instead, which is read as the classic colour of that shape (D-090) |
+| `records` | `gameId` | `GameRecord` (schema version 1, `src/engine/record.ts`): one finished game with its players, points, totals and rules, about 1 KB. Since D-111 with an optional `badges` part: what the badges need to know |
 | `maps` | `id` | `{ id, map, favourite, received, createdAt, updatedAt }`: a drawn map, at most about 1 KB (D-084) |
 | `saves` | `key` (`<gameId>:A` or `:B`) | the two slots of an unfinished game |
 | `rejoin` | `sessionId` | what a player needs to take their seat back |

@@ -1098,6 +1098,9 @@ export const en = {
   'computer.againFailed': 'Could not start a new game ({reason}).',
   'computer.rulesFixed': 'The rules cannot be changed during a game.',
 
+  // The badges (D-111); their names and texts are in badges-en.ts
+  'badges.title': 'Badges',
+
   // The rulebook (D-099); its long text is in help-en.ts
   'help.title': 'Rulebook',
 

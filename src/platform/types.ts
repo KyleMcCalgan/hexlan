@@ -44,6 +44,11 @@ export interface KeepAwakeService {
 
 export type SoundName =
   | 'award'
+  | 'badge'
+  | 'badge-done'
+  | 'badge-lantern'
+  | 'badge-rise'
+  | 'badge-road'
   | 'build'
   | 'card'
   | 'dice'
@@ -65,8 +70,11 @@ export interface SoundService {
   volume(): number;
   /** Works at once, also on a sound that is playing. */
   setVolume(volume: number): void;
-  /** Never throws and never waits; silent until the first tap, as browsers demand. */
-  play(name: SoundName, delayMs?: number): void;
+  /**
+   * Never throws and never waits; silent until the first tap, as browsers demand. A `rate` of 2 is an octave higher
+   * and half as long.
+   */
+  play(name: SoundName, delayMs?: number, rate?: number): void;
 }
 
 export interface PlatformServices {

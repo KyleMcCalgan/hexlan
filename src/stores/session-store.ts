@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { PresetId, SecretId } from '../engine';
 import type { AppStorage, RejoinEntry } from '../persistence';
+import type { ShownBadge } from '../protocol';
 import {
   ClientSession,
   HostSession,
@@ -12,6 +13,7 @@ import {
   type SessionDeps,
   type SessionError,
 } from '../session';
+import { useBadgeStore } from './badge-store';
 import { useProfileStore } from './profile-store';
 import { newestRejoin, rememberSeat } from './rejoin';
 
@@ -70,10 +72,15 @@ const NO_DEPS: SessionError = { code: 'REFUSED', reason: 'NOT_CONFIGURED' };
 /** The game against the computer that is being opened, so that a double tap starts one. */
 let opening: Promise<Done> | null = null;
 
-/** This player's id (D-081) and the colour they chose last (D-090), for a new session. */
-function ownProfile(): { playerId?: SecretId; paint?: string } {
+/** This player's id (D-081), the colour they chose last (D-090) and their badges (D-111), for a new session. */
+function ownProfile(): { playerId?: SecretId; paint?: string; badges?: ShownBadge[] } {
   const { playerId, paint } = useProfileStore.getState();
-  return { ...(playerId === null ? {} : { playerId }), ...(paint === null ? {} : { paint }) };
+  const { shown } = useBadgeStore.getState();
+  return {
+    ...(playerId === null ? {} : { playerId }),
+    ...(paint === null ? {} : { paint }),
+    ...(shown.length === 0 ? {} : { badges: [...shown] }),
+  };
 }
 
 /** The one place the UI gets its GameSession. `src/app` supplies the real SessionDeps. */

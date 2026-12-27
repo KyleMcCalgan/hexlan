@@ -12,6 +12,7 @@ export const SCREENS = [
   'rules',
   'help',
   'leaderboard',
+  'badges',
   'maps',
   'map-editor',
   'replays',

@@ -27,6 +27,7 @@ import {
   REPLAY_MAX_PARTS,
   REPLAY_MOVES_PER_PART,
 } from './constants';
+import { shownBadgeSchema, shownBadgesSchema } from './badge';
 import { lobbyStateSchema } from './lobby/lobby-types';
 import { err, ok, type Result } from './result';
 import { utf8ByteLength } from './utf8';
@@ -89,6 +90,8 @@ const data = {
     playerId: secretIdSchema.optional(),
     /** The colour this player would like; the host gives the nearest free one (D-090). */
     paint: paintSchema.optional(),
+    /** The badges to show beside the name (D-111). */
+    badges: shownBadgesSchema.optional(),
   }),
   WELCOME: z
     .strictObject({
@@ -112,8 +115,14 @@ const data = {
     code: lobbyRejectCodeSchema,
   }),
   SET_PROFILE: z
-    .strictObject({ name: nameSchema.optional(), paint: paintSchema.optional() })
-    .refine((d) => d.name !== undefined || d.paint !== undefined, { error: 'name or paint' }),
+    .strictObject({
+      name: nameSchema.optional(),
+      paint: paintSchema.optional(),
+      badges: shownBadgesSchema.optional(),
+    })
+    .refine((d) => d.name !== undefined || d.paint !== undefined || d.badges !== undefined, {
+      error: 'name, paint or badges',
+    }),
   SET_READY: z.strictObject({ ready: z.boolean(), configVersion: z.number().int().min(0) }),
   START_GAME: z.strictObject({
     config: gameConfigSchema,
@@ -196,6 +205,10 @@ const data = {
     .refine((d) => d.part < d.parts && (d.part === 0) === (d.setup !== undefined), {
       error: 'part out of range, or setup in the wrong part',
     }),
+  /** This player has just earned a badge worth telling everybody about: after the end, once per player (D-111). */
+  BADGE_EARNED: z.strictObject({ badge: shownBadgeSchema }),
+  /** Somebody else has. */
+  BADGE_NEWS: z.strictObject({ seat: seatIdSchema, badge: shownBadgeSchema }),
   /** The turn timer has started, changed or stopped (D-077). Times are durations: the phones' clocks differ. */
   CLOCK: z.strictObject({
     /** Null when no time is running. */
@@ -241,6 +254,8 @@ const DIRECTION: Record<MessageType, 'C' | 'H' | 'CH'> = {
   HISTORY_HAVE: 'CH',
   HISTORY_RECORDS: 'CH',
   REPLAY: 'CH',
+  BADGE_EARNED: 'C',
+  BADGE_NEWS: 'H',
   CLOCK: 'H',
   PRESENCE: 'H',
   PING: 'CH',

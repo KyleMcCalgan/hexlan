@@ -128,6 +128,10 @@ const EXAMPLES: { from: 'client' | 'host'; body: MessageBody }[] = [
   },
   { from: 'client', body: { t: 'SET_PROFILE', d: { name: 'Bo' } } },
   { from: 'client', body: { t: 'SET_PROFILE', d: { paint: '#20a060' } } },
+  {
+    from: 'client',
+    body: { t: 'SET_PROFILE', d: { badges: [{ id: 'four-sheep', grade: 1, count: 2 }] } },
+  },
   { from: 'client', body: { t: 'SET_READY', d: { ready: true, configVersion: 3 } } },
   {
     from: 'host',
@@ -212,6 +216,17 @@ const EXAMPLES: { from: 'client' | 'host'; body: MessageBody }[] = [
         },
         moves: [['s0', { type: 'END_TURN' }]],
       },
+    },
+  },
+  {
+    from: 'client',
+    body: { t: 'BADGE_EARNED', d: { badge: { id: 'long-way-home', grade: 4, count: 1 } } },
+  },
+  {
+    from: 'host',
+    body: {
+      t: 'BADGE_NEWS',
+      d: { seat: 's1', badge: { id: 'long-way-home', grade: 4, count: 1 } },
     },
   },
   { from: 'host', body: { t: 'CLOCK', d: { leftMs: 42_000, totalMs: 60_000 } } },

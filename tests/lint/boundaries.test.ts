@@ -82,6 +82,22 @@ describe('import boundaries and engine purity', () => {
     expect(restricted.map((m) => m.line)).toEqual([1]);
   });
 
+  it('lets ui take types from the badge rules, and use its own badges folder (ADR-013)', async () => {
+    const messages = await lintFixture('ui-imports-badges.ts.txt', 'src/ui/screens/fixture.ts');
+    const restricted = messages.filter(
+      (m) => m.ruleId === '@typescript-eslint/no-restricted-imports',
+    );
+    // The deep path breaks two rules at once.
+    expect([...new Set(restricted.map((m) => m.line))]).toEqual([1, 2, 3]);
+  });
+
+  it('keeps the badge rules pure, with engine types only (ADR-013)', async () => {
+    const messages = await lintFixture('badges-break-rules.ts.txt', 'src/badges/fixture.ts');
+    const lines = (rule: string) => messages.filter((m) => m.ruleId === rule).map((m) => m.line);
+    expect(lines('@typescript-eslint/no-restricted-imports')).toEqual([1, 2]);
+    expect(lines('no-restricted-globals')).toEqual([5]);
+  });
+
   it('accepts a clean engine file', async () => {
     expect(await lintFixture('engine-clean.ts.txt', 'src/engine/fixture.ts')).toEqual([]);
   });

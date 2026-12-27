@@ -10,6 +10,7 @@ import {
 } from '@/stores';
 import { Art, Die } from '../art';
 import { Backdrop, Sprig } from '../art/Scenery';
+import { BadgesButton } from '../badges/BadgesButton';
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
 import { InstallGuide } from '../components/InstallGuide';
@@ -137,6 +138,7 @@ export function HomeScreen({ onApplyUpdate }: HomeScreenProps) {
         {/* The smaller ways on, side by side: as many as there are share the width. */}
         <div className="home-links">
           <LeaderboardButton />
+          <BadgesButton />
           <HelpButton />
         </div>
         <div className="menu-foot home-foot">

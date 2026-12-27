@@ -38,6 +38,8 @@ export const profileSchema = z.strictObject({
   /** The computer opponent chosen last, and how fast it moves. Missing until the player has chosen. */
   opponent: z.enum(['relaxed', 'sharp']).optional(),
   pace: z.enum(['normal', 'fast']).optional(),
+  /** The badges chosen to show beside the name (D-111). Missing while the app chooses. */
+  badges: z.array(z.string().max(32)).max(3).optional(),
 });
 export type Profile = z.infer<typeof profileSchema>;
 

@@ -29,6 +29,7 @@ import {
   type LobbyRejectCode,
   type LobbyState,
   type MessageBody,
+  type ShownBadge,
   type StartPlan,
 } from '../protocol';
 import { clientAnswerReady, clientReceiveOffer, type SignalingLink } from '../transport';
@@ -38,6 +39,7 @@ import { Store } from './observable';
 import { ReplayInbox } from './replay-exchange';
 import type {
   ActionOutcome,
+  BadgeNews,
   CloseReason,
   ConnectionHealth,
   GameSession,
@@ -58,6 +60,8 @@ export interface JoinOptions {
   playerId?: SecretId;
   /** The colour this player would like (D-090). */
   paint?: string;
+  /** The badges to show beside the name (D-111). */
+  badges?: ShownBadge[];
   /** Set to take back a seat in a running game (see `ClientSession.rejoinRecord`). */
   rejoin?: { sessionId: string; seatToken: SecretId };
 }
@@ -85,6 +89,7 @@ export class ClientSession implements GameSession {
   readonly stats = new Store<LiveStats | null>(null);
   readonly summary = new Store<GameSummary | null>(null);
   readonly clock = new Store<TurnClock | null>(null);
+  readonly badgeNews = new Store<BadgeNews | null>(null);
   /** What the connection did, for the screen that says it failed. */
   connectionReport(): string[] {
     return this.link.report?.() ?? [];
@@ -123,6 +128,7 @@ export class ClientSession implements GameSession {
     private readonly rejoin: JoinOptions['rejoin'],
     private readonly playerId: SecretId | undefined,
     private readonly paint: string | undefined,
+    private readonly badges: ShownBadge[] | undefined,
   ) {
     this.lastSeen = deps.now();
   }
@@ -147,6 +153,7 @@ export class ClientSession implements GameSession {
       options.rejoin,
       options.playerId,
       options.paint,
+      options.badges,
     );
     session.watch();
     const answer = await link.acceptOffer(offer.value);
@@ -176,6 +183,10 @@ export class ClientSession implements GameSession {
 
   setProfile(patch: ProfilePatch): Promise<SessionResult> {
     return Promise.resolve(this.request({ t: 'SET_PROFILE', d: { ...patch } }));
+  }
+
+  tellBadge(badge: ShownBadge): void {
+    if (this.status.get() === 'ended') this.sendBody({ t: 'BADGE_EARNED', d: { badge } });
   }
 
   setReady(ready: boolean): Promise<SessionResult> {
@@ -273,6 +284,7 @@ export class ClientSession implements GameSession {
         name: this.name,
         ...(this.playerId === undefined ? {} : { playerId: this.playerId }),
         ...(this.paint === undefined ? {} : { paint: this.paint }),
+        ...(this.badges === undefined ? {} : { badges: this.badges }),
         ...(this.rejoin ?? {}),
       },
     });
@@ -341,6 +353,9 @@ export class ClientSession implements GameSession {
         return;
       case 'GAME_SUMMARY':
         if (this.status.get() === 'ended') this.summary.set(body.d);
+        return;
+      case 'BADGE_NEWS':
+        if (this.status.get() === 'ended') this.badgeNews.set(body.d);
         return;
       case 'CLOCK': {
         const { leftMs, totalMs } = body.d;

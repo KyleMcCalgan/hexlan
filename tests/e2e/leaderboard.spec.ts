@@ -124,6 +124,8 @@ test('shows who has won the most, and fits a small phone both ways', async ({ pa
   await expect(page.getByTestId('no-games')).toBeVisible();
   expect(await problems(page)).toEqual([]);
   await page.getByRole('button', { name: 'Back' }).click();
+  // The app then takes its spare history entries away; a page loaded in the middle of that is aborted.
+  await expect.poll(() => page.evaluate(() => history.state as unknown)).toBeNull();
 
   const games = [0, 1, 1, 0, 0, 1, 0].map((w, n) => pair(n, w as 0 | 1));
   const others = [gameRecord(20, [ana, ben, cat], 2), gameRecord(21, [cat, ana], 0)];

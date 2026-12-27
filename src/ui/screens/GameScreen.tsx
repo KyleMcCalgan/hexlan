@@ -22,23 +22,20 @@ import { KeepMap } from '../maps/KeepMap';
 import { VolumeSlider } from '../components/VolumeSlider';
 import { closeMessage } from '../close-message';
 import { Board3D } from '../game/Board3D';
-import { BoardList } from '../game/BoardList';
 import { loadCardPictures } from '../cards/pictures';
 import { BuyCard } from '../game/BuyCard';
 import { CardsDialog } from '../game/CardsDialog';
 import { CostsPanel } from '../game/CostsPanel';
 import { DiceRoll } from '../game/DiceRoll';
 import { DiscardPanel, DiscardWait } from '../game/DiscardPanel';
-import { EventLog } from '../game/EventLog';
 import { FlatBoard } from '../game/FlatBoard';
 import { Flights } from '../game/Flights';
 import type { LitTile } from '../game/LitHex';
 import { CardStack, OpponentPills, QuickStats, ResourceTokens, TurnRibbon } from '../game/Hud';
 import { PlayerDetails } from '../game/PlayerDetails';
 import { Scoreboard } from '../game/Scoreboard';
-import { StatsPage, useHeld } from '../game/StatsPage';
+import { BoardList, EventLog, StatsPage, SummaryDialog, prepareSummary } from '../game/on-demand';
 import { ClosedPanel, PausePanel } from '../game/StatusPanels';
-import { SummaryDialog } from '../game/SummaryDialog';
 import { TileCard } from '../game/TileCard';
 import { WonDialog } from '../game/WonDialog';
 import { AwardBanner } from '../game/AwardBanner';
@@ -50,6 +47,7 @@ import { OfferCard } from '../game/OfferCard';
 import { TradePanel } from '../game/TradePanel';
 import { RoutePill, RouteStatus } from '../game/RoutePill';
 import { TurnTimer } from '../game/TurnTimer';
+import { useHeld } from '../game/use-held';
 import { useSounds } from '../game/use-sounds';
 import { useTicking } from '../game/use-ticking';
 import { bundleText, reasonText, seatName } from '../game/format';
@@ -210,6 +208,10 @@ function GameBody({ session, computer }: { session: ActiveSession; computer: boo
   // The statistics must not give a roll away while the dice are still moving.
   const stats = useHeld(useObservable(session.stats), rolling || stale);
   useTicking(clock, view, hints);
+  const ended = summary !== null;
+  useEffect(() => {
+    if (ended) prepareSummary();
+  }, [ended]);
   // Hooks come before the early returns below, so the placing mode is worked out here.
   const phase = view?.turn.phase;
   const auto: PlaceMode =

@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useId, useState, type ReactNode } from 'react';
 import type { SeatId } from '@/engine';
 import { t } from '@/i18n';
 import type { LobbySeat, LobbyState, StartBlocker } from '@/protocol';
@@ -8,6 +8,7 @@ import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
 import { MenuPage, Waiting } from '../components/MenuPage';
 import { Art } from '../art';
+import { SeatBadges } from '../badges/on-demand';
 import { SeatBadge } from '../board/SeatMarker';
 import { SeatPaints } from '../board/SeatPaints';
 import { closeMessage } from '../close-message';
@@ -376,7 +377,8 @@ function LobbyView({ session }: { session: ActiveSession }) {
 
 /**
  * One seat: who it is, and whether they are ready. The name is a button where the person may change it: their own,
- * or any for the host. The tick is a checkbox in the person's own row and only a picture in the others.
+ * or any for the host; it lies over the row, so that the badges in it can be a button too. The tick is a checkbox in
+ * the person's own row and only a picture in the others.
  */
 function SeatRow({
   seat,
@@ -395,6 +397,8 @@ function SeatRow({
   onReady?: (ready: boolean) => void;
   onEdit?: () => void;
 }) {
+  const id = useId();
+  const [who, colour, chips, edit] = ['who', 'colour', 'chips', 'edit'].map((x) => `${id}-${x}`);
   if (!isTaken(seat))
     return (
       <div className="card-row seat">
@@ -404,7 +408,9 @@ function SeatRow({
         </span>
       </div>
     );
-  const who: ReactNode = (
+  // The button reads these out itself.
+  const spoken = onEdit === undefined ? undefined : true;
+  const person: ReactNode = (
     <>
       {seat.colour === null ? (
         <span className="seat-ring" aria-hidden="true" />
@@ -417,27 +423,32 @@ function SeatRow({
           <SeatBadge seat={colourIndex(seat.colour)} size={22} />
         </span>
       )}
-      <span className="flex min-w-0 flex-col items-start gap-1">
-        <span className="flex w-full min-w-0 items-center gap-1">
+      <div className="flex min-w-0 flex-col items-start gap-1">
+        <span id={who} aria-hidden={spoken} className="flex w-full min-w-0 items-center gap-1">
           <span className="seat-name">{seat.name}</span>
           {isMe ? <span className="shrink-0 text-sm">({t('common.you')})</span> : null}
           {onEdit === undefined ? null : <Art name="chevron" size={14} />}
         </span>
-        <span className="sr-only">
+        <span id={colour} aria-hidden={spoken} className="sr-only">
           {seat.colour === null
             ? t('colour.none')
             : paintName(paintOf({ colour: seat.colour, paint: seat.paint }))}
         </span>
-        {computer !== null ? <span className="chip px-2">{t('computer.chip')}</span> : null}
-        {(seat.isHost && !alone) || seat.state !== 'connected' ? (
-          <span className="flex flex-wrap gap-1">
-            {seat.isHost ? <span className="chip chip-award px-2">{t('common.host')}</span> : null}
-            {seat.state === 'connected' ? null : (
-              <span className="chip text-bad">{t(`lobby.state.${seat.state}`)}</span>
-            )}
-          </span>
-        ) : null}
-      </span>
+        <span className="flex flex-wrap items-center gap-1 empty:hidden">
+          {computer !== null || (seat.isHost && !alone) || seat.state !== 'connected' ? (
+            <span id={chips} aria-hidden={spoken} className="contents">
+              {computer === null ? null : <span className="chip px-2">{t('computer.chip')}</span>}
+              {seat.isHost && !alone ? (
+                <span className="chip chip-award px-2">{t('common.host')}</span>
+              ) : null}
+              {seat.state === 'connected' ? null : (
+                <span className="chip text-bad">{t(`lobby.state.${seat.state}`)}</span>
+              )}
+            </span>
+          ) : null}
+          <SeatBadges name={seat.name} badges={seat.badges} />
+        </span>
+      </div>
     </>
   );
   const tick = (
@@ -447,14 +458,23 @@ function SeatRow({
   );
   return (
     <div className="card-row seat-row">
-      {onEdit === undefined ? (
-        <div className="seat">{who}</div>
-      ) : (
-        <button type="button" className="seat" aria-haspopup="dialog" onClick={onEdit}>
-          {who}
-          <span className="sr-only">{t(computer === null ? 'lobby.edit' : 'computer.change')}</span>
-        </button>
-      )}
+      <div className="seat relative isolate">
+        {onEdit === undefined ? null : (
+          <button
+            type="button"
+            className="absolute inset-0 z-1 rounded-xl"
+            aria-haspopup="dialog"
+            aria-labelledby={`${who} ${colour} ${chips} ${edit}`}
+            onClick={onEdit}
+          />
+        )}
+        {person}
+        {onEdit === undefined ? null : (
+          <span id={edit} aria-hidden="true" className="sr-only">
+            {t(computer === null ? 'lobby.edit' : 'computer.change')}
+          </span>
+        )}
+      </div>
       {alone ? null : onReady === undefined ? (
         <span className="ready">
           {tick}

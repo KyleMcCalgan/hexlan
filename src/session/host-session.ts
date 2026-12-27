@@ -4,20 +4,25 @@ import {
   applyAction,
   configForPlayers,
   createGame,
+  finishBadges,
   finishStats,
   hashView,
   liveStats,
   makeRecord,
   hintsFromView,
   moveSchema,
+  noteTimeout,
   presetConfig,
   withPreset,
   projectEventFor,
   projectFor,
+  recordBadges,
   recordStats,
   splitView,
+  startBadgeLog,
   startStats,
   type Action,
+  type BadgeLog,
   type GameConfig,
   type GameConfigPatch,
   type GameEvent,
@@ -67,6 +72,7 @@ import {
   updateConfig,
   type HostLobby,
   type LobbyRejectCode,
+  type ShownBadge,
   type LobbyResult,
   type LobbyState,
   type MessageBody,
@@ -106,6 +112,7 @@ import { MAX_LOG_BYTES, replayMessages } from './replay-exchange';
 import { SAVE_FORMAT_VERSION, otherSlot, type SavedGame, type Slot } from './saved-game';
 import type {
   ActionOutcome,
+  BadgeNews,
   CloseReason,
   ConnectionHealth,
   GameSession,
@@ -171,6 +178,8 @@ export interface HostSessionOptions {
   playerId?: SecretId;
   /** The colour this player would like (D-090). */
   paint?: string;
+  /** The badges this player shows beside the name (D-111). */
+  badges?: ShownBadge[];
   config?: GameConfig;
   /** Where the game is saved while it is played (D-082). Without it the game lives as long as the app. */
   saves?: SavesGetter;
@@ -206,12 +215,17 @@ export class HostSession implements GameSession, HostControls {
   readonly stats = new Store<LiveStats | null>(null);
   readonly summary = new Store<GameSummary | null>(null);
   readonly clock = new Store<TurnClock | null>(null);
+  readonly badgeNews = new Store<BadgeNews | null>(null);
 
   private host: HostLobby;
   /** The authoritative game, once started. Never leaves this class: clients get projections. */
   private engine: GameState | null = null;
   /** The running totals. They name hidden cards: before the end others get only what `liveStats` makes of them. */
   private statsLog: StatsLog | null = null;
+  /** What the badges need (D-111). Null in a game that was begun before there were any. */
+  private badgeLog: BadgeLog | null = null;
+  /** Who has told the others about a badge: once per game. */
+  private readonly badgeTold = new Set<SeatId>();
   /** Time played, pauses not counted: what is behind us, and since when it runs on (null: it stands still). */
   private playedMs = 0;
   private playingSince: number | null = null;
@@ -272,6 +286,7 @@ export class HostSession implements GameSession, HostControls {
       hostName: options.hostName,
       hostPlayerId: options.playerId,
       hostPaint: options.paint,
+      hostBadges: options.badges,
       config: options.config ?? presetConfig('twoPlayer'),
     });
     if (!created.ok) return { ok: false, error: { code: 'REFUSED', reason: created.error.code } };
@@ -351,6 +366,7 @@ export class HostSession implements GameSession, HostControls {
     );
     session.engine = state;
     session.statsLog = stats;
+    session.badgeLog = saved.game.badges ?? null;
     session.gameId = gameId;
     const { log } = saved.game;
     if (log !== undefined) session.noted = { ...log, bytes: JSON.stringify(log.moves).length };
@@ -935,6 +951,7 @@ export class HostSession implements GameSession, HostControls {
     const engine = createGame(plan.config, plan.seed, players);
     this.engine = engine;
     this.statsLog = startStats(engine);
+    this.badgeLog = startBadgeLog(engine);
     this.noted = { players, moves: [], bytes: 0 };
     this.playingSince = this.hidden && this.kit !== null ? null : this.deps.now();
     this.gameId = this.deps.randomSecretId();
@@ -998,6 +1015,7 @@ export class HostSession implements GameSession, HostControls {
   private afterAction(state: GameState, events: readonly GameEvent[]): void {
     const hostSeat = this.host.lobby.hostSeat;
     if (this.statsLog !== null) this.statsLog = recordStats(this.statsLog, state, events);
+    if (this.badgeLog !== null) this.badgeLog = recordBadges(this.badgeLog, state, events);
     this.publishView(projectFor(state, hostSeat));
     this.appendEvents(events.flatMap((e) => projectEventFor(e, hostSeat) ?? []));
     for (const c of this.conns) {
@@ -1062,6 +1080,7 @@ export class HostSession implements GameSession, HostControls {
       tokens: this.host.tokens,
       state: this.engine,
       stats: this.statsLog,
+      ...(this.badgeLog === null ? {} : { badges: this.badgeLog }),
       ...(this.noted === null
         ? {}
         : { log: { players: this.noted.players, moves: this.noted.moves } }),
@@ -1117,10 +1136,16 @@ export class HostSession implements GameSession, HostControls {
     this.clockTimer = null;
     const key = this.turnClock?.key;
     this.forcing = true;
+    const late = new Set<SeatId>();
     for (let i = 0; i < MAX_FORCED_STEPS; i += 1) {
       if (this.engine === null || this.turnClock === null || this.turnClock.key !== key) break;
       const step = forcedAction(this.engine, () => this.deps.random32());
-      if (step === null || !this.runAction(step.seat, step.action).ok) break;
+      if (step === null) break;
+      // Before the action: it can end the game, and with it the count.
+      if (this.badgeLog !== null && !late.has(step.seat))
+        this.badgeLog = noteTimeout(this.badgeLog, step.seat);
+      late.add(step.seat);
+      if (!this.runAction(step.seat, step.action).ok) break;
     }
     this.forcing = false;
     // Should there ever be nothing to do for the player, the time starts again instead of ending at once for ever.
@@ -1165,6 +1190,9 @@ export class HostSession implements GameSession, HostControls {
         stats,
         playerIds,
         paints,
+        ...(this.badgeLog === null
+          ? {}
+          : { badges: finishBadges(this.badgeLog, state, stats, this.badgeFacts(state)) }),
       });
       this.summary.set({ stats, durationMs, record });
       for (const c of this.conns) if (c.seat !== null && !c.closed) this.sendSummary(c);
@@ -1172,6 +1200,30 @@ export class HostSession implements GameSession, HostControls {
     }
     this.status.set('ended');
     void this.saver?.discard();
+  }
+
+  /** What only the host knows about a game: who hosted it, and whether they drew its map. */
+  private badgeFacts(state: GameState): { host: SeatId; ownMap: boolean } {
+    const { map } = state.config.board;
+    return {
+      host: this.host.lobby.hostSeat,
+      ownMap: map !== undefined && this.deps.drewMap?.(map.id) === true,
+    };
+  }
+
+  /** Passes on that somebody has earned a badge, to everybody but them. Once per player: it is only for show. */
+  private passOnBadge(seat: SeatId, badge: ShownBadge): void {
+    if (this.status.get() !== 'ended' || this.badgeTold.has(seat)) return;
+    this.badgeTold.add(seat);
+    const news = { seat, badge };
+    if (seat !== this.host.lobby.hostSeat) this.badgeNews.set(news);
+    for (const c of this.conns)
+      if (c.seat !== null && c.seat !== seat && !c.closed)
+        this.send(c, { t: 'BADGE_NEWS', d: news });
+  }
+
+  tellBadge(badge: ShownBadge): void {
+    this.passOnBadge(this.host.lobby.hostSeat, badge);
   }
 
   /**
@@ -1268,6 +1320,9 @@ export class HostSession implements GameSession, HostControls {
         }
         return true;
       }
+      case 'BADGE_EARNED':
+        this.passOnBadge(seat, body.d.badge);
+        return true;
       case 'GOODBYE':
         this.dropConn(conn);
         return true;

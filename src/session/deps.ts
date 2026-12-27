@@ -49,6 +49,8 @@ export interface SessionDeps {
   history?: GameHistory;
   /** Where replays go (D-096). Without it none are kept, but the host still sends them to the others. */
   replays?: ReplayKeeper;
+  /** Whether the player of this device drew a map, for the badge about it (D-111). Without it nobody did. */
+  drewMap?(mapId: string): boolean;
   /** Fetches the computer opponent when a game against it begins (ADR-012). Without it there is none. */
   loadBot?(): Promise<BotModule>;
   /** True while this person has asked for less motion; the computer then takes the shorter waits. */

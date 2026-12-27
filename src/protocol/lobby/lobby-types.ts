@@ -6,6 +6,7 @@ import {
   secretIdSchema,
   seatIdSchema,
 } from '../../engine';
+import { shownBadgesSchema } from '../badge';
 import { MAX_NAME_LENGTH } from '../constants';
 
 /**
@@ -40,6 +41,8 @@ export const lobbySeatSchema = z.strictObject({
   isBot: z.boolean().optional(),
   /** The player's own id (D-081). Missing for a guest. */
   playerId: secretIdSchema.optional(),
+  /** The badges this player shows beside the name (D-111). */
+  badges: shownBadgesSchema.optional(),
   latencyMs: z.number().int().min(0).max(60_000).optional(),
 });
 export type LobbySeat = z.infer<typeof lobbySeatSchema>;

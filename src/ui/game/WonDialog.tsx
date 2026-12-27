@@ -3,6 +3,7 @@ import { t } from '@/i18n';
 import type { GameSummary } from '@/session';
 import { useHistoryStore, useScreenStore } from '@/stores';
 import { Art, type ArtName } from '../art';
+import { EarnedBadges } from '../badges/on-demand';
 import { SeatBadge } from '../board/SeatMarker';
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
@@ -116,6 +117,7 @@ export function WonDialog({
           </li>
         ))}
       </ul>
+      {summary === null ? null : <EarnedBadges view={view} summary={summary} />}
       {hidden.length === 0 ? null : (
         <p className="flex items-center justify-center gap-1.5 text-sm font-bold">
           <Art name="cards" size={24} />

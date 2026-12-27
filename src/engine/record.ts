@@ -8,6 +8,7 @@ import {
   type SeatId,
   type SecretId,
 } from './ids';
+import { badgeNotesSchema, type BadgeNotes } from './badge-notes';
 import type { GameStats } from './stats';
 import type { GameState } from './types';
 import { defined } from './util';
@@ -61,13 +62,26 @@ export const gameRecordSchema = z
     players: z.array(recordPlayerSchema).min(2).max(4),
     /** The rules it was played with, as they were then. Loose on purpose: later rules have other options. */
     rules: z.record(z.string().max(40), z.unknown()),
+    /** What only the badges need (D-111). Missing in games from before them, which earn none. */
+    badges: badgeNotesSchema.optional(),
   })
   .refine((r) => r.players.some((p) => p.seat === r.winner), {
     error: 'the winner must have played',
   })
   .refine((r) => new Set(r.players.map((p) => p.seat)).size === r.players.length, {
     error: 'one entry per seat',
-  });
+  })
+  .refine(
+    ({ badges, players }) => {
+      if (badges === undefined) return true;
+      const seats = new Set<string>(players.map((p) => p.seat));
+      return (
+        (badges.host === null || seats.has(badges.host)) &&
+        Object.keys(badges.seats).every((id) => seats.has(id))
+      );
+    },
+    { error: 'badge notes about somebody who did not play' },
+  );
 export type GameRecord = z.infer<typeof gameRecordSchema>;
 
 export interface RecordInput {
@@ -78,13 +92,14 @@ export interface RecordInput {
   stats: GameStats;
   playerIds: Partial<Record<SeatId, SecretId>>;
   paints?: Partial<Record<SeatId, string>>;
+  badges?: BadgeNotes;
 }
 
 const sum = (list: readonly number[]): number => list.reduce((a, b) => a + b, 0);
 
 /** The record of a game that somebody has won. */
 export function makeRecord(input: RecordInput): GameRecord {
-  const { state, stats, playerIds, paints } = input;
+  const { state, stats, playerIds, paints, badges } = input;
   const { map, ...board } = state.config.board;
   const players = state.seatOrder.map((id): RecordPlayer => {
     const seat = defined(state.seats[id]);
@@ -131,5 +146,6 @@ export function makeRecord(input: RecordInput): GameRecord {
       ...state.config,
       board: { ...board, ...(map === undefined ? {} : { map: { id: map.id, name: map.name } }) },
     },
+    ...(badges === undefined ? {} : { badges }),
   };
 }

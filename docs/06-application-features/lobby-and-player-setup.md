@@ -14,6 +14,8 @@ The user-facing behaviour of game creation, the lobby and joining. Protocol and 
 - **Rules:** players, points to win, Friendly Robber, player trading and the six presets; the rest is under **More rules**, the harbour rates too. A new lobby has the rules for two players, and another number of players brings its own rules unless the host has changed some (D-080, [configurable-rules](../03-game-engine/configurable-rules.md)). Guests get a read-only list.
 - **Add a player and Join:** the code and the live camera, with the text form folded away; nothing to confirm ([qr-connection-flow](../04-networking/qr-connection-flow.md)). Pairing also fits 640 x 360.
 
+- **Badges (D-111):** up to three under each player's name; a tap shows them larger ([badges](badges.md)).
+
 Where the plan below differs, this section describes what exists.
 
 ## Creating a game (host)
