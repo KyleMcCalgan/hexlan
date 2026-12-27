@@ -1,4 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { RULES_VERSION } from '../../src/engine';
+import { PROTOCOL_VERSION } from '../../src/protocol';
+import { SAVE_FORMAT_VERSION } from '../../src/session/saved-game';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -13,6 +16,13 @@ async function waitUntilOfflineReady(page: Page): Promise<void> {
   await expect(page.getByTestId('offline-status')).toHaveAttribute('data-state', 'ready', {
     timeout: 20_000,
   });
+}
+
+/** The numbers of the build are folded away at the end of About and versions. */
+async function openNumbers(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('button', { name: 'About and versions' }).click();
+  await page.getByTestId('support').getByText('For support').click();
 }
 
 test('serves the app under the sub-path and shows the home screen', async ({ page }) => {
@@ -35,8 +45,7 @@ test('makes no request outside its own origin and raises no console errors', asy
   });
   page.on('pageerror', (e) => problems.push(e.message));
   await waitUntilOfflineReady(page);
-  await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('button', { name: 'About and versions' }).click();
+  await openNumbers(page);
   await expect(page.getByTestId('commit')).toBeVisible();
   expect(foreign).toEqual([]);
   expect(problems, 'console errors and CSP violations').toEqual([]);
@@ -94,12 +103,13 @@ test('cold-starts offline after one online visit', async ({ page, context }) => 
 
 test('shows commit, protocol, rules and save-format versions', async ({ page }) => {
   await page.goto('./');
-  await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('button', { name: 'About and versions' }).click();
+  await openNumbers(page);
+  await expect(page.getByTestId('commit')).toBeVisible();
   await expect(page.getByTestId('commit')).toHaveText('e2e-v1');
-  await expect(page.getByTestId('protocol-version')).toHaveText('10');
-  await expect(page.getByTestId('rules-version')).toHaveText('3');
-  await expect(page.getByTestId('save-format-version')).toHaveText('3');
+  await expect(page.getByTestId('app-version')).toHaveText(/^\d+\.\d+\.\d+$/);
+  await expect(page.getByTestId('protocol-version')).toHaveText(String(PROTOCOL_VERSION));
+  await expect(page.getByTestId('rules-version')).toHaveText(String(RULES_VERSION));
+  await expect(page.getByTestId('save-format-version')).toHaveText(String(SAVE_FORMAT_VERSION));
   await expect(page.getByTestId('build-target')).toHaveText('web');
   await expect(page.getByTestId('storage')).not.toBeEmpty();
 });
@@ -107,8 +117,7 @@ test('shows commit, protocol, rules and save-format versions', async ({ page }) 
 test('the browser back button moves between screens without changing the URL', async ({ page }) => {
   await page.goto('./');
   const start = page.url();
-  await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('button', { name: 'About and versions' }).click();
+  await openNumbers(page);
   await expect(page.getByTestId('commit')).toBeVisible();
   expect(page.url()).toBe(start);
   await page.goBack();
@@ -178,7 +187,6 @@ test('offers an update from a second build, never reloads by itself, applies it 
       }
     })
     .toBe('reloaded');
-  await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('button', { name: 'About and versions' }).click();
+  await openNumbers(page);
   await expect(page.getByTestId('commit')).toHaveText('e2e-v2');
 });

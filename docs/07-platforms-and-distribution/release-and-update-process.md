@@ -1,6 +1,6 @@
 # Release and Update Process
 
-> **Maturity:** Planning baseline v0.1 · **Area:** Platforms · **Phases:** 1, 6 · **Last reviewed:** 2026-12-20
+> **Maturity:** Planning baseline v0.1 · **Area:** Platforms · **Phases:** 1, 6 · **Last reviewed:** 2026-12-27
 
 ## Purpose
 
@@ -23,6 +23,24 @@ Define how versions are numbered, released, announced and kept compatible across
 3. The pairing screen names the device that is behind ("This phone has version 1.1; the host has 1.2. Update this phone."), because the QR carries the protocol version and the handshake carries the rest.
 4. Saves are readable by newer app versions through migrations; **never** by older ones.
 5. The previous protocol version is not supported in parallel (v1.0 decision; reconsider if the user base grows).
+
+## Version numbers and release notes (as built, D-114)
+
+Versions count from 0.1.0 (2026-12-22). They are **0.x while the app is in playtests**; 1.0.0 is the first release after them.
+
+| Change | New number |
+|---|---|
+| `PROTOCOL_VERSION` or `RULES_VERSION` changes | At least the next minor (0.6.0 to 0.7.0), marked in the notes: everyone has to update |
+| A round of new features without that | The next minor, not marked |
+| Only fixes | The next patch (0.6.0 to 0.6.1) |
+
+The notes are part of the app, so they can be read offline; nothing is fetched. To add a release:
+
+1. Set `version` in `package.json` and in both places of `package-lock.json` (`npm version <number> --no-git-tag-version` does all three).
+2. Put the release on top of `RELEASES` in `src/ui/about/releases.ts`: number, day it goes live, today's `PROTOCOL_VERSION` and `RULES_VERSION`, a picture, and three to six notes. The sign that everyone has to update is not written by hand: it follows from the two versions and those of the release before.
+3. Write the title and the lines in `src/i18n/about-en.ts` under `<version>.title` and `<version>.<id>`: what a player can do now, in plain words. Only what is really in the build, no hype, no words from the code, no reference-game names.
+
+`tests/ui/releases.test.ts` fails when the newest note and the package disagree, when the protocol or the rules have changed without a new release, or when a text is missing or empty.
 
 ## Release flow
 
