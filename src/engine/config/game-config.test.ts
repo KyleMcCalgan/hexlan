@@ -43,6 +43,7 @@ describe('GameConfig defaults and presets', () => {
     expect(presetConfig('long').victoryTarget).toBe(12);
     expect(presetConfig('beginner').board.layout).toBe('beginner');
     expect(presetConfig('beginner').friendlyRobber).toBe(true);
+    expect(presetConfig('standard', 4).friendlyRobber).toBe(false);
     expect(presetConfig('twoPlayer')).toEqual({
       ...presetConfig('standard', 2),
       victoryTarget: 15,
@@ -57,6 +58,17 @@ describe('GameConfig defaults and presets', () => {
       portRates: { generic: 3, specific: 2 },
       twoPlayer: { neutralSeats: false, bankRate: 4 },
     });
+  });
+
+  it('keeps the same terrain apart in every preset, and has the friendly robber for two (D-120)', () => {
+    for (const id of PRESET_IDS)
+      for (const n of [2, 3, 4] as const) {
+        const c = presetConfig(id, n);
+        expect(c.board.terrainApart, id).toBe(true);
+        expect(c.friendlyRobber, `${id} ${String(n)}`).toBe(
+          c.playerCount === 2 || id === 'beginner',
+        );
+      }
   });
 
   it('busy harbours only change the harbour rates of the usual rules for that many players', () => {
@@ -83,7 +95,7 @@ describe('matchingPreset', () => {
   it('gives nothing once an option differs, the turn timer included', () => {
     const standard = presetConfig('standard', 4);
     expect(matchingPreset({ ...standard, victoryTarget: 9 })).toBeNull();
-    const board = { layout: 'random', balance: 'strict', harbours: 'frame' } as const;
+    const board = { ...standard.board, balance: 'strict' } as const;
     expect(matchingPreset({ ...standard, board })).toBeNull();
     expect(matchingPreset({ ...standard, turnSeconds: 90 })).toBeNull();
     expect(matchingPreset({ ...standard, turnTimer: false })).toBeNull();
@@ -183,8 +195,22 @@ describe('applyConfigPatch', () => {
       layout: 'beginner',
       balance: 'standard',
       harbours: 'frame',
+      terrainApart: true,
     });
     expect(JSON.stringify(base)).toBe(before);
+  });
+
+  it('switches the same terrain apart off and on; off is no field at all, as in older games', () => {
+    const base = defaultGameConfig();
+    const off = applyConfigPatch(base, { board: { terrainApart: false } });
+    if (!off.ok) throw new Error('refused');
+    expect(off.config.board).toEqual({ layout: 'random', balance: 'standard', harbours: 'frame' });
+    expect('terrainApart' in off.config.board).toBe(false);
+    expect(matchingPreset(off.config)).toBeNull();
+    const other = applyConfigPatch(off.config, { board: { balance: 'strict' } });
+    expect(other.ok && 'terrainApart' in other.config.board).toBe(false);
+    const on = applyConfigPatch(off.config, { board: { terrainApart: true } });
+    expect(on.ok && on.config).toEqual(base);
   });
 
   it('adds twoPlayer when switching to 2 players and removes it when leaving', () => {
@@ -233,6 +259,7 @@ const patchArb: fc.Arbitrary<GameConfigPatch> = fc.record(
       {
         layout: fc.constantFrom('random', 'beginner'),
         balance: fc.constantFrom('standard', 'strict'),
+        terrainApart: fc.boolean(),
       },
       { requiredKeys: [] },
     ),

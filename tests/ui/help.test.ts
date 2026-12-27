@@ -232,6 +232,10 @@ describe('what the rulebook says about the game that is played', () => {
     expect(inYourGame('winning', two)).toEqual(['15 points to win']);
     expect(inYourGame('robber', two)).toEqual([
       '9 cards are safe on a 7',
+      'The Friendly Robber is on',
+    ]);
+    expect(inYourGame('robber', presetConfig('standard', 4))).toEqual([
+      '7 cards are safe on a 7',
       'The Friendly Robber is off',
     ]);
     expect(inYourGame('two', presetConfig('standard', 4))).toEqual([]);

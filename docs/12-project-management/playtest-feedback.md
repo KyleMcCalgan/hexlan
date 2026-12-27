@@ -291,6 +291,15 @@ To try on phones:
 2. **The menu** upright and sideways: is everything found at once, and are the rows easy to hit?
 3. **On a drawn map:** saving the map from the settings.
 
+## PF-28 Same tiles apart, and a friendly robber for two
+
+**Wish (owner, 2026-12-27):** by default no two of the same tiles next to each other, in all game modes; and with two players the friendly robber, which keeps off a player until they have at least 3 points. Built (D-120).
+
+To try on phones, after every phone has updated:
+
+1. **The islands:** do they look and play better, or do they feel too even?
+2. **The robber with two players:** how long does it stay away at the start, and is a 7 then still worth something?
+
 ## Related Documents
 
 [slice-s1-handoff](slice-s1-handoff.md) · [open-questions](open-questions.md) · [decision-log](decision-log.md) · [future-enhancements](future-enhancements.md)

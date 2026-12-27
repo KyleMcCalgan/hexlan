@@ -212,12 +212,12 @@ describe('relaxed: every decision', () => {
 
   const robbery: Setup = {
     tiles: { 'h0,0': ['mountains', 5], 'h-2,2': ['fields', 8], 'h2,-2': ['forest', 3] },
-    houses: { s0: [c[0]] },
+    // Three points: the friendly robber, which is on when two play, does not protect the other player.
+    houses: { s0: [c[0]], s1: ['v2,-2N'] },
     cities: { s1: ['v-2,2N'] },
     hand: { s1: { grain: 2 } },
     change: (s) => {
       s.turn.phase = 'ROBBER_MOVE';
-      s.pieces.buildings['v2,-2N'] = { seat: 's1', kind: 'settlement' };
     },
   };
 

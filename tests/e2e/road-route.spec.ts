@@ -207,18 +207,20 @@ for (const kind of ['3d', 'flat'] as const)
       expect(await layoutProblems(page), JSON.stringify(size)).toEqual([]);
       const covers = await pill(page).evaluate((el) => {
         const a = el.getBoundingClientRect();
-        return [...document.querySelectorAll('button, .pill, [data-testid="turn-timer"]')].some(
-          (o) => {
-            const b = o.getBoundingClientRect();
-            return (
-              o !== el &&
-              Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0 &&
-              Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0
-            );
-          },
-        );
+        // Taps go through it, so it may lie over a spot of the board, but not over the controls.
+        return [
+          ...document.querySelectorAll('button:not(.target), .pill, [data-testid="turn-timer"]'),
+        ].some((o) => {
+          const b = o.getBoundingClientRect();
+          return (
+            o !== el &&
+            Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0 &&
+            Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0
+          );
+        });
       });
       expect(covers).toBe(false);
+      await expect(pill(page)).toHaveCSS('pointer-events', 'none');
       if (SHOTS !== undefined) {
         await page.waitForTimeout(500);
         await page.screenshot({

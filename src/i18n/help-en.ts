@@ -260,7 +260,7 @@ export const helpEn = {
   'robber.knight1': 'A Knight also moves the Robber and steals a card, but nobody has to discard.',
   'robber.friendly': 'The Friendly Robber',
   'robber.friendly1':
-    'If the host has switched this on, the Robber may not be moved to a tile where another player with {friendly} points or fewer has built. Only points that everybody can see count. If that rules out every tile, all of them are allowed.',
+    'This is on when two play; with more players, the host can switch it on. The Robber may not be moved to a tile where another player with {friendly} points or fewer has built. Only points that everybody can see count. If that rules out every tile, all of them are allowed.',
 
   // 10 Development cards
   'cards.title': 'Development cards',
@@ -326,19 +326,19 @@ export const helpEn = {
     'The host sets these in the lobby under "{uiRules}". Everybody can read them there and, during a game, in the menu under "{uiMenuRules}". Once the game has started, they are fixed.',
   'options.styles': 'Game styles',
   'options.styles1':
-    'A game style sets all options at once; the host can then change single ones. Only "{styleTwo}" and "{styleBusy}" bring the special numbers for two players. The others keep their own, also with two.',
+    'A game style sets all options at once; the host can then change single ones. Only "{styleTwo}" and "{styleBusy}" bring the special numbers for two players. The others keep their own, also with two. The Friendly Robber is on in every style when two play.',
   'options.rules': 'Numbers that can be changed',
   'options.rules1':
     'Points to win can go up to {targetMax} with the standard supplies. With more pieces and cards, the limit rises to {targetTop} at most.',
   'options.more': 'Other options',
   'options.board':
-    '**Board:** the random island, the beginner island or a drawn map. With "{uiStrict}", tiles with equal numbers also never touch.',
+    '**Board:** the random island, the beginner island or a drawn map. Two tiles of the same kind never touch, unless the host switches off "{uiApart}". With "{uiStrict}", tiles with equal numbers also never touch.',
   'options.order': '**Seat order:** random, or as in the lobby.',
   'options.start':
     '**Starting cards:** from the second settlement, or a fixed hand for everybody (at first 2 brick, 2 lumber, 2 wool and 2 grain).',
   'options.timer': '**Turn timer:** on or off, with other times to roll and to play.',
   'options.trade': '**Player trading:** on, or only with the bank.',
-  'options.friendly': '**Friendly Robber:** on or off.',
+  'options.friendly': '**Friendly Robber:** on or off. It starts on for two players.',
 
   // Against the computer
   'computer.title': 'Against the computer',

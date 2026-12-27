@@ -22,6 +22,7 @@ export const gameConfigPatchSchema = z.strictObject({
     .strictObject({
       layout: z.enum(['random', 'beginner']).optional(),
       balance: z.enum(['standard', 'strict']).optional(),
+      terrainApart: z.boolean().optional(),
       /** A drawn map to play on, or null to go back to the standard island. */
       map: gameMapSchema.nullable().optional(),
     })
@@ -83,6 +84,7 @@ export function applyConfigPatch(base: GameConfig, patch: unknown): ConfigResult
       map !== undefined ? 'custom' : (p.board?.layout ?? (newLand ? 'random' : base.board.layout)),
     balance: p.board?.balance ?? base.board.balance,
     harbours: base.board.harbours,
+    ...((p.board?.terrainApart ?? base.board.terrainApart) ? { terrainApart: true } : {}),
     ...(map === undefined ? {} : { map }),
   };
   const changesMap = newLand && (map !== undefined || base.board.map !== undefined);

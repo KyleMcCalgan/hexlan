@@ -20,7 +20,7 @@ import { Rng, seedToState } from '../rng';
 import { longestRoadLength } from '../scoring';
 import { boost, randomMove } from '../testing/bot';
 import { edit, players } from '../testing/kit';
-import { generateBoard, tokensBalanced } from './generate';
+import { generateBoard, terrainsApart, tokensBalanced } from './generate';
 import {
   buildingSpots,
   centredShape,
@@ -177,11 +177,17 @@ describe('maps', () => {
       fc.property(
         shapes,
         fc.constantFrom('standard', 'strict'),
-        ({ seed, size, ports }, balance) => {
+        fc.constantFrom(true, undefined),
+        ({ seed, size, ports }, balance, terrainApart) => {
           const map = randomShape(seed, size, ports);
           expect(mapIssues(map)).toEqual([]);
           const make = () =>
-            generateBoard(new Rng(seedToState(seed)), { layout: 'custom', balance, map });
+            generateBoard(new Rng(seedToState(seed)), {
+              layout: 'custom',
+              balance,
+              map,
+              terrainApart,
+            });
           const board = make();
           expect(make()).toEqual(board);
           expect(Object.keys(board.hexes).sort()).toEqual([...map.tiles].sort());
@@ -197,6 +203,7 @@ describe('maps', () => {
             expect(count[t] ?? 0).toBeLessThanOrEqual(max);
           }
           expect(tokensBalanced(tokens, balance)).toBe(true);
+          if (terrainApart) expect(terrainsApart(board.hexes)).toBe(true);
           expect(board.harbours.map((h) => h.edge)).toEqual(map.ports);
           const kinds = board.harbours.map((h) => h.kind).filter((k) => k !== 'generic');
           expect(kinds).toHaveLength(Math.ceil(map.ports.length / 2));

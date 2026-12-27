@@ -94,6 +94,22 @@ function BoardRules({ config, normal, changed, locked, update }: GroupProps) {
     <>
       <BoardChoice board={config.board} locked={locked} update={update} />
       <Rule
+        id="terrainApart"
+        changed={changed}
+        normally={onOff(normal.board.terrainApart === true)}
+      >
+        <Toggle
+          label={t('rules.terrainApart')}
+          note={t('rules.terrainApart.note')}
+          checked={config.board.terrainApart === true}
+          states={[t('common.off'), t('common.on')]}
+          locked={locked}
+          onChange={(on) => {
+            update({ board: { terrainApart: on } });
+          }}
+        />
+      </Rule>
+      <Rule
         id="boardBalance"
         changed={changed}
         normally={t(`rules.boardBalance.${normal.board.balance}`)}

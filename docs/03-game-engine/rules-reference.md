@@ -151,9 +151,10 @@ A seat wins when it has **at least 10 victory points** (configurable target) at 
 | Victory target | 10 | 3 to 20 |
 | Discard limit | 7 | 5 to 12 |
 | Starting resources | Per setup round 2 | Fixed starting hand |
-| Friendly robber | off | on: robber cannot be placed on hexes of seats with 2 or fewer VP |
+| Friendly robber | on with 2 players, off with 3 or 4 (D-120) | on: robber cannot be placed on hexes of seats with 2 or fewer VP |
 | Trade restriction | Standard | Bank-only, no domestic trade |
 | Board | Random seeded | Fixed beginner layout |
+| Tiles of the same terrain | Never next to each other (D-120) | Anywhere |
 
 ## Constraints and Limitations
 

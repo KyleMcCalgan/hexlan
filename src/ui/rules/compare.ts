@@ -11,6 +11,7 @@ export type Group = (typeof GROUPS)[number];
 const RULES = {
   victoryTarget: { group: null, of: (c: GameConfig) => c.victoryTarget },
   boardLayout: { group: 'board', of: (c: GameConfig) => c.board.layout },
+  terrainApart: { group: 'board', of: (c: GameConfig) => c.board.terrainApart === true },
   boardBalance: { group: 'board', of: (c: GameConfig) => c.board.balance },
   seatOrder: { group: 'start', of: (c: GameConfig) => c.seatOrderMode },
   startingMode: { group: 'start', of: (c: GameConfig) => c.startingMode },

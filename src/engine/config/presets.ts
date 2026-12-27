@@ -4,7 +4,8 @@ import { maxVictoryTarget } from './supplies';
 
 /**
  * Lobby presets (docs/03-game-engine/configurable-rules.md). A preset sets every rule, the turn timer too: what its
- * patch does not name is the default. `twoPlayer` holds the owner's rules for two (D-080).
+ * patch does not name is the default. `twoPlayer` holds the owner's rules for two (D-080). Every preset has the friendly
+ * robber when two play (D-120).
  */
 export const PRESET_IDS = [
   'standard',
@@ -50,7 +51,11 @@ function presetPatch(id: PresetId, playerCount: PlayerCount): GameConfigPatch {
 /** The config for a preset, starting from the defaults. Never fails: presets are tested to be valid. */
 export function presetConfig(id: PresetId, playerCount: PlayerCount = 4): GameConfig {
   const base = defaultGameConfig();
-  const result = applyConfigPatch(base, presetPatch(id, playerCount));
+  const patch = presetPatch(id, playerCount);
+  const result = applyConfigPatch(
+    base,
+    patch.playerCount === 2 ? { ...patch, friendlyRobber: true } : patch,
+  );
   return result.ok ? result.config : base;
 }
 

@@ -258,7 +258,7 @@ Each milestone ends with `lint`, `typecheck`, `test`, `check:docs` and `check:ba
 3. Write `BotView` and the function that removes the seed, from the view and from the events.
 4. Write a simple opponent as a measuring stick, for tests only: it builds the best thing it can pay.
 5. Write the simulation in `tools/sim/`, run by Vitest with a configuration of its own, so that no new dependency is needed. Options: number of games, both opponents, first seed, rules, turn limit.
-   A fixed list of **other rules** is part of every full run: 5, 10 and the highest points, a fixed starting hand, the friendly robber, other harbour rates, few and many pieces and cards, a map of islands, one without harbours, and one that lacks a resource.
+   A fixed list of **other rules** is part of every full run: 5, 10 and the highest points, a fixed starting hand, the robber and the same terrain anywhere (both off from their default, D-120), other harbour rates, few and many pieces and cards, a map of islands, one without harbours, and one that lacks a resource.
 6. Play every seed twice with the sides swapped, so that luck and going first cancel out.
 7. Report wins, wins by first seat, turns, points by source, awards changing hands, stuck games, forced moves, refused moves and time per decision.
 8. Check the engine's invariants after every action in a smaller run that belongs to `npm test`.

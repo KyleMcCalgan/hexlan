@@ -41,8 +41,11 @@ describe('release notes', () => {
     }
   });
 
-  it('say that everybody has to update only in a minor version', () => {
+  it('say that everybody has to update only in a minor version, but for one', () => {
     const marked = releases.filter((r, i) => everyoneUpdates(r, releases[i + 1]));
+    // The owner's choice of number (D-120).
+    const exception = '0.7.2';
+    expect(marked.map((r) => r.version)).toContain(exception);
     expect(marked.slice(-6).map((r) => r.version)).toEqual([
       '0.7.0',
       '0.6.0',
@@ -51,7 +54,7 @@ describe('release notes', () => {
       '0.3.0',
       '0.2.0',
     ]);
-    for (const { version } of marked) expect(version).toMatch(/\.0$/);
+    for (const { version } of marked) if (version !== exception) expect(version).toMatch(/\.0$/);
     // The same protocol and rules: older phones can still join.
     expect(everyoneUpdates({ ...RELEASES[0], version: '0.6.1' }, RELEASES[0])).toBe(false);
   });

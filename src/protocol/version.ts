@@ -11,6 +11,7 @@
  * 10: badges: shown in the lobby, noted in the finished game's record, and BADGE_EARNED / BADGE_NEWS (D-111).
  * 11: `times` in GAME_SUMMARY, how long each player took (D-116).
  * 12: EMOTE / EMOTE_NEWS, a picture shown to the others for a moment (D-117).
+ * 13: the rules can say that the same terrain stays apart (D-120); an older app would drop such a lobby.
  * See docs/04-networking/message-protocol.md.
  */
-export const PROTOCOL_VERSION = 12;
+export const PROTOCOL_VERSION = 13;

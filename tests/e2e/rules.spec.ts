@@ -78,7 +78,7 @@ test('what the host has changed stands out, and Reset takes it back but not the 
   const reset = page.getByRole('button', { name: 'Reset' });
   await expect(changed).toHaveCount(0);
   await expect(reset).toHaveCount(0);
-  await expect(page.getByTestId('rules-robber')).toContainText('9 cards are safe');
+  await expect(page.getByTestId('rules-robber')).toContainText('Friendly robber, 9 cards are safe');
 
   await inRules(page, 'trade', async (d) => {
     const any = d.getByRole('group', { name: 'Harbours for any resource' });
@@ -86,17 +86,25 @@ test('what the host has changed stands out, and Reset takes it back but not the 
     await expect(d.getByText('Normally: 3:1')).toBeVisible();
     if (SHOTS !== undefined) await page.screenshot({ path: `${SHOTS}/trade-changed.png` });
   });
-  await inRules(page, 'robber', (d) => d.getByRole('switch', { name: 'Friendly Robber' }).check());
+  await inRules(page, 'robber', (d) =>
+    d.getByRole('switch', { name: 'Friendly Robber' }).uncheck(),
+  );
+  await inRules(page, 'board', async (d) => {
+    const apart = d.getByRole('switch', { name: 'Same tiles apart' });
+    await expect(apart).toBeChecked();
+    await apart.uncheck();
+    await expect(d.getByText('Normally: On')).toBeVisible();
+  });
   await inRules(page, 'supplies', (d) =>
     d
       .getByRole('group', { name: 'Roads for each player' })
       .getByRole('button', { name: 'Increase' })
       .click(),
   );
-  await expect(changed).toHaveText('2 changed');
+  await expect(changed).toHaveText('3 changed');
   await expect(page.getByTestId('rules-trade')).toContainText('Harbours 2:1 and 2:1, bank 4:1');
   await expect(page.getByTestId('rules-trade')).toHaveAttribute('data-changed', 'true');
-  await expect(page.getByTestId('rules-robber')).toContainText('Friendly robber');
+  await expect(page.getByTestId('rules-robber')).not.toContainText('Friendly robber');
   await expect(page.getByTestId('rules-supplies')).toContainText('Your own amounts');
   await expect(page.getByTestId('rules-supplies')).toHaveAttribute('data-changed', 'false');
   await look(page, 'changed');
@@ -104,7 +112,7 @@ test('what the host has changed stands out, and Reset takes it back but not the 
   // It still says so after a visit to the lobby.
   await page.getByRole('button', { name: 'Done' }).click();
   await page.getByRole('button', { name: 'Rules and options' }).click();
-  await expect(changed).toHaveText('2 changed');
+  await expect(changed).toHaveText('3 changed');
   await reset.click();
   await expect(changed).toHaveCount(0);
   await expect(page.getByTestId('rules-trade')).toContainText('Harbours 3:1 and 2:1');

@@ -34,6 +34,8 @@ Versions count from 0.1.0 (2026-12-22). They are **0.x while the app is in playt
 | A round of new features without that | The next minor, not marked |
 | Only fixes | The next patch (0.6.0 to 0.6.1) |
 
+**One exception:** 0.7.2 has a new `PROTOCOL_VERSION` (13), and the owner chose a patch number for it (D-120). The app marks it as "everyone has to update" all the same, because the sign follows from the protocol and not from the number.
+
 The notes are part of the app, so they can be read offline; nothing is fetched. To add a release:
 
 1. Set `version` in `package.json` and in both places of `package-lock.json` (`npm version <number> --no-git-tag-version` does all three).

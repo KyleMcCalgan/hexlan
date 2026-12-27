@@ -48,7 +48,10 @@ async function healthy(page: Page): Promise<void> {
 
 /** The host's own turn with cards for everything, and a lot built by both. */
 function game(shape: ShapeName): GameState {
-  return produce(builtGame(SHAPES[shape], { playerCount: 2, houses: 26, roads: 80 }), (d) => {
+  // On the strip the host still has room for a road with this seed.
+  const seed = shape === 'strip' ? 'map-kit-seed-4' : 'map-kit-seed-1';
+  const built = builtGame(SHAPES[shape], { playerCount: 2, houses: 26, roads: 80, seed });
+  return produce(built, (d) => {
     d.config.victoryTarget = maxVictoryTarget(d.config.supplies);
     d.config.turnTimer = false;
     d.turn.activeSeat = 's0';

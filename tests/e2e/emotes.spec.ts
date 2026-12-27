@@ -145,13 +145,14 @@ test('with reduced motion an emote stands still', async ({ browser }) => {
   await close();
 });
 
-/** A game that Ana wins with her next move. */
+/** A game that Ana wins with her next move, without the Knights for a Starlight, which would take the screen. */
 function almostWon(): PlayedGame {
   const config = { ...presetConfig('twoPlayer', 2), turnTimer: false };
   for (let n = 8; n < 30; n += 1) {
     const game = playedGame({ n, config, target: config.victoryTarget });
     const [seat, action] = game.log.moves.at(-1) ?? ['s1', { type: 'END_TURN' }];
-    if (seat === 's0' && action.type === 'BUILD_CITY') return game;
+    const knights = game.states.at(-1)?.seats.s0?.playedKnights ?? 0;
+    if (seat === 's0' && action.type === 'BUILD_CITY' && knights < 10) return game;
   }
   throw new Error('no such game');
 }
