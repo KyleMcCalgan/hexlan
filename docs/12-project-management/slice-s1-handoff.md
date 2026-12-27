@@ -8,7 +8,7 @@ Where slice S1 stands and what a fresh session must know to carry on without re-
 
 ## Where we stopped (2026-12-23)
 
-The game is playable from pairing to the winner screen and live at https://kylemccalgan.github.io/hexlan/. Work is paused: the owner playtests and comes back with changes to features, ease of use and looks. Everything is merged into `main`. `PROTOCOL_VERSION` is 9 and `RULES_VERSION` is 3, so all phones need the same version.
+The game is playable from pairing to the winner screen and live at https://kylemccalgan.github.io/hexlan/. Work is paused: the owner playtests and comes back with changes to features, ease of use and looks. Everything is merged into `main`. `PROTOCOL_VERSION` is 11 and `RULES_VERSION` is 3, so all phones need the same version.
 
 The latest round (D-080 to D-084) is for two people who play together often: harbours at fixed places, rules for two as the default, own harbour rates, a remembered player with a leaderboard, saving, resuming and rejoining, and a map editor with own supplies ([map-editor](../06-application-features/map-editor.md)). None of it has a recorded device test. Talked about and left for later: codes to share maps outside a game, ships, special tiles.
 
@@ -23,6 +23,8 @@ The second round (PF-08 to PF-11, D-099 to D-103, 2026-12-24): the rulebook, a h
 The third round (PF-13 to PF-19, D-109 and D-110, 2026-12-25): development cards bought with one tap, no news strip upright, the player's own numbers beside their points, the board dimmed while tiles pay out, a log of pictures, the longest route through a tapped road, and a page with statistics during the game. The statistics brought `PROTOCOL_VERSION` 9, so all phones need the same version; the saves did not change. Checked in tests and browsers only; what to try on phones is in [playtest-feedback](playtest-feedback.md#pf-13-to-pf-19-third-round).
 
 Badges (PF-12, D-111, 2026-12-27): 28 badges in four grades, a page for them, three beside the name in the lobby, a strip on the winner screen and a scene for Starlight ([badges](../06-application-features/badges.md)). They brought `PROTOCOL_VERSION` 10 and save format 3; unfinished games from before still open but count for no badge. Checked in tests and browsers only; what to try on phones is in [playtest-feedback](playtest-feedback.md#pf-12-achievements).
+
+The fourth round (PF-20 to PF-24, D-112 to D-116, release 0.6.0, 2026-12-27): several bank trades at once, the flat board as the default, a new About page with release notes and no design preview any more, three more pages after a game (trading, best moments, time taken) and a new README. The turn times brought `PROTOCOL_VERSION` 11 and save format 4, so all phones need the same version; unfinished games from before still open. Checked in tests and browsers only; what to try on phones is in [playtest-feedback](playtest-feedback.md#pf-20-to-pf-24-fourth-round).
 
 **When work resumes:** start with the owner's playtest notes in [playtest-feedback](playtest-feedback.md); new notes go there too. Record each round as one decision-log row, as D-074 and D-075 do, and update the "As built" part of the feature's doc. After that, still open: recorded device tests, the Android APK (see "Still to do").
 

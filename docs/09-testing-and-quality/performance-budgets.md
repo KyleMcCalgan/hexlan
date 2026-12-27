@@ -24,6 +24,8 @@ With the second round (D-099 to D-103, 2026-12-24, `build:web`): first-load JS 2
 
 With badges (D-111, 2026-12-27, `build:web`): first-load JS 246 KB gzip of 250, CSS 26 KB of 30, precache 3,853 KiB of 10,240, sounds 99.9 KB of 100 (full: a new sound needs a shorter one elsewhere). The pictures and texts of the badges are a chunk of 36 KB with 4 KB of CSS, fetched when there is a badge to show. To make room, the rulebook, the maps, the versions, the statistics, the event log and the summary are now fetched when they are opened first.
 
+With the fourth round (D-112 to D-116, 2026-12-27, `build:web`): first-load JS 247.7 KB gzip of 250, CSS 26 KB of 30, precache 3,881 KiB of 10,240. The About page and the pages after a game are fetched when they are opened. The next feature that touches the first load has to make room first.
+
 ## Budgets
 
 ### Size and load

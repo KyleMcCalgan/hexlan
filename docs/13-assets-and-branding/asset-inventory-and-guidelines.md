@@ -19,6 +19,7 @@ List every asset the app needs, how each is made and tracked, and the technical 
 | Pieces | Road, settlement, city, in any colour | SVG | Original | 4 |
 | Resource icons | 5 + back-of-card | SVG | Original | 4 |
 | Development card art | 5 scenes, the back and two frames (D-101) | WebP | Rendered in Blender from our own models by `tools/make-card-pictures.mjs` | 4 |
+| README pictures | 8 pictures of the app in `docs/images/readme/`, not shipped (D-114) | WebP | Taken from the running app by `npm run readme:pictures` | S1 |
 | UI icons | about 30 (build, trade, cards, settings, camera, QR, wifi, host, ...) | SVG | Original or permissive icon set with recorded licence | 4 |
 | Fonts | Display serif, interface sans (subsetted) | woff2 | OFL fonts, bundled | 4 |
 | Badges | 28 scenes in four grades, a simpler set for small sizes and the Starlight scene (D-111) | SVG drawn in code, `src/ui/badges/art/` | Original, made for this app | after S1 |
