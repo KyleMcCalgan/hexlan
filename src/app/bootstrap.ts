@@ -11,6 +11,7 @@ import {
   useReplayStore,
   useSessionStore,
   useSoundStore,
+  useBoardStore,
   useStatusStore,
 } from '@/stores';
 import { createSessionDeps } from './session-deps';
@@ -93,6 +94,7 @@ export function bootstrap(): { applyUpdate: () => void } {
   saveOnHide();
   useCapabilitiesStore.getState().setScanner(platform.scanner);
   useSoundStore.getState().setService(platform.sound);
+  useBoardStore.getState().setService(platform.boardView);
   // Keep the screen on while a session exists (REQ: app-lifecycle-and-keep-awake).
   useSessionStore.subscribe((state, previous) => {
     if (state.session === previous.session) return;

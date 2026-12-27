@@ -45,6 +45,10 @@ test('back in a game opens and closes the menu and never loses the game', async 
   await host.getByRole('button', { name: 'Menu' }).click();
   await host.getByRole('button', { name: 'Flat board' }).click();
   await expect(board).toHaveAttribute('data-renderer', 'flat');
+  // Marks this very drawing of the board: a game that was built again would have a new one.
+  await board.evaluate((el) => {
+    el.setAttribute('data-kept', 'yes');
+  });
   for (let i = 0; i < 4; i += 1) {
     await host.goBack();
     await expect(menu).toBeVisible();
@@ -57,6 +61,7 @@ test('back in a game opens and closes the menu and never loses the game', async 
   await expect(host.getByTestId('rules')).toBeVisible();
   await host.goBack();
   await expect(board).toHaveAttribute('data-renderer', 'flat');
+  await expect(board).toHaveAttribute('data-kept', 'yes');
   await expect(menu).toHaveCount(0);
 
   // A chosen spot is given up before the menu opens.

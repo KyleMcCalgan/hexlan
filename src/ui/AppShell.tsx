@@ -7,7 +7,6 @@ import { GameScreen } from './screens/GameScreen';
 import { LobbyScreen } from './screens/LobbyScreen';
 import {
   BadgesPage,
-  DesignPage,
   HelpPage,
   LeaderboardPage,
   MapEditorPage,
@@ -73,8 +72,6 @@ function CurrentScreen({ onApplyUpdate }: AppShellProps) {
       return <ReplayPage />;
     case 'about':
       return <VersionPage />;
-    case 'design':
-      return <DesignPage />;
     case 'home':
       return <HomeScreen onApplyUpdate={onApplyUpdate} />;
   }

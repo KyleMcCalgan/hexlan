@@ -1,7 +1,6 @@
 import { useId, type Ref } from 'react';
 import { t } from '@/i18n';
-import { SeatBadge } from '../board/SeatMarker';
-import type { Seat } from '../board/preview-data';
+import { SeatBadge, type Seat } from '../board/SeatMarker';
 import { ownerOf, type Other } from './others';
 import { paintName } from './paint-name';
 import { SWATCHES } from './swatches';

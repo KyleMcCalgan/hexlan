@@ -4,6 +4,7 @@ import type { GameMap, GameRecord } from '../../src/engine';
 import { topology } from '../../src/engine/board/topology';
 import { SHAPES, drawnMap } from '../kit/map-kit';
 import { gameRecord, pid } from '../kit/record-kit';
+import { prefer3D } from './support/board';
 import { inRules, timerOff } from './support/rules';
 import { enterName, expectName, hostGame, joinGame, mapsCard } from './support/home';
 
@@ -258,6 +259,7 @@ async function lobbyOnMap(browser: Browser, quick: boolean) {
   test.skip(test.info().project.name !== 'chromium', 'two-context WebRTC pairing is Chromium-only');
   const options = { viewport: { width: 360, height: 640 } };
   const contexts = [await browser.newContext(options), await browser.newContext(options)] as const;
+  for (const c of contexts) await prefer3D(c);
   const host = await contexts[0].newPage();
   const guest = await contexts[1].newPage();
   await openAs(host, 'Ana', stored);

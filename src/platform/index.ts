@@ -3,6 +3,8 @@ import { createWebPlatform } from './web';
 import type { PlatformServices } from './types';
 
 export type {
+  BoardChoice,
+  BoardViewService,
   InstallHint,
   KeepAwakeService,
   OfflineReadiness,

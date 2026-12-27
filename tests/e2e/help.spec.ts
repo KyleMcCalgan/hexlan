@@ -137,10 +137,13 @@ test('a player looks up a rule in a running game and finds the game as it was', 
   await expect.poll(async () => (await roll(host).count()) + (await roll(guest).count())).toBe(1);
   const reader = (await roll(host).count()) > 0 ? host : guest;
   const other = reader === host ? guest : host;
-  // The flat board is a choice of this screen alone: it is still there afterwards only if the game was not rebuilt.
+  // The mark on the flat board is there afterwards only if the game was not rebuilt.
   await reader.getByRole('button', { name: 'Menu' }).click();
   if (SHOTS !== undefined) await reader.screenshot({ path: `${SHOTS}/menu-844x390.png` });
   await reader.getByRole('button', { name: 'Flat board' }).click();
+  await reader.getByTestId('board').evaluate((el) => {
+    el.setAttribute('data-kept', 'yes');
+  });
   await reader.getByRole('button', { name: 'Menu' }).click();
   await reader.getByRole('button', { name: 'Rulebook' }).click();
   await expect(reader.getByRole('heading', { level: 1, name: 'Rulebook' })).toBeVisible();
@@ -156,6 +159,7 @@ test('a player looks up a rule in a running game and finds the game as it was', 
   await reader.getByRole('button', { name: 'Back to the game' }).click();
   await expect(reader.getByTestId('game')).toBeVisible();
   await expect(reader.getByTestId('board')).toHaveAttribute('data-renderer', 'flat');
+  await expect(reader.getByTestId('board')).toHaveAttribute('data-kept', 'yes');
   await expect(reader.getByTestId('menu')).toHaveCount(0);
   await roll(reader).click();
   await expect(other.getByTestId('last-roll')).toBeAttached();

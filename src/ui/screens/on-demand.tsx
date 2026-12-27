@@ -79,6 +79,3 @@ export const BadgesPage = onDemand('badges.title', () =>
 export const HelpPage = onDemand('help.title', () =>
   import('./HelpScreen').then((m) => m.HelpScreen),
 );
-export const DesignPage = onDemand('design.title', () =>
-  import('./DesignScreen').then((m) => m.DesignScreen),
-);

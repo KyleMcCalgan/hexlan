@@ -147,3 +147,18 @@ test('upright, a spot of the flat board can be tapped', async ({ browser }) => {
   await expect.poll(() => pieceCount(page), { timeout: 15_000 }).toBe(1);
   await close();
 });
+
+test('a new phone plays on the flat board, and 3D is one tap away', async ({ browser }) => {
+  const { host, guest, close } = await startGame(browser, { flatBoard: true });
+  for (const p of [host, guest])
+    await expect(p.getByTestId('board')).toHaveAttribute('data-renderer', 'flat');
+  await host.getByRole('button', { name: 'Menu' }).click();
+  await host.getByRole('button', { name: '3D board' }).click();
+  await expect(host.getByTestId('board')).toHaveAttribute('data-renderer', '3d');
+  await expect(host.getByTestId('board')).toHaveAttribute('data-ready', 'true', {
+    timeout: 30_000,
+  });
+  // Each phone chooses for itself.
+  await expect(guest.getByTestId('board')).toHaveAttribute('data-renderer', 'flat');
+  await close();
+});
