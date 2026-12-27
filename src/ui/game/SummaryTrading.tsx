@@ -18,19 +18,19 @@ interface Spot {
 /** Where the players stand, in percent: opposite each other, in a triangle or in the corners. */
 const SPOTS: Record<number, readonly Spot[]> = {
   2: [
-    { x: 20, y: 46, name: 'below' },
-    { x: 80, y: 46, name: 'below' },
+    { x: 20, y: 50, name: 'below' },
+    { x: 80, y: 50, name: 'below' },
   ],
   3: [
-    { x: 50, y: 22, name: 'above' },
-    { x: 80, y: 78, name: 'below' },
-    { x: 20, y: 78, name: 'below' },
+    { x: 50, y: 10, name: 'above' },
+    { x: 80, y: 90, name: 'below' },
+    { x: 20, y: 90, name: 'below' },
   ],
   4: [
-    { x: 20, y: 22, name: 'above' },
-    { x: 80, y: 22, name: 'above' },
-    { x: 80, y: 78, name: 'below' },
-    { x: 20, y: 78, name: 'below' },
+    { x: 20, y: 10, name: 'above' },
+    { x: 80, y: 10, name: 'above' },
+    { x: 80, y: 90, name: 'below' },
+    { x: 20, y: 90, name: 'below' },
   ],
 };
 
@@ -207,7 +207,7 @@ function BankOnly({ view, stats }: { view: GameView; stats: GameStats }) {
         const price = bankPrice(s);
         return (
           <>
-            <Fact art="harbour" value={trades} label={st('bank')} faint={trades === 0} />
+            <Fact art="harbour" value={trades} label={st('bankTrades')} faint={trades === 0} />
             <Fact art="hand" value={given} label={st('given')} faint={given === 0} />
             <Fact
               art="trade"

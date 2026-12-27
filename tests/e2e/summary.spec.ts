@@ -312,3 +312,35 @@ for (const [name, game] of Object.entries(GAMES))
     }
     expect(found).toEqual([]);
   });
+
+test('the arrow keys and a swipe turn the pages', async ({ page }, info) => {
+  test.skip(info.project.name !== 'chromium', 'WebKit on a computer has no touches to make');
+  await page.setViewportSize({ width: 640, height: 360 });
+  await show(page, gameOf({ players: 2, names: ['Ana', 'Ben'], times: TIMES, change: busy }));
+  const tab = (name: string) => page.getByRole('radio', { name, exact: true });
+  await tab('Builds').focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(tab('Trading')).toBeChecked();
+  const swipe = (by: number) =>
+    page.locator('.recap-page').evaluate((el, dx) => {
+      for (const [type, x] of [
+        ['touchstart', 300],
+        ['touchend', 300 + dx],
+      ] as const) {
+        const finger = new Touch({ identifier: 1, target: el, clientX: x, clientY: 200 });
+        const touches = type === 'touchstart' ? [finger] : [];
+        el.dispatchEvent(
+          new TouchEvent(type, { bubbles: true, touches, changedTouches: [finger] }),
+        );
+      }
+    }, by);
+  await swipe(-120);
+  await expect(page.getByTestId('moments')).toBeVisible();
+  await swipe(-120);
+  await expect(page.getByTestId('times')).toBeVisible();
+  // The last page stays.
+  await swipe(-120);
+  await expect(tab('Time')).toBeChecked();
+  await swipe(120);
+  await expect(tab('Moments')).toBeChecked();
+});

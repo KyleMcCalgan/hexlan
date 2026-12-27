@@ -44,7 +44,7 @@ export const summaryEn = {
   // Best moments
   roll: 'Best roll',
   'roll.value': 'A {total} brought {n} cards',
-  'roll.none': 'The dice brought nothing',
+  'roll.none': 'No cards at all',
   road: 'Longest road',
   'road.none': 'No roads',
   knights: 'Most Knights',

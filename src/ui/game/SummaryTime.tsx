@@ -20,21 +20,35 @@ function BigTime({ ms }: { ms: number }) {
   );
 }
 
+const PARTS = ['roll', 'play'] as const;
+const partOf = (row: TimeRow, part: (typeof PARTS)[number]) =>
+  part === 'roll' ? row.rollMs : row.playMs;
+
 /** One player's time as a bar in two parts, one striped and one plain. `longest` is what fills the whole width. */
 function TimeBar({ row, longest }: { row: TimeRow; longest: number }) {
   return (
-    <span className="time-bar">
-      {(['roll', 'play'] as const).map((part) => {
-        const ms = part === 'roll' ? row.rollMs : row.playMs;
-        return (
-          <span key={part} data-part={part} style={{ width: `${(ms / longest) * 100}%` }}>
-            <span className="sr-only">
-              {st(`time.${part}`)}: {timeText(ms)}
-            </span>
-            <b aria-hidden="true">{timeText(ms)}</b>
-          </span>
-        );
-      })}
+    <span className="time-bar" aria-hidden="true">
+      {PARTS.map((part) => (
+        <i
+          key={part}
+          data-part={part}
+          style={{ width: `${(partOf(row, part) / longest) * 100}%` }}
+        />
+      ))}
+    </span>
+  );
+}
+
+/** The two parts as times, each with its pattern. */
+function PartTimes({ row }: { row: TimeRow }) {
+  return (
+    <span className="time-parts">
+      {PARTS.map((part) => (
+        <span key={part}>
+          <i className="time-key" data-part={part} />
+          <span className="sr-only">{st(`time.${part}`)}</span> {timeText(partOf(row, part))}
+        </span>
+      ))}
     </span>
   );
 }
@@ -42,7 +56,7 @@ function TimeBar({ row, longest }: { row: TimeRow; longest: number }) {
 function Key() {
   return (
     <ul className="recap-foot" aria-hidden="true">
-      {(['roll', 'play'] as const).map((part) => (
+      {PARTS.map((part) => (
         <li key={part}>
           <i className="time-key" data-part={part} />
           {st(`time.${part}`)}
@@ -82,16 +96,19 @@ export function TimePage({ view, times }: { view: GameView; times: TurnTimes }) 
             <TimeBar row={row} longest={longest} />
             <BigTime ms={row.totalMs} />
             <span className="time-facts recap-word">
-              <span>
-                {st('time.average', {
-                  time: row.averageMs === null ? '–' : timeText(row.averageMs),
-                })}
-              </span>
-              {row.longest === null ? null : (
+              <PartTimes row={row} />
+              <span className="time-parts">
                 <span>
-                  {st('time.longest', { time: timeText(row.longest.ms), n: row.longest.turn })}
+                  {st('time.average', {
+                    time: row.averageMs === null ? '–' : timeText(row.averageMs),
+                  })}
                 </span>
-              )}
+                {row.longest === null ? null : (
+                  <span>
+                    {st('time.longest', { time: timeText(row.longest.ms), n: row.longest.turn })}
+                  </span>
+                )}
+              </span>
             </span>
           </li>
         ))}
@@ -114,9 +131,14 @@ function Alone({ view, row, longest }: { view: GameView; row: TimeRow; longest: 
     <>
       <div className="time-alone" data-testid="times">
         <div className="recap-row time-row">
-          <SeatLabel view={view} seat={row.seat} size={22} />
+          <span className="time-who">
+            <SeatLabel view={view} seat={row.seat} size={22} />
+          </span>
           <TimeBar row={row} longest={longest} />
           <BigTime ms={row.totalMs} />
+          <span className="time-facts recap-word">
+            <PartTimes row={row} />
+          </span>
         </div>
         <ul>
           {tile(st('time.averageTitle'), <BigTime ms={row.averageMs ?? 0} />, null)}

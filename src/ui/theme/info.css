@@ -724,9 +724,11 @@
     font-size: var(--text-sm);
   }
   .loss-by > li {
-    flex-wrap: wrap;
     justify-content: center;
     gap: 0 6px;
+  }
+  .loss-by > li:has(.loss-how) {
+    flex-wrap: wrap;
   }
   .loss-how > i {
     width: 18px;

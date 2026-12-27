@@ -412,6 +412,16 @@ test('a game is won and played again', async ({ page }, info) => {
   }
   await page.setViewportSize(UPRIGHT);
 
+  // Nobody trades with the computer, and this game was saved before the app kept the time (D-116).
+  await won.getByRole('button', { name: 'See summary' }).click();
+  const summary = page.getByTestId('summary');
+  await expect(summary.getByRole('radio')).toHaveCount(9);
+  await expect(summary.getByRole('radio', { name: 'Time', exact: true })).toHaveCount(0);
+  await summary.getByRole('radio', { name: 'Trading', exact: true }).check();
+  await expect(summary.getByTestId('trading')).toBeVisible();
+  await expect(summary.getByTestId('routes')).toHaveCount(0);
+  await summary.getByRole('button', { name: 'Close', exact: true }).click();
+
   await won.getByRole('button', { name: 'Play again' }).click();
   await expect(won).toHaveCount(0);
   await boardReady(page);
