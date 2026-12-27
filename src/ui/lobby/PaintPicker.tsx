@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { t } from '@/i18n';
 import { nearestFreePaint } from '@/session';
-import type { Seat } from '../board/preview-data';
+import type { Seat } from '../board/SeatMarker';
 import { Button } from '../components/Button';
 import { hexToHsv, hsvToHex } from './colour';
 import { isHardToSee } from './ground';

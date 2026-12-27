@@ -1,0 +1,95 @@
+/**
+ * About and versions (D-114): loaded with its page and not at the start, so it has a catalogue of its own.
+ * The release notes are for players: what they can do now, in plain words. What each one stands beside, its date and
+ * its picture are in src/ui/about/releases.ts; how to add one is in release-and-update-process.md.
+ */
+export const aboutEn = {
+  version: 'Version {version}',
+  updateWaiting: 'A new version is waiting. Tap "{button}" on the home screen to get it.',
+
+  news: "What's new",
+  current: 'You have this one',
+  first: 'Where it all began',
+  everyone: 'Everyone has to update',
+  everyoneWhy:
+    'Phones with an older version cannot join. Update them all before you play together.',
+  together: 'Plays together with version {version}, so nobody has to update first.',
+
+  '0.6.0.title': 'Quicker trades, more to look back on',
+  '0.6.0.bank':
+    'Trade with the bank several times in one go: with eight of a kind you get two cards at once.',
+  '0.6.0.board':
+    'Games start on the flat board. The 3D board is one tap away in the menu, and your phone remembers your choice.',
+  '0.6.0.trading':
+    'A new page after the game shows who traded with whom, and what the bank cost you.',
+  '0.6.0.moments':
+    'Another one collects the best moments: the best roll, the longest road, and what a Monopoly brought in.',
+  '0.6.0.time':
+    'See how long everybody took: before the roll, and from the roll to handing the turn on.',
+  '0.6.0.notes': 'This page now tells you what is new.',
+
+  '0.5.0.title': 'Badges to collect',
+  '0.5.0.collect': 'There are 28 badges for what happens in your games, from Timber to Starlight.',
+  '0.5.0.again': 'You can earn a badge again and again, and you never lose one.',
+  '0.5.0.show': 'Pick up to three to show beside your name in the lobby.',
+  '0.5.0.starlight':
+    'A Starlight badge gets a scene of its own, and the whole table hears about it.',
+  '0.5.0.count':
+    'Games you finish from this version on count. Against the computer you can earn some of them.',
+
+  '0.4.0.title': 'Somebody to play when nobody is there',
+  '0.4.0.computer':
+    'Play against the computer on your own phone. Relaxed leaves you in peace, Sharp does not.',
+  '0.4.0.buy': 'One tap buys a development card.',
+  '0.4.0.route': 'Tap any road to see the longest route through it.',
+  '0.4.0.payout': 'After a roll, the tiles that pay out stand out from the rest.',
+  '0.4.0.log': 'The game log tells the story in pictures.',
+  '0.4.0.stats': 'Look up the statistics while you are still playing.',
+
+  '0.3.0.title': 'Watch it all again',
+  '0.3.0.replays': "Replay a finished game move by move, with everybody's cards on the table.",
+  '0.3.0.rulebook':
+    'The rulebook has quick rules, every detail, and help when phones will not connect.',
+  '0.3.0.home': 'Swipe between Play, Maps and Replays on the new home screen.',
+  '0.3.0.cards': 'The development cards have new pictures.',
+  '0.3.0.back': "Every page has the same way back, and the phone's own back button works too.",
+
+  '0.2.0.title': 'Make it yours',
+  '0.2.0.colours': 'Choose any colour for your pieces, as long as nobody else has one like it.',
+  '0.2.0.maps': 'Draw your own island in the map editor and play on it.',
+  '0.2.0.upright': 'Hold the phone upright or sideways, even in the middle of a game.',
+  '0.2.0.resume':
+    'An unfinished game is saved by itself, and a leaderboard counts who wins the most.',
+  '0.2.0.sound': 'Set the volume with a slider. A soft tick warns you when your time runs short.',
+  '0.2.0.look': 'The flat board has a new look, and an island rises when the app opens.',
+
+  '0.1.0.title': 'Land in sight',
+  '0.1.0.pairing': 'Scan a code to join: two to four phones in one room, without the internet.',
+  '0.1.0.board': 'A 3D island to move, turn and zoom with your fingers.',
+  '0.1.0.trade': 'Trade with each other, with the bank and at the harbours.',
+  '0.1.0.cards': 'Development cards, the Robber, the Longest Road and the Largest Army.',
+  '0.1.0.clock': 'Sounds, and a turn timer for friends who think too long.',
+  '0.1.0.winner': 'A winner screen, and pages of numbers about the whole game.',
+
+  privacy: 'What stays with you',
+  privacyText:
+    'No accounts, no ads, nobody counting your taps. Your name and your games are stored on your phone. In a game, the phones talk directly to each other.',
+  privacyCamera: 'The camera only reads the codes. Its pictures are never stored or sent.',
+
+  support: 'For support',
+  supportHint: 'If something goes wrong, these numbers help to find out why.',
+  app: 'App version',
+  commit: 'Build commit',
+  protocol: 'Protocol version',
+  rules: 'Rules version',
+  saveFormat: 'Save format version',
+  platform: 'Platform',
+  target: 'Build target',
+  storage: 'Storage',
+  storagePersistent: 'Persistent',
+  storageNotPersistent: 'Not guaranteed persistent',
+  storageUnknown: 'Unknown',
+  codename: '{app} is a working codename.',
+} as const satisfies Record<string, string>;
+
+export type AboutKey = keyof typeof aboutEn;

@@ -13,7 +13,6 @@ import {
   pointSources,
   signed,
   standings,
-  sum,
   type PointSource,
 } from './summary';
 
@@ -160,7 +159,7 @@ export function DevCardsPage({ view, stats }: { view: GameView; stats: GameStats
   );
 }
 
-/** Pieces built and trades made. */
+/** Pieces built. */
 export function BuildsPage({ view, stats }: { view: GameView; stats: GameStats }) {
   return (
     <SeatRows view={view} seats={view.seatOrder} even testId="built">
@@ -171,8 +170,6 @@ export function BuildsPage({ view, stats }: { view: GameView; stats: GameStats }
           [t('sum.roads'), 'road', s.built.roads],
           [t('sum.from.settlements'), 'settlement', s.built.settlements],
           [t('sum.from.cities'), 'city', s.built.cities],
-          [t('sum.trades.players'), 'trade', sum(Object.values(s.trades))],
-          [t('sum.trades.bank'), 'harbour', s.bank.trades],
         ];
         return facts.map(([label, art, n]) => (
           <Fact key={label} art={art} value={n} label={label} faint={n === 0} />

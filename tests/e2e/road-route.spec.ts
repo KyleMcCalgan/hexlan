@@ -6,6 +6,7 @@ import { addBot, createLobby } from '../../src/protocol';
 import { SAVE_FORMAT_VERSION, packSave } from '../../src/session/saved-game';
 import { COMPUTER_PAINT, COMPUTER_PLAYERS, COMPUTER_TOKEN } from '../../src/session/computer';
 import { playedGame } from '../kit/replay-kit';
+import { prefer3D } from './support/board';
 import { axeProblems, layoutProblems } from './support/game';
 import { enterName, playCard } from './support/home';
 
@@ -92,6 +93,7 @@ function save(playerId: string, { state, log }: ReturnType<typeof someRoads>) {
 }
 
 async function resume(page: Page, game: ReturnType<typeof someRoads>): Promise<void> {
+  await prefer3D(page);
   await page.setViewportSize(UPRIGHT);
   await page.goto('./?steady-opponent');
   await expect(playCard(page)).toBeVisible();

@@ -6,13 +6,13 @@
 
 The in-game activity log, dice history and end-of-game summary (REQ-UI-07, REQ-ENG-11).
 
-## As built (D-073, stage 6 of the interface rebuild; pages redrawn by D-075)
+## As built (D-073, stage 6 of the interface rebuild; pages redrawn by D-075, three added by D-115 and D-116)
 
 When somebody wins, the host sends everybody the same numbers once (`GAME_SUMMARY`, [message-protocol](../04-networking/message-protocol.md)). Nothing hidden is sent before that; the public totals are ([below](#statistics-during-the-game-d-110)). Two screens show them, and both stay available when the host leaves or the connection drops.
 
 **Winner screen** (`WonDialog`): the cup between its laurels on a golden ribbon with "X wins!", everybody's points as tiles, a note when hidden victory points decided it, up to three highlights (such as Luckiest, Most robbed, Best trader), "See summary", "Home", and a cross that goes back to the board. What the game brought this player in badges stands there as well ([badges](badges.md)).
 
-**Summary** (`SummaryDialog`): seven pages, one subject each (D-075). They hang at the left like the resource tokens of the game; a swipe turns them too. Each page fits a 640 x 360 phone held sideways without scrolling. Held upright, the pages are a row of pictures on top.
+**Summary** (`SummaryDialog`): ten pages, one subject each. Their buttons hang at the left like the resource tokens of the game, in two columns on a low screen; a swipe or the arrow keys turn them too. Held upright, they are two rows at the bottom. Each page fits 640 x 360 and 360 x 640 without scrolling (`tests/e2e/summary.spec.ts`, two to four players).
 
 | Page | Content |
 |---|---|
@@ -22,11 +22,16 @@ When somebody wins, the host sends everybody the same numbers once (`GAME_SUMMAR
 | Cards | Received from the dice, by resource, and how many more or fewer than the places bring on average (luck) |
 | Robber | For one player: cards missed on blocked tiles, by resource and by who put the robber there; cards stolen, by whom, a 7 apart from a Knight; cards discarded, and on how many sevens |
 | Dev cards | Every card bought, equal ones together: used, worth a point, or never used |
-| Builds | Roads, settlements, cities, trades with players and trades with the bank |
+| Builds | Roads, settlements and cities |
+| Trading | The players as places with a line between each two, wider the more they traded, dashed when they never did. Beside it, for each player: trades with the bank and the cards one card cost on average; offers made, and how often they said yes and no to offers of others. A game that trades with the bank only (such as against the computer) shows the bank alone, with the cards given |
+| Moments | Six tiles, each with whose it was: the roll that brought one player the most cards (the first of equal ones), the longest road and the most Knights with how often their award was won, the biggest lead and how often the lead changed, the cards from Monopoly and Year of Plenty, and what the bank ran out of. Players who are level share a tile. What did not happen is faint and says so |
+| Time | How long each player took (D-116): one bar on the same scale for everybody, striped before the roll and plain after it, with both times, the total, the average and the longest turn. The shortest and the longest average get a title ("Swift sails", "Deep thinker"), nobody when two are level to the second. The opening is not counted in. Against the computer only the person's own times. A game begun before the app kept the time has no such page |
 
-Counted but no longer shown, to keep the pages easy to read: who traded with whom, offers made and refused, the best roll, what Monopoly and Year of Plenty brought, and how often an award changed hands.
+The lead is taken from the points at the end of each turn, hidden ones included, as on the page Race; being level does not change the lead.
 
-Where a kind of card was hidden during the game (stolen or discarded by somebody else), only the count is shown. The numbers come from `src/engine/stats.ts` and the sums for the screens from `src/ui/game/summary.ts`.
+Counted but not shown, to keep the pages easy to read: who lost cards to Monopoly, and the time the opening took.
+
+Where a kind of card was hidden during the game (stolen or discarded by somebody else), only the count is shown. The numbers come from `src/engine/stats.ts` and the sums for the screens from `src/ui/game/summary.ts`, `moments.ts` and `times.ts`. The names of the pages and the texts of the last three are in `src/i18n/summary-en.ts`, which is fetched with the summary.
 
 Not built: Play again, Save record, copying the seed, and statistics for a game that ended early. The sections below are the original plan; where they differ, this one is right.
 

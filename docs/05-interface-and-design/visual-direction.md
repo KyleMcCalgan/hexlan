@@ -8,7 +8,7 @@ Set a distinct, original look for the product so the UI feels like a crafted boa
 
 ## Status
 
-The handoff asks for "a modern, polished" interface and leaves the style open. The owner approved this direction **as the starting point** (Q-09, D-044); the details below are working proposals that can still change. A first implementation is the **Design preview** screen in the app (tokens in `src/ui/theme/tokens.css`). The direction is specific on purpose: vague direction produces default-looking output.
+The handoff asks for "a modern, polished" interface and leaves the style open. The owner approved this direction **as the starting point** (Q-09, D-044); the details below are working proposals that can still change. A first implementation was a Design preview screen, removed since (D-114); the tokens are in `src/ui/theme/tokens.css`. The direction is specific on purpose: vague direction produces default-looking output.
 
 ## Direction: "survey map, printed in two inks"
 

@@ -31,6 +31,16 @@ import {
   sum,
   takenBy,
 } from '../../src/ui/game/summary';
+import {
+  bankPrice,
+  bestRollOf,
+  leadOf,
+  most,
+  shortagesOf,
+  takenWithCards,
+  tradePairs,
+} from '../../src/ui/game/moments';
+import { paceOf, timeRows, timeText } from '../../src/ui/game/times';
 import { tileInfo } from '../../src/ui/game/tile-info';
 import { tileAt } from '../../src/ui/game/targets';
 
@@ -148,6 +158,170 @@ describe('the end screens', () => {
     expect(durationText(20_000)).toBe('Under a minute');
     expect(durationText(43 * 60_000)).toBe('43 min');
     expect(durationText(72 * 60_000)).toBe('1 h 12 min');
+  });
+});
+
+const SEATS = ['s0', 's1', 's2', 's3'] as const;
+
+describe('trading (D-115)', () => {
+  it('counts a trade the same from both sides, and every pair once', () => {
+    let traded = 0;
+    for (const { stats } of games) {
+      const pairs = tradePairs(stats, SEATS);
+      expect(pairs).toHaveLength(6);
+      for (const { a, b, n } of pairs) expect(n).toBe(stats.seats[b]?.trades[a] ?? 0);
+      const each = sum(Object.values(stats.seats).map((s) => sum(Object.values(s.trades))));
+      expect(2 * sum(pairs.map((p) => p.n))).toBe(each);
+      traded += each;
+    }
+    expect(traded).toBeGreaterThan(0);
+  });
+
+  it('says what the bank took for a card', () => {
+    const s = games[0]?.stats.seats.s0;
+    if (s === undefined) throw new Error('no seat');
+    const priced = (given: number, taken: number) =>
+      bankPrice({ ...s, bank: { trades: taken, given, taken } });
+    expect([priced(0, 0), priced(8, 2), priced(10, 3)]).toEqual([null, 4, 3.3]);
+    for (const { stats } of games)
+      for (const x of Object.values(stats.seats)) {
+        const price = bankPrice(x);
+        if (price !== null) expect(price >= 2 && price <= 4).toBe(true);
+      }
+  });
+});
+
+describe('the best moments (D-115)', () => {
+  it('names everybody who reached the highest number, and nobody for nothing', () => {
+    for (const { stats } of games) {
+      const best = most(stats, SEATS, (s) => s.longestRoad);
+      const all = SEATS.map((s) => stats.seats[s]?.longestRoad ?? 0);
+      expect(best?.n).toBe(Math.max(...all));
+      expect(best?.seats).toEqual(SEATS.filter((_, i) => all[i] === best?.n));
+      expect(most(stats, SEATS, () => 0)).toBeNull();
+      // What one player got with Monopoly, the others lost.
+      const seats = Object.values(stats.seats);
+      expect(sum(seats.map((s) => s.monopoly.gained))).toBe(sum(seats.map((s) => s.monopoly.lost)));
+      expect(sum(seats.map(takenWithCards))).toBe(
+        sum(seats.map((s) => s.monopoly.lost + s.plenty)),
+      );
+    }
+  });
+
+  it('finds the roll that brought the most, the first of equal ones', () => {
+    const roll = (cards: number, total: number, turn: number) => ({
+      bestRoll: { cards, total, turn },
+    });
+    const of = (seats: object) => bestRollOf({ seats } as GameStats, SEATS);
+    expect(of({ s0: roll(3, 5, 4), s1: roll(4, 8, 9), s2: roll(4, 6, 7) })).toEqual({
+      cards: 4,
+      total: 6,
+      turn: 7,
+      seats: ['s2'],
+    });
+    expect(of({ s0: roll(4, 6, 7), s1: roll(4, 6, 7) })?.seats).toEqual(['s0', 's1']);
+    expect(of({ s0: { bestRoll: null } })).toBeNull();
+  });
+
+  it('follows the lead by the points at the end of each turn', () => {
+    const lead = (timeline: GameStats['timeline']) =>
+      leadOf({ timeline } as GameStats, ['s0', 's1']);
+    expect(lead([])).toBeNull();
+    expect(
+      lead([
+        [0, 's0', 2],
+        [0, 's1', 2],
+      ]),
+    ).toBeNull();
+    // Level in between is no change of the lead.
+    expect(
+      lead([
+        [1, 's0', 3],
+        [2, 's1', 3],
+        [3, 's0', 4],
+      ]),
+    ).toEqual({
+      by: 3,
+      seat: 's0',
+      turn: 1,
+      changes: 0,
+    });
+    // An award moves in two steps within one turn: s1 never led by 4.
+    expect(
+      lead([
+        [1, 's0', 4],
+        [1, 's1', 3],
+        [2, 's1', 5],
+        [2, 's0', 2],
+        [3, 's0', 7],
+      ]),
+    ).toEqual({ by: 3, seat: 's1', turn: 2, changes: 2 });
+  });
+
+  it('agrees with the points at every turn of a whole game', () => {
+    for (const { stats } of games) {
+      const steps = SEATS.map((s) => pointSteps(stats, s));
+      let by = 0;
+      let changes = 0;
+      let leader = -1;
+      for (let turn = 0; turn <= stats.turns; turn += 1) {
+        const at = steps.map((s) => pointsAt(s, turn));
+        const [first = 0, second = 0] = [...at].sort((a, b) => b - a);
+        by = Math.max(by, first - second);
+        if (first === second) continue;
+        if (leader >= 0 && leader !== at.indexOf(first)) changes += 1;
+        leader = at.indexOf(first);
+      }
+      const lead = leadOf(stats, SEATS);
+      expect([lead?.by ?? 0, lead?.changes ?? 0]).toEqual([by, changes]);
+    }
+  });
+
+  it('lists what the bank ran out of, the most often first', () => {
+    expect(shortagesOf({ shortages: { brick: 1, ore: 3 } } as GameStats)).toEqual([
+      { resource: 'ore', n: 3 },
+      { resource: 'brick', n: 1 },
+    ]);
+  });
+});
+
+describe('the time everybody took (D-116)', () => {
+  const of = (rollMs: number, playMs: number, turns: number) => ({
+    openingMs: 99_000,
+    rollMs,
+    playMs,
+    turns,
+    longest: turns === 0 ? null : { ms: rollMs, turn: 3 },
+  });
+
+  it('adds up the two parts and leaves the opening out', () => {
+    const [row, none] = timeRows({ s0: of(20_000, 40_000, 4), s1: of(0, 0, 0) }, SEATS);
+    expect(row).toMatchObject({ totalMs: 60_000, averageMs: 15_000, turns: 4 });
+    expect(none).toMatchObject({ totalMs: 0, averageMs: null, longest: null });
+  });
+
+  it('gives a title by the average turn, and none when two are level', () => {
+    const pace = (...ms: number[]) =>
+      paceOf(timeRows(Object.fromEntries(ms.map((x, i) => [`s${i}`, of(0, x * 2, 2)])), SEATS));
+    expect(pace(30_000, 10_000, 20_000)).toEqual({ quick: 's1', slow: 's0' });
+    expect(pace(10_000, 10_400, 20_000)).toEqual({ quick: null, slow: 's2' });
+    expect(pace(10_000, 10_000)).toEqual({ quick: null, slow: null });
+    expect(pace(10_000)).toEqual({ quick: null, slow: null });
+    expect(paceOf([])).toEqual({ quick: null, slow: null });
+  });
+
+  it('writes short and long times', () => {
+    const text = [0, 400, 9_000, 59_600, 80_000, 120_000, 3_599_600, 4_320_000];
+    expect(text.map(timeText)).toEqual([
+      '0 s',
+      '0 s',
+      '9 s',
+      '1 min',
+      '1 min 20 s',
+      '2 min',
+      '1 h',
+      '1 h 12 min',
+    ]);
   });
 });
 

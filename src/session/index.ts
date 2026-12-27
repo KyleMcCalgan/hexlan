@@ -41,6 +41,8 @@ export {
   nearestFreePaint,
   paintDistance,
   paintOf,
+  type SeatTimes,
+  type TurnTimes,
 } from '../protocol';
 export type { LiveStats } from '../engine';
 export { ClientSession } from './client-session';

@@ -1,0 +1,310 @@
+/* About and versions (D-114), loaded with its page. Shapes and shading from kit.css, colours from tokens.css. */
+@layer components {
+  .menu-page:has(.about) {
+    --sky: 14px;
+  }
+  .about,
+  .about-main {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* The app itself: the picture beside its name, and whether it is ready */
+  .about-app {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 10px 12px;
+  }
+  .about-logo {
+    --box: 124px;
+    width: 100px;
+    height: 112px;
+  }
+  .about-brand {
+    font-family: var(--font-display);
+    font-size: var(--text-3xl);
+    line-height: 1.1;
+  }
+  .about-tagline {
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .about-version {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 2px 12px;
+    border: 2px solid var(--color-gold-500);
+    border-radius: var(--radius-full);
+    background: linear-gradient(var(--color-pine-600), var(--color-pine-900) 70%);
+    color: var(--color-cream-50);
+    font-weight: 800;
+  }
+  .about-state {
+    display: flex;
+    flex-direction: column;
+    grid-column: 1 / -1;
+    gap: 8px;
+  }
+  .about-update {
+    border: 2px solid var(--color-gold-700);
+    text-align: center;
+  }
+
+  /* The route: stops on the sea, the newest on top */
+  .about-sea {
+    padding: 10px 8px 14px;
+    border: 2px solid var(--color-pine-900);
+    border-radius: var(--radius-xl);
+    box-shadow: inset 0 2px 8px var(--shade);
+  }
+  .about-start {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-left: 5px;
+    color: var(--color-cream-50);
+  }
+  .about-start h2 {
+    font-size: var(--text-2xl);
+    text-shadow: 0 2px 0 var(--color-pine-900);
+  }
+  .about-boat {
+    width: 60px;
+    height: 52px;
+  }
+  .about-hull {
+    transform-origin: 50% 90%;
+    animation: about-sway 3s ease-in-out infinite alternate;
+  }
+  /* Under the picture of the stop, which stands in the middle of the first 70 px. */
+  .about-route {
+    display: block;
+    width: 60px;
+    height: 34px;
+    margin-left: 5px;
+    overflow: visible;
+    fill: none;
+    stroke: var(--color-cream-50);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-dasharray: 0.1 8.5;
+  }
+  .about-card {
+    overflow: hidden;
+  }
+  .about-head {
+    display: flex;
+    width: 100%;
+    min-height: 64px;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px 8px 8px;
+    text-align: left;
+  }
+  .about-mark {
+    display: flex;
+    width: 54px;
+    height: 60px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-gold-500);
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+    color: var(--color-pine-600);
+    isolation: isolate;
+    position: relative;
+  }
+  .about-mark::before {
+    position: absolute;
+    z-index: -1;
+    background: var(--color-cream-50);
+    clip-path: inherit;
+    content: '';
+    inset: 4px;
+  }
+  .about-names {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-wrap: wrap;
+    gap: 3px 6px;
+  }
+  .about-title,
+  .about-when {
+    width: 100%;
+  }
+  .about-title {
+    font-size: var(--text-lg);
+    line-height: 1.15;
+  }
+  .about-when,
+  .about-chip {
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .about-when {
+    color: var(--color-ink-700);
+  }
+  .about-when b {
+    margin-right: 4px;
+    color: var(--color-ink-900);
+    font-weight: 900;
+  }
+  .about-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 8px;
+    border: 1px solid var(--color-cream-300);
+    border-radius: var(--radius-full);
+    background: var(--color-cream-100);
+    font-size: var(--text-xs);
+    font-weight: 800;
+  }
+  .about-chip-current {
+    border-color: var(--color-leaf-700);
+    background: var(--color-leaf-500);
+    color: var(--color-cream-50);
+  }
+  .about-chip-everyone {
+    border-color: var(--color-gold-700);
+    background: var(--color-gold-300);
+  }
+  .about-turn {
+    transform: rotate(90deg);
+    transition: transform var(--motion-base) var(--ease-out-quick);
+  }
+  [aria-expanded='true'] > .about-turn {
+    transform: rotate(-90deg);
+  }
+  .about-body {
+    padding: 2px 12px 12px;
+  }
+  .about-body li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 0;
+    border-top: 1px solid var(--color-cream-300);
+    line-height: 1.35;
+  }
+  .about-body li > svg {
+    /* Pictures of different widths, words in one line. */
+    width: 32px;
+    flex: none;
+    color: var(--color-pine-600);
+  }
+  .about-fits {
+    padding: 8px 12px;
+    border-radius: var(--radius-lg);
+    background: var(--color-cream-200);
+    font-size: var(--text-sm);
+    font-weight: 700;
+  }
+
+  .about-privacy {
+    display: flex;
+    gap: 12px;
+    padding: 4px 6px;
+  }
+  .about-privacy h2 {
+    margin-bottom: 4px;
+    font-size: var(--text-lg);
+  }
+  .about-privacy p + p {
+    margin-top: 6px;
+  }
+
+  /* A phone held sideways, and larger screens: the app stays at the side while the notes scroll. */
+  @media (min-width: 600px) {
+    .menu-card:has(.about) {
+      max-width: 860px;
+    }
+    .about {
+      display: grid;
+      grid-template-columns: minmax(170px, 0.42fr) minmax(0, 1fr);
+      align-items: start;
+      gap: 20px;
+    }
+    .about-app {
+      position: sticky;
+      top: 16px;
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: center;
+      text-align: center;
+    }
+    .about-state {
+      width: 100%;
+    }
+    .about-state .bubble {
+      padding-inline: 8px;
+    }
+  }
+  /* So low that the state would stand below the edge. */
+  @media (min-width: 600px) and (max-height: 420px) {
+    .about-app {
+      row-gap: 6px;
+    }
+    .about-logo {
+      --box: 96px;
+      width: 78px;
+      height: 86px;
+    }
+    .about-brand {
+      font-size: var(--text-2xl);
+    }
+    .about-version {
+      margin-top: 4px;
+    }
+  }
+  @media (min-width: 760px) and (min-height: 560px) {
+    .about-app {
+      padding-top: 12px;
+    }
+    .about-logo {
+      --box: 220px;
+      width: 176px;
+      height: 200px;
+    }
+    .about-sea {
+      padding: 14px 16px 20px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .about-hull {
+      animation: none;
+    }
+  }
+  @keyframes about-sway {
+    from {
+      transform: rotate(-3deg);
+    }
+    to {
+      transform: rotate(3deg);
+    }
+  }
+}
+
+/* Outside the layer, because splash.css is: its picture, small and in the flow, on calmer water. */
+.about-logo > .splash-art {
+  position: relative;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .about-logo :is(.splash-wave-far, .splash-wave-near) {
+    animation-duration: 4s;
+  }
+}
+/* On the sea the ring is gold; the cards are cream, so theirs is ink and stays inside their edge. */
+.about-head:focus-visible {
+  outline-offset: -4px;
+  border-radius: var(--radius-xl);
+}

@@ -1,3 +1,4 @@
+import { createBoardView } from './board-view';
 import { browserStorage } from './browser-storage';
 import { createQrScanner } from './qr-scanner';
 import { createSound } from './sound';
@@ -27,5 +28,6 @@ export function createAndroidPlatform(): PlatformServices {
     scanner: createQrScanner(),
     keepAwake: createKeepAwake(),
     sound: createSound(),
+    boardView: createBoardView(),
   };
 }

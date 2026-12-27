@@ -119,6 +119,10 @@ describe('encoded game messages stay inside the size budget', () => {
     }
     const finished = finishStats(stats, state);
     const durationMs = 5_400_000;
+    const seat = { openingMs: 99_999, rollMs: 999_999, playMs: 9_999_999, turns: 99 };
+    const times = Object.fromEntries(
+      Object.keys(finished.seats).map((s) => [s, { ...seat, longest: { ms: 999_999, turn: 99 } }]),
+    );
     const id = 'x'.repeat(22);
     const record = makeRecord({
       gameId: id,
@@ -129,7 +133,10 @@ describe('encoded game messages stay inside the size budget', () => {
       playerIds: { s0: id, s1: id, s2: id, s3: id },
     });
     const summary = encode(
-      envelope({ t: 'GAME_SUMMARY', d: { stats: finished, durationMs, record } }, counter + 1),
+      envelope(
+        { t: 'GAME_SUMMARY', d: { stats: finished, durationMs, times, record } },
+        counter + 1,
+      ),
     );
     const live = encode(
       envelope({ t: 'GAME_STATS', d: liveStats(stats, state.turn.turnNumber) }, counter + 1),

@@ -3,6 +3,7 @@ import { RULES_VERSION, presetConfig, startStats } from '../../src/engine';
 import { createLobby } from '../../src/protocol';
 import { SAVE_FORMAT_VERSION, packSave } from '../../src/session/saved-game';
 import { playedGame, type PlayedGame } from '../kit/replay-kit';
+import { prefer3D } from './support/board';
 import { pair } from './support/two-players';
 import { enterName, joinGame } from './support/home';
 
@@ -89,6 +90,7 @@ test('a resumed game that is won can be watched from its first move on both phon
   if (last === undefined || !('vertex' in last)) throw new Error('no place');
   const viewport = { width: 390, height: 844 };
   const contexts = [await browser.newContext({ viewport }), await browser.newContext({ viewport })];
+  for (const c of contexts) await prefer3D(c);
   const [host, guest] = await Promise.all(contexts.map((c) => c.newPage()));
   if (host === undefined || guest === undefined) throw new Error('two pages');
   const problems: string[] = [];

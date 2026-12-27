@@ -1,4 +1,5 @@
 import { registerSW } from 'virtual:pwa-register';
+import { createBoardView } from './board-view';
 import { browserStorage } from './browser-storage';
 import { computeInstallHint } from './install-hint';
 import { createQrScanner } from './qr-scanner';
@@ -82,6 +83,7 @@ export function createWebPlatform(): PlatformServices {
     scanner: createQrScanner(),
     keepAwake: createKeepAwake(),
     sound: createSound(),
+    boardView: createBoardView(),
     install: {
       hint: () =>
         computeInstallHint({

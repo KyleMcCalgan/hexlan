@@ -226,7 +226,7 @@ export const helpEn = {
   'trade.players5': 'Players whose turn it is not cannot trade with each other.',
   'trade.bank': 'With the bank',
   'trade.bank1':
-    'Give the bank **{bankRate} cards of the same resource** and take 1 card of another one. The bank must still have that card.',
+    'Give the bank **{bankRate} cards of the same resource** and take 1 card of another one. The bank must still have that card. To make several trades at once, tap once for each lot you give and each card you take.',
   'trade.harbours': 'With a harbour',
   'trade.harbours1':
     'A settlement or city on one of the two corners of a harbour gives you a better rate with the bank, from the moment it stands there.',

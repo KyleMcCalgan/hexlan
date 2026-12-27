@@ -77,6 +77,14 @@ export interface SoundService {
   play(name: SoundName, delayMs?: number, rate?: number): void;
 }
 
+export type BoardChoice = 'flat' | '3d';
+
+/** Which board the player likes to see. Remembered on this device. */
+export interface BoardViewService {
+  choice(): BoardChoice;
+  setChoice(choice: BoardChoice): void;
+}
+
 export interface PlatformServices {
   readonly kind: PlatformKind;
   readonly offline: {
@@ -101,4 +109,5 @@ export interface PlatformServices {
   readonly scanner: QrScannerService;
   readonly keepAwake: KeepAwakeService;
   readonly sound: SoundService;
+  readonly boardView: BoardViewService;
 }

@@ -1,6 +1,6 @@
 {
   "name": "hexlan",
-  "version": "0.0.0",
+  "version": "0.6.0",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
@@ -25,6 +25,7 @@
     "licences": "node tools/licence-report.mjs",
     "test:e2e": "playwright test --config tests/e2e/playwright.config.ts",
     "icons": "python tools/make-icons.py",
+    "readme:pictures": "playwright test --config tools/readme-pictures/playwright.config.ts",
     "check:contrast": "node tools/check-contrast.mjs"
   },
   "dependencies": {

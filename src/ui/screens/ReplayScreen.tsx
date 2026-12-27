@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { GameReplay, SeatId } from '@/engine';
 import { t } from '@/i18n';
 import { eventsOf, replayTables, replayView, turnStarts } from '@/session';
-import { useReplayStore, useScreenStore } from '@/stores';
+import { useBoardStore, useReplayStore, useScreenStore } from '@/stores';
 import { Art, Die } from '../art';
 import { PaintScope } from '../board/SeatPaints';
 import { Dialog } from '../components/Dialog';
@@ -93,7 +93,7 @@ function Watch({ game, onBack }: { game: GameReplay; onBack: () => void }) {
   const [position, setPosition] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
-  const [flat, setFlat] = useState(false);
+  const flat = useBoardStore((s) => s.choice) === 'flat';
   const [no3D, setNo3D] = useState(false);
   /** Why the board cannot be changed, until the next step. */
   const [note, setNote] = useState(false);
@@ -274,7 +274,7 @@ function Watch({ game, onBack }: { game: GameReplay; onBack: () => void }) {
             if (no3D) {
               setPlaying(false);
               setNote(true);
-            } else setFlat(!flat);
+            } else useBoardStore.getState().setChoice(flat ? '3d' : 'flat');
           }}
         >
           {flat || no3D ? DEEP_ICON : FLAT_ICON}

@@ -38,6 +38,11 @@ Sizes compare the items with each other. "Same app needed" means every phone mus
 | [PF-17](#pf-13-to-pf-19-third-round) | 2026-12-25 | Tiles that pay out after a roll are hard to see: dim the rest | Change | DONE (D-109), to try on phones | Yes | Small | No |
 | [PF-18](#pf-13-to-pf-19-third-round) | 2026-12-25 | A page with basic statistics during the game | Wish | DONE (D-110), to try on phones | Yes | Medium | **Yes** |
 | [PF-19](#pf-13-to-pf-19-third-round) | 2026-12-25 | More pictures in the log | Change | DONE (D-109), to try on phones | Yes | Small | No |
+| [PF-20](#pf-20-to-pf-24-fourth-round) | 2026-12-27 | Trading with the bank: tapping a resource twice should trade two lots at once | Change | DONE (D-112), to try on phones | Yes | Small | No |
+| [PF-21](#pf-20-to-pf-24-fourth-round) | 2026-12-27 | The flat board should be the default | Change | DONE (D-113), to try on phones | Yes | Small | No |
+| [PF-22](#pf-20-to-pf-24-fourth-round) | 2026-12-27 | About and versions redrawn, with release notes; the design preview removed; a new README | Change | DONE (D-114), to try on phones | Yes | Medium | No |
+| [PF-23](#pf-20-to-pf-24-fourth-round) | 2026-12-27 | More statistics after a game | Wish | DONE (D-115), to try on phones | Yes | Medium | No |
+| [PF-24](#pf-20-to-pf-24-fourth-round) | 2026-12-27 | How much time each player took, from not rolling to handing the turn on | Wish | DONE (D-116), to try on phones | Yes | Medium | **Yes** |
 
 **All seven were built on 2026-12-23 (D-090 to D-098).** What to try on phones stands with each item.
 
@@ -250,6 +255,17 @@ Built on 2026-12-25 and checked in tests and browsers only; what was decided sta
 3. **A roll:** do the tiles that pay out stand out now, on the 3D and the flat board?
 4. **Tapping roads**, small ones on a drawn map too: is the right piece hit, and does it get in the way of building?
 5. **Statistics** on a phone that has reconnected: the same numbers as on the host.
+
+## PF-20 to PF-24 Fourth round
+
+What was decided stands in D-112 to D-116 ([decision-log](decision-log.md)). For PF-23 the owner did not say which statistics; the choice in D-115 is ours and open to change.
+
+To try on phones, after every phone has updated:
+
+1. **The bank:** give eight of a kind for two cards. Does a joined phone play the sound once or twice?
+2. **The board:** the flat board comes first, and a phone set to 3D stays in 3D after closing the app.
+3. **About and versions** on a small phone.
+4. **Trading, Moments and Time** after a real game, on both phones. Are the times fair after a pause or a lost connection?
 
 ## Related Documents
 

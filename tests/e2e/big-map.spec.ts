@@ -5,6 +5,7 @@ import { RULES_VERSION, maxVictoryTarget, startStats, type GameState } from '../
 import { createLobby } from '../../src/protocol';
 import { SAVE_FORMAT_VERSION, packSave } from '../../src/session/saved-game';
 import { SHAPES, builtGame, type ShapeName } from '../kit/board-map-kit';
+import { prefer3D } from './support/board';
 import { enterName, hostGame, joinGame } from './support/home';
 
 /**
@@ -124,6 +125,7 @@ async function resumed(browser: Browser, shape: ShapeName) {
     await browser.newContext({ viewport: PORTRAIT }),
     await browser.newContext({ viewport: PORTRAIT }),
   ];
+  for (const c of contexts) await prefer3D(c);
   const [host, guest] = await Promise.all(contexts.map((c) => c.newPage()));
   if (host === undefined || guest === undefined) throw new Error('two pages');
   const problems: string[] = [];

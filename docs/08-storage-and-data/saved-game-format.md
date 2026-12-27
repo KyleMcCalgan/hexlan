@@ -86,7 +86,7 @@ Round-trip; golden fixtures for every format version stored in `tests/fixtures/s
 
 ```ts
 interface SavedGame {
-  formatVersion: 3;              // 1 before D-096: without `log`; 2 before D-111: without `badges`
+  formatVersion: 4;              // 1 before D-096: without `log`; 2 before D-111: without `badges`; 3 before D-116: without `times`
   rulesVersion: number;
   appVersion: string;            // for a bug report only
   gameId: string;                // the same in the record of the finished game
@@ -98,6 +98,7 @@ interface SavedGame {
   turnLeftMs: number | null;     // what was left of the turn timer
   log?: { players: SeatSetup[]; moves: [SeatId, Action][] };  // the moves so far, for the replay (D-096)
   badges?: BadgeLog;             // what the badges need to know so far (D-111)
+  times?: TimesLog;              // how long each player took so far (D-116)
 }
 ```
 
@@ -105,7 +106,7 @@ It is stored as JSON text in a `StoredSave { key, gameId, savedAt, stateVersion,
 
 On load: the hash, then both versions, then the strict schema, which also runs `checkInvariants` and checks that seats, tokens and state belong together, and that nobody has won.
 
-**Format 1 still opens** (D-096): it has no moves, so that game is played on as usual and gets no replay at the end.
+**Format 1 still opens** (D-096): it has no moves, so that game is played on as usual and gets no replay at the end. So do **formats 2 and 3**: a game from format 2 counts for no badge, and neither shows at the end how long the players took.
 
 **Another `rulesVersion`, or a `formatVersion` this app does not know, is refused** with a message on the card. The plan was to go on by state. We refuse because the rules would change in the middle of a game and the strict schema of the rule options may no longer fit. If a later version should carry old games over, it needs a migration and a test for that step. So an update with new rules ends the unfinished games: finish them first.
 

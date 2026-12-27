@@ -54,19 +54,6 @@
     font-variant-numeric: tabular-nums;
     line-height: 14px;
   }
-  .up-get input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    opacity: 0;
-    cursor: pointer;
-  }
-  .up-get:has(:focus-visible) {
-    outline: 3px solid var(--color-ink-900);
-    outline-offset: 2px;
-  }
   .up-minus-row {
     min-height: 40px;
   }

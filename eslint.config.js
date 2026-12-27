@@ -79,6 +79,7 @@ export default tseslint.config(
       'eslint.config.js',
       'tests/e2e/global-setup.ts',
       'tests/e2e/playwright.config.ts',
+      'tools/readme-pictures/playwright.config.ts',
       'tools/sim/vitest.config.ts',
       'tools/sim/summary.ts',
     ],

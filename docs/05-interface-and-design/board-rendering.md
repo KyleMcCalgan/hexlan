@@ -1,14 +1,18 @@
 # Board Rendering
 
-> **Maturity:** Planning baseline v0.1 · **Area:** Interface · **Phases:** 4 · **Last reviewed:** 2026-12-20
+> **Maturity:** Planning baseline v0.1 · **Area:** Interface · **Phases:** 4 · **Last reviewed:** 2026-12-27
 
 ## Purpose
 
 Decide how the hex board is drawn and hit-tested, and how it scales across phones.
 
+## Which board is shown (DECIDED, D-113)
+
+**The flat board is the default**, in games and in replays. The 3D board is one tap away in the game menu (and on the replay screen), and the device remembers the choice, shared by both (`src/stores/board-store.ts`, `src/platform/board-view.ts`, `localStorage` key `hexlan.board`; where storage is missing or refuses, the choice lasts until the app closes). The splash screen fetches the 3D code ahead of a game only for somebody who chose 3D; it is precached either way. A device that cannot draw 3D shows the flat board without overwriting the choice. The preview in the map editor stays 3D.
+
 ## The 3D board (DECIDED, D-063)
 
-The game draws its board in 3D ([ADR-011](../02-architecture/architecture-decisions/adr-011-3d-board-in-the-app.md)); **the flat SVG board described in the rest of this file is for devices that cannot draw it**, and a menu choice. Not tested on a phone yet.
+The 3D board ([ADR-011](../02-architecture/architecture-decisions/adr-011-3d-board-in-the-app.md)) is for who chooses it; **the flat SVG board described in the rest of this file is what a new player sees**, and also what a device that cannot draw 3D shows. Not tested on a phone yet.
 
 | Topic | How it works |
 |---|---|
@@ -31,7 +35,7 @@ The game draws its board in 3D ([ADR-011](../02-architecture/architecture-decisi
 | Painted textures (D-091) | Ground, harbour signs and numbers are painted on canvases that are kept for later boards. **Make every such canvas with `src/board3d/paintCanvas.ts`**: it keeps the picture in ordinary memory. Kept on the graphics card, it is lost when the browser's graphics process dies, and the tiles turn black. `tests/e2e/graphics-loss.spec.ts` crashes that process on purpose; it needs a real graphics card and skips without one |
 | Fallback | No WebGL, a failed load, or a lost graphics context that does not return within 4 s |
 
-## SVG board (fallback; was the first choice)
+## SVG board (the default, D-113)
 
 The board has 19 hexes, 54 vertex spots, 72 edge spots and a few dozen pieces. That is a few hundred SVG elements, well within what mobile browsers handle at 60 fps when only transforms are animated.
 

@@ -579,10 +579,10 @@ test('two players trade: refused, changed, accepted and closed, then one trades 
   const [brick, ore] = [await held(me, 'brick'), await held(me, 'ore')];
   await me.getByRole('button', { name: 'Trade', exact: true }).click();
   await me.getByRole('radio', { name: 'Bank / Harbour' }).check();
-  const give = me.getByRole('radio', { name: /^Give \d brick/ });
-  const rate = Number(/\d/.exec((await give.getAttribute('aria-label')) ?? '')?.[0]);
-  await give.check();
-  await me.getByRole('radio', { name: /^Get 1 ore/ }).check();
+  const give = me.getByTestId('give-brick');
+  const rate = Number(/Give (\d)/.exec((await give.textContent()) ?? '')?.[1]);
+  await give.click();
+  await me.getByTestId('get-ore').click();
   expect(await axeProblems(me)).toEqual([]);
   await me.getByRole('button', { name: `Trade ${rate} brick for 1 ore` }).click();
   await expect(dialog).toHaveCount(0);
@@ -888,6 +888,9 @@ test('a won game shows the winner to both, and the summary explains it page by p
       ['Robber', 'losses'],
       ['Dev cards', 'bought-cards'],
       ['Builds', 'built'],
+      ['Trading', 'trading'],
+      ['Moments', 'moments'],
+      ['Time', 'times'],
     ] as const) {
       await summary.getByRole('radio', { name: tab, exact: true }).check();
       await expect(summary.getByTestId(shown)).toBeVisible();

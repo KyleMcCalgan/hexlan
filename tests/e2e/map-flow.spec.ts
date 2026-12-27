@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { prefer3D } from './support/board';
 import { board, pair, placeNext } from './support/two-players';
 import { timerOff } from './support/rules';
 import { enterName, hostGame, joinGame, mapsCard } from './support/home';
@@ -23,6 +24,7 @@ test('a drawn map is played, kept by the other player, and resumed', async ({ br
     await browser.newContext({ viewport: PORTRAIT }),
     await browser.newContext({ viewport: PORTRAIT }),
   ];
+  for (const c of contexts) await prefer3D(c);
   const [host, guest] = await Promise.all(contexts.map((c) => c.newPage()));
   if (host === undefined || guest === undefined) throw new Error('two pages');
   const pages = [host, guest];

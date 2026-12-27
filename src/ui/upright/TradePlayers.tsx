@@ -5,7 +5,7 @@ import { Button } from '../components/Button';
 import { RESOURCE_LIST, colourIndex, resourceName, seatName } from '../game/format';
 import { added, cannotAdd, givenIn, putBack, toggled, wantedIn } from '../game/trade';
 import { HandRow } from './HandRow';
-import { Line, MinusRow, type SheetParts } from './parts';
+import { GetRow, Line, MinusRow, type SheetParts } from './parts';
 import type { TradeProps } from './trade-parts';
 
 /** An offer being put together: what is wanted on top, what is given by tapping the hand. */
@@ -16,29 +16,14 @@ export function playersParts({ view, run, form, onForm, state, message }: TradeP
   const body = (
     <div className="up-stack" data-testid="player-trade">
       <Line title={t('trade.offerWant')}>{message}</Line>
-      <div className="up-five">
-        {RESOURCE_LIST.map((r) => {
-          const n = Math.max(0, draft[r]);
-          return (
-            <button
-              key={r}
-              type="button"
-              className={`pick-tile up-get ${n > 0 ? 'pick-tile-gain' : ''}`}
-              aria-disabled={cannotAdd(draft, 'get', r, hand, max) !== null || undefined}
-              data-testid={`get-${r}`}
-              onClick={() => {
-                onForm(added(draft, 'get', r, hand, max));
-              }}
-            >
-              <Art name={r} size={32} />
-              <span className="sr-only">{t('trade.addGet', { resource: resourceName(r), n })}</span>
-              {n === 0 ? null : (
-                <span className="delta pick-badge" aria-hidden="true">{`+${n}`}</span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+      <GetRow
+        count={(r) => Math.max(0, draft[r])}
+        off={(r) => cannotAdd(draft, 'get', r, hand, max) !== null}
+        label={(r, n) => t('trade.addGet', { resource: resourceName(r), n })}
+        onTap={(r) => {
+          onForm(added(draft, 'get', r, hand, max));
+        }}
+      />
       {/* A resource is on one side only, so one button between the two serves both. */}
       <MinusRow
         has={(r) => draft[r] !== 0}
