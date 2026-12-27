@@ -111,7 +111,7 @@ test('a drawn map is played, kept by the other player, and resumed', async ({ br
   // Kept by the other player.
   await guest.getByRole('button', { name: 'Menu' }).click();
   await guest.getByRole('button', { name: 'Save this map' }).click();
-  await expect(guest.getByTestId('map-kept')).toHaveText('Saved to My maps');
+  await expect(guest.getByTestId('map-kept')).toHaveText('Saved');
 
   // Both apps are closed; the game goes on, and both have the map.
   const before = await board(host);

@@ -15,6 +15,12 @@ export const aboutEn = {
     'Phones with an older version cannot join. Update them all before you play together.',
   together: 'Plays together with version {version}, so nobody has to update first.',
 
+  '0.7.1.title': 'A calmer menu',
+  '0.7.1.start': 'Hear the tiles go down when a new game starts.',
+  '0.7.1.menu':
+    'The menu in the game is sorted: things to look up, settings, and the way out. "Board as text" is gone.',
+  '0.7.1.map': 'Playing on a drawn map? Save it from the settings in the same menu.',
+
   '0.7.0.title': 'Say it with a goat',
   '0.7.0.send':
     'Tap the smiling button and send an emote. There are seven, each with its own movement and sound, and everybody sees who sent it.',

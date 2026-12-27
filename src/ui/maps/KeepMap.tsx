@@ -7,7 +7,14 @@ import { Button } from '../components/Button';
 import { isKept } from './list';
 
 /** Puts the map of this game into the player's own collection, or says that it is there. */
-export function KeepMap({ map }: { map: GameMap }) {
+export function KeepMap({
+  map,
+  short = false,
+}: {
+  map: GameMap;
+  /** In a row that already says what is saved. */
+  short?: boolean;
+}) {
   const kept = useMapStore((s) => isKept(s.maps, map));
   const keep = useMapStore((s) => s.keep);
   const [saved, setSaved] = useState(false);
@@ -15,18 +22,19 @@ export function KeepMap({ map }: { map: GameMap }) {
     return (
       <p role="status" className="map-kept" data-testid="map-kept">
         <Art name="check" size={18} />
-        {t(saved ? 'maps.kept' : 'maps.here')}
+        {t(short ? 'maps.keptShort' : saved ? 'maps.kept' : 'maps.here')}
       </p>
     );
   return (
     <Button
+      aria-label={t('maps.keep')}
       onClick={() => {
         keep(map);
         setSaved(true);
       }}
     >
-      <Art name="tiles" size={22} />
-      {t('maps.keep')}
+      {short ? null : <Art name="tiles" size={22} />}
+      {t(short ? 'maps.keepShort' : 'maps.keep')}
     </Button>
   );
 }

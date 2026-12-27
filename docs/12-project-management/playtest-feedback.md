@@ -281,6 +281,16 @@ To try on phones, after every phone has updated:
 5. **Turning off** all of them, and only one player's.
 6. **After the end,** on the winner screen.
 
+## PF-26 and PF-27 A sound at the start, and a calmer menu
+
+**Wish (owner, 2026-12-27):** a sound effect as the game starts, and a menu in the game that is less full. Built from the owner's choice among mockups (`prototypes/pause-menu/`, D-119).
+
+To try on phones:
+
+1. **The sound:** does it come together with the board on every phone, and is it as loud as the others?
+2. **The menu** upright and sideways: is everything found at once, and are the rows easy to hit?
+3. **On a drawn map:** saving the map from the settings.
+
 ## Related Documents
 
 [slice-s1-handoff](slice-s1-handoff.md) · [open-questions](open-questions.md) · [decision-log](decision-log.md) · [future-enhancements](future-enhancements.md)

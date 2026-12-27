@@ -65,6 +65,7 @@ export type SoundName =
   | 'offer'
   | 'robber'
   | 'seven'
+  | 'start'
   | 'stop'
   | 'tap'
   | 'tick'

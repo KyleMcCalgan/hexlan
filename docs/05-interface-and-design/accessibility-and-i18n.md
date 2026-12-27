@@ -18,7 +18,7 @@ Target: **WCAG 2.2 AA where it applies to a game**. A board game cannot be fully
 | Motion | `prefers-reduced-motion` and an in-app option; no flashing over 3 Hz. |
 | Touch | 44 px minimum targets; no precision gestures required (pinch has a +/- button alternative); no time-limited input. |
 | Focus and keyboard | Visible focus ring; every action reachable by keyboard for desktop and switch access. |
-| Screen reader | All controls have names; dynamic updates announced via a polite live region ("Sam rolled 8", "Your turn"); the board has the **list view** equivalent ([board-rendering](board-rendering.md)); full screen-reader play is **best effort** in v1.0 and a documented limitation. |
+| Screen reader | All controls have names; dynamic updates announced via a polite live region ("Sam rolled 8", "Your turn"); the board has **no text equivalent**. Playing with a screen reader is **not a goal** (D-119): the owner knows of nobody who needs it. The names and announcements stay, because the tests and the keyboard use them. |
 | Haptics and sound | Optional and never the only feedback. |
 | Cognitive | Plain language, consistent layout, undoable choices where rules allow, a rules reference always at hand. |
 | QR pairing | Text-paste alternative for anyone who cannot scan or show a QR ([signalling](../04-networking/signalling.md)). |

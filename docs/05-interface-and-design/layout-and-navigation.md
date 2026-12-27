@@ -91,7 +91,7 @@ The browser's history holds no screens, only a few spare entries that each press
 - After the end, the winner screen leads to the summary, the board or Home. While the board is shown, the action button is "Results".
 - A piece about to be placed asks for a tick or a cross in a small card, not in a dialog, so the board stays usable (D-066).
 - One dialog at a time. What the player opened comes first, then paused, game over, discard, steal, and last trade or cards. Every dialog darkens the whole screen.
-- Menu: Resume, Players, Statistics ([what it shows](../06-application-features/game-history-and-summary.md#statistics-during-the-game-d-110)), Rules, Costs, Log, Board as text, Flat board / 3D board, Rulebook ([as built](../06-application-features/tutorial-and-help.md#as-built-the-rulebook)), Close or Leave the game.
+- Menu (D-119, `game-menu.css`), in three parts. **Look up:** Scoreboard, Statistics ([what it shows](../06-application-features/game-history-and-summary.md#statistics-during-the-game-d-110)), Log, Costs, Rulebook ([as built](../06-application-features/tutorial-and-help.md#as-built-the-rulebook)), Game options. **Settings**, as quiet rows: volume, flat or 3D board (choosing one closes the menu), emotes or the computer's pace, and saving the map when the game is on a drawn one. **The way out:** Close or Leave game, and Resume. Sideways the first part stands beside the other two, upright above them.
 
 ## Game screen layout (portrait, 360 x 640 minimum)
 

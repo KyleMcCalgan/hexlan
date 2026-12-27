@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { GameEvent, GameView } from '@/engine';
 import { useSoundStore } from '@/stores';
 import type { Show } from './show';
-import { soundsFor } from './sounds';
+import { justBegun, soundsFor } from './sounds';
 
 /** Plays what happens in the game. Events that were there when the screen opened are not played. */
 export function useSounds(
@@ -24,6 +24,12 @@ export function useSounds(
     ))
       play(cue.name, cue.at);
   }, [events, view, play]);
+
+  // The board appears, also when the same screen goes on with another game. Resumed games have pieces already.
+  const begun = view !== null && justBegun(view);
+  useEffect(() => {
+    if (begun) play('start');
+  }, [begun, play]);
 
   // Cards make their sound when the first of them arrives, also when the player has skipped the dice.
   const arriving = show !== null && show.kind !== 'bought' && landed > 0 ? show.id : null;

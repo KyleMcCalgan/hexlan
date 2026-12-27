@@ -43,7 +43,7 @@ test('back in a game opens and closes the menu and never loses the game', async 
   const board = host.getByTestId('board');
   const menu = host.getByTestId('menu');
   await host.getByRole('button', { name: 'Menu' }).click();
-  await host.getByRole('button', { name: 'Flat board' }).click();
+  await host.getByRole('radio', { name: 'Flat' }).click();
   await expect(board).toHaveAttribute('data-renderer', 'flat');
   // Marks this very drawing of the board: a game that was built again would have a new one.
   await board.evaluate((el) => {

@@ -40,7 +40,7 @@ With emotes (D-117, 2026-12-27, `build:web`): first-load JS 248.0 KB gzip of 250
 | QR decoder WASM | ≤ 450 KB (lazy, cached) | Loaded when pairing starts; precached |
 | CSS (gzip) | ≤ 30 KB | |
 | Fonts | ≤ 150 KB total (subsetted, woff2) | |
-| Total precache | ≤ 10 MB (10,240 KiB) | Was 3 MB until D-102. Includes icons, sounds (≤ 160 KB, D-118), flat board pictures (≤ 150 KB), help images; not the 512 px icons |
+| Total precache | ≤ 10 MB (10,240 KiB) | Was 3 MB until D-102. Includes icons, sounds (≤ 170 KB, D-119), flat board pictures (≤ 150 KB), help images; not the 512 px icons |
 | APK size | ≤ 20 MB | |
 | Cold start to interactive (installed, mid-range Android) | ≤ 2.5 s | |
 | Cold start (older iPhone) | ≤ 3.5 s | |

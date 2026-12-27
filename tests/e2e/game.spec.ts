@@ -105,7 +105,7 @@ test('two players play the opening on the 3D board, roll and end turns', async (
   await roller.getByRole('button', { name: 'End turn' }).click({ force: true });
   await expect(roller.getByTestId('message')).toHaveText('Not your turn.');
 
-  // The log carries the story on both devices, and the board is there as text.
+  // The log carries the story on both devices.
   for (const p of [host, guest]) {
     await p.getByRole('button', { name: 'Menu' }).click();
     await p.getByRole('button', { name: 'Log' }).click();
@@ -282,7 +282,7 @@ test('the flat board moves under one finger and grows under two, and the page do
   await expect.poll(async () => (await offersSpots(host)) || (await offersSpots(guest))).toBe(true);
   const page = (await offersSpots(host)) ? host : guest;
   await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('button', { name: 'Flat board' }).click();
+  await page.getByRole('radio', { name: 'Flat' }).click();
   const board = page.getByTestId('board');
   await expect(board).toHaveAttribute('data-renderer', 'flat');
   const rect = async () => (await board.boundingBox()) ?? { x: 0, y: 0, width: 1, height: 1 };
@@ -678,12 +678,12 @@ test('the host sees a paused game with a Reconnect button when a player leaves',
 }) => {
   const { host, guest, close } = await startGame(browser);
   await guest.getByRole('button', { name: 'Menu' }).click();
-  await guest.getByRole('button', { name: 'Leave the game' }).click();
+  await guest.getByRole('button', { name: 'Leave game' }).click();
   // It asks first, so a slip of the finger does not stop everybody's game.
   await guest.getByRole('button', { name: 'Keep playing' }).click();
   await expect(host.getByTestId('pause')).toHaveCount(0);
   await guest.getByRole('button', { name: 'Menu' }).click();
-  await guest.getByRole('button', { name: 'Leave the game' }).click();
+  await guest.getByRole('button', { name: 'Leave game' }).click();
   await guest.getByTestId('leave').getByRole('button', { name: 'Leave the game' }).click();
   await expect(host.getByTestId('pause')).toBeVisible({ timeout: 15_000 });
   await expect(host.getByTestId('pause')).toContainText('Ben');
@@ -728,7 +728,7 @@ test('tells about a player and a tile, and says so when the host closes the game
 
   // The host ends it for everybody: the guest is told over the board, and can go home.
   await host.getByRole('button', { name: 'Menu' }).click();
-  await host.getByRole('button', { name: 'Close the game' }).click();
+  await host.getByRole('button', { name: 'Close game' }).click();
   await expect(host.getByTestId('leave')).toContainText('It is saved');
   await host.getByTestId('leave').getByRole('button', { name: 'Close the game' }).click();
   await expect(guest.getByTestId('closed')).toContainText('The host closed the game.', {
@@ -775,10 +775,10 @@ test('fits a 640 x 360 phone, is accessible, and falls back to the flat board wi
   }
   // The player can choose the flat board too, and come back.
   await host.getByRole('button', { name: 'Menu' }).click();
-  await host.getByRole('button', { name: 'Flat board' }).click();
+  await host.getByRole('radio', { name: 'Flat' }).click();
   await expect(host.getByTestId('board')).toHaveAttribute('data-renderer', 'flat');
   await host.getByRole('button', { name: 'Menu' }).click();
-  await host.getByRole('button', { name: '3D board' }).click();
+  await host.getByRole('radio', { name: '3D' }).click();
   await expect(host.getByTestId('board')).toHaveAttribute('data-ready', 'true', {
     timeout: 30_000,
   });

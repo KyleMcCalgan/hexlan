@@ -24,6 +24,12 @@ function livesOn(view: GameView, hex: string): boolean {
   );
 }
 
+/** Whether the game has just begun: nothing is on the board yet. */
+export const justBegun = (view: GameView): boolean =>
+  view.turn.phase === 'SETUP' &&
+  Object.keys(view.pieces.buildings).length === 0 &&
+  Object.keys(view.pieces.roads).length === 0;
+
 /** The sounds for these new events, each at most once. `view` is the game after them. */
 export function soundsFor(events: readonly GameEvent[], view: GameView): Cue[] {
   const cues = new Map<SoundName, number>();

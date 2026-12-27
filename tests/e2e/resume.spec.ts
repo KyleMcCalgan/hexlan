@@ -157,7 +157,7 @@ test('both apps are closed and opened again, and the same game goes on', async (
   // The host closes the game on purpose: the guest hears that it can go on later.
   await guest.setViewportSize(LANDSCAPE);
   await host.getByRole('button', { name: 'Menu' }).click();
-  await host.getByRole('button', { name: 'Close the game' }).click();
+  await host.getByRole('button', { name: 'Close game' }).click();
   await shot(host, 'leave');
   await host.getByTestId('leave').getByRole('button', { name: 'Close the game' }).click();
   await expect(guest.getByTestId('closed')).toContainText('The game is saved');

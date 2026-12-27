@@ -2,7 +2,6 @@ import { Suspense, lazy, useState, type ComponentProps, type ComponentType } fro
 import { t } from '@/i18n';
 import { Dialog } from '../components/Dialog';
 import { Waiting } from '../components/MenuPage';
-import type { BoardList as List } from './BoardList';
 import type { EventLog as Log } from './EventLog';
 import type { StatsPage as Stats } from './StatsPage';
 import type { SummaryDialog as Summary } from './SummaryDialog';
@@ -45,9 +44,6 @@ export const StatsPage = inWindow<ComponentProps<typeof Stats>>(() =>
 );
 export const EventLog = inWindow<ComponentProps<typeof Log>>(() =>
   import('./EventLog').then((m) => m.EventLog),
-);
-export const BoardList = inWindow<ComponentProps<typeof List>>(() =>
-  import('./BoardList').then((m) => m.BoardList),
 );
 
 type SummaryProps = ComponentProps<typeof Summary>;

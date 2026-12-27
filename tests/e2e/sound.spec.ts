@@ -53,6 +53,24 @@ test('the volume slider in the home menu is remembered, and silent at 0', async 
   if (audible) expect(await played(page)).toBe(0);
 });
 
+test('both phones play the start of a game once', async ({ browser }) => {
+  const { host, guest, close } = await startGame(browser, { size: SMALL, flatBoard: true });
+  const starts = (page: Page) =>
+    page.evaluate(
+      () =>
+        (Reflect.get(window, 'soundNames') as string[]).filter((name) => name === 'start').length,
+    );
+  for (const p of [host, guest]) await expect.poll(() => starts(p)).toBe(1);
+  await expect.poll(() => placeOne([host, guest], 0), { timeout: 15_000 }).toBe(true);
+  for (const p of [host, guest]) {
+    await expect.poll(() => pieceCount(p), { timeout: 15_000 }).toBe(1);
+    await p.getByRole('button', { name: 'Menu' }).click();
+    await p.getByRole('button', { name: 'Resume' }).click();
+    expect(await starts(p)).toBe(1);
+  }
+  await close();
+});
+
 test('a phone that had sound switched off starts the slider at 0', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('hexlan.sound', 'off');

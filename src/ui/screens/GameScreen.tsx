@@ -19,7 +19,7 @@ import { Bar } from '../components/Options';
 import { ComputerContext } from '../opponent/ComputerSign';
 import { Dialog } from '../components/Dialog';
 import { MenuPage, Waiting } from '../components/MenuPage';
-import { EmoteButton, EmoteSwitch } from '../emotes/EmoteButton';
+import { EmoteButton, EmoteSwitch, Smile } from '../emotes/EmoteButton';
 import { EmoteLayer } from '../emotes/on-demand';
 import { useEmotes } from '../emotes/use-emotes';
 import { HelpMark } from '../help/HelpMark';
@@ -39,7 +39,7 @@ import type { LitTile } from '../game/LitHex';
 import { CardStack, OpponentPills, QuickStats, ResourceTokens, TurnRibbon } from '../game/Hud';
 import { PlayerDetails } from '../game/PlayerDetails';
 import { Scoreboard } from '../game/Scoreboard';
-import { BoardList, EventLog, StatsPage, SummaryDialog, prepareSummary } from '../game/on-demand';
+import { EventLog, StatsPage, SummaryDialog, prepareSummary } from '../game/on-demand';
 import { ClosedPanel, PausePanel } from '../game/StatusPanels';
 import { TileCard } from '../game/TileCard';
 import { WonDialog } from '../game/WonDialog';
@@ -116,7 +116,7 @@ function Painted({ session }: { session: ActiveSession }) {
 }
 
 type PanelId =
-  'menu' | 'costs' | 'trade' | 'cards' | 'players' | 'player' | 'stats' | 'log' | 'list' | 'leave';
+  'menu' | 'costs' | 'trade' | 'cards' | 'players' | 'player' | 'stats' | 'log' | 'leave';
 /** What a player only reads: it can be opened at any time, also while the game waits for somebody. */
 const INFO: ReadonlySet<PanelId | null> = new Set<PanelId | null>([
   'menu',
@@ -125,7 +125,6 @@ const INFO: ReadonlySet<PanelId | null> = new Set<PanelId | null>([
   'stats',
   'costs',
   'log',
-  'list',
   'leave',
 ]);
 
@@ -973,101 +972,115 @@ function GameBody({
 
       {dialog === 'menu' ? (
         <Dialog game title={t('menu.title')} onClose={closePanel} testId="menu">
-          <div className="menu-grid">
-            <Button variant="primary" className="w-full" onClick={closePanel}>
-              <Art name="play" size={20} />
-              {t('menu.resume')}
-            </Button>
-            <Button onClick={open('players')}>
-              <Art name="star" size={22} />
-              {t('bar.players')}
-            </Button>
-            <Button onClick={open('stats')}>
-              <Art name="race" size={22} />
-              {t('stats.title')}
-            </Button>
-            <Button
-              onClick={() => {
-                setPanel(underMenu);
-                navigate('rules');
-              }}
-            >
-              <Art name="book" size={22} />
-              {t('menu.rules')}
-            </Button>
-            <Button onClick={open('costs')}>
-              <Art name="build" size={22} />
-              {t('menu.costs')}
-            </Button>
-            <Button onClick={open('log')}>
-              <Art name="scroll" size={22} />
-              {t('bar.log')}
-            </Button>
-            <Button onClick={open('list')}>
-              <Art name="list" size={20} />
-              {t('menu.boardText')}
-            </Button>
-            <Button
-              disabledReason={no3D ? t('menu.no3D') : undefined}
-              onClick={() => {
-                useBoardStore.getState().setChoice(flat ? '3d' : 'flat');
-                closePanel();
-              }}
-            >
-              <Art name="tiles" size={22} />
-              {t(flat || no3D ? 'menu.board3D' : 'menu.boardFlat')}
-            </Button>
-            <VolumeSlider />
-            {computer ? null : (
-              <EmoteSwitch
-                label={t('emotes.title')}
-                on={emotes.on}
-                onChange={useEmoteStore.getState().setOn}
-              />
-            )}
-            {computer ? (
-              <div className="menu-pace">
-                <Bar
-                  label={t('computer.pace')}
-                  value={pace}
-                  options={(['normal', 'fast'] as const).map((value) => ({
-                    value,
-                    text: t(`computer.pace.${value}`),
-                  }))}
-                  onChange={(v) => {
-                    choosePace(v as Pace);
+          <div className="game-menu">
+            <section>
+              <h3 className="menu-head">{t('menu.lookUp')}</h3>
+              <div className="menu-grid">
+                <Button onClick={open('players')}>
+                  <Art name="star" size={22} />
+                  {t('bar.players')}
+                </Button>
+                <Button onClick={open('stats')}>
+                  <Art name="race" size={22} />
+                  {t('stats.title')}
+                </Button>
+                <Button onClick={open('log')}>
+                  <Art name="scroll" size={22} />
+                  {t('bar.log')}
+                </Button>
+                <Button onClick={open('costs')}>
+                  <Art name="build" size={22} />
+                  {t('menu.costs')}
+                </Button>
+                <Button
+                  onClick={() => {
+                    setPanel(underMenu);
+                    navigate('help');
                   }}
-                />
+                >
+                  <HelpMark size={22} />
+                  {t('help.title')}
+                </Button>
+                <Button
+                  onClick={() => {
+                    setPanel(underMenu);
+                    navigate('rules');
+                  }}
+                >
+                  <Art name="book" size={22} />
+                  {t('menu.rules')}
+                </Button>
               </div>
-            ) : null}
-          </div>
-          {/* Beside the way out, so that a drawn map does not make the menu higher than a small phone. */}
-          <div className={drawn === undefined ? 'menu-grid' : 'menu-grid grid-cols-3'}>
-            {drawn === undefined ? null : <KeepMap map={drawn} />}
-            {/* Upright all buttons stand in pairs. The emotes and a drawn map each bring one more. */}
-            <div
-              className={
-                upright && computer === (drawn === undefined) ? 'col-span-2 grid' : 'contents'
-              }
-            >
-              <Button
-                onClick={() => {
-                  setPanel(underMenu);
-                  navigate('help');
-                }}
-              >
-                <HelpMark size={22} />
-                {t('help.title')}
-              </Button>
-            </div>
-            <Button
-              variant="danger"
-              className="w-full"
-              onClick={over || status === 'closed' ? goHome : open('leave')}
-            >
-              <Art name="door" size={22} />
-              {closes ? t('game.close') : t('game.leave')}
-            </Button>
+            </section>
+            <section>
+              <h3 className="menu-head">{t('menu.settings')}</h3>
+              <div className="card-row menu-set">
+                <VolumeSlider />
+                <div className="menu-row">
+                  <Art name="tiles" size={22} />
+                  <Bar
+                    label={t('menu.board')}
+                    note={no3D ? t('menu.no3D') : undefined}
+                    locked={no3D}
+                    value={flat || no3D ? 'flat' : '3d'}
+                    options={[
+                      { value: 'flat', text: t('menu.boardIsFlat') },
+                      { value: '3d', text: t('menu.boardIs3D') },
+                    ]}
+                    onChange={(v) => {
+                      useBoardStore.getState().setChoice(v === '3d' ? '3d' : 'flat');
+                      // So that the board can be seen at once.
+                      closePanel();
+                    }}
+                  />
+                </div>
+                {computer ? (
+                  <div className="menu-row">
+                    <Art name="clock" size={22} />
+                    <Bar
+                      label={t('computer.pace')}
+                      value={pace}
+                      options={(['normal', 'fast'] as const).map((value) => ({
+                        value,
+                        text: t(`computer.pace.${value}`),
+                      }))}
+                      onChange={(v) => {
+                        choosePace(v as Pace);
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <div className="menu-row">
+                    <Smile size={22} />
+                    <EmoteSwitch
+                      label={t('emotes.title')}
+                      on={emotes.on}
+                      onChange={useEmoteStore.getState().setOn}
+                    />
+                  </div>
+                )}
+                {drawn === undefined ? null : (
+                  <div className="menu-row">
+                    <Art name="path" size={22} />
+                    <span className="grow">{t('menu.map')}</span>
+                    <KeepMap map={drawn} short />
+                  </div>
+                )}
+              </div>
+              <div className="menu-out">
+                <Button
+                  variant="danger"
+                  onClick={over || status === 'closed' ? goHome : open('leave')}
+                >
+                  <Art name="door" size={20} />
+                  {t(closes ? 'menu.close' : 'menu.leave')}
+                </Button>
+                <Button variant="primary" onClick={closePanel}>
+                  <Art name="play" size={20} />
+                  {t('menu.resume')}
+                </Button>
+              </div>
+            </section>
           </div>
         </Dialog>
       ) : null}
@@ -1126,11 +1139,6 @@ function GameBody({
       {dialog === 'log' ? (
         <Dialog game title={t('log.title')} onClose={closePanel}>
           <EventLog view={view} events={events} />
-        </Dialog>
-      ) : null}
-      {dialog === 'list' ? (
-        <Dialog game title={t('board.listTitle')} onClose={closePanel}>
-          <BoardList view={view} />
         </Dialog>
       ) : null}
       {dialog === 'pause' ? (
