@@ -134,7 +134,7 @@ test('starts in three taps, is played, left and resumed', async ({ page }, info)
   await pace.getByRole('radio', { name: 'Fast' }).check();
   await expect(pace.getByRole('radio', { name: 'Fast' })).toBeChecked();
   await shot(page, '5-menu-pace');
-  await menu.getByRole('button', { name: 'Leave the game' }).click();
+  await menu.getByRole('button', { name: 'Leave game' }).click();
   const leave = page.getByTestId('leave');
   await expect(leave).toContainText('The game is saved. You can go on from the home screen.');
   await expect(leave).not.toContainText('others');

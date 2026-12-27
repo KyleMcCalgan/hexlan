@@ -139,10 +139,6 @@
     bottom: -4px;
   }
 
-  .menu-grid > .menu-pace {
-    grid-column: 1 / -1;
-  }
-
   /* Without the box for the number of players the points stand alone. */
   .rules-main > .rules-box:nth-child(2):last-child {
     grid-column: 1 / -1;
@@ -158,29 +154,6 @@
   .dialog:has(.opponent-step) .dialog-title h2 {
     padding-inline: 10px;
     white-space: nowrap;
-  }
-
-  /* Held sideways on a phone there is no room for a fifth line in the game menu: three buttons to a line. */
-  @media (orientation: landscape) and (max-height: 540px) {
-    .dialog:has(.menu-grid) {
-      --dialog-width: 600px;
-    }
-    .menu-grid:first-child {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    /* Beside the volume. */
-    .menu-grid > .menu-pace {
-      grid-column: span 2;
-    }
-    .menu-pace .bar-row {
-      padding-block: 2px;
-    }
-  }
-  /* In two columns the volume has a line of its own, so that no button stands alone. */
-  @media (orientation: landscape) and (min-height: 541px) {
-    .menu-grid > .volume:not(:has(+ .emote-switch)) {
-      grid-column: 1 / -1;
-    }
   }
 
   /* Upright, "Play again" has a line of its own above the other two ways on. */

@@ -221,7 +221,7 @@ test('a game on sixty tiles: everything in sight, zoom, and a road where it was 
 
   // The flat board shows the same, and a tap beside a small spot means that spot.
   await host.getByRole('button', { name: 'Menu' }).click();
-  await host.getByRole('button', { name: 'Flat board' }).click();
+  await host.getByRole('radio', { name: 'Flat' }).click();
   const flat = host.locator('[data-renderer="flat"]');
   await expect(flat.locator('[data-hex]')).toHaveCount(60);
   await expect(flat.getByTestId('road')).toHaveCount(roads + 1);
@@ -247,7 +247,7 @@ test('islands and lakes on both boards', async ({ browser }, info) => {
     );
     await shot(host, `game-${shape}`, WIDE);
     await host.getByRole('button', { name: 'Menu' }).click();
-    await host.getByRole('button', { name: 'Flat board' }).click();
+    await host.getByRole('radio', { name: 'Flat' }).click();
     const flat = host.locator('[data-renderer="flat"]');
     await expect(flat.getByTestId('harbour')).toHaveCount(ports.length);
     await shot(host, `flat-${shape}`, [[844, 390]]);
@@ -263,7 +263,7 @@ test('upright, a long map is turned on the flat board and a first tap on its tin
   const { host, close } = await resumed(browser, 'strip');
   await host.setViewportSize(PORTRAIT);
   await host.getByRole('button', { name: 'Menu' }).click();
-  await host.getByRole('button', { name: 'Flat board' }).click();
+  await host.getByRole('radio', { name: 'Flat' }).click();
   const flat = host.locator('[data-renderer="flat"]');
   await expect(flat).toHaveAttribute('data-turned', 'true');
   const tile = flat.locator('[data-hex] polygon').first();

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hexlan game menu</title>
+<meta name="claude:search" content="Interactive mockups of a calmer in-game menu for the board game Hexlan: three layouts beside today's menu, on phone screens held upright or sideways, with switches for different kinds of game. Also four short sounds to choose from for the start of a game. Blue sea background with cream panels and glossy game buttons.">
+<!-- A mockup only: nothing in the game uses it. Artwork and sounds are original and made in code. Fonts: Bagel Fat One and Nunito (OFL). Built from page.html by build.py. -->
+<style>
+/*FONTS*/
+:root{color-scheme:light;--ink:#1f2a33;--soft:#3e4b56;--c50:#fffaf0;--c100:#fdf0da;--c200:#f3dfbf;--c300:#dcc096;--gold:#fbc02a;--goldd:#a86b00;--pine:#07343a;--red:#c22d1a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0b4488;color:var(--c50);font:600 16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Bagel Fat One',Nunito,sans-serif;font-weight:400;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,46px)}h2{font-size:clamp(25px,4vw,32px)}h3{font-size:21px}
+p{margin:6px 0 0;max-width:66ch}
+section{padding:clamp(22px,3vw,40px) max(16px,calc((100vw - 1240px)/2))}
+.sea{background:radial-gradient(ellipse at 45% 20%,#2b8fdb,#1268b8 55%,#0b4488)}
+.paper{background:var(--c100);color:var(--ink)}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.paper :focus-visible,.phone :focus-visible{outline-color:var(--ink)}
+
+/* the game's own glossy button */
+.b{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:4px 14px;border:2px solid var(--pine);border-radius:22px;background:linear-gradient(#1f8f8a,#14716f 50%,#0e5557);box-shadow:inset 0 2px 1px #ffffff80,inset 0 -3px 2px #00000038,0 3px 0 var(--pine),0 5px 8px #00000038;color:var(--c50);font:400 16px/1.1 'Bagel Fat One',Nunito,sans-serif}
+.b:active{transform:translateY(2px)}
+.b.gold,.b[aria-pressed=true]{color:var(--ink);background:linear-gradient(#ffe583,#fbc02a 50%);border-color:var(--goldd);box-shadow:inset 0 2px 1px #ffffff80,inset 0 -3px 2px #00000038,0 3px 0 var(--goldd),0 5px 8px #00000038}
+.b.red{background:linear-gradient(#ec6a55,#c22d1a 50%);border-color:#83190c;box-shadow:inset 0 2px 1px #ffffff80,inset 0 -3px 2px #00000038,0 3px 0 #83190c,0 5px 8px #00000038}
+.b svg,.i svg{flex:none}
+
+.tools{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:16px}
+.tools>div{display:flex;flex-wrap:wrap;gap:8px}
+.wall{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,272px),1fr));gap:32px 20px;margin-top:24px}
+.wall.side{grid-template-columns:repeat(auto-fit,minmax(min(100%,500px),1fr))}
+.opt{display:flex;flex-direction:column}
+.opt p{font-size:15px;line-height:1.4;margin:4px 0 12px;flex:1}
+.case{width:100%;background:#04162b;border-radius:26px;padding:7px;box-shadow:0 14px 34px #03193c8c}
+.fit{overflow:hidden;border-radius:19px;position:relative}
+
+/* the phone: 360 x 640 or 640 x 360, scaled to its column */
+.phone{position:absolute;top:0;left:0;width:360px;height:640px;transform-origin:0 0;background-size:100% 100%;color:var(--ink);font-size:16px;line-height:1.4;user-select:none}
+.side .phone{width:640px;height:360px}
+.veil{position:absolute;inset:0;background:#04162c8c}
+.dlg{position:absolute;left:24px;right:24px;bottom:8px;padding:24px 6px 6px;border:3px solid #14716f;border-radius:22px;background:var(--c100);box-shadow:0 0 0 2px var(--pine),0 10px 24px #0006}
+.side .dlg{left:106px;right:20px;bottom:auto;top:50%;transform:translateY(calc(-50% + 9px))}
+.rib{position:absolute;top:-18px;left:50%;transform:translateX(-50%);padding:3px 24px 4px;border:2px solid var(--gold);border-radius:14px;background:linear-gradient(#14716f,#07343a 70%);box-shadow:inset 0 1px 1px #ffffff80,0 0 0 2px var(--pine),0 4px 6px #00000038;color:var(--c50);font:400 18px/1.25 'Bagel Fat One'}
+.x{position:absolute;top:-20px;right:-12px;width:48px;padding:0;border-radius:99px}
+.body{display:flex;flex-direction:column;gap:9px;padding:6px 8px 8px}
+.side .body{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:8px 14px}
+.side .right{display:flex;flex-direction:column;gap:8px}
+.upr .right{display:contents}
+.foot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.side .foot{margin-top:auto}
+.foot .b{padding-inline:8px}
+
+/* settings: rows with a hairline between them */
+.set{border:1px solid var(--c300);border-radius:14px;background:var(--c50);box-shadow:0 1px 2px #00000038}
+.r{display:flex;align-items:center;gap:8px;min-height:48px;padding:1px 6px 1px 11px;font-weight:800;font-size:15px}
+.r+.r{border-top:1px solid var(--c200)}
+.r>svg{color:#14716f;flex:none}
+.r>span{flex:1;white-space:nowrap}
+.seg{display:flex;border:2px solid var(--c300);border-radius:10px;background:var(--c100)}
+.seg button,.mini{border:0;background:none;min-height:40px;padding:0 9px;border-radius:8px;font-weight:800;font-size:14px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:linear-gradient(#ffe583,#fbc02a);box-shadow:inset 0 0 0 2px var(--goldd)}
+.mini{border:2px solid var(--c300);border-radius:10px;min-height:44px}
+.sw{position:relative;border:0;background:none;width:58px;height:44px;padding:0;flex:none}
+.sw::before{content:'';position:absolute;left:6px;top:9px;width:46px;height:26px;border-radius:99px;border:2px solid #3f4447;background:#63696d}
+.sw::after{content:'';position:absolute;left:9px;top:12px;width:20px;height:20px;border-radius:99px;background:var(--c50);transition:transform .16s}
+.sw[aria-checked=true]::before{border-color:var(--goldd);background:var(--gold)}
+.sw[aria-checked=true]::after{transform:translateX(20px)}
+.r input{flex:1;height:44px;margin:0;appearance:none;background:none;cursor:pointer}
+.r input::-webkit-slider-runnable-track{height:12px;border-radius:9px;background:linear-gradient(90deg,var(--gold) var(--f),var(--c200) var(--f));box-shadow:inset 0 0 0 1px var(--c300)}
+.r input::-moz-range-track{height:12px;border-radius:9px;background:linear-gradient(90deg,var(--gold) var(--f),var(--c200) var(--f));box-shadow:inset 0 0 0 1px var(--c300)}
+.r input::-webkit-slider-thumb{appearance:none;width:28px;height:28px;margin-top:-8px;border-radius:99px;border:2px solid var(--goldd);background:linear-gradient(#fffaf0,#ffe583 45%,#fbc02a);box-shadow:0 2px 4px #00000038}
+.r input::-moz-range-thumb{box-sizing:border-box;width:28px;height:28px;border-radius:99px;border:2px solid var(--goldd);background:linear-gradient(#fffaf0,#ffe583 45%,#fbc02a)}
+
+/* A: headings with a line, the buttons as they are */
+.hd{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px;line-height:1.2;color:var(--soft)}
+.hd::after{content:'';flex:1;height:2px;border-radius:2px;background:var(--c300)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.two .b{padding-inline:6px;font-size:15px}
+.A .left{display:flex;flex-direction:column;gap:8px}
+
+/* B: pictures */
+.pics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.i{border:1px solid var(--c300);background:var(--c50);color:var(--ink);font-weight:800}
+.pics .i{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:86px;padding:6px 2px;border-radius:16px;box-shadow:0 2px 0 var(--c300);font-size:14px;line-height:1.15}
+.pics .i svg{color:#14716f}
+.i:active{background:var(--c200)}
+.side .pics{grid-template-rows:1fr 1fr;height:100%}
+.quit{border:0;background:none;color:var(--red);font:400 16px/1.1 'Bagel Fat One';min-height:48px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 4px}
+.B .foot,.C .foot{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
+
+/* C: a list */
+.list .i{display:flex;width:100%;align-items:center;gap:10px;min-height:44px;padding:0 10px;border:0;background:none;text-align:left;font-size:16px}
+.list .i+.i{border-top:1px solid var(--c200)}
+.list .i>svg{color:#14716f}
+.list .i>span{flex:1}
+.list .i>svg:last-child{color:var(--c300)}
+.side .list{align-self:start}
+
+/* sideways there is less room across */
+.side .r>svg,.side .foot .b.red svg,.side .quit svg{display:none}
+.side .quit,.side .foot .b{white-space:nowrap}
+.side .pics .i{font-size:13px}
+.side .r{gap:5px;padding-left:9px}.side .seg button,.side .mini{padding-inline:7px}
+.side .A .two{flex:1}
+
+/* sounds */
+.snd{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:18px 28px;margin:18px 0 24px}
+.snd p{font-size:15px;line-height:1.4;margin:8px 0 0}
+.snd .b{width:100%;min-height:58px;font-size:18px}
+.now{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media(prefers-reduced-motion:reduce){.sw::after{transition:none}.b:active{transform:none}}
+</style>
+</head>
+<body>
+<section class="sea">
+  <h1>A calmer game menu</h1>
+  <p>Today eleven controls share one size and one colour. All three mockups sort them into things to look up, settings, and the way out. The two board buttons become one line. Sliders and switches work.</p>
+  <div class="tools">
+    <div role="group" aria-label="How the phone is held"><button class="b" id="upr" aria-pressed="true">Upright</button><button class="b" id="side" aria-pressed="false">Sideways</button></div>
+    <div role="group" aria-label="Kind of game"><button class="b" id="friends" aria-pressed="true">With friends</button><button class="b" id="computer" aria-pressed="false">Against the computer</button><button class="b" id="map" aria-pressed="false">On a drawn map</button></div>
+  </div>
+  <div class="wall" id="wall"></div>
+</section>
+<section class="paper">
+  <h2>When a game starts</h2>
+  <p>Each plays once on every phone as the board appears, not when a saved game is resumed. All are shorter than two seconds.</p>
+  <div class="snd" id="snd"></div>
+  <div class="now" id="now"><b>In the game already, to compare:</b></div>
+</section>
+<script>
+{
+const D = /*DATA*/{};
+const $ = (id) => document.getElementById(id);
+const S = { side: false, kind: 'friends', board: 'Flat', emotes: true, pace: 'Normal', vol: 80 };
+const svg = (p, n = 22) => `<svg viewBox="0 0 48 48" width="${n}" height="${n}" fill="none" aria-hidden="true">${p}</svg>`;
+// The pictures of src/ui/art/Art.tsx.
+const P = {
+  star: '<path d="M24 4l6 13 14 1.6-10.5 9.6 3 14L24 35l-12.5 7.2 3-14L4 18.6 18 17z" fill="#ffcb2e" stroke="#8a5a00" stroke-width="2.4" stroke-linejoin="round"/>',
+  race: '<g stroke-linecap="round" stroke-linejoin="round"><path d="M5 42h38" stroke="#c9b48c" stroke-width="3"/><path d="M6 35h11V24h11V12h14" stroke="#12181d" stroke-width="8"/><path d="M6 35h11V24h11V12h14" stroke="#ffcb2e" stroke-width="4.6"/><circle cx="41" cy="12" r="5" fill="#d2402b" stroke="#12181d" stroke-width="1.6"/></g>',
+  book: '<path d="M24 12c-5-4-11-5-18-4v29c7-1 13 0 18 4 5-4 11-5 18-4V8c-7-1-13 0-18 4zM24 12v28" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>',
+  build: '<g transform="rotate(38 24 24)" stroke-linejoin="round" stroke-width="1.4"><rect x="20.5" y="17" width="7" height="28" rx="3" fill="#d99a55" stroke="#6b3d17"/><path d="M10 6h22l7 6-3 1-4-1v6H10z" fill="#e8ecee" stroke="#4a5156"/></g>',
+  scroll: '<g stroke-linejoin="round" stroke="#8a5a2a" stroke-width="1.6"><path d="M12 8h25v30H12z" fill="#fbe6b8"/><path d="M12 4h25a4 4 0 0 1 0 8H12a4 4 0 0 1 0-8zM10 36h25a4 4 0 0 1 0 8H10a4 4 0 0 1 0-8z" fill="#f0cf95"/><path d="M17 18h15M17 23h15M17 28h9" stroke="#b98d55" stroke-width="2" stroke-linecap="round"/><path d="M29 34l-2 11 5-3 5 3-2-11z" fill="#a3271a" stroke="#6f140b"/><circle cx="32" cy="32" r="5.5" fill="#d2402b" stroke="#6f140b"/></g>',
+  help: '<g stroke="currentColor" stroke-width="4.4" stroke-linecap="round"><circle cx="24" cy="24" r="19"/><path d="M18 19.5a6 6 0 1 1 9 5.2c-2 1.2-3 2.3-3 4.3"/><path d="M24 35v.1" stroke-width="5.4"/></g>',
+  tiles: '<path d="M24 4l9 5v10l-9 5-9-5V9zM14 23l9 5v10l-9 5-9-5V28zM34 23l9 5v10l-9 5-9-5V28z" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>',
+  sound: '<path d="M6 18h9l12-10v32L15 30H6z" fill="currentColor"/><path d="M33 17q5 7 0 14M38 11q10 13 0 26" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',
+  smile: '<path d="M24 5C37 5 45 12 45 22S37 40 24 40c-2 0-5 0-7-1l-9 6 2-10C5 32 3 27 3 22 3 12 11 5 24 5z" fill="currentColor"/><circle cx="17" cy="19" r="3.4" fill="#fffaf0"/><circle cx="31" cy="19" r="3.4" fill="#fffaf0"/><path d="M15 27q9 8 18 0" stroke="#fffaf0" stroke-width="3.6" stroke-linecap="round"/>',
+  clock: '<circle cx="24" cy="24" r="19" stroke="currentColor" stroke-width="4.4"/><path d="M24 13v12l8 5" stroke="currentColor" stroke-width="4.4" stroke-linecap="round"/>',
+  play: '<path d="M14 8l26 16-26 16z" fill="currentColor"/>',
+  door: '<path d="M20 8H8v32h12M18 24h22M32 15l9 9-9 9" stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  cross: '<path d="M12 12l24 24M36 12L12 36" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>',
+  chev: '<path d="M18 10l14 14-14 14" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>',
+};
+const LOOK = [['star', 'Scoreboard'], ['race', 'Statistics'], ['scroll', 'Log'], ['build', 'Costs'], ['help', 'Rulebook'], ['book', 'Game options']];
+const seg = (key, all) => `<div class="seg">${all.map((v) => `<button data-set="${key}" data-v="${v}" aria-pressed="${S[key] === v}">${v}</button>`).join('')}</div>`;
+const settings = () => `<div class="set">
+  <label class="r">${svg(P.sound)}Volume<input type="range" min="0" max="100" step="5" value="${S.vol}" style="--f:${S.vol}%"></label>
+  <div class="r">${svg(P.tiles)}<span>Board</span>${seg('board', ['Flat', '3D'])}<button class="mini">As text</button></div>
+  ${S.kind === 'computer' ? `<div class="r">${svg(P.clock)}<span>Pace</span>${seg('pace', ['Normal', 'Fast'])}</div>`
+    : `<div class="r">${svg(P.smile)}<span>Emotes</span><button class="sw" role="switch" aria-label="Emotes" aria-checked="${S.emotes}"></button></div>`}
+  ${S.kind === 'map' ? `<div class="r">${svg(P.star)}<span>This map</span><button class="mini">Keep it</button></div>` : ''}</div>`;
+const resume = `<button class="b gold">${svg(P.play, 20)}Resume</button>`;
+const quit = `<button class="quit">${svg(P.door, 20)}Close game</button>`;
+const OPTIONS = [
+  { k: 'A', name: 'A. Dividers', text: 'Closest to today. The same green buttons under headings with a line; the settings become quiet rows.',
+    left: () => `<div class="hd">Look up</div><div class="two">${LOOK.map(([i, n]) => `<button class="b">${svg(P[i])}${n}</button>`).join('')}</div>`,
+    right: () => `<div class="hd">Settings</div>${settings()}<div class="foot"><button class="b red">${svg(P.door, 20)}Close game</button>${resume}</div>` },
+  { k: 'B', name: 'B. Pictures', text: 'Our pick. Large pictures on cream, found at a glance. Only Resume shines, and leaving is a quiet red.',
+    left: () => `<div class="pics">${LOOK.map(([i, n]) => `<button class="i">${svg(P[i], 36)}${n}</button>`).join('')}</div>`,
+    right: () => `${settings()}<div class="foot">${quit}${resume}</div>` },
+  { k: 'C', name: 'C. List', text: 'The calmest to read, like the settings of a phone. It is also the tallest, so it hides most of the board.',
+    left: () => `<div class="set list">${LOOK.map(([i, n]) => `<button class="i">${svg(P[i], 24)}<span>${n}</span>${svg(P.chev, 16)}</button>`).join('')}</div>`,
+    right: () => `${settings()}<div class="foot">${quit}${resume}</div>` },
+];
+const shot = () => D.shots[S.side ? 'side' : 'up'];
+const phone = (o) => `<div class="phone" style="background-image:url(${shot()})"><div class="veil"></div>
+  <div class="dlg ${o.k}"><div class="rib">Menu</div><button class="b red x" aria-label="Close">${svg(P.cross, 20)}</button>
+  <div class="body"><div class="left">${o.left()}</div><div class="right">${o.right()}</div></div></div></div>`;
+const wall = $('wall');
+function size() {
+  for (const f of wall.querySelectorAll('.fit')) {
+    const [w, h] = S.side ? [640, 360] : [360, 640], k = f.clientWidth / w;
+    f.style.height = `${h * k}px`;
+    f.firstElementChild.style.transform = `scale(${k})`;
+  }
+}
+function draw() {
+  wall.className = `wall ${S.side ? 'side' : 'upr'}`;
+  const now = { name: 'Today', text: 'With friends, as it is in version 0.7.0.' };
+  wall.innerHTML = [...OPTIONS, now].map((o) => `<div class="opt"><h3>${o.name}</h3><p>${o.text}</p><div class="case"><div class="fit">${o.k ? phone(o)
+    : `<div class="phone" role="img" aria-label="Today's menu" style="background-image:url(${D.shots[S.side ? 'side-now' : 'up-now']})"></div>`}</div></div></div>`).join('');
+  for (const id of ['friends', 'computer', 'map']) $(id).setAttribute('aria-pressed', S.kind === id);
+  $('upr').setAttribute('aria-pressed', !S.side);
+  $('side').setAttribute('aria-pressed', S.side);
+  size();
+}
+for (const id of ['friends', 'computer', 'map']) $(id).onclick = () => { S.kind = id; draw(); };
+$('upr').onclick = () => { S.side = false; draw(); };
+$('side').onclick = () => { S.side = true; draw(); };
+// All phones share the settings; only what changed is updated, so that focus and scrolling stay.
+wall.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (b?.dataset.set) {
+    S[b.dataset.set] = b.dataset.v;
+    for (const x of wall.querySelectorAll(`[data-set=${b.dataset.set}]`)) x.setAttribute('aria-pressed', x.dataset.v === b.dataset.v);
+  } else if (b?.classList.contains('sw')) {
+    S.emotes = !S.emotes;
+    for (const x of wall.querySelectorAll('.sw')) x.setAttribute('aria-checked', S.emotes);
+  }
+});
+wall.addEventListener('input', (e) => {
+  S.vol = Number(e.target.value);
+  for (const x of wall.querySelectorAll('input')) { x.value = S.vol; x.style.setProperty('--f', `${S.vol}%`); }
+});
+const resizer = new ResizeObserver(size);
+resizer.observe(wall);
+draw();
+
+let audio = null, playing = null;
+const buffers = {};
+async function play(name) {
+  try {
+    audio ??= new AudioContext();
+    if (audio.state !== 'running') await audio.resume();
+    buffers[name] ??= await audio.decodeAudioData(Uint8Array.from(atob(D.sounds[name]), (c) => c.charCodeAt(0)).buffer);
+    playing?.stop();
+    playing = audio.createBufferSource();
+    playing.buffer = buffers[name];
+    playing.connect(audio.destination);
+    playing.start();
+  } catch (error) { console.error(error); }
+}
+const SOUNDS = [
+  ['tiles', 'Laying the tiles', 'Six wooden tiles go down, then a warm chord. Our pick: it is the board being set up.'],
+  ['drum', 'Island drum', 'Two drum beats and a call upwards. The liveliest, and the closest to the sounds for awards and winning.'],
+  ['shell', 'Sea shell', 'A shell blown on the beach while a wave runs out. The most of a scene, and the softest start.'],
+  ['bell', "Ship's bell", 'Struck twice over a wave. Short and clear, also on a small speaker.'],
+];
+$('snd').innerHTML = SOUNDS.map(([k, n, t]) => `<div><button class="b" data-play="${k}">${svg(P.play, 20)}${n}</button><p>${t}</p></div>`).join('');
+$('now').insertAdjacentHTML('beforeend', [['turn', 'Your turn'], ['award', 'Award'], ['win', 'Winner']].map(([k, n]) => `<button class="b" data-play="now-${k}">${n}</button>`).join(''));
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-play]'); if (b) play(b.dataset.play); });
+}
+</script>
+</body>
+</html>

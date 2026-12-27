@@ -1,0 +1,143 @@
+/*
+ * The menu of a game (D-119): what can be looked up, the settings in quiet rows, and the way out, each apart from the
+ * others. Upright they stand under each other, sideways the first beside the other two.
+ */
+@layer components {
+  .game-menu,
+  .game-menu > section {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .menu-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--color-ink-700);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  .menu-head::after {
+    height: 2px;
+    flex: 1;
+    border-radius: var(--radius-full);
+    background: var(--color-cream-300);
+    content: '';
+  }
+  .menu-grid,
+  .menu-out {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .menu-grid .btn,
+  .menu-out .btn {
+    width: 100%;
+    height: 100%;
+    padding-inline: 6px;
+  }
+  .menu-grid .btn {
+    font-size: 15px;
+  }
+
+  /* The settings: the controls of the other pages without their boxes, a thin line between them. */
+  .menu-set > * + * {
+    border-top: 1px solid var(--color-cream-200);
+  }
+  .menu-set,
+  .menu-set :is(.volume-name, .emote-switch) {
+    font-family: var(--font-body);
+    font-size: 15px;
+    font-weight: 800;
+  }
+  .menu-row,
+  .menu-set > .volume {
+    display: flex;
+    min-height: 48px;
+    align-items: center;
+    gap: 8px;
+    padding: 1px 6px 1px 11px;
+  }
+  .menu-row > svg,
+  .menu-set .volume-name > svg {
+    flex: none;
+    color: var(--color-pine-600);
+  }
+  .menu-row > .smile {
+    --face: var(--color-pine-600);
+    --lines: var(--color-cream-50);
+  }
+  .menu-set > .volume {
+    border-width: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+  }
+  .menu-set > .volume + * {
+    border-top: 1px solid var(--color-cream-200);
+  }
+  .menu-set .volume-name {
+    flex-direction: row;
+    gap: 8px;
+  }
+  .menu-set .volume input {
+    --rest: var(--color-cream-300);
+  }
+  .menu-row > :is(.card-row, .emote-switch) {
+    min-width: 0;
+    min-height: 46px;
+    flex: 1;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: none;
+    box-shadow: none;
+    color: inherit;
+  }
+  .menu-row > .bar-row {
+    flex-wrap: nowrap;
+  }
+  .menu-row .map-kept {
+    min-height: 46px;
+    padding-right: 4px;
+  }
+
+  @media (orientation: landscape) {
+    .dialog:has(.game-menu) {
+      --dialog-width: 580px;
+    }
+    .game-menu {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .menu-grid {
+      flex: 1;
+    }
+    .menu-out {
+      margin-top: auto;
+    }
+  }
+  /* There is less room across on a phone held sideways. */
+  @media (orientation: landscape) and (max-width: 700px) {
+    .menu-row > svg,
+    .menu-set .volume-name > svg,
+    .menu-out .btn-danger > svg {
+      display: none;
+    }
+    .menu-row,
+    .menu-set > .volume {
+      padding-left: 9px;
+    }
+    .menu-grid .btn {
+      font-size: var(--text-sm);
+    }
+    .menu-row .bar label {
+      padding-inline: 6px;
+    }
+  }
+}

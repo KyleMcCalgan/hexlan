@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameEvent, GameView } from '@/engine';
-import { soundsFor } from '../../src/ui/game/sounds';
+import { justBegun, soundsFor } from '../../src/ui/game/sounds';
 
 const view = (over: Partial<GameView['turn']> = {}, winner: GameView['winner'] = null) =>
   ({ forSeat: 's0', winner, turn: { phase: 'MAIN', activeSeat: 's0', ...over } }) as GameView;
@@ -9,6 +9,17 @@ const names = (events: object[], v = view()) =>
     events.map((e) => ({ version: 1, ...e }) as GameEvent),
     v,
   ).map((c) => c.name);
+
+describe('justBegun', () => {
+  const at = (phase: string, buildings = {}, roads = {}) =>
+    justBegun({ turn: { phase }, pieces: { buildings, roads } } as unknown as GameView);
+  it('is true until the first piece, and never in a resumed game', () => {
+    expect(at('SETUP')).toBe(true);
+    expect(at('SETUP', { 'v0,0N': { seat: 's0', kind: 'settlement' } })).toBe(false);
+    expect(at('SETUP', {}, { x: 's0' })).toBe(false);
+    expect(at('MAIN')).toBe(false);
+  });
+});
 
 describe('soundsFor', () => {
   it('rolls the dice, and rings the bells on a 7 once they lie still', () => {

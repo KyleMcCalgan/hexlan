@@ -33,7 +33,7 @@
     --track: linear-gradient(
       90deg,
       var(--color-gold-500) var(--filled),
-      var(--color-pine-900) var(--filled)
+      var(--rest, var(--color-pine-900)) var(--filled)
     );
     width: 100%;
     min-width: 0;

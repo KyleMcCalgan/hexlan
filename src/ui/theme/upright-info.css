@@ -10,24 +10,6 @@
       margin-bottom: 0;
     }
 
-    /* The menu: the way back into the game comes last, the way out just above it. */
-    .upright [data-testid='menu'] .dialog-body {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      align-content: start;
-    }
-    .upright [data-testid='menu'] :is(.menu-grid, .contents) {
-      display: contents;
-    }
-    .upright [data-testid='menu'] .menu-grid:first-child > :first-child {
-      order: 2;
-      grid-column: 1 / -1;
-    }
-    .upright [data-testid='menu'] .dialog-body > :last-child > :last-child {
-      order: 1;
-      grid-column: 1 / -1;
-    }
-
     .upright
       :is([data-testid='leave'] .dialog-body, [data-testid='pause'], [data-testid='closed'])
       > div:last-child {

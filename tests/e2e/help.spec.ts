@@ -140,7 +140,7 @@ test('a player looks up a rule in a running game and finds the game as it was', 
   // The mark on the flat board is there afterwards only if the game was not rebuilt.
   await reader.getByRole('button', { name: 'Menu' }).click();
   if (SHOTS !== undefined) await reader.screenshot({ path: `${SHOTS}/menu-844x390.png` });
-  await reader.getByRole('button', { name: 'Flat board' }).click();
+  await reader.getByRole('radio', { name: 'Flat' }).click();
   await reader.getByTestId('board').evaluate((el) => {
     el.setAttribute('data-kept', 'yes');
   });
@@ -171,8 +171,8 @@ test('a player looks up a rule in a running game and finds the game as it was', 
   if (SHOTS !== undefined) await other.screenshot({ path: `${SHOTS}/menu-360x640.png` });
   await expect(
     other
-      .getByRole('button', { name: 'Leave the game' })
-      .or(other.getByRole('button', { name: 'Close the game' })),
+      .getByRole('button', { name: 'Leave game' })
+      .or(other.getByRole('button', { name: 'Close game' })),
   ).toBeInViewport({ ratio: 1 });
   await other.getByRole('button', { name: 'Rulebook' }).click();
   await other.getByTestId('help-to-trade').click();

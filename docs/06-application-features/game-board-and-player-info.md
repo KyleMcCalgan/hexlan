@@ -62,7 +62,7 @@ Component tests with fixture views (each phase); privacy test; screenshot compar
 | Player | An opponent's pill | Points, awards, numbers of cards, development cards played, pieces left, and "Trade" on your turn |
 | Tile | A tap on the tile's number | Terrain and what it pays, the chance of its number, who has houses on it, whether the robber is there |
 | Longest Road, Largest Army | By itself | A banner when the award changes hands, naming who had it before. Only the badge moves |
-| Menu | Menu button | Resume, scoreboard, costs, log, rules, board as text, leave. Leaving, and closing the game as host, asks first |
+| Menu | Menu button | Look up: scoreboard, statistics, log, costs, rulebook, game options. Settings: volume, board, emotes or the computer's pace, saving a drawn map. Then leave and resume (D-119). Leaving, and closing the game as host, asks first |
 | Paused | By itself | Who is missing. The host gets "Reconnect"; the others see that they are waiting |
 | Connection lost, game closed | By itself | What happened and the way back |
 

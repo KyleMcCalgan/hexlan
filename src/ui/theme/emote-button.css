@@ -46,6 +46,22 @@
     }
   }
 
+  .smile {
+    --face: var(--color-cream-50);
+    --lines: var(--color-pine-900);
+    flex: none;
+    fill: var(--face);
+  }
+  .smile > circle {
+    fill: var(--lines);
+  }
+  .smile > :last-child {
+    fill: none;
+    stroke: var(--lines);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+  }
+
   .emote-switch {
     min-width: 0;
     gap: 4px;

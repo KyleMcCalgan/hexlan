@@ -42,7 +42,7 @@ List every asset the app needs, how each is made and tracked, and the technical 
 6. **Naming.** `kebab-case`, grouped by folder (`icons/`, `terrain/`, `pieces/`, `cards/`, `sounds/`); no spaces; no reference-game names.
 7. **Colour.** Use tokens; assets use `currentColor` or CSS variables so themes work.
 8. **Fonts.** Subset to needed glyphs (Latin and common punctuation) with licence file bundled; no CDN loading.
-9. **Audio.** Short, normalised, small (under 160 KB total, D-118), loaded lazily and cached.
+9. **Audio.** Short, normalised, small (under 170 KB total, D-119), loaded lazily and cached.
 10. **Review.** A reviewer checks new assets against the reference game for resemblance before merge (checklist in the PR template).
 
 ## Asset pipeline

@@ -137,7 +137,7 @@ Known small fault: the words "Same Wi-Fi or hotspot" stand for 1.44 seconds, a l
 
 ### Where the files are
 
-None of this is in git; it exists only on the owner's PC.
+None of this is in git; it exists only on the owner's PC. **On 2026-12-27 none of it could be found there:** both folders below were gone, and nothing by those names was in the Recycle Bin, Desktop, Documents, Downloads or Videos. Unless the owner has a copy, a new film starts from this page.
 
 | What | Where |
 |---|---|
@@ -158,4 +158,4 @@ The two `scratch` folders are kept until the film is approved.
 
 ## Related Documents
 
-[brand-direction](brand-direction.md) · [licensing-and-attribution](licensing-and-attribution.md) · [asset-inventory-and-guidelines](asset-inventory-and-guidelines.md) · [replays](../06-application-features/replays.md) · [map-editor](../06-application-features/map-editor.md) · [qr-connection-flow](../04-networking/qr-connection-flow.md)
+[video-channel](video-channel.md) · [brand-direction](brand-direction.md) · [licensing-and-attribution](licensing-and-attribution.md) · [asset-inventory-and-guidelines](asset-inventory-and-guidelines.md) · [replays](../06-application-features/replays.md) · [map-editor](../06-application-features/map-editor.md) · [qr-connection-flow](../04-networking/qr-connection-flow.md)

@@ -28,6 +28,8 @@ The fourth round (PF-20 to PF-24, D-112 to D-116, release 0.6.0, 2026-12-27): se
 
 Emotes (PF-25, D-117, release 0.7.0, 2026-12-27): seven emotes and earned badges to send during a game and after it, with sounds, a switch for all of them and one per player ([emotes](../06-application-features/emotes.md)). They brought `PROTOCOL_VERSION` 12, so all phones need the same version; the save format did not change. Checked in tests and browsers only; what to try on phones is in [playtest-feedback](playtest-feedback.md#pf-25-emotes).
 
+The start sound and the calmer menu (PF-26, PF-27, D-119, release 0.7.1, 2026-12-27): a sound when a new game begins, the game menu in three parts, and no board as text any more. Neither the protocol nor the saves changed. Checked in tests and browsers only. The pictures for a video channel are made ([video-channel](../13-assets-and-branding/video-channel.md)); the film is not.
+
 **When work resumes:** start with the owner's playtest notes in [playtest-feedback](playtest-feedback.md); new notes go there too. Record each round as one decision-log row, as D-074 and D-075 do, and update the "As built" part of the feature's doc. After that, still open: recorded device tests, the Android APK (see "Still to do").
 
 **What the owner has asked for so far, and what should stay true:** few taps and no confirmation questions while playing; things happen by themselves where they can; every screen looks like the rest of the game and is easy on a phone, sideways and upright; thorough statistics at the end.

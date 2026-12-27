@@ -177,7 +177,7 @@ for (const kind of ['3d', 'flat'] as const)
     await resume(page, game);
     if (kind === 'flat') {
       await page.getByRole('button', { name: 'Menu' }).click();
-      await page.getByRole('button', { name: 'Flat board' }).click();
+      await page.getByRole('radio', { name: 'Flat' }).click();
       await expect(page.getByTestId('board')).toHaveAttribute('data-renderer', 'flat');
     }
 

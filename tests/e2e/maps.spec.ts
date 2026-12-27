@@ -358,14 +358,14 @@ test('the host picks a map, both see it, and the guest saves it from the menu', 
   await guest.getByRole('button', { name: 'Menu' }).click();
   await look(guest, 'menu', phones);
   await guest.getByRole('button', { name: 'Save this map' }).click();
-  await expect(guest.getByTestId('map-kept')).toHaveText('Saved to My maps');
+  await expect(guest.getByTestId('map-kept')).toHaveText('Saved');
   await look(guest, 'menu-saved', phones);
   await expect.poll(() => count(guest, 'maps')).toBe(1);
   await guest.getByRole('button', { name: 'Resume' }).click();
   await guest.getByRole('button', { name: 'Menu' }).click();
-  await expect(guest.getByTestId('map-kept')).toHaveText('In My maps');
+  await expect(guest.getByTestId('map-kept')).toHaveText('Saved');
   await host.getByRole('button', { name: 'Menu' }).click();
-  await expect(host.getByTestId('map-kept')).toHaveText('In My maps');
+  await expect(host.getByTestId('map-kept')).toHaveText('Saved');
 
   await guest.setViewportSize({ width: 360, height: 640 });
   await guest.reload();

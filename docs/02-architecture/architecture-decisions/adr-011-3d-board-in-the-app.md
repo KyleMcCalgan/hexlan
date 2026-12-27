@@ -13,7 +13,7 @@
 3. Only `src/ui/game/Board3D.tsx` loads it, with `import()`. A normal import of `@/board3d` from the interface is a lint error (types are allowed), so three.js can never slip into the first download.
 4. Models are separate bundled files, precached for offline use. They are never inlined: the content security policy allows model downloads from our own origin only.
 5. The spots a player can tap are ordinary HTML buttons kept in place over the picture. That keeps keyboard, screen reader and test access. A tap goes to the nearest legal spot within 44 px; moving more than 10 px or using a second finger is a camera move, not a tap.
-6. The SVG board stays as the fallback. It appears when WebGL is missing, loading fails, or a lost graphics context does not come back within 4 s, and a player can choose it in the menu. The board as text stays too.
+6. The SVG board stays as the fallback. It appears when WebGL is missing, loading fails, or a lost graphics context does not come back within 4 s, and a player can choose it in the menu. (Changed by D-119, 2026-12-27: the board as text, which stayed at first, is gone.)
 
 ## Consequences
 

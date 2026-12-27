@@ -61,7 +61,7 @@ test('every picture of the flat board is stored for offline play', async ({ page
 
 async function toFlat(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('button', { name: 'Flat board' }).click();
+  await page.getByRole('radio', { name: 'Flat' }).click();
   await expect(page.getByTestId('board')).toHaveAttribute('data-renderer', 'flat');
 }
 
@@ -153,7 +153,7 @@ test('a new phone plays on the flat board, and 3D is one tap away', async ({ bro
   for (const p of [host, guest])
     await expect(p.getByTestId('board')).toHaveAttribute('data-renderer', 'flat');
   await host.getByRole('button', { name: 'Menu' }).click();
-  await host.getByRole('button', { name: '3D board' }).click();
+  await host.getByRole('radio', { name: '3D' }).click();
   await expect(host.getByTestId('board')).toHaveAttribute('data-renderer', '3d');
   await expect(host.getByTestId('board')).toHaveAttribute('data-ready', 'true', {
     timeout: 30_000,

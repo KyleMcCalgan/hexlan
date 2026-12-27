@@ -1,0 +1,232 @@
+<!doctype html>
+<meta charset="UTF-8" />
+<title>Pictures for the video channel</title>
+<!-- One element for each picture, in its real size: see ../make-channel-pictures.mjs. -->
+<style>
+  @font-face {
+    font-family: 'Bagel Fat One';
+    src: url('../../src/ui/theme/fonts/bagel-fat-one-latin-400-normal.woff2');
+  }
+  * {
+    box-sizing: border-box;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  body {
+    margin: 0;
+    font-family: 'Bagel Fat One';
+    color: #fffaf0;
+  }
+  body > div {
+    position: relative;
+    overflow: hidden;
+    background: #1268b8;
+  }
+  body > div > * {
+    position: absolute;
+  }
+  .waves {
+    inset: 0;
+    background: url('../../src/ui/theme/waves.svg') 0 0 / 480px 240px;
+  }
+
+  /* 800 x 800, shown as a circle. */
+  #profile {
+    width: 800px;
+    height: 800px;
+    background: radial-gradient(circle, #56b4f0, #1f7fcb 55%, #0b4488);
+  }
+  #profile img {
+    top: 90px;
+    left: 90px;
+    width: 620px;
+    filter: drop-shadow(0 14px 18px #04162b80);
+  }
+
+  /*
+   * 2560 x 1440 on a television. Computers show the strip 423 px high in the middle, phones only its middle 1546 px:
+   * the name has to stand inside that.
+   */
+  #banner {
+    width: 2560px;
+    height: 1440px;
+    background: radial-gradient(ellipse at 50% 50%, #3aa0e8, #1268b8 55%, #0b4488);
+  }
+  #banner .left {
+    top: 375px;
+    left: -60px;
+    width: 900px;
+  }
+  #banner .right {
+    top: 375px;
+    right: -60px;
+    width: 900px;
+  }
+  #banner .name {
+    top: 720px;
+    left: 50%;
+    width: 900px;
+    text-align: center;
+    transform: translate(-50%, -50%);
+  }
+
+  .plate {
+    display: inline-block;
+    border: 8px solid #fbc02a;
+    border-radius: 44px;
+    background: linear-gradient(#14716f, #07343a 75%);
+    box-shadow:
+      inset 0 5px 3px #ffffff66,
+      0 0 0 6px #07343a,
+      0 18px 28px #04162b80;
+    line-height: 1;
+  }
+  #banner .plate {
+    padding: 14px 56px 26px;
+    font-size: 164px;
+  }
+  #banner p {
+    margin: 26px 0 0;
+    font-size: 40px;
+    line-height: 1.2;
+    text-shadow:
+      0 3px 0 #0b4488,
+      0 4px 14px #04162bcc;
+  }
+
+  /* 1280 x 720. The length of the film stands in the corner at the bottom right: nothing important there. */
+  #thumbnail {
+    width: 1280px;
+    height: 720px;
+    background: linear-gradient(
+      #1268b8,
+      #4aa8ea 24%,
+      #c9ecf5 36.8%,
+      #2b8fdb 37%,
+      #1268b8 72%,
+      #0b4488
+    );
+  }
+  #thumbnail .waves {
+    top: 37%;
+    background-size: 360px 180px;
+  }
+  #thumbnail .cloud {
+    fill: #fffaf0;
+    opacity: 0.9;
+  }
+  #thumbnail .isle {
+    top: 92px;
+    left: 262px;
+    width: 1110px;
+  }
+  #thumbnail .plate {
+    top: 54px;
+    left: 40px;
+    padding: 8px 48px 24px;
+    font-size: 176px;
+    transform: rotate(-3deg);
+    transform-origin: 0 0;
+  }
+  #thumbnail .version {
+    top: 330px;
+    left: 52px;
+    padding: 4px 30px 14px;
+    border: 7px solid #a86b00;
+    border-radius: 36px;
+    background: linear-gradient(#ffe583, #fbc02a 55%);
+    box-shadow:
+      inset 0 4px 2px #ffffff99,
+      0 12px 22px #04162b80;
+    color: #1f2a33;
+    line-height: 1;
+    transform: rotate(-3deg);
+    transform-origin: 0 0;
+  }
+  #thumbnail .version b {
+    display: block;
+    font-size: 128px;
+    font-weight: 400;
+  }
+  #thumbnail .version span {
+    display: block;
+    margin-top: -4px;
+    font-size: 62px;
+    text-align: center;
+  }
+  .die {
+    width: 112px;
+    height: 112px;
+    border-radius: 24px;
+    background: linear-gradient(150deg, #fff, #f3dfbf);
+    box-shadow:
+      inset -5px -7px 0 #dcc096,
+      0 12px 16px #04162b80;
+  }
+  .die i {
+    position: absolute;
+    width: 23px;
+    height: 23px;
+    margin: -12px;
+    border-radius: 99px;
+    background: #1f2a33;
+  }
+  #thumbnail .play {
+    display: none;
+  }
+  .for-readme #thumbnail .play {
+    top: 50%;
+    left: 50%;
+    display: block;
+    width: 190px;
+    height: 190px;
+    border: 9px solid #fffaf0;
+    border-radius: 999px;
+    background: #c22d1ae6;
+    box-shadow: 0 10px 40px #04162b99;
+    transform: translate(-50%, -50%);
+  }
+  .play svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+</style>
+<div id="profile">
+  <img src="../../assets-src/icon/icon-master.png" alt="" />
+</div>
+<div id="banner">
+  <div class="waves"></div>
+  <img class="left" data-isle="isle-left" alt="" />
+  <img class="right" data-isle="isle-right" alt="" />
+  <div class="name">
+    <div class="plate">Hexlan</div>
+    <p>An island, a pair of dice,<br />and everybody in the room.</p>
+  </div>
+</div>
+<div id="thumbnail">
+  <div class="waves"></div>
+  <svg class="cloud" style="top: 40px; left: 800px" width="190" viewBox="0 0 100 40">
+    <path d="M14 38a12 12 0 0 1 2-24 18 18 0 0 1 34-6 14 14 0 0 1 24 6 12 12 0 0 1 10 24z" />
+  </svg>
+  <svg class="cloud" style="top: 104px; left: 1090px" width="130" viewBox="0 0 100 40">
+    <path d="M14 38a12 12 0 0 1 2-24 18 18 0 0 1 34-6 14 14 0 0 1 24 6 12 12 0 0 1 10 24z" />
+  </svg>
+  <img class="isle" data-isle="isle-large" alt="" />
+  <div class="plate">Hexlan</div>
+  <div class="version"><b data-word="big"></b><span data-word="small"></span></div>
+  <div class="die" style="top: 578px; left: 70px; transform: rotate(-14deg)">
+    <i style="left: 27%; top: 25%"></i><i style="left: 73%; top: 25%"></i>
+    <i style="left: 27%; top: 50%"></i><i style="left: 73%; top: 50%"></i>
+    <i style="left: 27%; top: 75%"></i><i style="left: 73%; top: 75%"></i>
+  </div>
+  <div class="die" style="top: 588px; left: 208px; transform: rotate(11deg)">
+    <i style="left: 27%; top: 27%"></i><i style="left: 73%; top: 27%"></i>
+    <i style="left: 50%; top: 50%"></i>
+    <i style="left: 27%; top: 73%"></i><i style="left: 73%; top: 73%"></i>
+  </div>
+  <div class="play">
+    <svg viewBox="0 0 48 48"><path d="M18 13l19 11-19 11z" fill="#fffaf0" /></svg>
+  </div>
+</div>

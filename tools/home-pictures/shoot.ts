@@ -11,7 +11,8 @@ import { TokenRenderer } from '../../src/board3d/NumberToken';
 import { PieceFactory } from '../../src/board3d/Pieces';
 import { TILE_HEIGHT, TerrainRenderer } from '../../src/board3d/TerrainRenderer';
 
-// Takes the pictures on the cards of the home screen from the 3D board's models: see ../make-home-pictures.mjs.
+// Takes the pictures on the cards of the home screen from the 3D board's models: see ../make-home-pictures.mjs. The
+// scenes `isle-…` are for the video channel: see ../make-channel-pictures.mjs.
 
 /** Drawn this much larger and then made smaller, which smooths the edges. */
 const OVER = 3;
@@ -35,6 +36,8 @@ interface Scene {
   sun: { colour: number; power: number; from: [number, number, number] };
   sky: { colour: number; ground: number; power: number };
   shallow: number;
+  /** How far from the middle the shadows reach. */
+  reach?: number;
   /** Where the camera stands, what it looks at, and how much it sees upwards, in degrees. */
   camera: { from: [number, number, number]; to: [number, number, number]; view: number };
 }
@@ -158,6 +161,119 @@ const SCENES: Record<string, Scene> = {
   },
 };
 
+// The channel. Without numbers on the tiles: see brand-direction.md, "Logo".
+SCENES['isle-large'] = {
+  isles: [
+    {
+      tiles: [
+        t(0, -2, 'stone'),
+        t(1, -2, 'timber'),
+        t(2, -2, 'stone'),
+        t(-1, -1, 'timber'),
+        t(0, -1, 'fleece'),
+        t(1, -1, 'stone'),
+        t(2, -1, 'clay'),
+        t(-2, 0, 'grain'),
+        t(-1, 0, 'clay'),
+        t(0, 0, 'timber'),
+        t(1, 0, 'fleece'),
+        t(2, 0, 'grain'),
+        t(-2, 1, 'fleece'),
+        t(-1, 1, 'grain'),
+        t(0, 1, 'clay'),
+        t(1, 1, 'timber'),
+        t(-2, 2, 'timber'),
+        t(-1, 2, 'fleece'),
+        t(0, 2, 'grain'),
+      ],
+      pieces: [
+        p('town', 0, -1, 1, 2),
+        p('road', 0, -1, 1, 1),
+        p('road', 0, -1, 1, 2),
+        p('camp', 0, -1, 1, 4),
+        p('road', 0, -1, 1, 3),
+        p('town', 1, 1, 0, 3),
+        p('road', 1, 1, 0, 2),
+        p('road', 1, 1, 0, 1),
+        p('camp', 1, 1, 0, 1),
+        p('camp', 2, -1, 0, 5),
+        p('road', 2, -1, 0, 5),
+        p('road', 2, -1, 0, 0),
+        p('town', 2, -1, 0, 1),
+        p('camp', 3, 1, -1, 1),
+        p('road', 3, 1, -1, 0),
+        p('town', 3, 1, -1, 5),
+        p('camp', 3, 0, 2, 2),
+        p('road', 3, 0, 2, 1),
+      ],
+      robber: { q: 0, r: 0 },
+      harbours: [{ hex: { q: -2, r: 2 }, edge: 3, ratio: 3 }],
+    },
+  ],
+  ...MIDDAY,
+  shallow: 0x7fe3e0,
+  reach: 8,
+  camera: { from: [0, 7.4, 15.5], to: [0, 0.1, 0.5], view: 25 },
+};
+SCENES['isle-left'] = {
+  isles: [
+    {
+      tiles: [
+        t(0, -1, 'stone'),
+        t(1, -1, 'timber'),
+        t(-1, 0, 'grain'),
+        t(0, 0, 'fleece'),
+        t(1, 0, 'clay'),
+        t(-1, 1, 'clay'),
+        t(0, 1, 'timber'),
+      ],
+      pieces: [
+        p('town', 0, 0, 0, 4),
+        p('road', 0, 0, 0, 3),
+        p('road', 0, 0, 0, 4),
+        p('camp', 0, -1, 0, 0),
+        p('camp', 1, 0, 0, 2),
+        p('road', 1, 0, 0, 2),
+        p('town', 1, 1, 0, 1),
+        p('road', 1, 1, 0, 1),
+      ],
+      harbours: [{ hex: { q: 0, r: 1 }, edge: 1, ratio: 3 }],
+    },
+  ],
+  ...MIDDAY,
+  shallow: 0x7fe3e0,
+  camera: { from: [0, 8.2, 9.6], to: [0.12, 0.4, 0.15], view: 23.5 },
+};
+SCENES['isle-right'] = {
+  isles: [
+    {
+      tiles: [
+        t(0, -1, 'timber'),
+        t(1, -1, 'stone'),
+        t(-1, 0, 'clay'),
+        t(0, 0, 'grain'),
+        t(1, 0, 'fleece'),
+        t(-1, 1, 'fleece'),
+        t(0, 1, 'stone'),
+      ],
+      pieces: [
+        p('town', 2, 0, 0, 2),
+        p('road', 2, 0, 0, 1),
+        p('road', 2, 0, 0, 2),
+        p('camp', 2, 0, 0, 0),
+        p('town', 3, -1, 1, 0),
+        p('road', 3, -1, 1, 5),
+        p('camp', 3, -1, 1, 4),
+        p('road', 3, -1, 1, 4),
+      ],
+      harbours: [{ hex: { q: -1, r: 1 }, edge: 3, ratio: 3 }],
+    },
+  ],
+  ...MIDDAY,
+  shallow: 0x7fe3e0,
+  camera: { from: [0, 8.2, 9.6], to: [0, 0.4, 0.1], view: 23.5 },
+};
+
 function hexShape(radius: number): THREE.Shape {
   const shape = new THREE.Shape();
   for (let k = 0; k <= 6; k += 1) {
@@ -239,9 +355,11 @@ export interface Order {
   width: number;
   height: number;
   quality: number;
+  /** Large pictures are drawn less oversized, or the browser runs out of room. */
+  over?: number;
 }
 
-async function shoot({ scene: name, width, height, quality }: Order): Promise<string> {
+async function shoot({ scene: name, width, height, quality, over = OVER }: Order): Promise<string> {
   const plan = SCENES[name];
   if (plan === undefined) throw new Error(`no scene ${name}`);
   const canvas = document.createElement('canvas');
@@ -251,7 +369,7 @@ async function shoot({ scene: name, width, height, quality }: Order): Promise<st
     alpha: true,
     stencil: true,
   });
-  renderer.setSize(width * OVER, height * OVER, false);
+  renderer.setSize(width * over, height * over, false);
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -263,7 +381,15 @@ async function shoot({ scene: name, width, height, quality }: Order): Promise<st
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.02;
   sun.shadow.mapSize.set(4096, 4096);
-  Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 40 });
+  const reach = plan.reach ?? 5;
+  Object.assign(sun.shadow.camera, {
+    left: -reach,
+    right: reach,
+    top: reach,
+    bottom: -reach,
+    near: 1,
+    far: 40,
+  });
   const fill = new THREE.DirectionalLight(0xb9dcff, 0.7);
   fill.position.set(-6, 5, 12);
   scene.add(sun, fill);

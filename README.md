@@ -17,6 +17,16 @@ No internet while you play. No accounts. No server at all.
 
 You roll, the land pays out, and you trade your way to the brick you are missing. Then somebody rolls a 7. Hexlan puts all of that on the phones you already have with you: in a tent, on a train, or at a kitchen table with bad Wi-Fi.
 
+<!-- The film: when it is on YouTube, put its id in the place of VIDEO_ID and take these comment marks away.
+<div align="center">
+
+[<img src="docs/images/readme/video.jpg" alt="Watch the film: Hexlan v1.0 release" width="80%">](https://www.youtube.com/watch?v=VIDEO_ID)
+
+**Hexlan v1.0 release**: watch it on YouTube
+
+</div>
+-->
+
 ## What makes it different
 
 ### Scan a code and you are in

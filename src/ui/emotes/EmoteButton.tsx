@@ -20,6 +20,18 @@ function Wait({ since }: { since: number }) {
   );
 }
 
+/** The face of the emotes. Its colours are in emote-button.css. */
+export function Smile({ size }: { size: number }) {
+  return (
+    <svg className="smile" viewBox="0 0 30 30" width={size} height={size} aria-hidden="true">
+      <path d="M15 3C23 3 28 7.5 28 14S23 25 15 25C13.5 25 12 24.8 10.8 24.5L5 28L6 22C3.5 20 2 17.3 2 14C2 7.5 7 3 15 3z" />
+      <circle cx="10.5" cy="12" r="2.2" />
+      <circle cx="19.5" cy="12" r="2.2" />
+      <path d="M9 17Q15 22.5 21 17" />
+    </svg>
+  );
+}
+
 /** The smiling button in the free corner of the sea, and the panel it opens (D-117). */
 export function EmoteButton({
   emotes,
@@ -52,21 +64,7 @@ export function EmoteButton({
           if (sentAt === null) setOpen(true);
         }}
       >
-        <svg viewBox="0 0 30 30" width="30" height="30" aria-hidden="true">
-          <path
-            d="M15 3C23 3 28 7.5 28 14S23 25 15 25C13.5 25 12 24.8 10.8 24.5L5 28L6 22C3.5 20 2 17.3 2 14C2 7.5 7 3 15 3z"
-            fill="#fffaf0"
-          />
-          <circle cx="10.5" cy="12" r="2.2" fill="#07343a" />
-          <circle cx="19.5" cy="12" r="2.2" fill="#07343a" />
-          <path
-            d="M9 17Q15 22.5 21 17"
-            fill="none"
-            stroke="#07343a"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-          />
-        </svg>
+        <Smile size={30} />
       </button>
       {sentAt === null ? null : <Wait key={sentAt} since={sentAt} />}
       {open ? (

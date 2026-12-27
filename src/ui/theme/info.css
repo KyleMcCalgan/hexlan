@@ -3,16 +3,6 @@
  * with its summary. The kit is in kit.css; every colour comes from tokens.css.
  */
 @layer components {
-  /* The menu: Resume across the whole width, the rest in pairs. */
-  .menu-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .menu-grid .btn {
-    width: 100%;
-  }
-
   /* Tables */
   .score-table {
     width: 100%;
