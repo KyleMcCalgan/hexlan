@@ -1,6 +1,6 @@
 # Main Menu and Settings
 
-> **Maturity:** Planning baseline v0.1 · **Area:** Features · **Phases:** 1, 4, 6 · **Last reviewed:** 2026-12-24
+> **Maturity:** Planning baseline v0.1 · **Area:** Features · **Phases:** 1, 4, 6 · **Last reviewed:** 2026-12-27
 
 > **Superseded in part by [D-051](../12-project-management/decision-log.md):** **Create game** means *Host a network game* only; there is no 'Play on one device' option.
 
@@ -28,6 +28,17 @@ Specify the home screen and the settings the app stores locally (REQ-UI-01, REQ-
 - **The name** is asked for in the Play dialog. The field holds the last name, so nobody types twice; only without a name does it take the focus, which opens the keyboard. A name is saved while it is typed, and also when it is changed in the lobby. The colour chosen in the lobby is asked for again next time, and given up without a word when somebody has it.
 - **The pictures** are islands photographed from our own 3D models by `tools/make-home-pictures.mjs` (WebP, `src/ui/home/pictures/`); sky, sea and what stands in front are drawn in code. The 3D board is not loaded for them. Only the card in the middle moves, and nothing does with reduced motion. Where the browser can (scroll-driven animations), the side cards step back while swiping; elsewhere they simply slide.
 
+**About and versions (D-114)** is `src/ui/screens/VersionScreen.tsx` with its parts in `src/ui/about/`, its text in `src/i18n/about-en.ts` and its look in `src/ui/theme/about.css`, all loaded on demand. From top to bottom, or from 600 px wide with the first part standing still at the left:
+
+| Part | What it does |
+|---|---|
+| The app | The island of the icon, name, version, offline badge. When an update waits it says so and names the button on the home screen; it has no update button of its own |
+| **What's new** | The release notes as stops on a sea route, newest first and open, older ones folded. Each has a number, a day, a title and three to six lines with a picture. A golden sign, also on a folded one, says that everyone has to update |
+| What stays with you | The privacy statement in short ([privacy](../11-security-and-reliability/privacy.md)) |
+| For support | Folded: commit, protocol, rules, save format, platform, build target, storage, and that the name is a codename |
+
+How to add a release note: [release-and-update-process](../07-platforms-and-distribution/release-and-update-process.md#version-numbers-and-release-notes-as-built-d-114).
+
 The settings screen below is not built.
 
 ## Home screen
@@ -39,7 +50,7 @@ The settings screen below is not built.
 | **Resume** | Lists saved games ([saved-games](saved-games.md)). Hidden when there are none. |
 | **Rules and help** | In-app rules and tips ([tutorial-and-help](tutorial-and-help.md)). |
 | **Settings** | See below. |
-| **About** | Name, version, build, protocol and rules versions, licences, attributions, link to source (if public). |
+| **About** | Name, version, build, protocol and rules versions, licences, attributions, link to source (if public). Built without licences, attributions and the link, see above. |
 | Status line | "Ready to play offline" or "Not fully cached yet. Connect once to finish" (web build); app version; "Update available" when applicable ([release-and-update-process](../07-platforms-and-distribution/release-and-update-process.md)). |
 | Install hint (iOS Safari, not standalone) | Visual steps: Share, Add to Home Screen. Dismissible, reappears rarely. |
 | Storage warning | When persistent storage was denied: explain risk and offer export. |

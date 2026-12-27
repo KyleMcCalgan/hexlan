@@ -12,18 +12,6 @@ export const en = {
   'install.steps':
     'Tap the Share button, then "Add to Home Screen". Open the app from the Home Screen.',
   'about.title': 'About and versions',
-  'about.app': 'App version',
-  'about.commit': 'Build commit',
-  'about.protocol': 'Protocol version',
-  'about.rules': 'Rules version',
-  'about.saveFormat': 'Save format version',
-  'about.platform': 'Platform',
-  'about.target': 'Build target',
-  'about.storage': 'Storage',
-  'about.storagePersistent': 'Persistent',
-  'about.storageNotPersistent': 'Not guaranteed persistent',
-  'about.storageUnknown': 'Unknown',
-  'about.codename': 'Hexlan is a working codename.',
 
   'resource.brick': 'Brick',
   'resource.lumber': 'Lumber',
