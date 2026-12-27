@@ -42,6 +42,8 @@ State who might attack or break the system, what they could gain, and which defe
 | T-01 | A client reads other players' cards from received data | Per-seat projections by allow-list; no secrets sent; tests ([game-state](../03-game-engine/game-state.md)) | A host-side bug; tested heavily |
 | T-02 | A client sends illegal or out-of-turn actions | Host validates everything with the engine; actor taken from the connection, not the message | None for rules; abuse limits handle floods |
 | T-03 | Impersonation: a client claims another seat | Seat token (128-bit) required to rejoin; token rotates; host eyes on lobby | A token stolen from a device |
+| T-22 | Online: somebody guesses or finds a room code | 31^6 codes, few attempts a minute for each address; it only leads to a free seat in an open lobby, where the host sees and can remove them. A running game needs a seat token | A stranger in the lobby |
+| T-23 | Online: somebody uses up the free allowance, or takes over a code | Only the app's own address is let in by browsers, limits for size, speed and players; a code belongs to the key of its host | Online play is off until the next day; local play is not affected |
 | T-04 | Rogue device joins the game | The host only accepts an ANSWER it scanned itself; one-time OFFER; DTLS fingerprint pinning; lobby visible to all | A bystander who also controls a device in the room can still be admitted by a careless host |
 | T-05 | Photographing and replaying a QR | OFFER is single-use, 120 s TTL; ANSWER bound to the pairing id and consumed; the host sees the lobby | Minimal |
 | T-06 | Network sniffing or tampering | DTLS-encrypted data channel; fingerprint authentication | None practical |

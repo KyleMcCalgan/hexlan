@@ -47,6 +47,7 @@ The engine follows the proposed values in [rules-reference](../03-game-engine/ru
 | Q-16 | Show a short **pairing code** on both screens to confirm the right device? | Pairing safety and UX | Yes, 4 digits (was 2 until the first phone test) derived from the pairing id and the fingerprint | P2-M4 | Owner | OPEN |
 | Q-18 | **Second language** after English (which)? | i18n effort and QA | English only for v1.0; i18n structure ready | After G6 | Owner | OPEN |
 | Q-21 | **Automatic update check** for the APK (GitHub Releases) in-app, or manual only? | Network contact, privacy, effort | Manual: the About page links to the release page; optional check is COULD | P6-M2 | Owner | OPEN |
+| Q-37 | **One player on several devices:** copy with a one-time code, a backup online, or a login? | The owner would like the same data on many devices | Copy with a one-time code, no login, nothing stored online ([playing-online](../06-application-features/playing-online.md#players-and-their-devices)) | Not now | Owner | DEFERRED (owner, 2026-12-27) |
 
 ## Closed questions
 

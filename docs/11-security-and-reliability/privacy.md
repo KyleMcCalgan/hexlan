@@ -26,6 +26,7 @@ State what data the app touches and the promise it makes: **it collects nothing*
 | Game state and actions | Host device (and views on clients) | Sent over the local data channel, encrypted | Not sent anywhere else |
 | Saved games | IndexedDB on the host/local device | No (unless the user exports a file) | Contain all players' hidden cards |
 | Seat token and session id | Client IndexedDB | Sent only to the host it belongs to | |
+| Own room code and its key, the room joined last (ADR-014) | `localStorage` | The code to whoever it is shared with; both to the relay, which keeps them for 60 days | Random, says nothing about the person |
 | Camera frames | Memory only, during pairing | No; processed locally for QR decoding, never stored or transmitted | Camera closes after use |
 | Local IP addresses | In the QR payload shown on screen | Seen by whoever scans it (same room) | Needed for connectivity; private addresses only |
 | Diagnostics log | IndexedDB ring buffer, in memory | Only if the user copies/shares a report | No tokens, no card contents |
@@ -37,6 +38,7 @@ State what data the app touches and the promise it makes: **it collects nothing*
 |---|---|---|
 | The hosting site (GitHub Pages) | Loading or updating the web app | Standard HTTP request; GitHub sees IP/User-Agent per its own policy |
 | GitHub Releases API | Only if the **optional update check** is enabled (Android) | An unauthenticated request; no app data |
+| The relay for online play (Cloudflare) | Only after a player has chosen to play online | Everything the phones say to each other: names, moves, cards. Encrypted on the way, but the relay could read it. It passes it on, stores and logs nothing of it, and sees IP addresses |
 | Other players' devices | During pairing and play | Game data over a DTLS-encrypted channel on the LAN |
 
 No other third-party requests exist; the CSP and the offline test (no external requests during a game) enforce this ([offline-testing](../09-testing-and-quality/offline-testing.md)).
@@ -51,7 +53,7 @@ Settings → Data: view storage use, export, delete saved games, delete all data
 
 ## Statement for About (draft)
 
-"This app has no accounts, no ads and no analytics. Your name and your games are stored only on your device. During play, your phone talks directly to the other players' phones on your local network. The camera is used only to scan connection codes and its images are never stored or sent."
+"This app has no accounts, no ads and no analytics. Your name and your games are stored only on your device. During play, your phone talks directly to the other players' phones on your local network. If you play online, a relay passes the messages on and keeps none of them. The camera is used only to scan connection codes and its images are never stored or sent."
 
 ## Compliance notes (informational)
 

@@ -66,6 +66,7 @@ The host has no token: a host that restarts from a save creates a **new `session
 | No token, and the `playerId` of another seat in this game | `BAD_TOKEN` |
 | No token otherwise | In: the host has opened the code for exactly this seat and scanned that phone (D-083) |
 
+- Online (ADR-014) there is no pairing: the token alone names the seat. A right token also replaces a connection that still looks alive. Without one, nobody gets into a running game.
 - Player ids are shown to everybody in the lobby and prove nothing ([threat-model](../11-security-and-reliability/threat-model.md)). They only count together with the host's own scan of that phone.
 - Not built: take-over of a seat that still looks connected, the abuse limit, and claiming a seat by name.
 

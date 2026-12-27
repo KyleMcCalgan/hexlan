@@ -28,6 +28,9 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      - name: Relay for online play
+        run: npm ci && npm run typecheck && npm run check
+        working-directory: relay
       - run: npm run format:check
       - run: npm test
       - name: Banned terms (reference game names)

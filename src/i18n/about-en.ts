@@ -95,7 +95,7 @@ export const aboutEn = {
 
   privacy: 'What stays with you',
   privacyText:
-    'No accounts, no ads, nobody counting your taps. Your name and your games are stored on your phone. In a game, the phones talk directly to each other.',
+    'No accounts, no ads, nobody counting your taps. Your name and your games are stored on your phone. In a game, the phones talk directly to each other. Online, a relay passes their messages on and keeps none of them.',
   privacyCamera: 'The camera only reads the codes. Its pictures are never stored or sent.',
 
   support: 'For support',

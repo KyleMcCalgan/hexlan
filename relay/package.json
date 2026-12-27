@@ -1,0 +1,19 @@
+{
+  "name": "hexlan-relay",
+  "version": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "description": "Passes messages between the phones of an online game (ADR-014). Knows no rules, stores no game.",
+  "scripts": {
+    "dev": "wrangler dev --port 8787 --var ALLOWED_ORIGINS:http://localhost:5173,http://localhost:4173",
+    "typecheck": "tsc --noEmit",
+    "deploy": "wrangler deploy",
+    "check": "node check.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "typescript": "^7.1.2",
+    "wrangler": "^4.177.0"
+  }
+}

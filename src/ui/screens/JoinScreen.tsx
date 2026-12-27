@@ -19,6 +19,7 @@ export function JoinScreen() {
   const session = useSessionStore((s) => s.session);
   const playerName = useSessionStore((s) => s.playerName);
   const join = useSessionStore((s) => s.join);
+  const joinRoom = useSessionStore((s) => s.joinRoom);
   const rejoin = useSessionStore((s) => (s.rejoining ? s.rejoin : null));
   const setRejoining = useSessionStore((s) => s.setRejoining);
   const discard = useSessionStore((s) => s.discard);
@@ -72,6 +73,7 @@ export function JoinScreen() {
           // The host knows better which game is open: the next code is taken as it comes.
           if (client.closeReason.get()?.kind === 'rejected') setRejoining(false);
           discard();
+          if (client.roomCode !== null) joinRoom(client.roomCode, playerName.trim());
         }}
       />
     );
@@ -148,6 +150,16 @@ function JoinProgress({
         </Button>
         <Button onClick={onLeave}>{t('closed.home')}</Button>
         <ConnectionReport lines={client.connectionReport()} />
+      </MenuPage>
+    );
+  }
+  if (client.roomCode !== null) {
+    return (
+      <MenuPage title={title} onLeave={onLeave}>
+        <Waiting>{t('online.joining')}</Waiting>
+        <Button variant="danger" onClick={onLeave}>
+          {t('common.cancel')}
+        </Button>
       </MenuPage>
     );
   }

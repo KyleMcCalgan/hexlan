@@ -35,6 +35,8 @@ jobs:
       - run: npm run build:web
         env:
           VITE_BASE: /${{ github.event.repository.name }}/
+          # Where the relay for online play runs (relay/README.md). Until it is set the app has no online play.
+          VITE_RELAY_URL: ${{ vars.RELAY_URL }}
       - name: Keep source maps out of what is published
         run: find dist -name '*.map' -delete
       - run: touch dist/.nojekyll

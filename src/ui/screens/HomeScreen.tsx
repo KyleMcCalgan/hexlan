@@ -4,6 +4,7 @@ import { t } from '@/i18n';
 import {
   useMapStore,
   useReplayStore,
+  useRoomStore,
   useScreenStore,
   useSessionStore,
   useStatusStore,
@@ -35,8 +36,11 @@ export function HomeScreen({ onApplyUpdate }: HomeScreenProps) {
   const maps = useMapStore((s) => s.maps.length);
   const replays = useReplayStore((s) => s.games.length);
   const [open, setOpen] = useState<'menu' | 'install' | 'play' | null>(null);
+  const invite = useRoomStore((s) => s.invite);
+  const setInvite = useRoomStore((s) => s.setInvite);
   const close = () => {
     setOpen(null);
+    setInvite(null);
   };
   const goBack = () => {
     navigate(session?.status.get() === 'lobby' ? 'lobby' : 'game');
@@ -154,7 +158,10 @@ export function HomeScreen({ onApplyUpdate }: HomeScreenProps) {
           ) : null}
         </div>
       </div>
-      {open === 'play' ? <PlayDialog onClose={close} /> : null}
+      {/* A shared link opens this at once. */}
+      {open === 'play' || (open === null && invite !== null && session === null) ? (
+        <PlayDialog onClose={close} />
+      ) : null}
       {open === 'menu' ? (
         <Dialog title={t('menu.title')} onClose={close}>
           <VolumeSlider />

@@ -14,7 +14,7 @@ Ideas that are deliberately **not** in v1.0, why, and what would need to change.
 | FE-02 | **Faster rejoin** (one scan instead of two; pre-issued rejoin codes) | Needs PoC evidence about what is possible without a server | Investigation after G2 | R-13 |
 | FE-03 | **Extra expansions or scenarios** (5-6 players, seafarer-like variants) | Scope; IP-sensitive; rules complexity | Rules config extension; board generator support; IP review | [configurable-rules](../03-game-engine/configurable-rules.md) |
 | FE-04 | **Stronger bots** for solo play | PROMOTED (D-104), planned | | [playing-against-the-computer](../06-application-features/playing-against-the-computer.md) |
-| FE-05 | **Online play** through a relay server | Contradicts G-1 and G-7 | Server, cost, privacy review, new ADR | |
+| FE-05 | **Online play** through a relay server | PROMOTED (D-121), planned | | [playing-online](../06-application-features/playing-online.md) |
 | FE-06 | **Native iOS app** | Cost and distribution (US$99 per year); only if G2 fails or PWA limits bite | New ADR, Apple account | [technology-stack](../02-architecture/technology-stack.md) |
 | FE-07 | **Native Android helpers** (candidate injection, local network APIs) | Only if the WebView limits connectivity | Capacitor plugin; new ADR | [roadmap](../01-project-overview/roadmap.md#if-gate-g2-fails) |
 | FE-08 | **Additional languages** | v1.0 is English | Translation workflow; QA | Q-18 |

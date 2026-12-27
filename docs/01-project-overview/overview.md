@@ -15,7 +15,7 @@ It is distributed as:
 - **iPhone:** installable PWA from a website (GitHub Pages). DECIDED.
 - **Android:** downloadable signed APK built by Capacitor from the same source. DECIDED.
 
-Neither route uses an app store. There is **no server**: one phone is the **host** and runs the authoritative game; the others connect directly to it. DECIDED.
+Neither route uses an app store. There is **no game server**, and in one room no server at all: one phone is the **host** and runs the authoritative game; the others connect directly to it. DECIDED.
 
 ## Roles (never conflate these)
 

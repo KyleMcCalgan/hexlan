@@ -30,20 +30,21 @@ function commit(): string {
 
 // GitHub Pages cannot send headers, so the policy is a meta tag (docs/07-platforms-and-distribution/pwa-overview.md).
 // 'wasm-unsafe-eval' is for the bundled QR decoder (Phase 2). Production builds only: the dev server needs inline scripts.
-const CSP = [
-  "default-src 'self'",
-  "script-src 'self' 'wasm-unsafe-eval'",
-  "style-src 'self'",
-  "img-src 'self' data:",
-  "connect-src 'self'",
-  "worker-src 'self'",
-  "manifest-src 'self'",
-  "media-src 'self' blob:",
-  "base-uri 'self'",
-  "form-action 'none'",
-].join('; ');
+const csp = (relay: string) =>
+  [
+    "default-src 'self'",
+    "script-src 'self' 'wasm-unsafe-eval'",
+    "style-src 'self'",
+    "img-src 'self' data:",
+    `connect-src 'self'${relay === '' ? '' : ` ${new URL(relay).origin}`}`,
+    "worker-src 'self'",
+    "manifest-src 'self'",
+    "media-src 'self' blob:",
+    "base-uri 'self'",
+    "form-action 'none'",
+  ].join('; ');
 
-function htmlPlugin(): Plugin {
+function htmlPlugin(relay: string): Plugin {
   return {
     name: 'hexlan-html',
     transformIndexHtml: {
@@ -57,7 +58,7 @@ function htmlPlugin(): Plugin {
         if (ctx.server !== undefined) return html;
         return html.replace(
           '<meta charset="UTF-8" />',
-          `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`,
+          `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${csp(relay)}" />`,
         );
       },
     },
@@ -67,6 +68,8 @@ function htmlPlugin(): Plugin {
 // Vite requires a default export for its config file.
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
+  // Where online play goes (ADR-014), `wss://...`. Without it the app has none.
+  const relay = env.VITE_RELAY_URL ?? '';
   const target = mode === 'android' ? 'android' : 'web';
   return {
     // GitHub Pages serves under a sub-path (docs/07-platforms-and-distribution/github-pages-deployment.md).
@@ -75,7 +78,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       tailwindcss(),
-      htmlPlugin(),
+      htmlPlugin(relay),
       VitePWA({
         // The Android build never registers a service worker (ADR-005, D-023).
         disable: target === 'android',
@@ -124,6 +127,7 @@ export default defineConfig(({ mode }) => {
       __BUILD_TARGET__: JSON.stringify(target),
       __APP_VERSION__: JSON.stringify(appVersion()),
       __COMMIT__: JSON.stringify(commit()),
+      __RELAY_URL__: JSON.stringify(relay),
     },
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     build: {

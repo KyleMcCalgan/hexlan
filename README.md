@@ -5,7 +5,7 @@
 **An island, a pair of dice, and everybody in the room.**
 
 A trading and building game for 2 to 4 phones that talk straight to each other.<br>
-No internet while you play. No accounts. No server at all.
+No internet needed while you play. No accounts. No game server.
 
 ### [▶ Play it now](https://kylemccalgan.github.io/hexlan/)
 

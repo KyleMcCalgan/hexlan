@@ -9,6 +9,7 @@ import {
   type SaveProblem,
   type SavedGameInfo,
 } from '../session';
+import { goOnline, wasOnline } from './online';
 import { useProfileStore } from './profile-store';
 import { useSessionStore } from './session-store';
 
@@ -70,9 +71,12 @@ export const useResumeStore = create<ResumeState>((set, get) => ({
         const saves = () => useSessionStore.getState().storage?.saves ?? null;
         const pace = useProfileStore.getState().pace ?? 'normal';
         const computer = opponent === undefined ? {} : { opponent, pace };
-        useSessionStore.setState({ session: HostSession.resume(deps, saved, saves, computer) });
-        // Nobody has to be called back to a game against the computer.
-        set({ callBack: !alone });
+        const session = HostSession.resume(deps, saved, saves, computer);
+        useSessionStore.setState({ session });
+        const online = !alone && wasOnline(saved.game.lobby.sessionId);
+        if (online) goOnline(session);
+        // Nobody has to be called back to a game against the computer, and online they come by themselves.
+        set({ callBack: !alone && !online });
       }
       return { ok: true };
     } catch {

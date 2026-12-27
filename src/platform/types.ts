@@ -100,6 +100,21 @@ export interface EmoteSetting {
   setOn(on: boolean): void;
 }
 
+/** The rooms of online play (ADR-014). Remembered on this device. */
+export interface RoomMemory {
+  /** This device's own room: the code for others, and the key that keeps it. */
+  readonly own: { readonly code: string; readonly key: string } | null;
+  /** The session that was last hosted in it. */
+  readonly hosted: string | null;
+  /** The room of the last game joined online. */
+  readonly joined: { readonly code: string; readonly sessionId: string } | null;
+}
+
+export interface RoomMemoryService {
+  get(): RoomMemory;
+  set(change: Partial<RoomMemory>): void;
+}
+
 export interface PlatformServices {
   readonly kind: PlatformKind;
   readonly offline: {
@@ -126,4 +141,5 @@ export interface PlatformServices {
   readonly sound: SoundService;
   readonly boardView: BoardViewService;
   readonly emotes: EmoteSetting;
+  readonly rooms: RoomMemoryService;
 }

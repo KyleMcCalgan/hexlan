@@ -33,6 +33,7 @@ Scales: Likelihood and Impact are L / M / H. Score: H×H highest. Status: OPEN, 
 | R-19 | **Hidden information leak** through state, events or logs (F-11) | M | H | Secrecy test failures; devtools shows other hands | Per-seat projection allow-list, redacted events, exhaustive tests, network capture review | Patch and bump rules/protocol version | 3, 5 | OPEN |
 | R-20 | **Save corruption or loss** on kill/crash | M | H | Kill tests fail; corrupt saves | Double-slot writes, checksums, validation, export | Fall back to previous slot; recover from log | 4, 5 | OPEN |
 | R-21 | **Computer opponent is no fun**, too weak or seems to cheat | M | M | Owner notes strange moves; win shares in simulation outside the goals | Fairness test, simulation, weights apart from logic, playtests ([playing-against-the-computer](../06-application-features/playing-against-the-computer.md)) | Release only the opponent that is good enough | after S1 | OPEN |
+| R-22 | **The free relay changes or runs out**, or strangers use it up | M | M | Online play refuses to connect; allowance used up in the Cloudflare dashboard | No payment method on the account, limits in the relay, plain message in the app ([playing-online](../06-application-features/playing-online.md)) | Play locally; move the small relay elsewhere | after S1 | OPEN |
 
 ## Top risks to watch
 

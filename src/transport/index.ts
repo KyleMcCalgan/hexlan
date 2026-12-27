@@ -5,3 +5,4 @@ export { MemoryLink, MemoryLinkHub, MemoryNetwork, MemoryTransport } from './mem
 export type { Deliverable, MemoryNetworkOptions } from './memory';
 export * from './pairing';
 export * from './webrtc';
+export * from './relay';

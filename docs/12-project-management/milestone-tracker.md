@@ -133,6 +133,19 @@ The plan and the criteria are in [playing-against-the-computer](../06-applicatio
 | BOT-M7 | Around the game | BUILT, except the trailer | 2026-12-25: leaderboard heading, replays counted apart, rulebook page, README; tests for the counting |
 | BOT-M8 | Tuning and release | NOT STARTED | |
 
+## Playing online (D-121)
+
+The plan and the criteria are in [playing-online](../06-application-features/playing-online.md).
+
+| Milestone | Title | Status | Evidence / report |
+|---|---|---|---|
+| ON-M0 | Decisions and documents | DONE, except the account | 2026-12-27: goals, AGENTS.md, requirements, privacy, threat model. The owner's Cloudflare account is missing |
+| ON-M1 | Relay and transport | DONE | 2026-12-27: `relay/`, `src/transport/relay/`; `npm run check` tests the real relay on this computer |
+| ON-M2 | Joining and coming back | DONE | 2026-12-27: `tests/session/online.test.ts`, three players and a break after each of the 12 opening moves; breaks later in a game are not tested one by one |
+| ON-M3 | Screens | BUILT, waits for the owner to see it | 2026-12-27: `tests/e2e/online.spec.ts` in Chromium, 360 x 640 and 844 x 390 |
+| ON-M4 | Online, and a game on two networks | NOT STARTED |  |
+| ON-M5 | Copy to another device (Q-37) | DEFERRED | The owner, 2026-12-27: not needed now |
+
 ## Feature trailer
 
 Stages, results and next steps are in [trailer-production](../13-assets-and-branding/trailer-production.md). **Paused by the owner on 2026-12-24.**

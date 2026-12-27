@@ -11,6 +11,8 @@ export { useSoundStore } from './sound-store';
 export type { SoundName } from './sound-store';
 export { useStatusStore } from './status-store';
 export type { InstallHintStatus, OfflineStatus } from './status-store';
+export { goOnline, rejoinGame } from './online';
+export { useRoomStore } from './room-store';
 export { useSessionStore } from './session-store';
 export { connectDevice, followIdentity, linkPlayer, recordFinishedGames } from './device';
 export { useMapStore } from './map-store';

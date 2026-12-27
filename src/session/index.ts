@@ -48,7 +48,7 @@ export { EMOTE_GAP_MS, EMOTE_IDS } from '../protocol';
 export type { Emote, EmoteId } from '../protocol';
 export type { LiveStats } from '../engine';
 export { ClientSession } from './client-session';
-export type { JoinOptions } from './client-session';
+export type { JoinOptions, JoinRoomOptions } from './client-session';
 export { HostSession } from './host-session';
 export type {
   ComputerGameOptions,
@@ -72,12 +72,14 @@ export { loadOpponent } from './load-opponent';
 export type { Opponent } from './load-opponent';
 export type { Pace } from './computer';
 export type { BotLevel, BotModule } from '../bot';
+export { ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, readRoomCode } from '../transport';
+export type { RelayProblem, RoomStatus } from '../transport';
 export { inspectPairingText } from './pairing-check';
 export type { PairingTextCheck } from './pairing-check';
 export { Store } from './observable';
 export type { Observable, Unsubscribe } from './observable';
 export { describeReplay } from './replay-card';
-export type { ReplayKeeper, SessionDeps, SessionTimers } from './deps';
+export type { OnlineDeps, ReplayKeeper, SessionDeps, SessionTimers } from './deps';
 export type { GameHistory } from './history-exchange';
 export type {
   ActionOutcome,
