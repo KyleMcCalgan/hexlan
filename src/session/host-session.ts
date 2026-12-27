@@ -110,6 +110,7 @@ import { startExchange, type HistoryExchange } from './history-exchange';
 import { Store, type Observable } from './observable';
 import { MAX_LOG_BYTES, replayMessages } from './replay-exchange';
 import { SAVE_FORMAT_VERSION, otherSlot, type SavedGame, type Slot } from './saved-game';
+import { startTimes, timesAfter, type TimesLog } from './turn-times';
 import type {
   ActionOutcome,
   BadgeNews,
@@ -224,6 +225,8 @@ export class HostSession implements GameSession, HostControls {
   private statsLog: StatsLog | null = null;
   /** What the badges need (D-111). Null in a game that was begun before there were any. */
   private badgeLog: BadgeLog | null = null;
+  /** How long each player takes (D-116). Null in a game that was begun before it was counted. */
+  private times: TimesLog | null = null;
   /** Who has told the others about a badge: once per game. */
   private readonly badgeTold = new Set<SeatId>();
   /** Time played, pauses not counted: what is behind us, and since when it runs on (null: it stands still). */
@@ -367,6 +370,7 @@ export class HostSession implements GameSession, HostControls {
     session.engine = state;
     session.statsLog = stats;
     session.badgeLog = saved.game.badges ?? null;
+    session.times = saved.game.times ?? null;
     session.gameId = gameId;
     const { log } = saved.game;
     if (log !== undefined) session.noted = { ...log, bytes: JSON.stringify(log.moves).length };
@@ -952,6 +956,7 @@ export class HostSession implements GameSession, HostControls {
     this.engine = engine;
     this.statsLog = startStats(engine);
     this.badgeLog = startBadgeLog(engine);
+    this.times = startTimes(engine);
     this.noted = { players, moves: [], bytes: 0 };
     this.playingSince = this.hidden && this.kit !== null ? null : this.deps.now();
     this.gameId = this.deps.randomSecretId();
@@ -995,6 +1000,7 @@ export class HostSession implements GameSession, HostControls {
     const r = applyAction(engine, action, seat);
     if (!r.ok) return { ok: false, reason: r.error };
     this.engine = r.state;
+    if (this.times !== null) this.times = timesAfter(this.times, engine, r.state, this.played());
     this.note(seat, action);
     this.afterAction(r.state, r.events);
     return { ok: true, version: r.state.stateVersion };
@@ -1081,6 +1087,7 @@ export class HostSession implements GameSession, HostControls {
       state: this.engine,
       stats: this.statsLog,
       ...(this.badgeLog === null ? {} : { badges: this.badgeLog }),
+      ...(this.times === null ? {} : { times: this.times }),
       ...(this.noted === null
         ? {}
         : { log: { players: this.noted.players, moves: this.noted.moves } }),
@@ -1194,7 +1201,7 @@ export class HostSession implements GameSession, HostControls {
           ? {}
           : { badges: finishBadges(this.badgeLog, state, stats, this.badgeFacts(state)) }),
       });
-      this.summary.set({ stats, durationMs, record });
+      this.summary.set({ stats, durationMs, times: this.times?.seats ?? null, record });
       for (const c of this.conns) if (c.seat !== null && !c.closed) this.sendSummary(c);
       this.passOnReplay(state, this.gameId, record);
     }

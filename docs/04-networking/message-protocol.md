@@ -67,7 +67,7 @@ Receivers drop (and count) any message that fails: JSON parse, size, envelope sc
 | `PRESENCE` | H→C | `{ seats: Record<SeatId, 'online'|'unstable'|'offline'> }` |
 | `CLOCK` | H→C | `{ leftMs, totalMs }` the turn timer has started, changed or stopped (`leftMs` null). Sent after the state it belongs to, after a `RESUME` and after a resync (D-077) |
 | `GAME_STATS` | H→C | `{ turns, rolls, seats }` the public totals while the game runs (D-110): how often each number was rolled, and per seat only sums that everybody could have counted at the table ([what they are](../06-application-features/game-history-and-summary.md#statistics-during-the-game-d-110)). Sent after the `STATE` at the start, after a `STATE_UPDATE` that changed a total, after a rejoin, and after the `STATE` of a resync |
-| `GAME_SUMMARY` | H→C | `{ stats, durationMs, record }` the numbers of the whole game and what every phone keeps of it (D-081), sent once after somebody has won, and again after a `RESYNC_REQUEST` from then on (D-073) |
+| `GAME_SUMMARY` | H→C | `{ stats, durationMs, times, record }` the numbers of the whole game and what every phone keeps of it (D-081), sent once after somebody has won, and again after a `RESYNC_REQUEST` from then on (D-073) |
 | `BADGE_EARNED` | C→H | `{ badge }` this player has just earned a badge that everybody should hear about. Taken only after the end, once per player and game (D-111) |
 | `BADGE_NEWS` | H→C | `{ seat, badge }` the same, passed on to everybody else |
 
@@ -146,6 +146,8 @@ The game payloads are the engine's Zod schemas now ([D-056](../12-project-manage
 `PROTOCOL_VERSION` became 9 with the statistics during the game (D-110): `GAME_STATS` is new. **Migration:** none; all players need the same version. `RULES_VERSION`, the save format and the QR format did not change: the totals come from the log that is already saved with a game. The message stays under 1 KiB (tests/protocol/message-size.test.ts). Tested in memory and in browsers only.
 
 `PROTOCOL_VERSION` became 10 with badges (D-111): a seat in the lobby, `HELLO` and `SET_PROFILE` can carry `badges`, a finished game's record can have a `badges` part, and `BADGE_EARNED` and `BADGE_NEWS` are new. **Migration:** none; all players need the same version. A badge is for show: the host checks its form and passes it on, and an app that does not know a badge leaves it out. `RULES_VERSION` and the QR format did not change; unfinished saves of formats 1 and 2 still open, but such a game counts for no badge. Tested in memory and in browsers only.
+
+`PROTOCOL_VERSION` became 11 with the turn times (D-116): `GAME_SUMMARY` has the new field `times`, how long each player took in the opening, before the roll and in the rest of their turns, in milliseconds on the host's clock; null for a game begun before. **Migration:** none; all players need the same version. Unfinished games are saved in format 4, older ones still open. Tested in memory only.
 
 It became 3 with D-074: points to win may now be 3 to 20 instead of 8 to 15. An older app would drop such a lobby as invalid and show nothing, so it is refused at the start instead.
 

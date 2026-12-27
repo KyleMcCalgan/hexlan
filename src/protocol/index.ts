@@ -3,6 +3,7 @@ export { PROTOCOL_VERSION } from './version';
 export * from './constants';
 export * from './badge';
 export * from './paint';
+export * from './turn-times';
 export { err, ok } from './result';
 export type { Result } from './result';
 export { utf8ByteLength } from './utf8';
