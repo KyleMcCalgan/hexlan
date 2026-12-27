@@ -47,6 +47,7 @@ Functional and non-functional requirements for v1.0. Rules detail lives in [03-g
 | REQ-NET-14 | The game auto-pauses when a seat is disconnected (configurable later) and resumes when it rejoins. | MUST | RECOMMENDED | F-21 | 5 |
 | REQ-NET-15 | Stale client state never overwrites host state. | MUST | DECIDED | H7.3 | 5 |
 | REQ-NET-16 | The app detects and explains no-connectivity causes: no candidates, client isolation, version mismatch, expired QR. | SHOULD | RECOMMENDED | F-05 | 2, 5 |
+| REQ-NET-18 | Players who are apart can play through a relay on the internet, with a room code, at no cost. Playing in one room needs nothing of it. | COULD | DECIDED | D-121 | after S1 |
 | REQ-NET-17 | A diagnostics screen shows candidate types, connection state and RTT, and can export a text report. | SHOULD | RECOMMENDED | F-25 | 2 |
 
 ## REQ-ENG: Game engine and rules

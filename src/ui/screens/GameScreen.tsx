@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Action, Resource, SeatId } from '@/engine';
 import { t } from '@/i18n';
-import { COSTS, computerSeat, type Pace } from '@/session';
+import { COSTS, Store, computerSeat, type Pace, type RoomStatus } from '@/session';
 import {
+  goOnline,
+  rejoinGame,
   useProfileStore,
   useResumeStore,
   useScreenStore,
@@ -85,6 +87,7 @@ import { StealSheet } from '../upright/StealSheet';
 import { TopStrip } from '../upright/TopStrip';
 import { TradeSheet } from '../upright/TradeSheet';
 import { TurnDock } from '../upright/TurnDock';
+import { RoomPanel } from '../online/RoomPanel';
 import { PairingSheet } from './PairingSheet';
 
 export function GameScreen() {
@@ -136,6 +139,8 @@ interface Note {
 const NOTE_MS = 4000;
 /** A second tap on Buy this soon after a purchase is the other half of a double tap, not a second card. */
 const BUY_AGAIN_MS = 700;
+/** Only a host has a room. */
+const NO_ROOM = new Store<RoomStatus | null>(null);
 
 function GameBody({
   game,
@@ -152,7 +157,7 @@ function GameBody({
   const reading = useScreenStore((s) => s.screen !== 'game');
   const discard = useSessionStore((s) => s.discard);
   const rejoin = useSessionStore((s) => s.rejoin);
-  const setRejoining = useSessionStore((s) => s.setRejoining);
+  const canGoOnline = useSessionStore((s) => s.deps?.online !== undefined);
   const takeCallBack = useResumeStore((s) => s.takeCallBack);
   const view = useObservable(session.game);
   const hints = useObservable(session.hints);
@@ -160,6 +165,10 @@ function GameBody({
   const status = useObservable(session.status);
   const paused = useObservable(session.pausedSeats);
   const closeReason = useObservable(session.closeReason);
+  const room = useObservable(session.role === 'host' ? session.room : NO_ROOM);
+  /** The missing players come back by themselves (ADR-014). */
+  const online =
+    session.role === 'host' ? room !== null && room.state !== 'closed' : session.roomCode !== null;
   const summary = useObservable(session.summary);
   const clock = useObservable(session.clock);
   const play = useSoundStore((s) => s.play);
@@ -321,8 +330,7 @@ function GameBody({
         rejoin !== null && session.role === 'client'
           ? () => {
               discard();
-              setRejoining(true);
-              navigate('join');
+              rejoinGame();
             }
           : null
       }
@@ -1148,7 +1156,31 @@ function GameBody({
             paused={paused}
             onMenu={openMenu}
             error={refusal}
-            onReconnect={session.role === 'host' ? callBack : null}
+            onReconnect={session.role === 'host' && !online ? callBack : null}
+            help={
+              online
+                ? t(
+                    session.role === 'client' &&
+                      view.forSeat !== 'public' &&
+                      paused.includes(view.forSeat)
+                      ? 'online.back'
+                      : 'online.comesBack',
+                  )
+                : null
+            }
+            room={
+              session.role !== 'host' ? null : room !== null ? (
+                <RoomPanel session={session} />
+              ) : canGoOnline ? (
+                <Button
+                  onClick={() => {
+                    goOnline(session);
+                  }}
+                >
+                  {t('online.button')}
+                </Button>
+              ) : null
+            }
           />
         </Dialog>
       ) : null}

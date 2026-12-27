@@ -86,6 +86,7 @@ export const FACTS = {
   uiSend: t('text.send'),
   uiAgain: t('pair.tryAgain'),
   uiReconnect: t('pause.reconnect', { name: '...' }),
+  uiOnline: t('online.button'),
   uiRejoin: t('rejoin.button'),
   uiUnfinished: t('resume.title'),
   uiResume: t('resume.button'),

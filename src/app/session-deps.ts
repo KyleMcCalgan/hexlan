@@ -1,4 +1,11 @@
-import { PeerLink, type PeerConnectionLike } from '@/transport';
+import {
+  PeerLink,
+  RelayGuest,
+  RelayRoom,
+  type PeerConnectionLike,
+  type RelayDeps,
+  type RelaySocket,
+} from '@/transport';
 import type { SecretId } from '@/engine';
 import type { SessionDeps } from '@/session';
 
@@ -28,8 +35,11 @@ function base64url(bytes: Uint8Array): string {
   return out;
 }
 
-/** The real SessionDeps: WebRTC links, secure randomness, the monotonic clock and timers. */
-export function createSessionDeps(appVersion: string): SessionDeps {
+/**
+ * The real SessionDeps: WebRTC links, secure randomness, the monotonic clock and timers. `relayUrl` is where online
+ * play goes (ADR-014); an app built without one has no online play.
+ */
+export function createSessionDeps(appVersion: string, relayUrl = ''): SessionDeps {
   const timers = {
     setTimeout: (fn: () => void, ms: number): unknown => window.setTimeout(fn, ms),
     clearTimeout: (handle: unknown): void => {
@@ -40,7 +50,22 @@ export function createSessionDeps(appVersion: string): SessionDeps {
       window.clearInterval(handle as number);
     },
   };
+  const relay: RelayDeps = {
+    url: relayUrl.replace(/\/$/, ''),
+    // Only the narrow part of a WebSocket is used; the DOM type has stricter handler signatures.
+    openSocket: (url, protocols) => new WebSocket(url, protocols) as unknown as RelaySocket,
+    timers,
+    now: () => performance.now(),
+  };
   return {
+    ...(relayUrl === ''
+      ? {}
+      : {
+          online: {
+            openRoom: (options) => new RelayRoom(relay, options),
+            joinRoom: (code) => new RelayGuest(relay, code),
+          },
+        }),
     createLink: () =>
       new PeerLink({
         // PeerConnectionLike is the narrow slice PeerLink uses; the DOM type is a structural superset

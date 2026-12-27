@@ -12,6 +12,16 @@ export default function globalSetup(): void {
       env: { ...process.env, VITE_BASE: '/hexlan/', HEXLAN_COMMIT: `e2e-${version}` },
     });
   }
+  // With online play, for online.spec.ts: the real relay on this machine.
+  execSync('npx vite build --mode web --outDir .e2e/v4 --emptyOutDir', {
+    stdio: 'inherit',
+    env: {
+      ...process.env,
+      VITE_BASE: '/hexlan/',
+      HEXLAN_COMMIT: 'e2e-v4',
+      VITE_RELAY_URL: `ws://localhost:${process.env.E2E_RELAY_PORT ?? '8798'}`,
+    },
+  });
   // A development build: what only those have, such as the way into a game against the computer.
   execSync('npx vite build --mode web --outDir .e2e/v3 --emptyOutDir', {
     stdio: 'inherit',

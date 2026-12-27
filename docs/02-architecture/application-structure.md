@@ -21,7 +21,7 @@ hexlan/
     badges/                     # which badges a player has, from finished games; pure TS (ADR-013)
     bot/                        # the computer opponent: decides from one seat's view; pure TS (ADR-012)
     protocol/                   # schemas, versions, qr codec; pure TS
-    transport/                  # Transport interface, webrtc/, memory/, pairing/
+    transport/                  # Transport interface, webrtc/, relay/, memory/, pairing/
     session/                    # GameSession, LocalSession, HostSession, ClientSession
     persistence/                # idb repositories, migrations
     platform/                   # web/, capacitor/, index.ts (selects at build time)

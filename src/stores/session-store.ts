@@ -16,6 +16,7 @@ import {
 import { useBadgeStore } from './badge-store';
 import { useProfileStore } from './profile-store';
 import { newestRejoin, rememberSeat } from './rejoin';
+import { useRoomStore } from './room-store';
 
 export type ActiveSession = HostSession | ClientSession;
 
@@ -62,6 +63,8 @@ interface SessionState {
     name: string,
     options?: { rejoin?: boolean },
   ) => Promise<{ ok: true } | { ok: false; error: SessionError }>;
+  /** Joins the room with this code on the internet (ADR-014), in the seat this player had in its game if any. */
+  joinRoom: (code: string, name: string) => Done;
   /** Forgets the session (after it closed, or when the user backs out of joining). */
   discard: () => void;
 }
@@ -234,6 +237,32 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       session,
       () => deps.wallClock(),
       (entry) => void get().keepSeat(entry),
+      (sessionId) => void get().forgetSeat(sessionId),
+    );
+    return { ok: true };
+  },
+  joinRoom: (code, name) => {
+    const { deps, rejoin } = get();
+    if (deps === null) return { ok: false, error: NO_DEPS };
+    const { memory } = useRoomStore.getState();
+    const before = memory?.get().joined;
+    const known = rejoin !== null && before?.code === code && before.sessionId === rejoin.sessionId;
+    const joined = ClientSession.joinRoom(deps, {
+      code,
+      name,
+      ...ownProfile(),
+      ...(known ? { rejoin: { sessionId: rejoin.sessionId, seatToken: rejoin.seatToken } } : {}),
+    });
+    if (!joined.ok) return joined;
+    const { session } = joined;
+    set({ session, playerName: name });
+    rememberSeat(
+      session,
+      () => deps.wallClock(),
+      (entry) => {
+        memory?.set({ joined: { code, sessionId: entry.sessionId } });
+        void get().keepSeat(entry);
+      },
       (sessionId) => void get().forgetSeat(sessionId),
     );
     return { ok: true };

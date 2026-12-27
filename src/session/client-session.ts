@@ -34,7 +34,13 @@ import {
   type ShownBadge,
   type StartPlan,
 } from '../protocol';
-import { clientAnswerReady, clientReceiveOffer, type SignalingLink } from '../transport';
+import {
+  clientAnswerReady,
+  clientReceiveOffer,
+  retryDelay,
+  type RelayProblem,
+  type Transport,
+} from '../transport';
 import type { SessionDeps } from './deps';
 import { startExchange, type HistoryExchange } from './history-exchange';
 import { inGame } from './in-game';
@@ -70,6 +76,19 @@ export interface JoinOptions {
   rejoin?: { sessionId: string; seatToken: SecretId };
 }
 
+/** The same, for a room on the internet (ADR-014). */
+export interface JoinRoomOptions extends Omit<JoinOptions, 'offerText'> {
+  code: string;
+}
+
+/** A link of either kind: a paired one can report, one through the relay knows what went wrong. */
+type Link = Transport & {
+  report?(): string[];
+  readonly problem?: RelayProblem | null;
+};
+
+/** After this long away the phone stops trying by itself. The seat can still be taken back. */
+const GIVE_UP_MS = 30 * 60_000;
 const RESYNC_MIN_GAP_MS = 2_000;
 const MAX_EVENT_LOG = 200;
 
@@ -112,7 +131,9 @@ export class ClientSession implements GameSession {
   private sessionId: string | null = null;
   private helloTimer: unknown = null;
   private watchdog: unknown = null;
-  private readonly offs: (() => void)[] = [];
+  private offs: (() => void)[] = [];
+  /** Online: when the link was lost, and the attempts to come back since then. Null while connected. */
+  private away: { since: number; attempt: number; timer: unknown } | null = null;
   private statics: GameStatics | null = null;
   private version = -1;
   private lastResyncAt = -RESYNC_MIN_GAP_MS;
@@ -129,12 +150,14 @@ export class ClientSession implements GameSession {
 
   private constructor(
     private readonly deps: SessionDeps,
-    private readonly link: SignalingLink,
+    private link: Link,
     private readonly name: string,
-    private readonly rejoin: JoinOptions['rejoin'],
+    private rejoin: JoinOptions['rejoin'],
     private readonly playerId: SecretId | undefined,
     private readonly paint: string | undefined,
     private readonly badges: ShownBadge[] | undefined,
+    /** The room this player came through, and how to connect to it again. Null after a pairing. */
+    private readonly room: { code: string; connect: () => Link } | null = null,
   ) {
     this.lastSeen = deps.now();
   }
@@ -176,6 +199,41 @@ export class ClientSession implements GameSession {
     session.answerText = text.value;
     session.confirmationCode = ready.value.code;
     return { ok: true, session };
+  }
+
+  /** Joins the host of a room on the internet. There is nothing to show to the host: it connects by itself. */
+  static joinRoom(
+    deps: SessionDeps,
+    options: JoinRoomOptions,
+  ): { ok: true; session: ClientSession } | { ok: false; error: SessionError } {
+    const { online } = deps;
+    if (online === undefined) return { ok: false, error: { code: 'REFUSED', reason: 'NO_ONLINE' } };
+    const { code } = options;
+    const connect = () => online.joinRoom(code);
+    const session = new ClientSession(
+      deps,
+      connect(),
+      options.name,
+      options.rejoin,
+      options.playerId,
+      options.paint,
+      options.badges,
+      { code, connect },
+    );
+    session.watch();
+    return { ok: true, session };
+  }
+
+  /** The code of the room this player came through. Null for a player who scanned a code. */
+  get roomCode(): string | null {
+    return this.room?.code ?? null;
+  }
+
+  /** The app is on the screen again, or the phone is online again: no more waiting. */
+  wake(): void {
+    if (this.away !== null) {
+      if (this.away.timer !== null) this.tryAgain();
+    } else this.checkHost();
   }
 
   /** What the app stores to rejoin later (in-game reconnect, S1-M7). Null until WELCOME. */
@@ -269,26 +327,84 @@ export class ClientSession implements GameSession {
   }
 
   private watch(): void {
+    this.follow();
+    this.watchdog = this.deps.timers.setInterval(() => {
+      this.checkHost();
+    }, HEARTBEAT_MS);
+  }
+
+  private follow(): void {
+    this.lastSeen = this.deps.now();
     this.offs.push(
       this.link.onMessage((text) => {
         this.onText(text);
       }),
       this.link.onState((s) => {
         if (s === 'open') this.onOpen();
-        if (s === 'closed' && this.status.get() !== 'closed') {
-          this.finish(
-            this.status.get() === 'joining' ? { kind: 'connection_failed' } : { kind: 'host_lost' },
-          );
-        }
+        if (s === 'closed') this.onLost();
         if (s === 'unstable') this.connection.set('unstable');
       }),
     );
-    this.watchdog = this.deps.timers.setInterval(() => {
-      this.checkHost();
-    }, HEARTBEAT_MS);
+  }
+
+  /** Lets go of the link without a word to anybody. */
+  private unlink(): void {
+    this.clearHello();
+    for (const off of this.offs) off();
+    this.offs = [];
+    this.link.close();
+  }
+
+  private onLost(): void {
+    const status = this.status.get();
+    const problem = this.link.problem ?? null;
+    if (status === 'closed') return;
+    // Trying again does not bring the allowance of today back.
+    if (problem === 'spent') this.finish({ kind: 'online', problem });
+    else if (status === 'joining')
+      this.finish(problem === null ? { kind: 'connection_failed' } : { kind: 'online', problem });
+    else if (this.room === null || status === 'ended') this.finish({ kind: 'host_lost' });
+    else this.comeBack();
+  }
+
+  /** Online the way back needs nobody's help: wait a little, connect again and show the seat's token. */
+  private comeBack(): void {
+    const now = this.deps.now();
+    this.away ??= { since: now, attempt: 0, timer: null };
+    const { away } = this;
+    if (now - away.since > GIVE_UP_MS) {
+      this.finish({ kind: 'host_lost' });
+      return;
+    }
+    this.unlink();
+    this.history?.stop();
+    this.history = null;
+    for (const id of [...this.pending.keys()]) this.settle(id, { ok: false, reason: 'CLOSED' });
+    this.connection.set('lost');
+    const status = this.status.get();
+    if (status === 'playing' || status === 'paused') {
+      const me = this.mySeat.get();
+      this.clock.set(null);
+      this.pausedSeats.set(me === null ? [] : [me]);
+      this.status.set('paused');
+    }
+    away.timer = this.deps.timers.setTimeout(() => {
+      this.tryAgain();
+    }, retryDelay(away.attempt++));
+  }
+
+  private tryAgain(): void {
+    if (this.away === null || this.room === null) return;
+    this.deps.timers.clearTimeout(this.away.timer);
+    this.away.timer = null;
+    this.link = this.room.connect();
+    this.follow();
   }
 
   private onOpen(): void {
+    const seat = this.away === null ? null : this.rejoinRecord;
+    const rejoin =
+      seat === null ? this.rejoin : { sessionId: seat.sessionId, seatToken: seat.seatToken };
     this.sendBody({
       t: 'HELLO',
       d: {
@@ -299,11 +415,12 @@ export class ClientSession implements GameSession {
         ...(this.playerId === undefined ? {} : { playerId: this.playerId }),
         ...(this.paint === undefined ? {} : { paint: this.paint }),
         ...(this.badges === undefined ? {} : { badges: this.badges }),
-        ...(this.rejoin ?? {}),
+        ...(rejoin ?? {}),
       },
     });
     this.helloTimer = this.deps.timers.setTimeout(() => {
       if (this.status.get() === 'joining') this.finish({ kind: 'connection_failed' });
+      else this.onLost();
     }, HELLO_DEADLINE_MS);
   }
 
@@ -320,7 +437,9 @@ export class ClientSession implements GameSession {
     const body = decoded.value as MessageBody;
     switch (body.t) {
       case 'WELCOME':
-        if (this.status.get() !== 'joining') return;
+        if (this.status.get() !== 'joining' && this.away === null) return;
+        this.away = null;
+        this.pausedSeats.set([]);
         this.clearHello();
         this.seatToken = body.d.seatToken;
         this.sessionId = body.d.sessionId;
@@ -335,6 +454,24 @@ export class ClientSession implements GameSession {
         this.shareHistory();
         return;
       case 'REJECT':
+        // The host is only busy with somebody else.
+        if (this.away !== null && body.d.reason === 'HOST_BUSY') {
+          this.comeBack();
+          return;
+        }
+        // The room is the host's for good, and the game in it is a new one: join that.
+        if (
+          this.room !== null &&
+          this.rejoin !== undefined &&
+          this.status.get() === 'joining' &&
+          body.d.reason === 'SESSION_MISMATCH'
+        ) {
+          this.rejoin = undefined;
+          this.unlink();
+          this.link = this.room.connect();
+          this.follow();
+          return;
+        }
         this.finish({ kind: 'rejected', code: body.d.reason });
         return;
       case 'LOBBY_UPDATE':
@@ -486,10 +623,11 @@ export class ClientSession implements GameSession {
 
   private checkHost(): void {
     if (this.status.get() === 'closed' || this.status.get() === 'joining') return;
+    if (this.away !== null) return;
     const silent = this.deps.now() - this.lastSeen;
     if (silent > PRESENCE_OFFLINE_MS) {
       this.connection.set('lost');
-      this.finish({ kind: 'host_lost' });
+      this.onLost();
     } else if (silent > PRESENCE_UNSTABLE_MS) {
       this.connection.set('unstable');
     }
@@ -502,12 +640,12 @@ export class ClientSession implements GameSession {
 
   private finish(reason: CloseReason): void {
     if (this.status.get() === 'closed') return;
-    this.clearHello();
+    if (this.away !== null) this.deps.timers.clearTimeout(this.away.timer);
+    this.away = null;
     for (const id of [...this.pending.keys()]) this.settle(id, { ok: false, reason: 'CLOSED' });
     if (this.watchdog !== null) this.deps.timers.clearInterval(this.watchdog);
     this.watchdog = null;
-    for (const off of this.offs) off();
-    this.link.close();
+    this.unlink();
     this.history?.stop();
     this.clock.set(null);
     this.closeReason.set(reason);

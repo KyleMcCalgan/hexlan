@@ -1,6 +1,6 @@
 import type { BotModule, Random } from '../bot';
 import type { GameRecord, ReplayLog, SecretId } from '../engine';
-import type { SignalingLink } from '../transport';
+import type { RelayLink, RelayRoom, RoomOptions, SignalingLink } from '../transport';
 import type { GameHistory } from './history-exchange';
 
 /**
@@ -27,6 +27,14 @@ export interface ReplayKeeper {
   wants(gameIds: readonly SecretId[]): Promise<SecretId[]>;
 }
 
+/** Online play through the relay (ADR-014). */
+export interface OnlineDeps {
+  /** Opens this phone's room, for a host. */
+  openRoom(options: RoomOptions): Pick<RelayRoom, 'wake' | 'close'>;
+  /** Connects to the host of a room. */
+  joinRoom(code: string): RelayLink;
+}
+
 export interface SessionDeps {
   /** A new, unconnected link (PeerLink in the app, MemoryLink in tests). */
   createLink(): SignalingLink;
@@ -51,6 +59,8 @@ export interface SessionDeps {
   replays?: ReplayKeeper;
   /** Whether the player of this device drew a map, for the badge about it (D-111). Without it nobody did. */
   drewMap?(mapId: string): boolean;
+  /** Without it there is no online play, and nothing of it is shown. */
+  online?: OnlineDeps;
   /** Fetches the computer opponent when a game against it begins (ADR-012). Without it there is none. */
   loadBot?(): Promise<BotModule>;
   /** True while this person has asked for less motion; the computer then takes the shorter waits. */

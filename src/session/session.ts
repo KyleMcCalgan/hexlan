@@ -25,6 +25,7 @@ import type {
   StartBlocker,
   TurnTimes,
 } from '../protocol';
+import type { RelayProblem } from '../transport';
 import type { Observable } from './observable';
 
 /**
@@ -42,6 +43,8 @@ export type CloseReason =
   | { kind: 'host_lost' }
   | { kind: 'rejected'; code: RejectCode }
   | { kind: 'connection_failed' }
+  /** Online play (ADR-014) did not work. */
+  | { kind: 'online'; problem: RelayProblem }
   | { kind: 'bad_pairing'; detail: string };
 
 export type ConnectionHealth = 'ok' | 'unstable' | 'lost';

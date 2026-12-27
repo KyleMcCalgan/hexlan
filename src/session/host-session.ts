@@ -91,7 +91,10 @@ import {
   hostTick,
   startHostPairing,
   type HostPairing,
+  type RelayRoom,
+  type RoomStatus,
   type SignalingLink,
+  type Transport,
 } from '../transport';
 import type { BotLevel } from '../bot';
 import type { AppStorage } from '../persistence';
@@ -162,7 +165,9 @@ export interface PairingHandle {
 }
 
 interface Conn {
-  link: SignalingLink;
+  link: Transport;
+  /** Came through the relay, without a pairing: HELLO alone says which seat it gets. */
+  online: boolean;
   seat: SeatId | null;
   n: number;
   lastSeen: number;
@@ -223,7 +228,10 @@ export class HostSession implements GameSession, HostControls {
   readonly clock = new Store<TurnClock | null>(null);
   readonly badgeNews = new Store<BadgeNews | null>(null);
   readonly emoteNews = new Store<EmoteNews | null>(null);
+  /** This phone's room for online play (ADR-014). Null until `openRoom`. */
+  readonly room = new Store<RoomStatus | null>(null);
 
+  private relay: Pick<RelayRoom, 'wake' | 'close'> | null = null;
   private host: HostLobby;
   /** The authoritative game, once started. Never leaves this class: clients get projections. */
   private engine: GameState | null = null;
@@ -269,6 +277,7 @@ export class HostSession implements GameSession, HostControls {
     seat: SeatId;
     state: HostPairing;
     conn: Conn;
+    link: SignalingLink;
     handle: Store<PairingPhase>;
     code: Store<string | null>;
     failure: Store<string | null>;
@@ -622,7 +631,7 @@ export class HostSession implements GameSession, HostControls {
       const next = hostTick(cur.state, this.deps.now() + OFFER_TTL_MS);
       if (next.phase === 'failed') this.failPairing('EXPIRED');
     }, OFFER_TTL_MS);
-    this.pairing = { seat, state: started.value, conn, handle, code, failure, expiry };
+    this.pairing = { seat, state: started.value, conn, link, handle, code, failure, expiry };
     return {
       ok: true,
       handle: {
@@ -653,7 +662,7 @@ export class HostSession implements GameSession, HostControls {
     cur.state = received.value;
     cur.code.set(received.value.code);
     cur.handle.set('connecting');
-    const accepted = await conn.link.acceptAnswer(parsed.value);
+    const accepted = await cur.link.acceptAnswer(parsed.value);
     if (!accepted.ok) {
       this.failPairing('CONNECT_FAILED');
       return { ok: false, error: { code: 'REFUSED', reason: 'CONNECT_FAILED' } };
@@ -697,6 +706,52 @@ export class HostSession implements GameSession, HostControls {
     }
   }
 
+  // --- online play (ADR-014) -----------------------------------------------------------------------
+
+  /**
+   * Lets players come through the relay with this code, now and until the session ends. Called again it opens
+   * another room, or tries once more; players who came through the old one are cut off.
+   */
+  openRoom(own: { code: string; key: string }): void {
+    const { online } = this.deps;
+    if (online === undefined || this.status.get() === 'closed') return;
+    if (computerSeat(this.host.lobby) !== null) return;
+    this.relay?.close();
+    this.relay = online.openRoom({
+      ...own,
+      onPlayer: (link) => {
+        this.awaitHello(this.attach(link, true));
+      },
+      onStatus: (status) => {
+        this.room.set(status);
+      },
+    });
+  }
+
+  /** The app is on the screen again, or the phone is online again. */
+  wake(): void {
+    this.relay?.wake();
+  }
+
+  /** The seat of the player who knows this secret. */
+  private seatOfToken(hello: Extract<MessageBody, { t: 'HELLO' }>['d']): SeatId | null {
+    if (hello.seatToken === undefined || hello.sessionId !== this.host.lobby.sessionId) return null;
+    const { tokens, lobby } = this.host;
+    return (
+      lobby.seats.find((s) => !s.isHost && tokens[s.seat] === hello.seatToken && isOccupied(s))
+        ?.seat ?? null
+    );
+  }
+
+  /** A player is back before this phone noticed that the old connection was dead: it goes now. */
+  private dropOldConn(conn: Conn, hello: Extract<MessageBody, { t: 'HELLO' }>['d']): void {
+    const seat = this.seatOfToken(hello);
+    if (seat === null) return;
+    for (const old of [...this.conns]) if (old !== conn && old.seat === seat) this.dropConn(old);
+    // The host may just have been making a code for them.
+    if (this.pairing?.seat === seat) this.cancelPairing(this.pairing.conn);
+  }
+
   // --- leaving -----------------------------------------------------------------------------------
 
   async leave(): Promise<void> {
@@ -715,16 +770,24 @@ export class HostSession implements GameSession, HostControls {
     this.opponent?.stop();
     if (this.pairing !== null) this.endPairing('cancelled');
     for (const c of [...this.conns]) this.lingerClose(c);
+    const { relay } = this;
+    this.relay = null;
+    // After the goodbyes.
+    if (relay !== null)
+      this.deps.timers.setTimeout(() => {
+        relay.close();
+      }, GOODBYE_LINGER_MS + 50);
     this.closeReason.set(reason);
     this.status.set('closed');
   }
 
   // --- connections -------------------------------------------------------------------------------
 
-  private attach(link: SignalingLink): Conn {
+  private attach(link: Transport, online = false): Conn {
     const now = this.deps.now();
     const conn: Conn = {
       link,
+      online,
       seat: null,
       n: 0,
       lastSeen: now,
@@ -743,16 +806,18 @@ export class HostSession implements GameSession, HostControls {
         this.onText(conn, text);
       }),
       link.onState((s) => {
-        if (s === 'open' && conn.seat === null) {
-          conn.helloTimer = this.deps.timers.setTimeout(() => {
-            if (conn.seat === null) this.dropConn(conn);
-          }, HELLO_DEADLINE_MS);
-        }
+        if (s === 'open' && conn.seat === null) this.awaitHello(conn);
         if (s === 'closed') this.dropConn(conn);
       }),
     );
     this.conns.add(conn);
     return conn;
+  }
+
+  private awaitHello(conn: Conn): void {
+    conn.helloTimer = this.deps.timers.setTimeout(() => {
+      if (conn.seat === null) this.dropConn(conn);
+    }, HELLO_DEADLINE_MS);
   }
 
   private onText(conn: Conn, text: string): void {
@@ -793,12 +858,21 @@ export class HostSession implements GameSession, HostControls {
       conn.history?.receive(body);
       return;
     }
+    const hello = conn.online && conn.seat === null && body.t === 'HELLO' ? body.d : null;
+    if (hello !== null) this.dropOldConn(conn, hello);
     if (this.engine !== null && this.onGameMessage(conn, body)) return;
+    // Nobody has made a code for this player, so the next free seat is reserved now.
+    const reserved = hello !== null ? openPairing(this.host, 's0') : null;
+    if (reserved?.ok === true) this.host = reserved.host;
     const result = handleClientMessage(this.host, conn.seat, body, {
       seatToken: this.deps.randomSecretId(),
       nowMs: now,
     });
     this.host = result.host;
+    if (reserved?.ok === true && result.bindSeat === undefined) {
+      const freed = closePairing(this.host);
+      if (freed.ok) this.host = freed.host;
+    }
     this.publish();
     if (result.bindSeat !== undefined) {
       conn.seat = result.bindSeat;
@@ -1388,8 +1462,10 @@ export class HostSession implements GameSession, HostControls {
    * a wrong token, and a player who has another seat in this game.
    */
   private onRejoinHello(conn: Conn, hello: Extract<MessageBody, { t: 'HELLO' }>['d']): boolean {
-    const pairing = this.pairing;
-    if (pairing?.conn !== conn || this.engine === null) return false;
+    const pairing = this.pairing?.conn === conn ? this.pairing : null;
+    const seat = conn.online ? this.seatOfToken(hello) : (pairing?.seat ?? null);
+    // Online nobody has opened a code for this seat, so without its token it is a stranger's: refused as in the lobby.
+    if (seat === null || this.engine === null) return false;
     const refuse = (reason: RejectCode): true => {
       this.send(conn, { t: 'REJECT', d: { reason } });
       this.lingerClose(conn);
@@ -1400,7 +1476,6 @@ export class HostSession implements GameSession, HostControls {
     const forgot = hello.seatToken === undefined;
     if (hello.sessionId !== this.host.lobby.sessionId && !(forgot && hello.sessionId === undefined))
       return refuse('SESSION_MISMATCH');
-    const seat = pairing.seat;
     const token = this.host.tokens[seat];
     const elsewhere =
       hello.playerId !== undefined &&
@@ -1410,8 +1485,10 @@ export class HostSession implements GameSession, HostControls {
     conn.seat = seat;
     if (conn.helloTimer !== null) this.deps.timers.clearTimeout(conn.helloTimer);
     conn.helloTimer = null;
-    pairing.state = hostConnected(pairing.state);
-    this.endPairing('joined');
+    if (pairing !== null) {
+      pairing.state = hostConnected(pairing.state);
+      this.endPairing('joined');
+    }
     this.absent.delete(seat);
     this.send(conn, {
       t: 'WELCOME',

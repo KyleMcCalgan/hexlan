@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { GameView, SeatId } from '@/engine';
 import { t } from '@/i18n';
 import { Button } from '../components/Button';
@@ -11,11 +12,23 @@ interface PausePanelProps {
   onReconnect: ((seat: SeatId) => void) | null;
   /** Why the last code could not be made. */
   error: string | null;
+  /** What helps instead of `onReconnect` when the missing players come back by themselves. */
+  help: string | null;
+  /** The host's room for online play. */
+  room: ReactNode;
   onMenu: () => void;
 }
 
 /** Somebody is gone: the host can bring them back, the others can only wait. */
-export function PausePanel({ view, paused, error, onReconnect, onMenu }: PausePanelProps) {
+export function PausePanel({
+  view,
+  paused,
+  error,
+  onReconnect,
+  help,
+  room,
+  onMenu,
+}: PausePanelProps) {
   const mine = view.forSeat !== 'public' && paused.includes(view.forSeat);
   return (
     <div data-testid="pause" className="flex flex-col items-center gap-3 text-center">
@@ -37,7 +50,10 @@ export function PausePanel({ view, paused, error, onReconnect, onMenu }: PausePa
           {error}
         </p>
       )}
-      <p className="text-sm">{t(onReconnect === null ? 'pause.clientHelp' : 'pause.hostHelp')}</p>
+      <p className="text-sm">
+        {help ?? t(onReconnect === null ? 'pause.clientHelp' : 'pause.hostHelp')}
+      </p>
+      {room}
       <div className="flex flex-wrap justify-center gap-2">
         {onReconnect === null
           ? null

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { t } from '@/i18n';
 import type { SavedGameInfo } from '@/session';
-import { useResumeStore, useScreenStore, useSessionStore } from '@/stores';
+import { rejoinGame, useResumeStore, useScreenStore, useSessionStore } from '@/stores';
 import { SeatBadge } from '../board/SeatMarker';
 import { colourIndex } from '../game/format';
 import { Portrait } from '../opponent/Portrait';
@@ -24,7 +24,6 @@ export function ResumeCard() {
   const throwAway = useResumeStore((s) => s.throwAway);
   const throwAwaySeat = useResumeStore((s) => s.throwAwaySeat);
   const rejoin = useSessionStore((s) => s.rejoin);
-  const setRejoining = useSessionStore((s) => s.setRejoining);
   const [error, setError] = useState<string | null>(null);
   const [undo, setUndo] = useState<(() => Promise<void>) | null>(null);
   const [now] = useState(() => Date.now());
@@ -74,13 +73,7 @@ export function ResumeCard() {
           about={t('resume.when', { when: agoText(rejoin.savedAt, now) })}
           onDrop={() => drop(throwAwaySeat)}
           action={
-            <Button
-              variant={first ? 'primary' : 'secondary'}
-              onClick={() => {
-                setRejoining(true);
-                navigate('join');
-              }}
-            >
+            <Button variant={first ? 'primary' : 'secondary'} onClick={rejoinGame}>
               {t('rejoin.button')}
             </Button>
           }

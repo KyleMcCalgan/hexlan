@@ -13,6 +13,8 @@ export type {
   PlatformServices,
   QrScanHandle,
   QrScannerService,
+  RoomMemory,
+  RoomMemoryService,
   ScanError,
   SoundName,
   SoundService,

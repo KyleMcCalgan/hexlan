@@ -8,6 +8,8 @@ import { boundaryConfigs } from './tools/lint/boundaries.js';
 export default tseslint.config(
   {
     ignores: [
+      // A package of its own, with its own compiler settings.
+      'relay',
       'dist',
       'dist-android',
       'coverage',

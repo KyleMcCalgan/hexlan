@@ -13,8 +13,10 @@ import {
   useSoundStore,
   useBoardStore,
   useEmoteStore,
+  useRoomStore,
   useStatusStore,
 } from '@/stores';
+import { readRoomCode } from '@/session';
 import { createSessionDeps } from './session-deps';
 import { browserHistory, linkBackButton } from './history';
 import { openDeviceStorage } from './storage';
@@ -44,6 +46,27 @@ function saveOnHide(): void {
   });
 }
 
+/** Coming back to the app, or into the network, an online game does not wait for its next attempt (ADR-014). */
+function wakeOnReturn(): void {
+  const wake = () => {
+    if (document.visibilityState === 'visible') useSessionStore.getState().session?.wake();
+  };
+  document.addEventListener('visibilitychange', wake);
+  window.addEventListener('online', wake);
+}
+
+/** A shared link ends in `#join=CODE`. The part after # never reaches the web server. */
+function takeInvite(): void {
+  const take = () => {
+    const code = readRoomCode(/^#join=(.+)$/.exec(window.location.hash)?.[1] ?? '');
+    if (code === null) return;
+    window.history.replaceState(window.history.state, '', window.location.href.split('#')[0]);
+    if (useSessionStore.getState().session === null) useRoomStore.getState().setInvite(code);
+  };
+  take();
+  window.addEventListener('hashchange', take);
+}
+
 /** Creates the platform and wires its events into the stores. Returns the update action. */
 export function bootstrap(): { applyUpdate: () => void } {
   const platform = createPlatform();
@@ -68,7 +91,7 @@ export function bootstrap(): { applyUpdate: () => void } {
   })();
 
   const deps = {
-    ...createSessionDeps(__APP_VERSION__),
+    ...createSessionDeps(__APP_VERSION__, __RELAY_URL__),
     history: useHistoryStore.getState(),
     replays: useReplayStore.getState(),
     drewMap: (id: string) => useMapStore.getState().maps.some((m) => m.id === id && !m.received),
@@ -92,7 +115,10 @@ export function bootstrap(): { applyUpdate: () => void } {
       () => deps.wallClock(),
     );
   });
+  useRoomStore.getState().setMemory(platform.rooms);
+  if (__RELAY_URL__ !== '') takeInvite();
   saveOnHide();
+  wakeOnReturn();
   useCapabilitiesStore.getState().setScanner(platform.scanner);
   useSoundStore.getState().setService(platform.sound);
   useBoardStore.getState().setService(platform.boardView);

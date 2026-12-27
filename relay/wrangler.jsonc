@@ -1,0 +1,20 @@
+{
+  // Everything here is on Cloudflare's free plan. Never add a payment method to the account (ADR-014).
+  "name": "hexlan-relay",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Nothing about the players is logged.
+  "observability": { "enabled": false },
+  "vars": {
+    // The web app, and the Android app's own address.
+    "ALLOWED_ORIGINS": "https://kylemccalgan.github.io,https://localhost",
+  },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  // Against guessing room codes: connections for each address in a minute.
+  "ratelimits": [
+    { "name": "ATTEMPTS", "namespace_id": "1", "simple": { "limit": 40, "period": 60 } },
+  ],
+}

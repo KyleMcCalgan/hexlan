@@ -1,9 +1,10 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { t } from '@/i18n';
-import { useScreenStore, useSessionStore } from '@/stores';
+import { useRoomStore, useScreenStore, useSessionStore } from '@/stores';
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
 import { Waiting } from '../components/MenuPage';
+import { OnlineStep } from '../online/OnlineStep';
 import { OpponentStep } from '../opponent/on-demand';
 import { useHasUnfinished } from '../components/ResumeCard';
 
@@ -18,15 +19,19 @@ export function PlayDialog({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [opener] = useState(() => document.activeElement);
   const field = useRef<HTMLInputElement>(null);
-  /** The second step: which opponent. */
-  const [alone, setAlone] = useState(false);
+  /** The second step: which opponent, or a room on the internet. */
+  const [step, setStep] = useState<'alone' | 'online' | null>(null);
+  const online = useSessionStore((s) => s.deps?.online !== undefined);
+  const invite = useRoomStore((s) => s.invite);
   const aloneButton = useRef<HTMLButtonElement>(null);
-  const cameBack = useRef(false);
+  const onlineButton = useRef<HTMLButtonElement>(null);
+  const before = useRef(step);
   useEffect(() => {
     // The step took the focus along when it went.
-    if (!alone && cameBack.current) aloneButton.current?.focus();
-    cameBack.current = alone;
-  }, [alone]);
+    if (step === null && before.current !== null)
+      (before.current === 'alone' ? aloneButton : onlineButton).current?.focus();
+    before.current = step;
+  }, [step]);
 
   const name = playerName.trim();
   const needName = name === '' ? t('home.nameNeeded') : undefined;
@@ -46,19 +51,23 @@ export function PlayDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <Dialog
-      title={t(alone ? 'computer.title' : 'home.play')}
+      title={t(
+        step === 'alone' ? 'computer.title' : step === 'online' ? 'online.title' : 'home.play',
+      )}
       onClose={onClose}
       onStepBack={
-        alone
+        step !== null
           ? () => {
-              setAlone(false);
+              setStep(null);
             }
           : undefined
       }
-      wide={alone}
+      wide={step === 'alone'}
       testId="play"
     >
-      {alone ? (
+      {step === 'online' ? (
+        <OnlineStep name={name} />
+      ) : step === 'alone' ? (
         <Suspense fallback={<Waiting>{t('common.opening')}</Waiting>}>
           <OpponentStep name={name} />
         </Suspense>
@@ -95,8 +104,26 @@ export function PlayDialog({ onClose }: { onClose: () => void }) {
           )}
           {/* One gold button only: going on comes first while there is a game to go back to. */}
           <div className="play-choices">
+            {online ? (
+              <Button
+                ref={onlineButton}
+                variant={invite === null ? 'secondary' : 'primary'}
+                className="home-choice"
+                disabledReason={needName}
+                onUnavailable={askName}
+                onClick={() => {
+                  setError(null);
+                  setStep('online');
+                }}
+              >
+                {invite === null ? t('online.button') : t('home.joinButton')}
+                <span>
+                  {invite === null ? t('online.buttonHelp') : `${t('online.code')} ${invite}`}
+                </span>
+              </Button>
+            ) : null}
             <Button
-              variant={unfinished ? 'secondary' : 'primary'}
+              variant={unfinished || invite !== null ? 'secondary' : 'primary'}
               className="home-choice"
               disabledReason={needName}
               onUnavailable={askName}
@@ -128,7 +155,7 @@ export function PlayDialog({ onClose }: { onClose: () => void }) {
               onUnavailable={askName}
               onClick={() => {
                 setError(null);
-                setAlone(true);
+                setStep('alone');
               }}
             >
               {t('computer.title')}

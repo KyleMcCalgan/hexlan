@@ -16,6 +16,9 @@ const SKIP_DIRS = new Set([
   '.gradle',
   'playwright-report',
   'test-results',
+  // Builds for the browser tests, and what the relay's tool writes: both name this folder's path.
+  '.e2e',
+  '.wrangler',
 ]);
 const SKIP_FILES = new Set(['package-lock.json']);
 const TEXT_EXT = new Set([

@@ -4,6 +4,7 @@ import { createEmoteSetting } from './emote-setting';
 import { browserStorage } from './browser-storage';
 import { computeInstallHint } from './install-hint';
 import { createQrScanner } from './qr-scanner';
+import { createRoomMemory } from './room-memory';
 import { createSound } from './sound';
 import { createKeepAwake } from './wake-lock';
 import type { OfflineReadiness, PlatformServices } from './types';
@@ -86,6 +87,7 @@ export function createWebPlatform(): PlatformServices {
     sound: createSound(),
     boardView: createBoardView(),
     emotes: createEmoteSetting(),
+    rooms: createRoomMemory(),
     install: {
       hint: () =>
         computeInstallHint({

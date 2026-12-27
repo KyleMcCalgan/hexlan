@@ -23,6 +23,7 @@ An ADR records one significant, hard-to-reverse decision, its context and its co
 | [ADR-011](adr-011-3d-board-in-the-app.md) | The game board is drawn in 3D with three.js | DECIDED | D-063; phone test outstanding |
 | [ADR-012](adr-012-computer-opponent.md) | The computer opponent is a module of its own, seated inside the host's session | DECIDED | D-106 |
 | [ADR-013](adr-013-badges.md) | Badges are counted from finished games by a pure module of their own | DECIDED | D-111 |
+| [ADR-014](adr-014-online-play-through-a-relay.md) | Online play is an optional extra, through a free relay | DECIDED | D-121; test on two networks outstanding |
 
 Statuses use the shared labels in the [docs index](../../README.md#status-labels). An accepted ADR is not edited in substance; a new ADR supersedes it and the old one is marked `SUPERSEDED by ADR-nnn`.
 

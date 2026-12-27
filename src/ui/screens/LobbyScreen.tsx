@@ -15,6 +15,7 @@ import { closeMessage } from '../close-message';
 import { colourIndex } from '../game/format';
 import { SamePlayerNotice } from '../leaderboard/SamePlayer';
 import { useObservable } from '../hooks/use-observable';
+import { RoomPanel } from '../online/RoomPanel';
 import { usePairing } from '../hooks/use-pairing';
 import { paintName } from '../lobby/paint-name';
 import { SeatDialog } from '../lobby/SeatDialog';
@@ -151,10 +152,11 @@ function LobbyView({ session }: { session: ActiveSession }) {
   const isHost = session.role === 'host';
   /** The computer's seat; with one, this is a game for one person. */
   const computer = computerSeat(lobby);
+  const online = session.role === 'host' && session.room.get() !== null;
+  const others = lobby.seats.some((s) => !s.isHost && isTaken(s));
   const leave = () => {
     // The one question on the way out: a wrong tap would cost everybody their connection (D-103).
-    if (isHost && computer === null && lobby.seats.some((s) => !s.isHost && isTaken(s)))
-      setLeaving(true);
+    if (isHost && computer === null && others) setLeaving(true);
     else goHome();
   };
   // One reason at a time; the ticks in the rows show the rest.
@@ -165,7 +167,9 @@ function LobbyView({ session }: { session: ActiveSession }) {
     !started && isTaken(seat) && (isHost || seat.seat === mySeat);
   const edited = lobby.seats.find((s) => s.seat === editing && canEdit(s));
   // The first free seat is where the next player goes, so that row is the "Add a player" button.
-  const nextFree = isHost && !started ? lobby.seats.find((s) => s.state === 'empty') : undefined;
+  // Online they come by themselves, with the code of the room.
+  const nextFree =
+    isHost && !started && !online ? lobby.seats.find((s) => s.state === 'empty') : undefined;
   const allTaken = lobby.seats.every(isTaken);
 
   return (
@@ -177,7 +181,8 @@ function LobbyView({ session }: { session: ActiveSession }) {
       ) : null}
       {connection === 'lost' ? (
         <p role="alert" className="menu-notice">
-          {t('lobby.connection.lost')}
+          {t('lobby.connection.lost')}{' '}
+          {session.role === 'client' && session.roomCode !== null ? t('online.back') : null}
         </p>
       ) : null}
       {/* The seat dialog says itself that somebody else was first with a colour. */}
@@ -202,6 +207,7 @@ function LobbyView({ session }: { session: ActiveSession }) {
         </p>
       )}
 
+      {online && !started ? <RoomPanel session={session} alone={!others} /> : null}
       {computer === null ? <SamePlayerNotice session={session} lobby={lobby} /> : null}
       <ul className="flex flex-col gap-2" data-testid="seat-list" aria-label={t('lobby.seats')}>
         {lobby.seats.map((seat) => (
@@ -227,6 +233,7 @@ function LobbyView({ session }: { session: ActiveSession }) {
                 isMe={seat.seat === mySeat}
                 computer={seat.seat === computer?.seat ? computer.level : null}
                 alone={computer !== null}
+                online={online || (session.role === 'client' && session.roomCode !== null)}
                 {...(seat.seat === mySeat && computer === null && !started
                   ? {
                       onReady: (ready: boolean) => {
@@ -385,6 +392,7 @@ function SeatRow({
   isMe,
   computer,
   alone,
+  online,
   onReady,
   onEdit,
 }: {
@@ -394,6 +402,8 @@ function SeatRow({
   computer: BotLevel | null;
   /** A game against the computer: nobody has to say they are ready. */
   alone: boolean;
+  /** Others can take a free seat with the code of the room. */
+  online: boolean;
   onReady?: (ready: boolean) => void;
   onEdit?: () => void;
 }) {
@@ -404,7 +414,7 @@ function SeatRow({
       <div className="card-row seat">
         <span className="seat-ring" aria-hidden="true" />
         <span>
-          {t(`seat.${seat.seat}`)}: {t(`lobby.state.${seat.state}`)}
+          {t(`seat.${seat.seat}`)}: {t(online ? 'online.waiting' : `lobby.state.${seat.state}`)}
         </span>
       </div>
     );
