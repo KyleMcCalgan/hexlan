@@ -14,6 +14,7 @@ The **default rules** for two are DECIDED by the owner (D-080): most games will 
 |---|---|---|
 | Points to win | 15 | 10 |
 | Discard limit on a 7 | 9 (10 cards or more lose half) | 7 |
+| Friendly robber | on (D-120); can be switched off | off |
 | Turn timer | 7 s to roll, 30 s for the turn, 15 s back per piece built, never above 30 | 7 s and 60 s |
 | Bank | 4:1 | 4:1 |
 | Trading between players | on; can be switched off | on |

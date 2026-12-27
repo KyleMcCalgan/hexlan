@@ -27,7 +27,7 @@ Specify discarding, moving the robber and stealing, from both a 7 and a knight.
 ## Move (`MOVE_ROBBER`)
 
 - Target hex must be land and **different** from the current hex (`ROBBER_SAME_HEX`).
-- **Friendly robber** (config, default off): the target may not be a hex adjacent to a building of a seat with `publicVp <= 2` unless all land hexes qualify.
+- **Friendly robber** (config; on by default with two players and in Beginner, otherwise off, D-120): the target may not be a hex adjacent to a building of a seat with `publicVp <= 2` unless all land hexes qualify.
 - Moving to the desert is allowed.
 - Effect: `robberHex = target`; event `ROBBER_MOVED`.
 - Victims: seats other than the active one with a building adjacent to the hex **and** at least one card. If none → skip steal.

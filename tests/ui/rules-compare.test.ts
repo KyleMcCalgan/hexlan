@@ -22,13 +22,14 @@ describe('what differs from a game style', () => {
     const own = change(two, {
       victoryTarget: 12,
       portRates: { generic: 2, specific: 1 },
-      friendlyRobber: true,
-      board: { balance: 'strict' },
+      friendlyRobber: false,
+      board: { balance: 'strict', terrainApart: false },
       seatOrderMode: 'lobby',
       twoPlayer: { bankRate: 3 },
     });
     const changed = changedRules(own, 'twoPlayer');
-    expect(changed).toHaveLength(7);
+    expect(changed).toHaveLength(8);
+    expect(inGroup(changed, 'board')).toEqual(['terrainApart', 'boardBalance']);
     expect(inGroup(changed, 'trade')).toEqual(['bankRate', 'genericPort', 'specificPort']);
     expect(inGroup(changed, 'robber')).toEqual(['friendlyRobber']);
     expect(inGroup(changed, 'supplies')).toEqual([]);
@@ -65,7 +66,7 @@ describe('the game style', () => {
         const config = presetConfig(id, n);
         expect(changedRules(config, nearestStyle(config))).toEqual([]);
       }
-    expect(nearestStyle(change(two, { friendlyRobber: true, turnSeconds: 60 }))).toBe('twoPlayer');
+    expect(nearestStyle(change(two, { friendlyRobber: false, turnSeconds: 60 }))).toBe('twoPlayer');
     expect(nearestStyle(change(two, { portRates: { generic: 2 } }))).toBe('twoPlayer');
   });
 

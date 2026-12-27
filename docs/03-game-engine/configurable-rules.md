@@ -14,13 +14,14 @@ interface GameConfig {
   playerCount: 2 | 3 | 4;
   seatOrderMode: 'lobby' | 'random';          // default 'random'
   board: { layout: 'random' | 'beginner' | 'custom'; balance: 'standard' | 'strict'; harbours: 'frame';
+           terrainApart?: true;               // default true (D-120); left out when it is off
            map?: GameMap };                   // map only and always with 'custom' (D-084)
   supplies: { bank; roads; settlements; cities; deck };  // how much of everything there is (D-084)
   victoryTarget: number;                      // 3..20, default 10 (D-074); up to 30 with more supplies
   discardLimit: number;                       // 5..12, default 7; the most cards that are safe on a 7
   startingMode: 'standard' | 'fixedHand';     // default standard (setup round 2 yield)
   fixedHand?: Record<Resource, number>;       // only for fixedHand
-  friendlyRobber: boolean;                    // default false
+  friendlyRobber: boolean;                    // default false; true in every preset for 2 players (D-120)
   tradeMode: 'standard' | 'bankOnly';         // default standard
   longestRoadMin: number;                     // default 5 (3..8)
   largestArmyMin: number;                     // default 3 (2..6)
@@ -52,8 +53,10 @@ interface GameConfig {
 | Quick | victoryTarget 8, `startingMode: fixedHand` (2 each of brick, lumber, wool, grain) |
 | Long | victoryTarget 12 |
 | Beginner | board layout `beginner`, friendlyRobber on |
-| Two players (experimental) | 2 players, victoryTarget 15, discardLimit 9, turnSeconds 30 (D-080; see [two-player-rules](two-player-rules.md)) |
+| Two players (experimental) | 2 players, victoryTarget 15, discardLimit 9, turnSeconds 30, friendlyRobber on (D-080, D-120; see [two-player-rules](two-player-rules.md)) |
 | Busy harbours (`busyPorts`) | portRates 2 (generic) and 1 (specific). With 2 players it also has everything from Two players |
+
+**In every preset** no two tiles of the same terrain touch (`board.terrainApart`), and with 2 players the friendly robber is on (D-120).
 
 **A preset sets every rule, the turn timer too** (D-080; before, the timer stayed as it was). What the table does not name goes back to its default, so another preset after Two players gives 60 seconds again. A changed timer therefore also clears the mark on the preset.
 

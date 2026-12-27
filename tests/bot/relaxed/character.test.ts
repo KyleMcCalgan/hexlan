@@ -17,7 +17,10 @@ import { seededRandom } from '../../../tools/sim/random';
 import { seen } from '../know/kit';
 import { playedMoments, type Moment } from '../positions';
 
-const moments = playedMoments(Array.from({ length: 8 }, (_, i) => `gentle-000${i}`));
+// The difference in roads is small (0.08 places a road against 0.10 in 40 games), so 8 games are too few to see it.
+const moments = playedMoments(
+  Array.from({ length: 24 }, (_, i) => `gentle-${String(i).padStart(4, '0')}`),
+);
 const otherOf = (seat: SeatId): SeatId => (seat === 's0' ? 's1' : 's0');
 
 function decide(level: BotLevel, state: GameState, seat: SeatId) {

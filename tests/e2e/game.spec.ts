@@ -405,7 +405,11 @@ test('a seven: both discard, the robber moves after a preview, and a card is sto
   browser,
 }) => {
   test.slow(); // plays turns until somebody rolls a seven
-  const { host, guest, close } = await startGame(browser, { size: SMALL, fixedHand: 7 });
+  const { host, guest, close } = await startGame(browser, {
+    size: SMALL,
+    fixedHand: 7,
+    robberAnywhere: true,
+  });
   const pages = [host, guest];
   for (let i = 0; i < 8; i += 1) {
     await expect.poll(() => placeOne(pages, i), { timeout: 15_000 }).toBe(true);

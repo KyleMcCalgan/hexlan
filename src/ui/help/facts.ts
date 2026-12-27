@@ -72,6 +72,7 @@ export const FACTS = {
   uiRules: t('lobby.rules'),
   uiMenuRules: t('menu.rules'),
   uiStrict: t('rules.boardBalance.strict'),
+  uiApart: t('rules.terrainApart'),
   styleTwo: t('rules.preset.twoPlayer'),
   styleBusy: t('rules.preset.busyPorts'),
   uiHost: t('home.hostButton'),

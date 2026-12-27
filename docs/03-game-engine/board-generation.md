@@ -14,7 +14,7 @@ REQ-ENG-03, REQ-ENG-04. Same seed and config must give an identical board on eve
 
 `generateBoard(seed: string, options: BoardOptions) → { board: Board, rngState }`
 
-`BoardOptions`: `layout: 'random' | 'beginner' | 'custom'` (`custom` comes with a `map`, see [Drawn maps](#drawn-maps-d-084)), `balance: 'standard' | 'strict'`. The config also holds `harbours: 'frame'`, the only value so far.
+`BoardOptions`: `layout: 'random' | 'beginner' | 'custom'` (`custom` comes with a `map`, see [Drawn maps](#drawn-maps-d-084)), `balance: 'standard' | 'strict'`. `terrainApart?: true` (D-120, see [Same terrain apart](#same-terrain-apart-d-120)). The config also holds `harbours: 'frame'`, the only value so far.
 
 A string seed is hashed to the 128-bit PRNG state (xmur3 or equivalent; fixed and tested). The same PRNG then continues into the game's state so the full game is determined by the seed.
 
@@ -55,6 +55,19 @@ flowchart TD
 6. **Harbours (random option).** Choose 9 coastal edges at random subject to no shared vertices and a minimum gap of 2. Offered later; not v1.0.
 7. **Beginner layout (option).** A fixed, hand-balanced arrangement stored as data (our own design, not copied from the reference game) for first games. Contents decided in P3-M2; seed is unused except for turn order.
 
+## Same terrain apart (D-120)
+
+With `terrainApart` no two tiles of the same terrain touch, deserts included. It is on in every preset, and the host can switch it off. It holds for all three layouts:
+
+| Layout | How |
+|---|---|
+| Random and drawn maps | Only about 1 shuffle in 2,000 of the standard island fits by itself. So a shuffle is repaired: a tile that touches its like swaps with another one, picked by the seed, as long as that does not make it worse. The same code keeps 6 and 8 apart on drawn maps |
+| Beginner | A second fixed island: 6 tiles differ from the first one, the numbers and harbours are the same |
+
+Numbers and harbours are drawn afterwards, as without it. Measured on a desktop PC: 0.14 ms for an island in the middle, 3 ms at worst in 3,000.
+
+**Off is no field at all.** Then a seed gives the same board as before the option (compared over 4,500 boards), so replays and unfinished games from older versions stay right and `RULES_VERSION` stays 3.
+
 ## Drawn maps (D-084)
 
 With `layout: 'custom'` the land and the harbour places come from a map somebody has drawn ([map-editor](../06-application-features/map-editor.md)); terrain, numbers and kinds of harbour are drawn for every game. Code: `src/engine/board/map.ts` and `generate.ts`.
@@ -77,6 +90,7 @@ The standard boards are drawn as before; the same seed still gives the same stan
 | Counts | Terrain and token multisets exact |
 | Desert | Exactly one, token null |
 | Red adjacency | No adjacent 6/8 |
+| Same terrain | None adjacent, unless switched off (D-120) |
 | Harbours | 9, each in its own place of the frame, types 4 generic + 1 of each resource |
 | Resource spread | Each resource appears on at least 2 hexes (always true) |
 | Spot quality (informational) | Compute the best opening vertices' pip totals and log the spread; not a hard rule in v1.0 |

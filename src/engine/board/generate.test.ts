@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { Rng, seedToState } from '../rng';
-import { generateBoard, validateBoard, type Board } from './generate';
+import { generateBoard, terrainsApart, validateBoard, type Board } from './generate';
 import { topology } from './topology';
 
 const make = (seed: string, balance: 'standard' | 'strict' = 'standard') =>
@@ -36,6 +36,61 @@ describe('board generation', () => {
     });
     expect(a).toEqual(b);
     expect(validateBoard(a)).toEqual([]);
+  });
+
+  describe('with the same terrain apart (D-120)', () => {
+    const apart = (seed: string, layout: 'random' | 'beginner' = 'random') =>
+      generateBoard(new Rng(seedToState(seed)), {
+        layout,
+        balance: 'standard',
+        terrainApart: true,
+      });
+
+    it('never puts two tiles of one terrain together, on boards that are valid otherwise', async () => {
+      await fc.assert(
+        fc.property(fc.string({ minLength: 8, maxLength: 24 }), (seed) => {
+          const board = apart(seed);
+          expect(terrainsApart(board.hexes)).toBe(true);
+          expect(validateBoard(board)).toEqual([]);
+          expect(apart(seed)).toEqual(board);
+        }),
+        { numRuns: 500 },
+      );
+    });
+
+    it('has a beginner island of its own, with the numbers of the other one', () => {
+      const board = apart('x1234567', 'beginner');
+      expect(terrainsApart(board.hexes)).toBe(true);
+      expect(validateBoard(board)).toEqual([]);
+      const before = generateBoard(new Rng(seedToState('x1234567')), {
+        layout: 'beginner',
+        balance: 'standard',
+      });
+      expect(terrainsApart(before.hexes)).toBe(false);
+      const numbers = (b: Board) => Object.entries(b.hexes).map(([h, c]) => [h, c.token]);
+      expect(numbers(board)).toEqual(numbers(before));
+    });
+
+    it('still puts every terrain in the middle and at the edge', () => {
+      const runs = 1500;
+      for (const place of ['h0,0', 'h0,-2']) {
+        const counts: Record<string, number> = {};
+        for (let i = 0; i < runs; i += 1) {
+          const terrain = apart(`bias-${i}`).hexes[place]?.terrain ?? '';
+          counts[terrain] = (counts[terrain] ?? 0) + 1;
+        }
+        // Not the plain shares: three tiles of a kind fit in the middle more easily than four.
+        for (const terrain of ['forest', 'pasture', 'fields', 'hills', 'mountains'])
+          expect((counts[terrain] ?? 0) / runs, `${terrain} at ${place}`).toBeGreaterThan(0.08);
+        expect(counts.desert ?? 0, place).toBeGreaterThan(0);
+      }
+    });
+
+    it('leaves the boards of games without it as they were', () => {
+      // Replays are built again from the seed. This one was made by the app before the option.
+      const names = Object.values(make('seed-one-aaaa').hexes).map((c) => c.terrain[0]);
+      expect(names.join('')).toBe('ffdppfffmpmfhmhfpfh');
+    });
   });
 
   /** The harbours of the owner's picture: row from the top, tile in the row from the left, side of the tile. */

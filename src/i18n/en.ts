@@ -239,6 +239,8 @@ export const en = {
   'rules.boardLayout.random': 'Random',
   'rules.boardLayout.custom': 'My map',
   'rules.boardLayout.beginner': 'Beginner',
+  'rules.terrainApart': 'Same tiles apart',
+  'rules.terrainApart.note': 'Two tiles of the same kind never touch.',
   'rules.boardBalance': 'Number balance',
   'rules.boardBalance.note': '6 and 8 never touch.',
   'rules.boardBalance.standard': 'Standard',

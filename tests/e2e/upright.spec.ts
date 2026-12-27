@@ -162,7 +162,11 @@ test('a whole turn upright: opening, roll, road, trades, and turning the phone i
 
 test('a seven upright on the smallest phone: discard, robber and steal', async ({ browser }) => {
   test.slow(); // plays turns until somebody rolls a seven
-  const { host, guest, close } = await startGame(browser, { size: SMALL_UPRIGHT, fixedHand: 7 });
+  const { host, guest, close } = await startGame(browser, {
+    size: SMALL_UPRIGHT,
+    fixedHand: 7,
+    robberAnywhere: true,
+  });
   const pages = [host, guest];
   await opening(pages);
   let me = host;

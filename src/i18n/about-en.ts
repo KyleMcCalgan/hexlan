@@ -15,6 +15,13 @@ export const aboutEn = {
     'Phones with an older version cannot join. Update them all before you play together.',
   together: 'Plays together with version {version}, so nobody has to update first.',
 
+  '0.7.2.title': 'Fairer islands',
+  '0.7.2.apart':
+    'Two tiles of the same kind never lie next to each other, on every island and on your own maps.',
+  '0.7.2.robber':
+    'With two players, the Friendly Robber is on: it keeps off anybody with 2 points or fewer.',
+  '0.7.2.switch': 'Do you prefer the old way? The host can switch off both in the rules.',
+
   '0.7.1.title': 'A calmer menu',
   '0.7.1.start': 'Hear the tiles go down when a new game starts.',
   '0.7.1.menu':

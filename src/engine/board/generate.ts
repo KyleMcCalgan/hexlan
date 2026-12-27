@@ -48,6 +48,8 @@ export type HarbourKind = 'generic' | Resource;
 export interface BoardOptions {
   layout: 'random' | 'beginner' | 'custom';
   balance: 'standard' | 'strict';
+  /** Two tiles of the same terrain never touch (D-120). Left out: they may, as in every game before it. */
+  terrainApart?: true | undefined;
   /** The land and the places of the harbours, for `custom`. */
   map?: MapShape | undefined;
 }
@@ -84,6 +86,28 @@ const BEGINNER_TERRAIN: Terrain[] = [
   'fields',
   'hills',
   'pasture',
+  'forest',
+  'hills',
+  'mountains',
+  'pasture',
+  'fields',
+  'forest',
+];
+/** The same island with no two tiles of one terrain next to each other (D-120); the numbers stay where they are. */
+const BEGINNER_TERRAIN_APART: Terrain[] = [
+  'mountains',
+  'pasture',
+  'fields',
+  'fields',
+  'hills',
+  'mountains',
+  'forest',
+  'forest',
+  'pasture',
+  'desert',
+  'fields',
+  'pasture',
+  'hills',
   'forest',
   'hills',
   'mountains',
@@ -186,53 +210,90 @@ function harboursOf(kinds: readonly HarbourKind[]): Board['harbours'] {
   return HARBOUR_PLACES.map((at, i) => ({ edge: defined(ring[at]), kind: defined(kinds[i]) }));
 }
 
+/** True when no two tiles of the same terrain touch. */
+export function terrainsApart(hexes: Readonly<Record<HexId, { terrain: Terrain }>>): boolean {
+  const t = topology(Object.keys(hexes));
+  return t.hexes.every((h) =>
+    (t.hexNeighbours[h] ?? []).every((n) => hexes[n]?.terrain !== hexes[h]?.terrain),
+  );
+}
+
+/**
+ * Shuffles the bag over the places so that no two neighbours clash. Drawing until a whole layout fits would take for
+ * ever: one island in 2,000 has no two tiles of one terrain together, and hardly any big map fits by itself. So a draw
+ * is repaired instead: places that clash swap with others as long as that does not make it worse.
+ */
+function shuffleApart<T>(
+  rng: Rng,
+  places: readonly HexId[],
+  bag: readonly T[],
+  clash: (a: T, b: T) => boolean,
+): Record<HexId, T> {
+  const t = topology(places);
+  const at: Record<HexId, T> = {};
+  const wrong = (h: HexId): number =>
+    (t.hexNeighbours[h] ?? []).filter((n) => clash(defined(at[h]), defined(at[n]))).length;
+  for (let round = 0; round < 50; round += 1) {
+    rng.shuffle(bag).forEach((v, i) => (at[defined(places[i])] = v));
+    for (let step = 0; step < 4_000; step += 1) {
+      const bad = places.filter((h) => wrong(h) > 0);
+      if (bad.length === 0) return at;
+      const a = defined(bad[rng.int(bad.length)]);
+      const b = defined(places[rng.int(places.length)]);
+      const before = wrong(a) + wrong(b);
+      const swap = () => ([at[a], at[b]] = [defined(at[b]), defined(at[a])]);
+      swap();
+      if (wrong(a) + wrong(b) > before) swap();
+    }
+  }
+  // Not reached (tested on every kind of land): no terrain has more than a quarter of the tiles and 6 and 8 are at most
+  // a third of the numbers, while a third of any land never touches (three colours).
+  return at;
+}
+
 /** One of the two tiles must get another number. */
 function clash(a: number, b: number, balance: 'standard' | 'strict'): boolean {
   return (isRed(a) && isRed(b)) || (balance === 'strict' && a === b);
 }
 
-/**
- * Numbers for land of any shape. Drawing until a whole layout fits, as on the standard island, would take for ever on
- * 60 tiles. So a draw is repaired instead: tiles that clash swap with others as long as that does not make it worse.
- */
+/** Numbers for land of any shape. */
 function placeTokensOnMap(
   rng: Rng,
   land: readonly HexId[],
   balance: 'standard' | 'strict',
 ): Record<HexId, number> {
-  const t = topology(land);
   const counts = tokenCounts(land.length, rng.shuffle(TOKEN_VALUES.map((_, i) => i)));
   const bag = TOKEN_VALUES.flatMap((v, i) => Array<number>(counts[i] ?? 0).fill(v));
-  const tokens: Record<HexId, number> = {};
-  const wrong = (h: HexId): number =>
-    (t.hexNeighbours[h] ?? []).filter((n) => clash(defined(tokens[h]), defined(tokens[n]), balance))
-      .length;
-  for (let round = 0; round < 50; round += 1) {
-    rng.shuffle(bag).forEach((v, i) => (tokens[defined(land[i])] = v));
-    for (let step = 0; step < 4_000; step += 1) {
-      const bad = land.filter((h) => wrong(h) > 0);
-      if (bad.length === 0) return tokens;
-      const a = defined(bad[rng.int(bad.length)]);
-      const b = defined(land[rng.int(land.length)]);
-      const before = wrong(a) + wrong(b);
-      const swap = () => ([tokens[a], tokens[b]] = [defined(tokens[b]), defined(tokens[a])]);
-      swap();
-      if (wrong(a) + wrong(b) > before) swap();
-    }
-  }
-  // Not reached: at most a third of the numbers are 6 or 8, and a third of any land never touches (three colours).
-  return tokens;
+  return shuffleApart(rng, land, bag, (a, b) => clash(a, b, balance));
+}
+
+/** The bag of terrain over the tiles: any way it falls, or with the same terrain apart. */
+function placeTerrain(
+  rng: Rng,
+  tiles: readonly HexId[],
+  bag: readonly Terrain[],
+  apart: boolean,
+): Record<HexId, Terrain> {
+  if (apart) return shuffleApart(rng, tiles, bag, (a, b) => a === b);
+  const order = rng.shuffle(bag);
+  return Object.fromEntries(tiles.map((h, i) => [h, defined(order[i])]));
 }
 
 /** Terrain, numbers and harbours for a drawn map, all in the shares of the standard board (D-084). */
-function generateOnMap(rng: Rng, map: MapShape, balance: 'standard' | 'strict'): Board {
+function generateOnMap(
+  rng: Rng,
+  map: MapShape,
+  balance: 'standard' | 'strict',
+  apart: boolean,
+): Board {
   const { hexes: tiles } = topology(map.tiles);
   const counts = terrainCounts(tiles.length, rng.shuffle([0, 1, 2, 3, 4]));
-  const order = rng.shuffle(TERRAINS.flatMap((t) => Array<Terrain>(counts[t]).fill(t)));
-  const land = tiles.filter((_, i) => order[i] !== 'desert');
+  const bag = TERRAINS.flatMap((t) => Array<Terrain>(counts[t]).fill(t));
+  const terrain = placeTerrain(rng, tiles, bag, apart);
+  const land = tiles.filter((h) => terrain[h] !== 'desert');
   const tokens = placeTokensOnMap(rng, land, balance);
   const hexes: Board['hexes'] = {};
-  tiles.forEach((h, i) => (hexes[h] = { terrain: defined(order[i]), token: tokens[h] ?? null }));
+  for (const h of tiles) hexes[h] = { terrain: defined(terrain[h]), token: tokens[h] ?? null };
 
   const specific = specificPorts(map.ports.length);
   const kinds: HarbourKind[] = Array<HarbourKind>(map.ports.length - specific).fill('generic');
@@ -245,24 +306,22 @@ function generateOnMap(rng: Rng, map: MapShape, balance: 'standard' | 'strict'):
 }
 
 export function generateBoard(rng: Rng, options: BoardOptions): Board {
+  const apart = options.terrainApart === true;
   if (options.layout === 'custom' && options.map !== undefined)
-    return generateOnMap(rng, options.map, options.balance);
+    return generateOnMap(rng, options.map, options.balance, apart);
   const t = topology();
   const hexes: Board['hexes'] = {};
   if (options.layout === 'beginner') {
+    const terrain = apart ? BEGINNER_TERRAIN_APART : BEGINNER_TERRAIN;
     t.hexes.forEach((h, i) => {
       hexes[h] = {
-        terrain: defined(BEGINNER_TERRAIN[i]),
+        terrain: defined(terrain[i]),
         token: BEGINNER_TOKENS[i] ?? null,
       };
     });
     return { hexes, harbours: harboursOf(BEGINNER_HARBOURS) };
   }
-  const order = rng.shuffle(TERRAIN_BAG);
-  const terrain: Record<HexId, Terrain> = {};
-  t.hexes.forEach((h, i) => {
-    terrain[h] = defined(order[i]);
-  });
+  const terrain = placeTerrain(rng, t.hexes, TERRAIN_BAG, apart);
   const tokens = placeTokens(rng, terrain, options.balance);
   for (const h of t.hexes) hexes[h] = { terrain: defined(terrain[h]), token: tokens[h] ?? null };
   return { hexes, harbours: placeHarbours(rng) };

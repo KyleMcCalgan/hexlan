@@ -459,6 +459,7 @@ export class HostSession implements GameSession, HostControls {
       seatOrderMode: c.seatOrderMode,
       board: {
         balance: c.board.balance,
+        terrainApart: c.board.terrainApart === true,
         ...(c.board.map === undefined
           ? { layout: c.board.layout === 'beginner' ? 'beginner' : 'random' }
           : { map: c.board.map }),

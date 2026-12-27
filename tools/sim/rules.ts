@@ -76,7 +76,10 @@ export const RULE_SETS: readonly RuleSet[] = [
     startingMode: 'fixedHand',
     fixedHand: { brick: 2, lumber: 2, wool: 2, grain: 2, ore: 0 },
   }),
-  rules('friendlyRobber', { friendlyRobber: true }),
+  rules('robberAnywhere', { friendlyRobber: false }),
+  rules('terrainAnywhere', {
+    board: { layout: 'random', balance: 'standard', harbours: 'frame' },
+  }),
   rules('harbourRates', { portRates: { generic: 2, specific: 1 } }),
   supplies('fewSupplies', 'min'),
   supplies('manySupplies', 'max'),
