@@ -91,9 +91,11 @@ test('what the host has changed stands out, and Reset takes it back but not the 
   );
   await inRules(page, 'board', async (d) => {
     const apart = d.getByRole('switch', { name: 'Same tiles apart' });
-    await expect(apart).toBeChecked();
-    await apart.uncheck();
-    await expect(d.getByText('Normally: On')).toBeVisible();
+    await expect(apart).not.toBeChecked();
+    await expect(d.getByRole('radio', { name: 'No equal numbers touching' })).toBeChecked();
+    if (SHOTS !== undefined) await page.screenshot({ path: `${SHOTS}/board.png` });
+    await apart.check();
+    await expect(d.getByText('Normally: Off')).toBeVisible();
   });
   await inRules(page, 'supplies', (d) =>
     d

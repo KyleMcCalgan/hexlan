@@ -58,7 +58,7 @@ const boardSchema = z.strictObject({
   layout: z.enum(['random', 'beginner', 'custom']),
   balance: z.enum(['standard', 'strict']),
   harbours: z.literal('frame'),
-  /** No two tiles of the same terrain together (D-120). Left out when it is off, as in every game before it. */
+  /** No two tiles of the same terrain together (D-120). Off by default (D-122) and then left out, as in every game before it. */
   terrainApart: z.literal(true).optional(),
   map: gameMapSchema.optional(),
 });
@@ -167,7 +167,7 @@ export function defaultGameConfig(): GameConfig {
     schema: CONFIG_SCHEMA_VERSION,
     playerCount: 4,
     seatOrderMode: 'random',
-    board: { layout: 'random', balance: 'standard', harbours: 'frame', terrainApart: true },
+    board: { layout: 'random', balance: 'strict', harbours: 'frame' },
     victoryTarget: CONFIG_RANGES.victoryTarget.default,
     discardLimit: CONFIG_RANGES.discardLimit.default,
     startingMode: 'standard',

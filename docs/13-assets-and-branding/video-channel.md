@@ -34,7 +34,7 @@ What a film may and may not claim is in [trailer-production](trailer-production.
 ## To settle first
 
 1. **The name.** [Q-23](../12-project-management/open-questions.md) says not to promote the address beyond the owner's circle until the name has been checked. A public channel is such promotion.
-2. **The version.** The app says 0.8.0. It should be 1.0 before a film called "v1.0 release" goes up.
+2. **The version.** The app says 0.8.1. It should be 1.0 before a film called "v1.0 release" goes up.
 3. **The film.** The first cut is out of date and could not be found on 2026-12-27 ([trailer-production](trailer-production.md#where-the-files-are)).
 
 ## Related Documents

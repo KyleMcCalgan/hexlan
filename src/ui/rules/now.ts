@@ -21,7 +21,7 @@ export function groupNow(group: Group, config: GameConfig, alone = false): strin
       const { map, layout, balance } = config.board;
       const board =
         map?.name ?? t(layout === 'beginner' ? 'rules.now.beginner' : 'rules.now.random');
-      return balance === 'strict' ? t('rules.now.strict', { board }) : board;
+      return balance === 'standard' ? t('rules.now.equalTouch', { board }) : board;
     }
     case 'start':
       return t(`rules.now.cards.${config.startingMode}`, {

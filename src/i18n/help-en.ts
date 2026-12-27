@@ -332,7 +332,7 @@ export const helpEn = {
     'Points to win can go up to {targetMax} with the standard supplies. With more pieces and cards, the limit rises to {targetTop} at most.',
   'options.more': 'Other options',
   'options.board':
-    '**Board:** the random island, the beginner island or a drawn map. Two tiles of the same kind never touch, unless the host switches off "{uiApart}". With "{uiStrict}", tiles with equal numbers also never touch.',
+    '**Board:** the random island, the beginner island or a drawn map. Tiles with equal numbers never touch, unless the host changes "{uiNumbers}". With "{uiApart}", two tiles of the same kind also never touch.',
   'options.order': '**Seat order:** random, or as in the lobby.',
   'options.start':
     '**Starting cards:** from the second settlement, or a fixed hand for everybody (at first 2 brick, 2 lumber, 2 wool and 2 grain).',

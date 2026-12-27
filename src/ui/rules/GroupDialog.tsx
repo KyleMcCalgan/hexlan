@@ -119,7 +119,7 @@ function BoardRules({ config, normal, changed, locked, update }: GroupProps) {
           note={t('rules.boardBalance.note')}
           value={config.board.balance}
           locked={locked}
-          options={(['standard', 'strict'] as const).map((value) => ({
+          options={(['strict', 'standard'] as const).map((value) => ({
             value,
             text: t(`rules.boardBalance.${value}`),
           }))}

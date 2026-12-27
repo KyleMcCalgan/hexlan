@@ -15,6 +15,13 @@ export const aboutEn = {
     'Phones with an older version cannot join. Update them all before you play together.',
   together: 'Plays together with version {version}, so nobody has to update first.',
 
+  '0.8.1.title': 'Equal numbers apart',
+  '0.8.1.numbers':
+    'Fixed: two tiles with the same number no longer lie next to each other, in every game style.',
+  '0.8.1.tiles':
+    'The kinds of tile fall at random again, so two of the same kind can be neighbours.',
+  '0.8.1.switch': 'The host can change both in the rules, under Board.',
+
   '0.8.0.title': 'Play online',
   '0.8.0.room':
     'Play with friends who are somewhere else. Open a room under Play, and share its code or its link.',

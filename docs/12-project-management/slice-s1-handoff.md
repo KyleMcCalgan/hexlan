@@ -34,6 +34,8 @@ The same tiles apart and the friendly robber for two (PF-28, D-120, release 0.7.
 
 Online play (D-121, ADR-014, release 0.8.0, 2026-12-27): friends who are apart play through a free relay with a room code ([playing-online](../06-application-features/playing-online.md)). Neither the protocol nor the saves changed. Checked in tests, in browsers and against the relay online; a game on two phones on different networks is outstanding.
 
+Equal numbers apart (D-122, release 0.8.1, 2026-12-27): the default is now that equal numbers never touch, and terrain falls at random again. This corrects D-120. Only defaults changed. Checked in tests and browsers only.
+
 **When work resumes:** start with the owner's playtest notes in [playtest-feedback](playtest-feedback.md); new notes go there too. Record each round as one decision-log row, as D-074 and D-075 do, and update the "As built" part of the feature's doc. After that, still open: recorded device tests, the Android APK (see "Still to do").
 
 **What the owner has asked for so far, and what should stay true:** few taps and no confirmation questions while playing; things happen by themselves where they can; every screen looks like the rest of the game and is easy on a phone, sideways and upright; thorough statistics at the end.

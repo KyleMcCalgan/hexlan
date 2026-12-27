@@ -38,6 +38,14 @@ describe('board generation', () => {
     expect(validateBoard(a)).toEqual([]);
   });
 
+  it('has no equal numbers together on either beginner island (D-122)', () => {
+    for (const terrainApart of [undefined, true] as const) {
+      const rng = new Rng(seedToState('x1234567'));
+      const board = generateBoard(rng, { layout: 'beginner', balance: 'strict', terrainApart });
+      expect(validateBoard(board, 'strict')).toEqual([]);
+    }
+  });
+
   describe('with the same terrain apart (D-120)', () => {
     const apart = (seed: string, layout: 'random' | 'beginner' = 'random') =>
       generateBoard(new Rng(seedToState(seed)), {
