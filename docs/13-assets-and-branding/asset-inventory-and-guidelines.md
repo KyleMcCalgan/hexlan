@@ -21,7 +21,8 @@ List every asset the app needs, how each is made and tracked, and the technical 
 | Development card art | 5 scenes, the back and two frames (D-101) | WebP | Rendered in Blender from our own models by `tools/make-card-pictures.mjs` | 4 |
 | UI icons | about 30 (build, trade, cards, settings, camera, QR, wifi, host, ...) | SVG | Original or permissive icon set with recorded licence | 4 |
 | Fonts | Display serif, interface sans (subsetted) | woff2 | OFL fonts, bundled | 4 |
-| Sound effects | 15 short cues (D-077, D-078, D-093) | WAV master → MP3 | Original, made by our own script | 6 |
+| Badges | 28 scenes in four grades, a simpler set for small sizes and the Starlight scene (D-111) | SVG drawn in code, `src/ui/badges/art/` | Original, made for this app | after S1 |
+| Sound effects | 20 short cues (D-077, D-078, D-093, D-111) | WAV master → MP3 | Original, made by our own script | 6 |
 | Illustrations for help | Install steps, pairing steps, rules diagrams | SVG | Original | 4/6 |
 | Screenshots / promo | For README and release page | PNG | Taken from the app | 6 |
 | Legal text | Licences, attributions | Markdown/JSON | Generated | 6 |

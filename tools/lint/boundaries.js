@@ -22,6 +22,8 @@ const ALLOWED = {
     // ADR-012: types only; `app` hands the session a loader for the code.
     bot: 'types',
   },
+  // ADR-013: the badge rules are pure and read finished games only.
+  badges: { engine: 'types' },
   persistence: { engine: 'types', protocol: 'types', platform: 'value' },
   platform: {},
   stores: {
@@ -30,6 +32,8 @@ const ALLOWED = {
     session: 'value',
     persistence: 'value',
     platform: 'value',
+    // ADR-013: loaded with import(), so that the app starts without them.
+    badges: 'types',
   },
   // "iface only" for session is a Phase 4 task: the session index will export the interface only.
   ui: {
@@ -42,6 +46,7 @@ const ALLOWED = {
     i18n: 'value',
     // ADR-011: types only, so the renderer (and three.js) can only be loaded with import().
     board3d: 'types',
+    badges: 'types',
   },
   // ADR-011: draws plain data; knows nothing of the app.
   board3d: {},
@@ -51,6 +56,7 @@ const ALLOWED = {
 const MODULES = [
   'engine',
   'bot',
+  'badges',
   'protocol',
   'transport',
   'session',
@@ -70,6 +76,17 @@ const MODULES = [
  */
 const notThese = (to) => (to === 'bot' ? ['!**/testing/bot'] : []);
 
+/**
+ * How a file of `from` can name the module `to`. The interface has a folder called `badges` too, so there only the
+ * paths that lead out of `src/ui` are meant.
+ * @param {string} from
+ * @param {string} to
+ */
+const namesOf = (from, to) =>
+  from === 'ui' && to === 'badges'
+    ? { index: ['@/badges', '../../badges'], deep: ['@/badges/**', '../../badges/**'] }
+    : { index: [`@/${to}`, `**/${to}`], deep: [`@/${to}/**`, `**/${to}/**`] };
+
 /** @param {string} from */
 function patternsFor(from) {
   const rules = ALLOWED[from] ?? {};
@@ -77,9 +94,10 @@ function patternsFor(from) {
   for (const to of MODULES) {
     if (to === from) continue;
     const kind = rules[to];
+    const { index, deep } = namesOf(from, to);
     if (kind === undefined) {
       patterns.push({
-        group: [`@/${to}`, `@/${to}/**`, `**/${to}`, `**/${to}/**`, ...notThese(to)],
+        group: [...index, ...deep, ...notThese(to)],
         caseSensitive: true,
         message: `${from} must not import ${to} (docs/02-architecture/application-structure.md).`,
       });
@@ -87,12 +105,12 @@ function patternsFor(from) {
     }
     // Allowed, but only through the module's index.ts: no deep imports.
     patterns.push({
-      group: [`@/${to}/**`, `**/${to}/**`],
+      group: deep,
       message: `Import ${to} through its index.ts only; no deep imports.`,
     });
     if (kind === 'types') {
       patterns.push({
-        group: [`@/${to}`, `**/${to}`, ...notThese(to)],
+        group: [...index, ...notThese(to)],
         caseSensitive: true,
         allowTypeImports: true,
         message: `${from} may only use \`import type\` from ${to}.`,
@@ -117,7 +135,7 @@ const PURE_GLOBALS = [
   'process',
 ].map((name) => ({
   name,
-  message: `Not allowed in engine, protocol or bot: they must be pure and deterministic.`,
+  message: `Not allowed in engine, protocol, bot or badges: they must be pure and deterministic.`,
 }));
 
 export const boundaryConfigs = [
@@ -128,8 +146,8 @@ export const boundaryConfigs = [
     rules: { '@typescript-eslint/no-restricted-imports': ['error', { patterns: patternsFor(m) }] },
   })),
   {
-    name: 'purity/engine-protocol-bot',
-    files: ['src/engine/**/*.ts', 'src/protocol/**/*.ts', 'src/bot/**/*.ts'],
+    name: 'purity/engine-protocol-bot-badges',
+    files: ['src/engine/**/*.ts', 'src/protocol/**/*.ts', 'src/bot/**/*.ts', 'src/badges/**/*.ts'],
     plugins: { '@typescript-eslint': tseslint.plugin },
     rules: {
       'no-restricted-globals': ['error', ...PURE_GLOBALS],

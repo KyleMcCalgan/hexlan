@@ -189,3 +189,21 @@ for name, make in TICKS:
     with wave.open(str(out / f'tick-{name}.wav'), 'wb') as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
         w.writeframes((x * 32767).astype('<i2').tobytes())
+
+# Round 5 (D-111): the badges. Last again, for the random numbers. Short on purpose: all sounds together stay under
+# 100 KB. The six lanterns are one sound played faster each time, and the road is one plank played fifteen times.
+def cut(x, d, fade=.12):
+    x = x[:int(d * SR)].copy(); n = int(fade * SR); x[-n:] *= np.linspace(1, 0, n) ** 1.5; return x
+BADGES = [
+ ('badge', -19, .36, lambda: mix((0, .8, knock(300, .5)), (.05, .7, kalimba(C6, .5)), (.13, .8, kalimba(G6, .5)))),
+ ('badge-road', -24, .12, lambda: mix((0, 1, knock(330, .7, .14)), (0, .4, thud(130, .14, .03)))),
+ ('badge-rise', -20, .42, lambda: mix((0, .5, swish(.4, 500, 2600, .7)), *[(i * .06, .5 + i * .08, marimba(n, .4)) for i, n in enumerate([60, 64, 67, 72])])),
+ ('badge-lantern', -20, .38, lambda: mix((0, 1, bell(79, .8)), (0, .35, kalimba(67, .5)))),
+ ('badge-done', -17, .52, lambda: mix(*[(i * .012, g, bell(n, 1.2)) for i, (n, g) in enumerate([(60, .8), (67, .7), (72, .8), (76, .7), (79, .7), (84, .8)])], (0, .5, thud(100, .3, .07)))),
+]
+for name, db, length, make in BADGES:
+    x, _, _ = finish(make(), db, False)
+    x = cut(x, length, length * .45)
+    with wave.open(str(out / f'{name}.wav'), 'wb') as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+        w.writeframes((x * 32767).astype('<i2').tobytes())

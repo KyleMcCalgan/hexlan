@@ -8,7 +8,7 @@ interface SoundState {
   setService: (service: SoundService) => void;
   setVolume: (volume: number) => void;
   /** Plays a sound now, or a moment later so that it fits what is on the screen. */
-  play: (name: SoundName, delayMs?: number) => void;
+  play: (name: SoundName, delayMs?: number, rate?: number) => void;
 }
 
 /** Sound effects (D-077). `src/app` puts the platform's player here; without one everything is silent. */
@@ -22,8 +22,8 @@ export const useSoundStore = create<SoundState>((set, get) => ({
     get().service?.setVolume(volume);
     set({ volume });
   },
-  play: (name, delayMs) => {
-    get().service?.play(name, delayMs);
+  play: (name, delayMs, rate) => {
+    get().service?.play(name, delayMs, rate);
   },
 }));
 export type { SoundName };

@@ -1,5 +1,6 @@
 import { createPlatform, textPacker } from '@/platform';
 import {
+  connectBadges,
   connectDevice,
   followIdentity,
   recordFinishedGames,
@@ -68,6 +69,7 @@ export function bootstrap(): { applyUpdate: () => void } {
     ...createSessionDeps(__APP_VERSION__),
     history: useHistoryStore.getState(),
     replays: useReplayStore.getState(),
+    drewMap: (id: string) => useMapStore.getState().maps.some((m) => m.id === id && !m.received),
     calm: () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     // For browser tests of a development build: `?steady-opponent` (never in a production build).
     ...(import.meta.env.DEV && new URLSearchParams(window.location.search).has('steady-opponent')
@@ -77,6 +79,7 @@ export function bootstrap(): { applyUpdate: () => void } {
   useSessionStore.getState().setDeps(deps);
   recordFinishedGames();
   followIdentity();
+  void connectBadges(() => import('@/badges'));
   // Who plays here and their finished games (D-081). The app does not wait for it.
   void openDeviceStorage().then((storage) => {
     void connectDevice(storage, () => deps.randomSecretId());

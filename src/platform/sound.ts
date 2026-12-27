@@ -2,6 +2,11 @@ import type { SoundName, SoundService } from './types';
 
 const NAMES: readonly SoundName[] = [
   'award',
+  'badge',
+  'badge-done',
+  'badge-lantern',
+  'badge-rise',
+  'badge-road',
   'build',
   'card',
   'dice',
@@ -98,7 +103,7 @@ export function createSound(): SoundService {
         // Not remembered; see above.
       }
     },
-    play(name, delayMs = 0) {
+    play(name, delayMs = 0, rate = 1) {
       if (volume === 0) return;
       const audio = wake();
       if (audio === null) return;
@@ -110,6 +115,7 @@ export function createSound(): SoundService {
         if (sound === null || volume === 0 || wait < -TOO_LATE_MS || ctx.state === 'closed') return;
         const source = ctx.createBufferSource();
         source.buffer = sound.buffer;
+        if (rate !== 1) source.playbackRate.value = rate;
         source.connect(out);
         source.start(ctx.currentTime + Math.max(0, wait) / 1000, sound.start);
       });

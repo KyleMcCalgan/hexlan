@@ -30,7 +30,7 @@ Sizes compare the items with each other. "Same app needed" means every phone mus
 | [PF-09](#pf-08-to-pf-11-second-round) | 2026-12-24 | Leaving a menu looks different everywhere: big arrow, small button, red cross | Change | DONE (D-103), to try on phones | Yes | Medium | No |
 | [PF-10](#pf-08-to-pf-11-second-round) | 2026-12-24 | A livelier home screen: big cards for Play, Maps and Replays to swipe between | Change | DONE (D-100), to try on phones | Yes | Large | No |
 | [PF-11](#pf-08-to-pf-11-second-round) | 2026-12-24 | The art of the development cards feels cheap and out of place | Change | DONE (D-101), to try on phones | Yes | Large | No |
-| [PF-12](#pf-12-achievements) | 2026-12-24 | Achievements, with a special one for a game that nobody can win any more | Wish | NEW, for later | Yes, most from what is saved already | Medium | No |
+| [PF-12](#pf-12-achievements) | 2026-12-24 | Achievements, with a special one for a game that nobody can win any more | Wish | DONE as badges (D-111), to try on phones; Nobody's Island waits for Q-34 | Yes | Large | **Yes** |
 | [PF-13](#pf-13-to-pf-19-third-round) | 2026-12-25 | Buying a development card needs no confirmation | Change | DONE (D-109), to try on phones | Yes | Small | No |
 | [PF-14](#pf-13-to-pf-19-third-round) | 2026-12-25 | The strip with the latest event at the bottom of the upright screen is not useful and gets tapped by accident | Change | DONE (D-109), to try on phones | Yes | Small | No |
 | [PF-15](#pf-13-to-pf-19-third-round) | 2026-12-25 | Show your own number of cards, longest road and knights better | Change | DONE (D-109), to try on phones | Yes | Small | No |
@@ -187,12 +187,25 @@ Built on 2026-12-24 and checked in tests and browsers only. **To try on phones:*
 
 ## PF-12 Achievements
 
-**Wish (owner, 2026-12-24):** achievements to unlock. It came up with the games for two that get stuck ([stuck games](../06-application-features/playing-against-the-computer.md#stuck-games)): whoever manages that should get a special one. **For later; nothing is started.**
+**Wish (owner, 2026-12-24):** achievements to unlock. It came up with the games for two that get stuck ([stuck games](../06-application-features/playing-against-the-computer.md#stuck-games)): whoever manages that should get a special one. **Built on 2026-12-27 as badges (D-111); what follows is how it came about. The badges as they are: [badges](../06-application-features/badges.md).**
 
 **Decided by the owner (2026-12-24):**
 
 - Every achievement can be earned **again and again**, and the number is shown, to boast with: "Photo Finish x7".
 - Games against the computer earn only **some** of them. The real ones are earned only by playing a real person.
+
+**Decided by the owner (2026-12-27), after the first mockup** ([prototypes/badges](../../prototypes/badges/index.html), a picture of the idea and not part of the game):
+
+- They are called badges and have four grades. Timber, Stone and Gold are the first three; the highest is Starlight.
+- The number on a badge counts only the grade it shows: a Gold is something else than the same badge in Timber.
+- Other players see them in the lobby. Later perhaps emotes, with your badges as one of them ([FE-13](future-enhancements.md)).
+- Only games finished after badges are released count. Earlier games are not looked at.
+- The highest grade of Long Way Home is a longest road of 15, which is every road a player has under the standard supplies.
+- All badges of the proposed list stay.
+
+The owner approved the design and the new protocol version on 2026-12-27.
+
+**To try on phones:** whether the moving pictures stay smooth on the badge page; whether the small badges in the lobby can be told apart; the Starlight scene with sound, sideways and upright; whether the bars feel right for you two, above all for trading, which no simulation could tell.
 
 **First ideas.** Names, numbers and the split are suggestions. "People" means only in games between people.
 

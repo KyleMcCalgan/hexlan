@@ -10,7 +10,7 @@ The in-game activity log, dice history and end-of-game summary (REQ-UI-07, REQ-E
 
 When somebody wins, the host sends everybody the same numbers once (`GAME_SUMMARY`, [message-protocol](../04-networking/message-protocol.md)). Nothing hidden is sent before that; the public totals are ([below](#statistics-during-the-game-d-110)). Two screens show them, and both stay available when the host leaves or the connection drops.
 
-**Winner screen** (`WonDialog`): the cup between its laurels on a golden ribbon with "X wins!", everybody's points as tiles, a note when hidden victory points decided it, up to three highlights (such as Luckiest, Most robbed, Best trader), "See summary", "Home", and a cross that goes back to the board.
+**Winner screen** (`WonDialog`): the cup between its laurels on a golden ribbon with "X wins!", everybody's points as tiles, a note when hidden victory points decided it, up to three highlights (such as Luckiest, Most robbed, Best trader), "See summary", "Home", and a cross that goes back to the board. What the game brought this player in badges stands there as well ([badges](badges.md)).
 
 **Summary** (`SummaryDialog`): seven pages, one subject each (D-075). They hang at the left like the resource tokens of the game; a swipe turns them too. Each page fits a 640 x 360 phone held sideways without scrolling. Held upright, the pages are a row of pictures on top.
 

@@ -1,0 +1,7 @@
+import { shelfOf } from '@/badges';
+import { BADGE_IDS } from '@/badges/types';
+import { BADGE_RULES } from '../../badges';
+import type { Shelf } from '@/badges';
+import { BadgesButton } from '../badges/BadgesButton';
+
+export const all = [shelfOf, BADGE_IDS, BADGE_RULES, BadgesButton] as unknown as Shelf;

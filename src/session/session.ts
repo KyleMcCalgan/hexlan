@@ -19,6 +19,7 @@ import type {
   LobbyRejectCode,
   LobbyState,
   RejectCode,
+  ShownBadge,
   StartPlan,
   StartBlocker,
 } from '../protocol';
@@ -77,10 +78,18 @@ export interface TurnClock {
   totalMs: number;
 }
 
+/** Somebody else has earned a badge that everybody hears about (D-111). */
+export interface BadgeNews {
+  seat: SeatId;
+  badge: ShownBadge;
+}
+
 export interface ProfilePatch {
   name?: string;
   /** `#rrggbb` */
   paint?: string;
+  /** The badges to show beside one's own name (D-111). */
+  badges?: ShownBadge[];
 }
 
 export interface GameSession {
@@ -116,6 +125,11 @@ export interface GameSession {
   /** The turn timer. Null when it is off, or while the game is paused or over. */
   readonly clock: Observable<TurnClock | null>;
 
+  /** The last badge another player has told everybody about, after the end. */
+  readonly badgeNews: Observable<BadgeNews | null>;
+
+  /** Tells the others about a badge this player has just earned. Only after the end, and once. */
+  tellBadge(badge: ShownBadge): void;
   setProfile(patch: ProfilePatch): Promise<SessionResult>;
   setReady(ready: boolean): Promise<SessionResult>;
   clearRejection(): void;

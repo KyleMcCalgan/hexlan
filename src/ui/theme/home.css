@@ -392,18 +392,32 @@
   .home-links:empty {
     display: none;
   }
-  /* Two of them on a phone: the words need the room of the arrow. */
-  @media (max-width: 999px) {
+  /* Side by side there is no room for the players' names: their colours stand by the score. */
+  .home-links:has(> :nth-child(2)) .tally-line > .truncate {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  /* On a phone: a picture over each name, or the score in its place, and no arrows. */
+  @media (max-width: 999px), (max-height: 540px) {
     .home-links:has(> :nth-child(2)) > .tally-button {
-      gap: 6px;
-      padding-inline: 10px;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      padding: 5px 4px;
+    }
+    .home-links:has(> :nth-child(2)) > .tally-button > span {
+      flex-grow: 0;
+      align-items: center;
     }
     .home-links:has(> :nth-child(2)) > .tally-button > svg {
       width: 26px;
-      height: auto;
+      height: 26px;
       flex: none;
     }
-    .home-links:has(> :nth-child(2)) > .tally-button > svg:last-child {
+    .home-links:has(> :nth-child(2)) > .tally-button > svg:last-child,
+    .home-links:has(> :nth-child(2)) > .tally-button:has(.tally-line) > svg {
       display: none;
     }
     .home-links:has(> :nth-child(2)) .tally-name {
@@ -533,16 +547,14 @@
     }
   }
 
+  /* The longest name gets the most of a narrow half. */
   @media (orientation: landscape) and (max-height: 540px) and (max-width: 799px) {
-    .home-links:has(> :nth-child(2)) > .tally-button {
-      justify-content: center;
-      padding-inline: 4px;
+    .home-links {
+      grid-auto-columns: auto;
+      gap: 6px;
     }
-    .home-links:has(> :nth-child(2)) > .tally-button > svg {
-      display: none;
-    }
-    .home-links:has(> :nth-child(2)) .tally-button > span {
-      align-items: center;
+    .home-links:has(> :nth-child(2)) .tally-name {
+      font-size: var(--text-xs);
     }
   }
 
@@ -552,6 +564,9 @@
       --card: min(29vw, 460px);
       --gap: 18px;
       padding-top: 24px;
+    }
+    .home-more {
+      max-width: 760px;
     }
     .home-row {
       max-height: 560px;

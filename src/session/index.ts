@@ -54,7 +54,7 @@ export type {
 } from './host-session';
 export { createLocalTable } from './local-table';
 export type { LocalTable, LocalTableOptions } from './local-table';
-export { listSavedGames, loadSavedGame, removeSavedGame } from './saved-game';
+export { SAVE_FORMAT_VERSION, listSavedGames, loadSavedGame, removeSavedGame } from './saved-game';
 export type { SaveProblem, SavedGameInfo } from './saved-game';
 export {
   COMPUTER_PAINT,
@@ -77,6 +77,7 @@ export type { ReplayKeeper, SessionDeps, SessionTimers } from './deps';
 export type { GameHistory } from './history-exchange';
 export type {
   ActionOutcome,
+  BadgeNews,
   CloseReason,
   ConnectionHealth,
   GameSession,

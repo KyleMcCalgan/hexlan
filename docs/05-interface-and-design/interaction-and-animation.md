@@ -69,7 +69,7 @@ Haptics via the platform adapter; unsupported platforms (iOS web) skip silently.
 
 ## Sound (D-077, D-078, D-092, D-093)
 
-Fifteen short effects, 84 KB together, no music. Every phone plays them, except the five about one player (`turn`, `discard`, `robber`, `offer`, `tick`), which only that player hears. A **volume slider** in the menu of the home and game screens sets how loud they are (D-092); it starts at full, the far left is silent, and letting go plays a short sound to judge by. The device remembers the volume, and a phone that had sound off before the slider starts at zero. Browsers allow sound only after the first tap.
+Twenty short effects, 100 KB together, no music. Five of them belong to the badges (D-111): one for a badge on the winner screen, four for the Starlight scene, whose lanterns play one sound at rising speeds. The budget of 100 KB is now full. Every phone plays them, except those about one player (`turn`, `discard`, `robber`, `offer`, `tick` and the badges), which only that player hears. A **volume slider** in the menu of the home and game screens sets how loud they are (D-092); it starts at full, the far left is silent, and letting go plays a short sound to judge by. The device remembers the volume, and a phone that had sound off before the slider starts at zero. Browsers allow sound only after the first tap.
 
 | Sound | When |
 |---|---|
@@ -84,6 +84,7 @@ Fifteen short effects, 84 KB together, no music. Every phone plays them, except 
 | `trade` | A trade with a player or the bank |
 | `award`, `win` | Longest Road or Largest Army; the winner |
 | `tick` | Once a second when the time of the player the game is waiting for runs out: the last 5 seconds, the last 3 before the roll. After a 7 it ticks for everybody who still has to discard (`src/ui/game/ticking.ts`, D-093) |
+| `badge`; `badge-road`, `badge-rise`, `badge-lantern`, `badge-done` | This player's new badge on the winner screen; the steps of the Starlight scene |
 | `tap`, `stop` | Any button; an unavailable button or a refused action |
 
 Which sound belongs to which event is in `src/ui/game/sounds.ts`; the player is `src/platform/sound.ts`. The masters and the script that made them are in `assets-src/sounds/`, and `tools/make-sounds.py` compresses them into `public/sounds/`. Every sound passes through one gain node, at the square of the slider's value, so that the middle sounds about half as loud. A sound never carries information that the screen does not show.

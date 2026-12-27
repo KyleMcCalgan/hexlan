@@ -1,6 +1,6 @@
 import { Suspense, lazy, type ComponentType } from 'react';
 import { t } from '@/i18n';
-import { useScreenStore } from '@/stores';
+import { useScreenStore, useSessionStore } from '@/stores';
 import { MenuPage, Waiting } from '../components/MenuPage';
 
 type Title = Parameters<typeof t>[0];
@@ -15,8 +15,13 @@ function onDemand(title: Title, load: () => Promise<ComponentType>): ComponentTy
       <MenuPage
         title={t(title)}
         onBack={() => {
-          const { screen, navigate, leaveHelp } = useScreenStore.getState();
+          const { screen, mapsFrom, navigate, leaveHelp } = useScreenStore.getState();
+          const { session } = useSessionStore.getState();
           if (screen === 'help') leaveHelp();
+          else if (session === null) navigate('home');
+          else if (screen === 'maps') navigate(mapsFrom);
+          else if (screen === 'rules')
+            navigate(session.status.get() === 'lobby' ? 'lobby' : 'game');
           else navigate('home');
         }}
       >
@@ -47,6 +52,15 @@ function onDemand(title: Title, load: () => Promise<ComponentType>): ComponentTy
   };
 }
 
+export const RulesPage = onDemand('rules.title', () =>
+  import('./RulesScreen').then((m) => m.RulesScreen),
+);
+export const MapsPage = onDemand('maps.title', () =>
+  import('./MapsScreen').then((m) => m.MapsScreen),
+);
+export const VersionPage = onDemand('about.title', () =>
+  import('./VersionScreen').then((m) => m.VersionScreen),
+);
 export const ReplaysPage = onDemand('replays.title', () =>
   import('./ReplaysScreen').then((m) => m.ReplaysScreen),
 );
@@ -58,6 +72,9 @@ export const MapEditorPage = onDemand('editor.title', () =>
 );
 export const LeaderboardPage = onDemand('leaderboard.title', () =>
   import('./LeaderboardScreen').then((m) => m.LeaderboardScreen),
+);
+export const BadgesPage = onDemand('badges.title', () =>
+  import('../badges/all').then((m) => m.BadgesScreen),
 );
 export const HelpPage = onDemand('help.title', () =>
   import('./HelpScreen').then((m) => m.HelpScreen),

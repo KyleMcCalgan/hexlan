@@ -1,6 +1,8 @@
+import type { BadgeId } from '../badges';
 import type { SeatId, SecretId } from '../engine';
 import type { AppStorage, Profile } from '../persistence';
 import { CLASSIC_PAINT, type HostSession } from '../session';
+import { useBadgeStore } from './badge-store';
 import { useHistoryStore } from './history-store';
 import { useProfileStore } from './profile-store';
 import { useSessionStore } from './session-store';
@@ -28,6 +30,9 @@ export async function connectDevice(storage: AppStorage, newId: () => SecretId):
     if (profile.paint === null && paint !== null) profile.setPaint(paint);
     if (profile.opponent === null && saved.opponent !== undefined)
       profile.setOpponent(saved.opponent);
+    if (useBadgeStore.getState().picks === null && saved.badges !== undefined)
+      // An app that knows more badges may have written this; what this one does not know shows nothing.
+      useBadgeStore.getState().setPicks(saved.badges as BadgeId[]);
     if (profile.pace === null && saved.pace !== undefined) profile.setPace(saved.pace);
   }
   profile.setPlayerId(saved?.playerId ?? newId());
@@ -36,17 +41,22 @@ export async function connectDevice(storage: AppStorage, newId: () => SecretId):
     const { playerId, paint, opponent, pace } = useProfileStore.getState();
     // Nothing is written over a profile that could not be read.
     if (playerId === null || !readable) return;
+    const { picks } = useBadgeStore.getState();
     const name = useSessionStore.getState().playerName.slice(0, 80);
     const mine = { key: 'me', playerId, name, colour: null } as const;
     const chosen = {
       ...(paint === null ? {} : { paint }),
       ...(opponent === null ? {} : { opponent }),
       ...(pace === null ? {} : { pace }),
+      ...(picks === null ? {} : { badges: [...picks] }),
     };
     storage.profile.put({ ...mine, ...chosen }).catch(() => undefined);
   };
   save();
   useProfileStore.subscribe(save);
+  useBadgeStore.subscribe((now, before) => {
+    if (now.picks !== before.picks) save();
+  });
   useSessionStore.subscribe((now, before) => {
     if (now.playerName !== before.playerName) save();
   });

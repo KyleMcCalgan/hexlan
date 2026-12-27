@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   MAX_MOVES,
   RULES_VERSION,
+  badgeLogSchema,
   gameStateSchema,
   hashState,
   moveSchema,
@@ -23,9 +24,12 @@ import type { AppStorage, StoredSave } from '../persistence';
  * An unfinished game on the host's device (docs/08-storage-and-data/saved-game-format.md, D-082). It holds all hands,
  * the deck, the dice to come and every seat token: it is never sent to anybody.
  */
-export const SAVE_FORMAT_VERSION = 2;
-/** 1 had no `log`: such a game goes on as before, and there is no replay of it. */
-const READABLE_VERSIONS: readonly number[] = [1, SAVE_FORMAT_VERSION];
+export const SAVE_FORMAT_VERSION = 3;
+/**
+ * 1 had no `log`: such a game goes on as before, and there is no replay of it. 2 had no `badges`: such a game counts
+ * for no badge (D-111).
+ */
+const READABLE_VERSIONS: readonly number[] = [1, 2, SAVE_FORMAT_VERSION];
 /** Older unfinished games go when a new one is saved. */
 export const MAX_UNFINISHED = 5;
 /** Games against the computer are counted apart, so that they never push out a game with people. */
@@ -35,7 +39,7 @@ const ms = z.number().int().min(0);
 
 const savedGameSchema = z
   .strictObject({
-    formatVersion: z.union([z.literal(1), z.literal(SAVE_FORMAT_VERSION)]),
+    formatVersion: z.union([z.literal(1), z.literal(2), z.literal(SAVE_FORMAT_VERSION)]),
     rulesVersion: z.literal(RULES_VERSION),
     /** For a bug report only. */
     appVersion: z.string().max(32),
@@ -53,6 +57,8 @@ const savedGameSchema = z
       })
       .optional()
       .catch(undefined),
+    /** What the badges need to know of the game so far. A bad one costs only the badges. */
+    badges: badgeLogSchema.optional().catch(undefined),
     /** Time played so far, pauses not counted. */
     playedMs: ms,
     /** What the player had left of their time; null without the turn timer. */

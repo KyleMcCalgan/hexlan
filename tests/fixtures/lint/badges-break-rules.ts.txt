@@ -1,0 +1,5 @@
+import { projectFor } from '@/engine';
+import { computerLevel } from '../session';
+import type { GameRecord } from '@/engine';
+
+export const now = (): unknown => [projectFor, computerLevel, Date.now(), {} as GameRecord];

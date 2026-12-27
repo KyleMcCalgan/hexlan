@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import type { GameView, SeatId } from '@/engine';
 import { t } from '@/i18n';
 import type { LiveStats } from '@/session';
@@ -8,16 +7,6 @@ import { ComputerSign } from '../opponent/ComputerSign';
 import { colourIndex, seatName } from './format';
 import { DiceBars } from './SummaryDice';
 import { rollRows, signed, sum } from './summary';
-
-/**
- * The given value, but while `hold` is true the one from before. The totals arrive with the roll, so they are held
- * back until the dice on screen have stopped.
- */
-export function useHeld<T>(value: T, hold: boolean): T {
-  const [kept, setKept] = useState(value);
-  if (!hold && kept !== value) setKept(value);
-  return hold ? kept : value;
-}
 
 type Count = 'cards' | 'blocked' | 'stolen' | 'stole' | 'discarded' | 'trades' | 'bankTrades';
 

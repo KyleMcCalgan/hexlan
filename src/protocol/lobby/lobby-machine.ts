@@ -15,6 +15,7 @@ import {
 } from '../../engine';
 import { MAX_NAME_LENGTH } from '../constants';
 import { isCompatible, type GoodbyeReason, type RejectCode } from '../messages';
+import type { ShownBadge } from '../badge';
 import { CLASSIC_PAINT, isPaintFree, nearestFreePaint, paintOf } from '../paint';
 import { PROTOCOL_VERSION } from '../version';
 import {
@@ -216,6 +217,8 @@ export interface CreateLobbyInput {
   hostPlayerId?: SecretId | undefined;
   /** The colour the host would like (D-090). */
   hostPaint?: string | undefined;
+  /** The badges the host shows (D-111). */
+  hostBadges?: ShownBadge[] | undefined;
   config?: GameConfig;
 }
 
@@ -235,6 +238,7 @@ export function createLobby(input: CreateLobbyInput): LobbyResult {
           ready: false,
           isHost: true,
           ...(input.hostPlayerId === undefined ? {} : { playerId: input.hostPlayerId }),
+          ...(input.hostBadges === undefined ? {} : { badges: input.hostBadges }),
         }
       : emptySeat(seat),
   );
@@ -358,6 +362,7 @@ export interface HelloInput {
   sessionId?: SecretId | undefined;
   playerId?: SecretId | undefined;
   paint?: string | undefined;
+  badges?: ShownBadge[] | undefined;
 }
 
 /**
@@ -389,6 +394,7 @@ export function join(host: HostLobby, hello: HelloInput, seatToken: SecretId): L
   const known = id !== undefined && !lobby.seats.some((s) => s.playerId === id);
   const bound = withSeat(host, seat, {
     ...(known ? { playerId: id } : {}),
+    ...(hello.badges === undefined ? {} : { badges: hello.badges }),
     name: uniqueName(name, otherNames(lobby, seat)),
     colour,
     paint: nearestFreePaint(hello.paint ?? CLASSIC_PAINT[colour], otherPaints(lobby, seat)),
@@ -411,10 +417,12 @@ export function join(host: HostLobby, hello: HelloInput, seatToken: SecretId): L
 export interface ProfilePatch {
   name?: string | undefined;
   paint?: string | undefined;
+  badges?: ShownBadge[] | undefined;
 }
 
 /**
- * Changes a seat's name and/or paint. The seat's owner may change their own; the host may change any.
+ * Changes a seat's name, paint or badges. The seat's owner may change their own; the host may change any name and
+ * paint, but not what badges somebody shows.
  * The host validates length and uniqueness; the paint must not be too similar to another
  * player's (D-090). Choices are judged one after the other, so whoever comes first keeps theirs.
  */
@@ -428,7 +436,8 @@ export function setProfile(
   if (lobby.status !== 'open') return fail('NOT_OPEN');
   const seat = seatOf(lobby, target);
   if (seat === undefined) return fail('NO_SUCH_SEAT');
-  if (actor !== target && actor !== lobby.hostSeat) return fail('NOT_OWNER');
+  if (actor !== target && (actor !== lobby.hostSeat || patch.badges !== undefined))
+    return fail('NOT_OWNER');
   if (!isOccupied(seat)) return fail('SEAT_NOT_OCCUPIED');
   // The computer's name and colour follow from which opponent it is.
   if (seat.isBot === true) return fail('CANNOT_TARGET_BOT');
@@ -447,7 +456,8 @@ export function setProfile(
     changes.paint = patch.paint;
     givesWay = bot;
   }
-  if (changes.name === undefined && changes.paint === undefined) return success(host, []);
+  if (patch.badges !== undefined) changes.badges = patch.badges;
+  if (Object.keys(changes).length === 0) return success(host, []);
   let next = withSeat(host, target, changes);
   if (givesWay !== undefined && givesWay.colour !== null) {
     const paint = paintOf({ colour: givesWay.colour, paint: givesWay.paint });

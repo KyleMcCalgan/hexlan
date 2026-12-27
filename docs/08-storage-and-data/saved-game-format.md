@@ -86,7 +86,7 @@ Round-trip; golden fixtures for every format version stored in `tests/fixtures/s
 
 ```ts
 interface SavedGame {
-  formatVersion: 2;              // 1 before D-096: without `log`
+  formatVersion: 3;              // 1 before D-096: without `log`; 2 before D-111: without `badges`
   rulesVersion: number;
   appVersion: string;            // for a bug report only
   gameId: string;                // the same in the record of the finished game
@@ -97,6 +97,7 @@ interface SavedGame {
   playedMs: number;              // time played, pauses not counted
   turnLeftMs: number | null;     // what was left of the turn timer
   log?: { players: SeatSetup[]; moves: [SeatId, Action][] };  // the moves so far, for the replay (D-096)
+  badges?: BadgeLog;             // what the badges need to know so far (D-111)
 }
 ```
 

@@ -22,6 +22,8 @@ With replays (D-096 to D-098, `build:web`): first-load JS 243 KB gzip of 250 (24
 
 With the second round (D-099 to D-103, 2026-12-24, `build:web`): first-load JS 246 KB gzip of 250, CSS 25 KB of 30, precache 3,604 KiB of 10,240. New in it are the development cards (8 pictures, about 300 KiB), the islands of the home screen (4 pictures, 165 KiB) and the rulebook (about 61 KiB, fetched when it is opened first). What loads first is now the tighter limit.
 
+With badges (D-111, 2026-12-27, `build:web`): first-load JS 246 KB gzip of 250, CSS 26 KB of 30, precache 3,853 KiB of 10,240, sounds 99.9 KB of 100 (full: a new sound needs a shorter one elsewhere). The pictures and texts of the badges are a chunk of 36 KB with 4 KB of CSS, fetched when there is a badge to show. To make room, the rulebook, the maps, the versions, the statistics, the event log and the summary are now fetched when they are opened first.
+
 ## Budgets
 
 ### Size and load

@@ -13,6 +13,7 @@
     "../src/engine",
     "../src/protocol",
     "../src/bot",
+    "../src/badges",
     "../src/**/*.test.ts",
     "../src/**/*.test.tsx"
   ],

@@ -114,6 +114,15 @@ export {
   waysToRoll,
 } from './stats';
 export type { GameStats, LiveStats, SeatStats, StatsLog } from './stats';
+export {
+  badgeLogSchema,
+  badgeNotesSchema,
+  finishBadges,
+  noteTimeout,
+  recordBadges,
+  startBadgeLog,
+} from './badge-notes';
+export type { BadgeLog, BadgeNotes, SeatBadgeNotes } from './badge-notes';
 export { RECORD_SCHEMA_VERSION, gameRecordSchema, makeRecord } from './record';
 export type { GameRecord, RecordInput, RecordPlayer } from './record';
 export { STANDARD_HEXES, topology, topologyOf } from './board/topology';

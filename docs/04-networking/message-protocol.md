@@ -10,7 +10,7 @@ The application-level protocol that runs over the data channel after pairing. `s
 
 | Constant | Value |
 |---|---|
-| `PROTOCOL_VERSION` | 9 (2: D-073, 3: D-074, 4: D-077, 5: D-080 and D-081, 6: D-084, 7: D-090, 8: D-096, 9: D-110) |
+| `PROTOCOL_VERSION` | 9 (2: D-073, 3: D-074, 4: D-077, 5: D-080 and D-081, 6: D-084, 7: D-090, 8: D-096, 9: D-110, 10: D-111) |
 | Max message size | 16 KiB (UTF-8 bytes of the JSON text) |
 | Heartbeat | host and client send `PING` every 3 s |
 | Presence | `online` (< 6 s since last message), `unstable` (6 to 15 s), `offline` (> 15 s) |
@@ -41,11 +41,11 @@ Receivers drop (and count) any message that fails: JSON parse, size, envelope sc
 
 | Type | Dir | Data (`d`) |
 |---|---|---|
-| `HELLO` | C→H | `{ appVersion, rulesVersion, protocolVersion, name, paint?: string, sessionId?: string, seatToken?: string }` (`sessionId` and `seatToken` only when rejoining) |
+| `HELLO` | C→H | `{ appVersion, rulesVersion, protocolVersion, name, paint?: string, badges?: ShownBadge[], sessionId?: string, seatToken?: string }` (`sessionId` and `seatToken` only when rejoining) |
 | `WELCOME` | H→C | `{ sessionId, seat, seatToken, lobby }` (or `{ sessionId, seat, seatToken, snapshot }` when a game is running) |
 | `REJECT` | H→C | `{ reason: RejectCode, detail? }` and the host then closes |
 | `LOBBY_UPDATE` | H→C | `{ lobby }` full lobby state (names, colours, ready, connection, config) |
-| `SET_PROFILE` | C→H | `{ name?, paint? }` (`paint` is a free colour, `#rrggbb`) |
+| `SET_PROFILE` | C→H | `{ name?, paint?, badges? }` (`paint` is a free colour, `#rrggbb`; `badges` are the up to three badges a player shows, `{ id, grade, count }`; nobody can set those of somebody else) |
 | `SET_READY` | C→H | `{ ready: boolean, configVersion: number }` (`ready: true` is ignored unless `configVersion` is current; see [lobby-synchronisation](lobby-synchronisation.md)) |
 | `LOBBY_REJECT` | H→C | `{ request: 'SET_PROFILE' \| 'SET_READY', code: 'NOT_OPEN' \| 'NOT_ALLOWED' \| 'BAD_NAME' \| 'COLOUR_TAKEN' \| 'STALE_CONFIG' \| 'NOT_IN_LOBBY' }` sent with a fresh `LOBBY_UPDATE` so the client can show why (added in S1-M1) |
 | `START_GAME` | H→C | `{ config, seed, seatOrder }` followed by `STATE` |
@@ -68,6 +68,8 @@ Receivers drop (and count) any message that fails: JSON parse, size, envelope sc
 | `CLOCK` | H→C | `{ leftMs, totalMs }` the turn timer has started, changed or stopped (`leftMs` null). Sent after the state it belongs to, after a `RESUME` and after a resync (D-077) |
 | `GAME_STATS` | H→C | `{ turns, rolls, seats }` the public totals while the game runs (D-110): how often each number was rolled, and per seat only sums that everybody could have counted at the table ([what they are](../06-application-features/game-history-and-summary.md#statistics-during-the-game-d-110)). Sent after the `STATE` at the start, after a `STATE_UPDATE` that changed a total, after a rejoin, and after the `STATE` of a resync |
 | `GAME_SUMMARY` | H→C | `{ stats, durationMs, record }` the numbers of the whole game and what every phone keeps of it (D-081), sent once after somebody has won, and again after a `RESYNC_REQUEST` from then on (D-073) |
+| `BADGE_EARNED` | C→H | `{ badge }` this player has just earned a badge that everybody should hear about. Taken only after the end, once per player and game (D-111) |
+| `BADGE_NEWS` | H→C | `{ seat, badge }` the same, passed on to everybody else |
 
 ### Finished games (D-081)
 
@@ -142,6 +144,8 @@ The game payloads are the engine's Zod schemas now ([D-056](../12-project-manage
 `PROTOCOL_VERSION` became 8 with replays (D-096): `REPLAY` is new and `HISTORY_HAVE` can carry `wants`. **Migration:** none; all players need the same version. `RULES_VERSION` and the QR format did not change; unfinished saves of format 1 still open. Tested in memory and in browsers only.
 
 `PROTOCOL_VERSION` became 9 with the statistics during the game (D-110): `GAME_STATS` is new. **Migration:** none; all players need the same version. `RULES_VERSION`, the save format and the QR format did not change: the totals come from the log that is already saved with a game. The message stays under 1 KiB (tests/protocol/message-size.test.ts). Tested in memory and in browsers only.
+
+`PROTOCOL_VERSION` became 10 with badges (D-111): a seat in the lobby, `HELLO` and `SET_PROFILE` can carry `badges`, a finished game's record can have a `badges` part, and `BADGE_EARNED` and `BADGE_NEWS` are new. **Migration:** none; all players need the same version. A badge is for show: the host checks its form and passes it on, and an app that does not know a badge leaves it out. `RULES_VERSION` and the QR format did not change; unfinished saves of formats 1 and 2 still open, but such a game counts for no badge. Tested in memory and in browsers only.
 
 It became 3 with D-074: points to win may now be 3 to 20 instead of 8 to 15. An older app would drop such a lobby as invalid and show nothing, so it is refused at the start instead.
 
