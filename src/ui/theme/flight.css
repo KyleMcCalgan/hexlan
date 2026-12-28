@@ -1,0 +1,253 @@
+/*
+ * The hidden game (D-123): the sky over the whole screen and what is laid over it. Loaded with the game
+ * (src/ui/flight/FlightGame.tsx). The world itself is drawn on the canvas.
+ */
+@layer components {
+  .fl {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    border: 0;
+    /* The grey morning, for the moment before the first picture. */
+    background: linear-gradient(#a9bcc6, #e3e4da 74%, #7fa9ad 74%, #547f88);
+    color: var(--color-ink-900);
+    outline: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    /* Fast taps must never zoom the page. */
+    touch-action: none;
+    animation: fl-open calc(900ms * var(--motion-scale)) cubic-bezier(0.5, 0, 0.3, 1);
+  }
+  .fl::backdrop {
+    background: none;
+  }
+  .fl-sky {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    /* Read by the game (flight.ts), to keep the score clear of the camera. */
+    scroll-padding-top: env(safe-area-inset-top);
+    touch-action: none;
+  }
+
+  /* The first picture. Taps go through it to the sky. */
+  .fl-start {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(env(safe-area-inset-top) + 7dvh) 64px calc(env(safe-area-inset-bottom) + 4.5dvh);
+    pointer-events: none;
+  }
+  .fl-top,
+  .fl-bottom {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+  .fl-name {
+    padding: 5px 20px 7px;
+    font-size: var(--text-xl);
+    white-space: nowrap;
+  }
+  .fl-chip {
+    padding: 4px 16px;
+    border: 1px solid var(--color-cream-300);
+    border-radius: var(--radius-xl);
+    background: var(--color-cream-50);
+    box-shadow: 0 2px 4px var(--shade);
+    font-weight: 800;
+    text-align: center;
+  }
+  .fl-who {
+    display: flex;
+    gap: 8px;
+    pointer-events: auto;
+  }
+  .fl-who .btn {
+    position: relative;
+    width: 68px;
+    height: 60px;
+    padding: 3px;
+    border-color: var(--color-gold-500);
+    border-radius: 18px;
+  }
+  .fl-who .btn:has(:checked) {
+    --btn-top: var(--color-gold-300);
+    --btn-base: var(--color-gold-500);
+    --btn-low: var(--color-gold-500);
+    --btn-edge: var(--color-gold-700);
+    border-color: var(--color-gold-700);
+  }
+  .fl-who .btn:has(:focus-visible) {
+    outline: 3px solid var(--color-ink-900);
+    outline-offset: 3px;
+  }
+  .fl-who input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .fl-who img {
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  /* A run that waits, or why there is none. */
+  .fl-wait {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    font-size: var(--text-lg);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+
+  /* The end of a run. */
+  .fl-end {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    padding: calc(env(safe-area-inset-top) + 28px) var(--safe-r) var(--safe-b) var(--safe-l);
+    overflow-y: auto;
+    background: rgb(4 22 43 / 0.4);
+    touch-action: pan-y;
+    animation: fl-fade calc(300ms * var(--motion-scale)) ease-out;
+  }
+  .fl-card {
+    position: relative;
+    width: min(330px, 100%);
+    margin: auto;
+    padding: 32px 16px 18px;
+    border: 3px solid var(--color-pine-600);
+    border-radius: var(--radius-2xl);
+    background: var(--color-cream-100);
+    box-shadow:
+      0 0 0 2px var(--color-pine-900),
+      0 10px 24px rgb(0 0 0 / 0.4);
+    text-align: center;
+    animation: fl-rise calc(300ms * var(--motion-scale)) var(--ease-out-quick);
+  }
+  .fl-splash {
+    position: absolute;
+    top: -22px;
+    left: 50%;
+    padding: 5px 20px 7px;
+    font-size: var(--text-xl);
+    white-space: nowrap;
+    transform: translateX(-50%);
+  }
+  .fl-badge {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 10px;
+  }
+  .fl-result {
+    display: grid;
+    gap: 10px;
+  }
+  .fl-points {
+    display: flex;
+    gap: 10px;
+  }
+  .fl-points p {
+    flex: 1;
+    padding: 6px;
+    border: 1px solid var(--color-cream-300);
+    border-radius: var(--radius-xl);
+    background: var(--color-cream-50);
+    font-weight: 700;
+  }
+  .fl-points .fl-new {
+    border-color: var(--color-gold-700);
+    background: linear-gradient(var(--color-gold-300), var(--color-gold-500));
+  }
+  .fl-points b {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 34px;
+    font-weight: 400;
+    line-height: 1;
+  }
+  .fl-bar {
+    width: 100%;
+    height: 14px;
+    border: 1px solid var(--color-cream-300);
+    border-radius: var(--radius-full);
+    background: var(--color-cream-200);
+  }
+  .fl-bar rect {
+    fill: var(--color-gold-500);
+  }
+  .fl-row {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+  }
+  /* Sideways the badge stands beside the numbers, so that nothing has to be scrolled. */
+  @media (max-height: 520px) and (min-width: 520px) {
+    .fl-start {
+      padding-top: calc(env(safe-area-inset-top) + 12px);
+      padding-bottom: calc(env(safe-area-inset-bottom) + 12px);
+    }
+    .fl-top,
+    .fl-bottom {
+      gap: 8px;
+    }
+    .fl-card-badge {
+      display: flex;
+      width: min(520px, 100%);
+      align-items: center;
+      gap: 16px;
+    }
+    .fl-card-badge .fl-badge {
+      flex: none;
+      margin: 0;
+    }
+    .fl-card-badge .fl-result {
+      flex: 1;
+    }
+  }
+
+  @keyframes fl-open {
+    from {
+      transform: translateY(-100%);
+    }
+  }
+  @keyframes fl-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes fl-rise {
+    from {
+      transform: translateY(24px);
+    }
+  }
+}
+/* Outside the layer, like the focus rules in src/app/styles.css. */
+.fl:focus-visible {
+  outline: none;
+}
+.fl > .back-button:focus-visible {
+  outline-color: var(--color-gold-300);
+}

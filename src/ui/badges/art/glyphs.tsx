@@ -25,7 +25,8 @@ import { Bun, Crown } from './things';
 
 const INK = '#1f2a33';
 
-export const GLYPHS: Readonly<Record<BadgeId, ReactNode>> = {
+/** The badge of the hidden game depends on who flew it: `flierGlyph`. */
+export const GLYPHS: Readonly<Record<Exclude<BadgeId, 'when-sheep-fly'>, ReactNode>> = {
   'lucky-seven': (
     <>
       <At y={10} s={1.55}>

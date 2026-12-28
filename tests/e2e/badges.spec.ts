@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { DEFAULT_SUPPLIES, type GameRecord } from '../../src/engine';
 import { gameRecord, pid } from '../kit/record-kit';
 import { axeProblems } from './support/game';
-import { enterName, expectName, hostGame, playCard } from './support/home';
+import { enterName, expectName, hostGame, joinGame, playCard } from './support/home';
+import { pair } from './support/two-players';
 
 /** The badges (D-111): the way in, the island, one badge up close, and what stands beside the name. */
 test.beforeEach(async ({ request }) => {
@@ -51,17 +52,18 @@ async function openApp(page: Page): Promise<void> {
 }
 
 /** Puts games into the browser's database, as if they had been played on this phone. */
-async function openAsAna(page: Page, records: GameRecord[]): Promise<void> {
+async function openAsAna(page: Page, records: GameRecord[], flight?: object): Promise<void> {
   await openApp(page);
   await enterName(page, 'Ana');
   await page.evaluate(
-    ({ profile, games }) =>
+    ({ profile, games, best }) =>
       new Promise<void>((done, failed) => {
         const open = indexedDB.open('app');
         open.onsuccess = () => {
-          const tx = open.result.transaction(['profile', 'records'], 'readwrite');
+          const tx = open.result.transaction(['profile', 'records', 'settings'], 'readwrite');
           tx.objectStore('profile').put(profile);
           for (const r of games) tx.objectStore('records').put(r);
+          if (best !== undefined) tx.objectStore('settings').put(best);
           tx.oncomplete = () => {
             open.result.close();
             done();
@@ -71,7 +73,11 @@ async function openAsAna(page: Page, records: GameRecord[]): Promise<void> {
           };
         };
       }),
-    { profile: { key: 'me', playerId: ana, name: 'Ana', colour: null }, games: records },
+    {
+      profile: { key: 'me', playerId: ana, name: 'Ana', colour: null },
+      games: records,
+      best: flight,
+    },
   );
   await page.reload();
   await expectName(page, 'Ana');
@@ -105,11 +111,13 @@ test('from home to a badge, onto the name and back', async ({ page }) => {
   await openAsAna(page, [finished(1, 8, 9), finished(2, 9, 3, 6)]);
   await page.getByRole('button', { name: 'Badges' }).click();
   await expect(page.getByRole('heading', { name: 'Badges', exact: true })).toBeVisible();
-  await expect(page.getByTestId('badge-count')).toContainText('of 28');
+  await expect(page.getByTestId('badge-count')).toContainText('of 29');
   await expect(tile(page, 'long-way-home')).toHaveAccessibleName('Long Way Home, Timber, 2 times');
   await expect(tile(page, 'landslide')).toHaveAccessibleName('Landslide, not earned yet');
   await expect(tile(page, 'nobodys-island')).toHaveAccessibleName('A secret');
+  await expect(tile(page, 'when-sheep-fly')).toHaveAccessibleName('A secret');
   await expect(page.getByTestId('badges')).not.toContainText("Nobody's Island");
+  await expect(page.getByTestId('badges')).not.toContainText('When Sheep Fly');
   await expect(shown(page)).toHaveCount(3);
 
   // One that is not earned says what it takes and cannot be shown.
@@ -180,4 +188,80 @@ test('the island and a badge fit every screen, with and without badges', async (
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Back', exact: true }).click();
   }
+});
+
+/** The best run of the hidden game (D-123): Gold, by the gull. */
+const FLIGHT = { key: 'flight', best: 52, bestFlyer: 'gull', flyer: 'gull' };
+
+test('the secret badge gives a hint, and once it is earned it tells its owner everything', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await openApp(page);
+  await page.getByTestId('badges-button').click();
+  for (const size of SIZES) {
+    await page.setViewportSize(size);
+    await tile(page, 'when-sheep-fly').click();
+    await expect(card(page).getByRole('heading')).toHaveText('A secret');
+    await expect(card(page)).toContainText('Seven opens more than one door.');
+    await expect(card(page)).not.toContainText(/Sheep|points|earned/i);
+    await expect(card(page).getByRole('progressbar')).toHaveCount(0);
+    expect(await wrong(page), JSON.stringify(size)).toEqual([]);
+    await page.keyboard.press('Escape');
+  }
+  await tile(page, 'nobodys-island').click();
+  await expect(card(page)).toContainText('This one is not on any chart.');
+  await page.keyboard.press('Escape');
+
+  await openAsAna(page, [], FLIGHT);
+  await page.getByTestId('badges-button').click();
+  await expect(page.getByTestId('badge-count')).toContainText('1 of 29');
+  await expect(tile(page, 'when-sheep-fly')).toHaveAccessibleName('When Sheep Fly, Gold');
+  for (const size of SIZES) {
+    const where = JSON.stringify(size);
+    await page.setViewportSize(size);
+    expect(await wrong(page), where).toEqual([]);
+    await tile(page, 'when-sheep-fly').click();
+    await expect(card(page).getByRole('heading')).toHaveText('When Sheep Fly');
+    await expect(card(page)).toContainText('The farmer has stopped asking.');
+    await expect(card(page)).toContainText('100 points in one run');
+    await expect(card(page).getByRole('progressbar')).toHaveAccessibleName(
+      'On the way to Starlight: 52 of 100',
+    );
+    await expect(card(page)).not.toContainText(/three or four|Earned once/);
+    await expect(card(page).getByRole('button', { name: 'Stop showing it' })).toBeInViewport({
+      ratio: 1,
+    });
+    expect(await wrong(page), `card ${where}`).toEqual([]);
+    await page.keyboard.press('Escape');
+  }
+});
+
+test('to somebody else the secret badge stays a secret', async ({ browser }, info) => {
+  test.skip(info.project.name !== 'chromium', 'two-context WebRTC pairing is Chromium-only');
+  test.setTimeout(90_000);
+  const viewport = { width: 360, height: 640 };
+  const contexts = [await browser.newContext({ viewport }), await browser.newContext({ viewport })];
+  const [host, guest] = await Promise.all(contexts.map((c) => c.newPage()));
+  if (host === undefined || guest === undefined) throw new Error('two pages');
+  await openAsAna(host, [], FLIGHT);
+  await hostGame(host);
+  await host.getByRole('button', { name: 'Add a player' }).click();
+  await guest.goto('./');
+  await joinGame(guest, 'Ben');
+  await pair(host, guest);
+
+  const badges = (page: Page) =>
+    page.getByTestId('seat-s0').getByRole('button', { name: /^Look at the badges of Ana/ });
+  await expect(badges(guest)).toHaveAccessibleName('Look at the badges of Ana: A secret, Gold', {
+    timeout: 30_000,
+  });
+  await badges(guest).click();
+  await expect(guest.getByTestId('seat-badges')).toContainText('A secret');
+  await expect(guest.getByTestId('seat-badges')).toContainText('Gold');
+  await expect(guest.locator('body')).not.toContainText(/Sheep|52/);
+
+  await badges(host).click();
+  await expect(host.getByTestId('seat-badges')).toContainText('When Sheep Fly');
+  for (const c of contexts) await c.close();
 });

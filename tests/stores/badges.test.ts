@@ -104,6 +104,52 @@ describe('the badges of the player on this device', () => {
     expect(mine()).toEqual([]);
   });
 
+  const secret = (app: Awaited<ReturnType<typeof openApp>>) =>
+    app.useBadgeStore.getState().shelf?.find((b) => b.id === 'when-sheep-fly');
+
+  it('have the best flight from the first count on', async () => {
+    await storage.records.put(game(1, 8));
+    await storage.flights.put({ key: 'flight', best: 30, bestFlyer: 'gull', flyer: 'sheep' });
+    vi.resetModules();
+    const app = await import('../../src/stores');
+    await app.connectBadges(() => import('../../src/badges'));
+    const seen: unknown[] = [];
+    app.useBadgeStore.subscribe((now, before) => {
+      if (now.shelf !== before.shelf) seen.push(secret(app)?.grade);
+    });
+    await app.connectDevice(storage, () => me);
+    expect(seen).toEqual([2]);
+    expect(road(app)).toMatchObject({ grade: 1 });
+  });
+
+  it('follow a better flight at once, and tell the lobby no more than the grade', async () => {
+    const app = await openApp(storage, (await newTable()).deps);
+    app.useSessionStore.getState().createHost('Ann');
+    const { session } = app.useSessionStore.getState();
+    if (session === null) throw new Error('no session');
+    const told = vi.spyOn(session, 'setProfile');
+    const loud = vi.spyOn(session, 'tellBadge');
+    const { choose, landed } = app.useFlightStore.getState();
+    choose('robber');
+    landed(9);
+    expect(secret(app)).toMatchObject({ grade: null, progress: { at: 9, next: 10 } });
+    expect(told).not.toHaveBeenCalled();
+    landed(27);
+    expect(secret(app)).toMatchObject({ grade: 2, count: 1 });
+    const badges = [{ id: 'when-sheep-fly', grade: 2, count: 1 }];
+    expect(told).toHaveBeenCalledExactlyOnceWith({ badges });
+    expect(session.lobby.get()?.seats[0]?.badges).toEqual(badges);
+    // A better score within the same grade is nobody's business.
+    landed(31);
+    expect(secret(app)).toMatchObject({ grade: 2, progress: { at: 31, next: 50 } });
+    expect(told).toHaveBeenCalledOnce();
+    landed(100);
+    expect(told).toHaveBeenLastCalledWith({ badges: [{ ...badges[0], grade: 4 }] });
+    await settle();
+    expect(loud).not.toHaveBeenCalled();
+    expect(app.useBadgeStore.getState().latest).toBeNull();
+  });
+
   it('say what a game has brought, and tell the others about Starlight only', async () => {
     const app = await openApp(storage, (await newTable()).deps);
     const win = async (record: GameRecord) => {

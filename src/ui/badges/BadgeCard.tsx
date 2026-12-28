@@ -3,10 +3,10 @@ import { useBadgeStore } from '@/stores';
 import { Art } from '../art';
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
-import { BadgeArt, UnknownBadge } from './art';
+import { UnknownBadge } from './art';
 import { withPick, withoutPick } from './order';
-import { GradeMark } from './parts';
-import { b, forMore, gradeName, listText, nameOf, takes, timesText } from './text';
+import { GradeMark, OwnBadge } from './parts';
+import { b, forMore, gradeName, listText, nameOf, secretLine, takes, timesText } from './text';
 
 const GRADES = [1, 2, 3, 4] as const satisfies readonly Grade[];
 /** Wide enough for the large drawing; the page's own style says how large it is shown. */
@@ -28,7 +28,7 @@ export function BadgeCard({
       <Dialog title={b('secret')} onClose={onClose} testId="badge-card">
         <div className="badge-secret">
           <UnknownBadge id={rule.id} size={LARGE} secret label={null} />
-          <p>{b('secretLine')}</p>
+          <p>{secretLine(rule)}</p>
         </div>
       </Dialog>
     );
@@ -42,7 +42,7 @@ export function BadgeCard({
           {grade === null ? (
             <UnknownBadge id={rule.id} size={LARGE} label={null} />
           ) : (
-            <BadgeArt id={rule.id} grade={grade} count={state?.count} size={LARGE} label={null} />
+            <OwnBadge id={rule.id} grade={grade} count={state?.count} size={LARGE} label={null} />
           )}
           <p className="badge-now">
             {grade === null ? b('notEarned') : <GradeMark grade={grade} />}

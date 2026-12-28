@@ -15,6 +15,12 @@ export const aboutEn = {
     'Phones with an older version cannot join. Update them all before you play together.',
   together: 'Plays together with version {version}, so nobody has to update first.',
 
+  '0.9.0.title': 'A well-kept secret',
+  '0.9.0.secret':
+    'There is a new secret on the badge page. It gives a hint, and the rest is up to you.',
+  '0.9.0.others': 'When you have it, the others only see that you know something they do not.',
+  '0.9.0.badges': 'That makes 29 badges to collect.',
+
   '0.8.1.title': 'Equal numbers apart',
   '0.8.1.numbers':
     'Fixed: two tiles with the same number no longer lie next to each other, in every game style.',

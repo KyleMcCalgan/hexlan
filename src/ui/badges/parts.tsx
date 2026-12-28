@@ -1,8 +1,10 @@
-import type { BadgeId, Grade } from '@/badges';
+import type { Grade } from '@/badges';
 import type { ShownBadge } from '@/protocol';
+import { useFlightStore } from '@/stores';
 import { Dialog } from '../components/Dialog';
-import { BadgeArt, hasArt } from './art';
-import { known } from './order';
+import { BadgeArt, hasArt, type BadgeArtProps } from './art';
+import type { SeenId } from './hidden';
+import { othersBadges, ownBadges } from './order';
 import { b, badgeLabel, gradeName, nameOf } from './text';
 
 /** The grade as a word with its dots, one to four, as on the token of the badge. Never by colour alone. */
@@ -19,17 +21,26 @@ export function GradeMark({ grade }: { grade: Grade }) {
   );
 }
 
+/** A badge of this player, on this player's own phone: the one of the hidden game shows who flew the best run. */
+export function OwnBadge(props: Omit<BadgeArtProps, 'flyer'>) {
+  const flyer = useFlightStore((s) => s.bestFlyer);
+  return <BadgeArt {...props} flyer={flyer} />;
+}
+
 /** A few badges side by side with their names. */
 export function BadgeRow({
   badges,
+  mine,
 }: {
-  badges: readonly { id: BadgeId; grade: Grade; count: number }[];
+  badges: readonly { id: SeenId; grade: Grade; count: number }[];
+  mine: boolean;
 }) {
+  const Picture = mine ? OwnBadge : BadgeArt;
   return (
     <ul className="badge-row">
       {badges.map((badge) => (
         <li key={badge.id}>
-          <BadgeArt {...badge} size={132} label={null} />
+          <Picture {...badge} size={132} label={null} />
           <span className="badge-name">{nameOf(badge.id)}</span>
           <GradeMark grade={badge.grade} />
           {badge.count > 1 ? (
@@ -45,18 +56,22 @@ export function BadgeRow({
 export function SeatPins({
   name,
   badges,
+  mine,
   open,
   onOpen,
   onClose,
 }: {
   name: string;
   badges: readonly ShownBadge[];
+  /** Under this player's own name. To the others a secret badge stays a secret. */
+  mine: boolean;
   open: boolean;
   onOpen: () => void;
   onClose: () => void;
 }) {
-  const mine = known(badges, hasArt);
-  if (mine.length === 0) return null;
+  const list = mine ? ownBadges(badges, hasArt) : othersBadges(badges, hasArt);
+  if (list.length === 0) return null;
+  const Picture = mine ? OwnBadge : BadgeArt;
   return (
     <>
       <button
@@ -65,12 +80,12 @@ export function SeatPins({
         aria-haspopup="dialog"
         aria-label={b('open', {
           name,
-          list: mine.map((x) => badgeLabel(x.id, x.grade, x.count)).join('; '),
+          list: list.map((x) => badgeLabel(x.id, x.grade, x.count)).join('; '),
         })}
         onClick={onOpen}
       >
-        {mine.map((badge) => (
-          <BadgeArt
+        {list.map((badge) => (
+          <Picture
             key={badge.id}
             id={badge.id}
             grade={badge.grade}
@@ -83,7 +98,7 @@ export function SeatPins({
       </button>
       {open ? (
         <Dialog title={b('of', { name })} onClose={onClose} testId="seat-badges">
-          <BadgeRow badges={mine} />
+          <BadgeRow badges={list} mine={mine} />
         </Dialog>
       ) : null}
     </>

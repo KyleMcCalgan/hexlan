@@ -456,7 +456,7 @@ function SeatRow({
               )}
             </span>
           ) : null}
-          <SeatBadges name={seat.name} badges={seat.badges} />
+          <SeatBadges name={seat.name} badges={seat.badges} mine={isMe} />
         </span>
       </div>
     </>

@@ -4,13 +4,14 @@ import { Defs, Picture } from './Tile';
 import { hexPath } from './geometry';
 import { C, L, P } from './prims';
 import { SCENES } from './scenes';
+import { SEVEN_AND_SHADOW } from './scenes-flight';
 import type { Scene } from './types';
 import { useUid } from './use-uid';
 
 export interface UnknownBadgeProps {
   id: BadgeId;
   size: number;
-  /** Shows only a mark, nothing of the badge. */
+  /** Shows only a mark or a hint, nothing of the badge. */
   secret?: boolean | undefined;
   label: string | null;
 }
@@ -38,10 +39,13 @@ const MYSTERY: Scene = {
   ),
 };
 
+/** What a secret shows instead of its scene; one without a hint has the mark. */
+const HINTS: Partial<Record<BadgeId, Scene>> = { 'when-sheep-fly': SEVEN_AND_SHADOW };
+
 /** Not earned yet: the tile as an old, faded chart has it. */
 export function UnknownBadge({ id, size, secret = false, label }: UnknownBadgeProps) {
   const uid = useUid();
-  const scene = secret ? MYSTERY : SCENES[id]({ g: SEEN, uid });
+  const scene = secret ? (HINTS[id] ?? MYSTERY) : SCENES[id]({ g: SEEN, uid });
   return (
     <svg
       viewBox="-64 -66 128 134"

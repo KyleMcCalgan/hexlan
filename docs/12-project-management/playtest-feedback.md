@@ -44,6 +44,10 @@ Sizes compare the items with each other. "Same app needed" means every phone mus
 | [PF-23](#pf-20-to-pf-24-fourth-round) | 2026-12-27 | More statistics after a game | Wish | DONE (D-115), to try on phones | Yes | Medium | No |
 | [PF-24](#pf-20-to-pf-24-fourth-round) | 2026-12-27 | How much time each player took, from not rolling to handing the turn on | Wish | DONE (D-116), to try on phones | Yes | Medium | **Yes** |
 | [PF-25](#pf-25-emotes) | 2026-12-27 | Emotes with movement and sound, and showing off your badges | Wish | DONE (D-117), to try on phones | Yes | Medium | **Yes** |
+| [PF-26](#pf-26-and-pf-27-a-sound-at-the-start-and-a-calmer-menu) | 2026-12-27 | A sound effect as the game starts | Wish | DONE (D-119), to try on phones | Yes | Small | No |
+| [PF-27](#pf-26-and-pf-27-a-sound-at-the-start-and-a-calmer-menu) | 2026-12-27 | A menu in the game that is less full | Change | DONE (D-119), to try on phones | Yes | Medium | No |
+| [PF-28](#pf-28-same-tiles-apart-and-a-friendly-robber-for-two) | 2026-12-27 | Equal numbers apart by default, and the friendly robber for two players | Wish | DONE (D-120, D-122), to try on phones | Yes | Medium | **Yes** |
+| [PF-29](#pf-29-a-hidden-game) | 2026-12-28 | A hidden one-tap flying game with a secret badge | Wish | DONE (D-123), to try on phones | Yes | Large | No |
 
 **All seven were built on 2026-12-23 (D-090 to D-098).** What to try on phones stands with each item.
 
@@ -301,6 +305,18 @@ To try on phones, after every phone has updated:
 
 1. **The islands:** do they look and play better, or do they feel too even?
 2. **The robber with two players:** how long does it stay away at the start, and is a 7 then still worth something?
+
+## PF-29 A hidden game
+
+**Wish (owner, 2026-12-28):** a hidden one-tap flying game, as in every app of the owner's, with a secret badge for high scores that hints at it. Designed as a playable mockup in three rounds, then built as approved ([secret-game](../06-application-features/secret-game.md), D-123).
+
+To try on phones:
+
+1. **The feel:** does the flier answer at once, and is the flight smooth on both phones?
+2. **The grades:** are 10, 25, 50 and 100 points a real achievement, or too easy or too hard?
+3. **The dice:** easy to hit once one knows, and never rolled by accident?
+4. **The tap sound:** still pleasant after ten runs?
+5. **Somebody who does not know:** do they find it with the hint alone?
 
 ## Related Documents
 

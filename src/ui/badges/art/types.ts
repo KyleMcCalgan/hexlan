@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { BadgeId, Grade } from '@/badges';
+import type { Flyer } from '@/stores';
 
 /** One badge as the pictures need it. */
 export interface BadgePick {
@@ -12,6 +13,8 @@ export interface BadgePick {
 export interface SceneProps {
   g: Grade;
   uid: string;
+  /** Who flew the best run, for the badge of the hidden game. */
+  flyer?: Flyer | undefined;
 }
 
 /** A scene in three layers, in the coordinates of the tile: the middle is 0 0, the window reaches 43 up and down. */

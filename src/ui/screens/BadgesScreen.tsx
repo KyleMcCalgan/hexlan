@@ -3,8 +3,9 @@ import type { BadgeId, BadgeRule, BadgeState } from '@/badges';
 import { t } from '@/i18n';
 import { useBadgeStore, useHistoryStore, useScreenStore, useSessionStore } from '@/stores';
 import { BadgeCard } from '../badges/BadgeCard';
-import { BadgeArt, UnknownBadge, hasArt } from '../badges/art';
-import { byGroup, known, spotsOf } from '../badges/order';
+import { UnknownBadge, hasArt } from '../badges/art';
+import { byGroup, ownBadges, spotsOf } from '../badges/order';
+import { OwnBadge } from '../badges/parts';
 import { b, badgeLabel, nameOf } from '../badges/text';
 import { MenuPage, Waiting } from '../components/MenuPage';
 
@@ -93,7 +94,7 @@ function Head({
   all: number;
   onOpen: (id: BadgeId) => void;
 }) {
-  const shown = known(
+  const shown = ownBadges(
     useBadgeStore((s) => s.shown),
     hasArt,
   );
@@ -122,7 +123,7 @@ function Head({
                     onOpen(badge.id);
                   }}
                 >
-                  <BadgeArt
+                  <OwnBadge
                     {...badge}
                     size={76}
                     label={badgeLabel(badge.id, badge.grade, badge.count)}
@@ -207,7 +208,7 @@ function Tile({
         {secret ? b('secret') : badgeLabel(rule.id, grade, state?.count ?? 0)}
       </span>
       {grade !== null ? (
-        <BadgeArt
+        <OwnBadge
           id={rule.id}
           grade={grade}
           count={state?.count}

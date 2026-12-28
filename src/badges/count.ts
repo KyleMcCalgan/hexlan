@@ -52,6 +52,7 @@ const RAREST_FIRST: readonly BadgeId[] = [
   'back-from-the-dead',
   'against-the-odds',
   'on-a-roll',
+  'when-sheep-fly',
   'mine-now',
   'up-my-sleeve',
   'home-before-supper',
@@ -255,7 +256,7 @@ function reach(best: Best, grade: Grade | null, g: Played): Best {
   return { grade, count: 1, since: sinceOf(g) };
 }
 
-/** Total and streak badges have one set of bars for every number of players. */
+/** Only the badges of one game have two sets; the others have one set of bars for every number of players. */
 const BARS_OF_ALL: TableSize = 'two';
 
 function progressOf(rule: BadgeRule, grade: Grade | null, at: number): BadgeState['progress'] {
@@ -334,6 +335,13 @@ function byTotal(rule: BadgeRule, games: readonly Played[]): BadgeState {
   };
 }
 
+/** The best score of the hidden game: it has a grade, but no game that brought it. */
+function byFlight(rule: BadgeRule, best: number): BadgeState {
+  const grade = gradeAt(rule, BARS_OF_ALL, best);
+  const count = grade === null ? 0 : 1;
+  return { id: rule.id, grade, count, progress: progressOf(rule, grade, best), since: null };
+}
+
 /** Whether a game is one more for a badge that simply counts games. */
 function addsUp(id: BadgeId, { won, me, others, notes, levels, record }: Played): boolean {
   switch (id) {
@@ -353,13 +361,20 @@ function addsUp(id: BadgeId, { won, me, others, notes, levels, record }: Played)
 /**
  * Every badge of one player, counted from the finished games. Games from before the badges, which have no notes, and
  * games the player did not take part in count for none. The order of `records` does not matter.
+ * `flight` is the best score of the hidden game, the one thing here that is not in a finished game.
  */
-export function shelfOf(records: readonly GameRecord[], me: SecretId, levelOf: LevelOf): Shelf {
+export function shelfOf(
+  records: readonly GameRecord[],
+  me: SecretId,
+  levelOf: LevelOf,
+  flight = 0,
+): Shelf {
   const played = records.flatMap((r) => seenBy(r, me, levelOf) ?? []).sort(oldestFirst);
   const rules = new Map(BADGE_RULES.map((r) => [r.id, r]));
   return BADGE_IDS.map((id): BadgeState => {
     const rule = rules.get(id);
     if (rule === undefined || rule.unavailable) return { id, ...NONE, progress: null };
+    if (rule.kind === 'flight') return byFlight(rule, flight);
     const games = played.filter((g) => counts(id, g));
     if (rule.kind === 'game') return byGame(rule, games);
     return rule.kind === 'streak' ? byStreak(rule, games) : byTotal(rule, games);
@@ -369,6 +384,7 @@ export function shelfOf(records: readonly GameRecord[], me: SecretId, levelOf: L
 /**
  * What one game brought: the difference it makes to the shelf. New badges and better grades first, then those earned
  * once more. Badges that add up over time show only when they are new or better, or hosting would show every time.
+ * The hidden game is no finished game, so its badge is never among them.
  */
 export function earnedIn(
   records: readonly GameRecord[],

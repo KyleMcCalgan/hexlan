@@ -9,7 +9,7 @@ import {
   useSessionStore,
   useStatusStore,
 } from '@/stores';
-import { Art, Die } from '../art';
+import { Art } from '../art';
 import { Backdrop, Sprig } from '../art/Scenery';
 import { BadgesButton } from '../badges/BadgesButton';
 import { Button } from '../components/Button';
@@ -19,6 +19,7 @@ import { ResumeCard } from '../components/ResumeCard';
 import { OfflineBadge } from '../components/StatusBadge';
 import { UpdateChip } from '../components/UpdateChip';
 import { VolumeSlider } from '../components/VolumeSlider';
+import { LogoDice } from '../flight/LogoDice';
 import { HelpButton } from '../help/HelpButton';
 import { Carousel } from '../home/Carousel';
 import { HomeCard } from '../home/HomeCard';
@@ -195,10 +196,7 @@ export function HomeScreen({ onApplyUpdate }: HomeScreenProps) {
 function Logo() {
   return (
     <div className="logo">
-      <span className="logo-dice">
-        <Die value={5} size={52} turn={-10} />
-        <Die value={3} size={52} turn={8} />
-      </span>
+      <LogoDice />
       <div className="logo-plate">
         <Sprig />
         <h1 className="ribbon">{BRAND.name}</h1>

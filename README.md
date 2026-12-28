@@ -75,7 +75,7 @@ Ten pages of statistics follow every game. Who traded with whom? Were the dice r
 </tr>
 </table>
 
-### Collect 28 badges
+### Collect 29 badges
 
 There are badges for good games, for terrible luck and for being robbed far too often, in four grades: Timber, Stone, Gold and Starlight. Show up to three of them beside your name in the lobby. Earn a Starlight badge, and the whole table hears about it.
 
@@ -156,6 +156,8 @@ Hexlan is playable from the first scan to the winner screen, and it is **still b
 
 | Version | Date | What it brought |
 |---|---|---|
+| **0.9** | 28 December 2026 | A secret |
+| **0.8** | 27 December 2026 | Playing online |
 | **0.7** | 27 December 2026 | Emotes |
 | **0.6** | 27 December 2026 | Several bank trades at once, the flat board first, pages for trading, best moments and time |
 | **0.5** | 27 December 2026 | 28 badges |

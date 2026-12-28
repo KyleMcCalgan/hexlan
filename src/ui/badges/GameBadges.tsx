@@ -5,7 +5,7 @@ import { useBadgeStore, useScreenStore, useSoundStore, type SoundName } from '@/
 import { Art } from '../art';
 import { seatName } from '../game/format';
 import { BadgeArt, BadgeReveal, StarlightScene, hasArt, stepRate, type StarlightStep } from './art';
-import { isQuiet, known } from './order';
+import { isQuiet, othersBadges } from './order';
 import { GradeMark } from './parts';
 import { b, badgeLabel, gradeName, listText, nameOf, takes } from './text';
 
@@ -239,7 +239,7 @@ function News({ view }: { view: GameView }) {
       window.clearTimeout(timer);
     };
   }, [news, clear]);
-  const badge = news === null ? undefined : known([news.badge], hasArt)[0];
+  const badge = news === null ? undefined : othersBadges([news.badge], hasArt)[0];
   const text =
     news === null || badge === undefined
       ? ''

@@ -259,7 +259,7 @@ test('on the winner screen emotes and earned badges show above the window', asyn
   // Ana has just earned her first badges and shows one of them.
   await button(host).click();
   await panel(host).getByRole('button', { name: 'Badges' }).click();
-  await expect(panel(host)).toContainText(/\d+ of 28/);
+  await expect(panel(host)).toContainText(/\d+ of 29/);
   await panel(host).locator('.emote-many button').first().click();
   const fromAna = guest.locator('.emote-pop[data-seat="s0"]');
   await expect(fromAna).toContainText('Ana');

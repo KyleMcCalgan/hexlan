@@ -1,5 +1,7 @@
 import type { BadgeId } from '@/badges';
+import { A_SECRET, type SeenId } from '../hidden';
 import { cityPlanner, islandMaker, longWayHome, mineNow } from './scenes-building';
+import { theSecret, whenSheepFly } from './scenes-flight';
 import { againstTheOdds, diceOweMe, harvestFestival, luckySeven } from './scenes-luck';
 import { atEaseGeneral, lightFingers, robbersFavourite, shouldHaveSpentIt } from './scenes-robber';
 import { hotspotHero, nobodysIsland, oldRivals, outsmarted, quickHands } from './scenes-table';
@@ -45,7 +47,10 @@ export const SCENES: Readonly<Record<BadgeId, DrawScene>> = {
   'old-rivals': oldRivals,
   outsmarted,
   'nobodys-island': nobodysIsland,
+  'when-sheep-fly': whenSheepFly,
 };
+
+export const sceneOf = (id: SeenId): DrawScene => (id === A_SECRET ? theSecret : SCENES[id]);
 
 /** Whether there is a picture for an id that came from another phone, perhaps with a newer version. */
 export const hasArt = (id: string): id is BadgeId => Object.hasOwn(SCENES, id);

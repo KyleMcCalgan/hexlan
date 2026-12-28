@@ -145,6 +145,19 @@ export const replaySettingsSchema = z.strictObject({
 });
 export type ReplaySettings = z.infer<typeof replaySettingsSchema>;
 
+export const FLYERS = ['sheep', 'gull', 'robber'] as const;
+export type Flyer = (typeof FLYERS)[number];
+
+/** What this player has reached in the hidden game (D-123). One entry, under the key `flight`, beside the settings. */
+export const flightSchema = z.strictObject({
+  key: z.literal('flight'),
+  best: z.number().int().min(0),
+  /** Who flew the best run, and who was chosen last. */
+  bestFlyer: z.enum(FLYERS),
+  flyer: z.enum(FLYERS),
+});
+export type Flight = z.infer<typeof flightSchema>;
+
 export interface AppStorage {
   /** False when nothing outlives the app: private browsing, or a browser that refuses. */
   readonly durable: boolean;
@@ -156,6 +169,7 @@ export interface AppStorage {
   readonly replays: Collection<StoredReplay>;
   readonly replayData: Collection<StoredReplayData>;
   readonly settings: Collection<ReplaySettings>;
+  readonly flights: Collection<Flight>;
 }
 
 type Parse<T> = (value: unknown) => T | null;
@@ -258,6 +272,7 @@ export function memoryStorage(parsers: StorageParsers): AppStorage {
     replays: memoryCollection('replays', parser(storedReplaySchema)),
     replayData: memoryCollection('replayData', parser(storedReplayDataSchema)),
     settings: memoryCollection('settings', parser(replaySettingsSchema)),
+    flights: memoryCollection('settings', parser(flightSchema)),
   };
 }
 
@@ -286,6 +301,7 @@ export async function openStorage(parsers: StorageParsers): Promise<AppStorage> 
       replays: indexedCollection(db, 'replays', parser(storedReplaySchema)),
       replayData: indexedCollection(db, 'replayData', parser(storedReplayDataSchema)),
       settings: indexedCollection(db, 'settings', parser(replaySettingsSchema)),
+      flights: indexedCollection(db, 'settings', parser(flightSchema)),
     };
   } catch {
     return memoryStorage(parsers);

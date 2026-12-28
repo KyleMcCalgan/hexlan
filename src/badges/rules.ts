@@ -141,6 +141,14 @@ export const BADGE_RULES: readonly BadgeRule[] = [
     secret: true,
     unavailable: true,
   },
+  // Points in the hidden game.
+  {
+    id: 'when-sheep-fly',
+    group: 'table',
+    kind: 'flight',
+    bars: both(10, 25, 50, 100),
+    secret: true,
+  },
 ];
 
 export const ruleOf = (id: BadgeId): BadgeRule => {

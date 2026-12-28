@@ -4,7 +4,8 @@ import type { Emote } from '@/session';
 import { useBadgeStore } from '@/stores';
 import { Art } from '../art';
 import { BadgeArt, hasArt } from './art';
-import { known } from './order';
+import { othersBadges } from './order';
+import { OwnBadge } from './parts';
 import { badgeLabel, nameOf } from './text';
 
 /** The most a message can carry (`shownBadgeSchema`). */
@@ -50,7 +51,7 @@ export function BadgeChoice({
                 onSend({ kind: 'badge', badge });
               }}
             >
-              <BadgeArt id={badge.id} grade={badge.grade} size={54} label={null} still />
+              <OwnBadge id={badge.id} grade={badge.grade} size={54} label={null} still />
             </button>
           ))}
         </div>
@@ -59,9 +60,9 @@ export function BadgeChoice({
   );
 }
 
-/** A badge somebody shows. One this app does not know is left out. */
+/** A badge somebody shows. One this app does not know is left out, and a secret one is hidden from everybody. */
 export function ShownBadgeArt({ badge }: { badge: ShownBadge }) {
-  const [mine] = known([badge], hasArt);
+  const [mine] = othersBadges([badge], hasArt);
   return mine === undefined ? null : (
     <BadgeArt id={mine.id} grade={mine.grade} size={92} label={null} still bare />
   );
@@ -69,6 +70,6 @@ export function ShownBadgeArt({ badge }: { badge: ShownBadge }) {
 
 /** Its name, for the line below it. */
 export function BadgeName({ id }: { id: string }) {
-  const [mine] = known([{ id, grade: 1, count: 1 }], hasArt);
+  const [mine] = othersBadges([{ id, grade: 1, count: 1 }], hasArt);
   return mine === undefined ? null : nameOf(mine.id);
 }
