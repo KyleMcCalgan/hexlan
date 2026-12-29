@@ -1,5 +1,6 @@
-import type { BadgeId, BadgeRule, BadgeState, Grade, TableSize } from '@/badges';
+import type { BadgeRule, BadgeState, Grade, TableSize } from '@/badges';
 import { badgesEn, fill, hasBadgeText, t, type BadgeKey } from '@/i18n';
+import { A_SECRET, type SeenId } from './hidden';
 
 type Params = Record<string, string | number>;
 
@@ -11,11 +12,16 @@ export function b(key: BadgeKey, params: Params = {}): string {
 const list = new Intl.ListFormat('en-GB', { type: 'conjunction' });
 export const listText = (parts: Iterable<string>): string => list.format(parts);
 
-export const nameOf = (id: BadgeId): string => b(`${id}.name`);
+export const nameOf = (id: SeenId): string => b(id === A_SECRET ? 'secret' : `${id}.name`);
+/** The line of a secret that is not earned: a hint, if it has one. */
+export function secretLine(rule: BadgeRule): string {
+  const own = `${rule.id}.secret`;
+  return b(hasBadgeText(own) ? own : 'secretLine');
+}
 export const gradeName = (grade: Grade): string => b(`grade.${grade}`);
 
 /** What a screen reader says for a badge: its name, the grade and how often. */
-export function badgeLabel(id: BadgeId, grade: Grade | null, count: number): string {
+export function badgeLabel(id: SeenId, grade: Grade | null, count: number): string {
   const name = nameOf(id);
   if (grade === null) return b('labelNone', { name });
   return count > 1

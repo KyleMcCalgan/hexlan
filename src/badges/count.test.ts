@@ -476,7 +476,7 @@ describe('which games count', () => {
   it('a normal game between people gives all it can', () => {
     const not = ['on-a-roll', 'photo-finish', 'one-turn-away', 'old-rivals', 'outsmarted'];
     expect(earned(all())).toEqual(
-      BADGE_IDS.filter((b) => !not.includes(b) && b !== 'nobodys-island'),
+      BADGE_IDS.filter((b) => !not.includes(b) && ruleOf(b).secret === undefined),
     );
   });
 
@@ -559,6 +559,67 @@ describe('what one game brought', () => {
     const last = games.at(-1)?.gameId ?? '';
     expect(badge('on-a-roll', ...games).count).toBe(2);
     expect(earnedIn(games, last, ME, levelOf)).toEqual([]);
+  });
+});
+
+describe('the badge of the hidden game', () => {
+  const flown = (best?: number, records: GameRecord[] = []) =>
+    at(shelfOf(records, ME, levelOf, best), 'when-sheep-fly');
+
+  it.each([
+    [0, null, 10],
+    [9, null, 10],
+    [10, 1, 25],
+    [24, 1, 25],
+    [25, 2, 50],
+    [49, 2, 50],
+    [50, 3, 100],
+    [99, 3, 100],
+    [100, 4, null],
+    [1234, 4, null],
+  ])('a best of %i', (best, grade, next) => {
+    expect(flown(best)).toEqual({
+      id: 'when-sheep-fly',
+      grade,
+      count: grade === null ? 0 : 1,
+      progress: next === null ? null : { at: best, next },
+      since: null,
+    });
+  });
+
+  it('is not there without a flight, and secret', () => {
+    expect(flown()).toEqual(flown(0));
+    expect(ruleOf('when-sheep-fly').secret).toBe(true);
+  });
+
+  it('has nothing to do with the finished games, nor they with it', () => {
+    const games = [game({ winner: 0, mine: { sevens: 14 } }), game({ host: 0 })];
+    expect(flown(30, games)).toEqual(flown(30));
+    const others = (best: number) =>
+      shelfOf(games, ME, levelOf, best).filter((b) => b.id !== 'when-sheep-fly');
+    expect(others(100)).toEqual(others(0));
+  });
+
+  it('comes just after a run of wins among the hardest', () => {
+    const full = BADGE_IDS.map((b) => ({ ...flown(10), id: b }));
+    const order = hardest(full, 99).map((b) => b.id);
+    expect(order[order.indexOf('on-a-roll') + 1]).toBe('when-sheep-fly');
+    expect(hardest(shelfOf([], ME, levelOf, 60), 3).map((b) => b.id)).toEqual(['when-sheep-fly']);
+  });
+
+  it('a better score never lowers the grade', async () => {
+    const score = fc.integer({ min: 0, max: 200 });
+    await fc.assert(
+      fc.property(score, score, async (a, b) => {
+        await Promise.resolve();
+        const [low, high] = [flown(Math.min(a, b)), flown(Math.max(a, b))];
+        expect(high.grade ?? 0).toBeGreaterThanOrEqual(low.grade ?? 0);
+        for (const { grade, progress } of [low, high]) {
+          expect(progress === null).toBe(grade === 4);
+          if (progress !== null) expect(progress.at).toBeLessThan(progress.next);
+        }
+      }),
+    );
   });
 });
 
@@ -706,6 +767,7 @@ describe('whatever was played', () => {
             how: !better ? 'again' : old.grade === null ? 'new' : 'raised',
           });
         }
+        expect(brought.map((e) => e.id)).not.toContain('when-sheep-fly');
         const hows = brought.map((e) => e.how === 'again');
         expect(hows).toEqual([...hows].sort());
       }),

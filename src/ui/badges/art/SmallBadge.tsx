@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react';
-import type { BadgeId, Grade } from '@/badges';
+import type { Grade } from '@/badges';
+import type { Flyer } from '@/stores';
+import { A_SECRET, type SeenId } from '../hidden';
 import { SIX, corner, hexPath, upTo } from './geometry';
 import { C, L, P } from './prims';
 import { LIGHT } from './sky';
 import { GLYPHS } from './glyphs';
+import { SECRET_GLYPH, flierGlyph } from './scenes-flight';
 
 /** From this width down a badge is drawn in a few big shapes. */
 export const SMALL = 56;
@@ -33,6 +36,11 @@ const mark = (g: Grade, i: number): ReactNode => {
   );
 };
 
+const glyphOf = (id: SeenId, flyer: Flyer | undefined): ReactNode => {
+  if (id === A_SECRET) return SECRET_GLYPH;
+  return id === 'when-sheep-fly' ? flierGlyph(flyer) : GLYPHS[id];
+};
+
 const WINDOW = hexPath(46);
 const RIM = hexPath(54);
 
@@ -42,11 +50,13 @@ export function SmallBadge({
   grade: g,
   size,
   label,
+  flyer,
 }: {
-  id: BadgeId;
+  id: SeenId;
   grade: Grade;
   size: number;
   label: string | null;
+  flyer?: Flyer | undefined;
 }) {
   const { ring, edge, ground } = RINGS[g];
   const wide = 9 * g + 8;
@@ -70,7 +80,7 @@ export function SmallBadge({
           </g>
         );
       })}
-      {GLYPHS[id]}
+      {glyphOf(id, flyer)}
       <rect
         x={-wide / 2}
         y="41"

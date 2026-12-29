@@ -1,3 +1,5 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { BADGE_GROUPS, BADGE_IDS, BADGE_RULES, GRADES, type BadgeId } from '../../src/badges';
 import { MAX_SHOWN_BADGES } from '../../src/protocol';
@@ -7,13 +9,26 @@ import {
   MOST_SHOWN,
   byGroup,
   isQuiet,
-  known,
+  othersBadges,
+  ownBadges,
   rowsOf,
   spotsOf,
   withPick,
   withoutPick,
 } from '../../src/ui/badges/order';
-import { b, badgeLabel, forMore, gradeName, nameOf, takes } from '../../src/ui/badges/text';
+import { BadgeName, ShownBadgeArt } from '../../src/ui/badges/BadgeChoice';
+import { BadgeArt, UnknownBadge, hasArt } from '../../src/ui/badges/art';
+import { A_SECRET } from '../../src/ui/badges/hidden';
+import { BadgeRow, SeatPins } from '../../src/ui/badges/parts';
+import {
+  b,
+  badgeLabel,
+  forMore,
+  gradeName,
+  nameOf,
+  secretLine,
+  takes,
+} from '../../src/ui/badges/text';
 
 const OPEN = /\{\w+\}/;
 
@@ -38,7 +53,9 @@ describe('the texts of the badges', () => {
   });
 
   it('has no text for a badge that does not exist, and no empty one', () => {
-    const own = Object.keys(badgesEn).filter((k) => /^[a-z-]+\.(name|line|takes|more)/.test(k));
+    const own = Object.keys(badgesEn).filter((k) =>
+      /^[a-z-]+\.(name|line|takes|more|secret)/.test(k),
+    );
     for (const key of own) expect(BADGE_IDS).toContain(key.split('.')[0]);
     for (const [key, text] of Object.entries(badgesEn)) expect(text.trim(), key).not.toBe('');
   });
@@ -94,6 +111,12 @@ describe('the island', () => {
   });
 });
 
+describe('a group of six', () => {
+  it('stands as a pyramid, with nothing left over at the side', () => {
+    expect(spotsOf(6).spots.map((s) => s.x)).toEqual([0, 1, 2, 0.5, 1.5, 1]);
+  });
+});
+
 describe('the badges beside a name', () => {
   const [a, c, d, e] = ['landslide', 'mine-now', 'on-a-roll', 'no-takers'] as const;
   it('shows as many as the protocol sends', () => {
@@ -118,7 +141,7 @@ describe('the badges beside a name', () => {
       { id: 'from-the-future', grade: 2, count: 1 },
       { id: c, grade: 5, count: 1 },
     ];
-    expect(known(badges, (id) => id !== 'from-the-future')).toEqual([badges[0]]);
+    expect(ownBadges(badges, (id) => id !== 'from-the-future')).toEqual([badges[0]]);
   });
 });
 
@@ -128,5 +151,125 @@ describe('after a game', () => {
     expect(isQuiet([again, again])).toBe(true);
     expect(isQuiet([{ ...again, how: 'new' }])).toBe(false);
     expect(isQuiet([again, { ...again, grade: 2 }])).toBe(false);
+  });
+});
+
+describe('the pictures', () => {
+  const art = (id: Parameters<typeof BadgeArt>[0]['id'], more: object = {}) =>
+    renderToStaticMarkup(
+      createElement(BadgeArt, { id, grade: 1, size: 130, label: null, still: true, ...more }),
+    );
+
+  it('are there for every badge, in every grade, large and small', () => {
+    for (const id of BADGE_IDS) {
+      expect(hasArt(id), id).toBe(true);
+      for (const size of [36, 130]) {
+        const all = GRADES.map((grade) => art(id, { grade, size }));
+        expect(new Set(all).size, id).toBe(GRADES.length);
+        for (const svg of all) expect(svg).not.toMatch(/NaN|undefined/);
+      }
+    }
+  });
+
+  it('show whoever flew the best run, the sheep if nobody says', () => {
+    for (const grade of GRADES)
+      for (const size of [36, 130]) {
+        const by = (flyer?: string) => art('when-sheep-fly', { grade, size, flyer });
+        expect(new Set([by('sheep'), by('gull'), by('robber')]).size).toBe(3);
+        expect(by()).toBe(by('sheep'));
+      }
+  });
+
+  it('give a hint for one secret and only a mark for the other', () => {
+    const chart = (id: BadgeId) =>
+      renderToStaticMarkup(
+        createElement(UnknownBadge, { id, size: 130, secret: true, label: null }),
+      );
+    const [hint, mark] = [chart('when-sheep-fly'), chart('nobodys-island')];
+    expect(hint).not.toBe(mark);
+    // Three and four pips.
+    expect(hint.match(/fill="#222"/g)).toHaveLength(7);
+    expect(mark).not.toContain('fill="#222"');
+  });
+
+  it('have no style in their markup text, which the page does not allow', () => {
+    for (const flyer of ['sheep', 'gull', 'robber'])
+      expect(art('when-sheep-fly', { flyer, size: 36 })).not.toMatch(/<style|style="(?!-)/);
+  });
+});
+
+describe('a badge that only its owner may know', () => {
+  const wire = [
+    { id: 'when-sheep-fly', grade: 3, count: 1 },
+    { id: 'landslide', grade: 3, count: 2 },
+  ];
+  const pins = (mine: boolean) =>
+    renderToStaticMarkup(
+      createElement(SeatPins, {
+        name: 'Ana',
+        badges: wire,
+        mine,
+        open: false,
+        onOpen: () => undefined,
+        onClose: () => undefined,
+      }),
+    );
+
+  it('loses its id on the way to somebody else, and nothing but the grade is left', () => {
+    expect(othersBadges(wire, hasArt)).toEqual([{ id: A_SECRET, grade: 3, count: 1 }, wire[1]]);
+    expect(othersBadges([{ id: 'when-sheep-fly', grade: 1, count: 99 }], hasArt)).toEqual([
+      { id: A_SECRET, grade: 1, count: 1 },
+    ]);
+    expect(ownBadges(wire, hasArt)).toEqual(wire);
+    // The stand-in is no badge that a phone could send.
+    expect(othersBadges([{ id: A_SECRET, grade: 1, count: 1 }], hasArt)).toEqual([]);
+  });
+
+  it('is called a secret with its grade', () => {
+    expect(nameOf(A_SECRET)).toBe('A secret');
+    expect(badgeLabel(A_SECRET, 3, 1)).toBe('A secret, Gold');
+    expect(badgeLabel('when-sheep-fly', 3, 1)).toBe('When Sheep Fly, Gold');
+  });
+
+  it('is named and drawn for its owner only', () => {
+    expect(pins(true)).toContain('When Sheep Fly, Gold');
+    expect(pins(false)).toContain('A secret, Gold; Landslide, Gold, 2 times');
+    expect(pins(false)).not.toContain('Sheep Fly');
+    const row = (mine: boolean) =>
+      renderToStaticMarkup(
+        createElement(BadgeRow, {
+          badges: mine ? ownBadges(wire, hasArt) : othersBadges(wire, hasArt),
+          mine,
+        }),
+      );
+    expect(row(true)).toContain('When Sheep Fly');
+    expect(row(false)).toContain('A secret');
+    expect(row(false)).not.toContain('Sheep Fly');
+  });
+
+  it('stays a secret when it is shown during a game, also on the screen of its owner', () => {
+    const badge = { id: 'when-sheep-fly', grade: 3, count: 1 };
+    expect(renderToStaticMarkup(createElement(BadgeName, { id: badge.id }))).toBe('A secret');
+    expect(renderToStaticMarkup(createElement(ShownBadgeArt, { badge }))).toBe(
+      renderToStaticMarkup(
+        createElement(BadgeArt, {
+          id: A_SECRET,
+          grade: 3,
+          size: 92,
+          label: null,
+          still: true,
+          bare: true,
+        }),
+      ),
+    );
+  });
+
+  it('gives a hint before it is earned', () => {
+    const line = (id: BadgeId) => {
+      const rule = BADGE_RULES.find((r) => r.id === id);
+      return rule === undefined ? '' : secretLine(rule);
+    };
+    expect(line('when-sheep-fly')).toBe('Seven opens more than one door.');
+    expect(line('nobodys-island')).toBe('This one is not on any chart.');
   });
 });

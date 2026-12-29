@@ -20,6 +20,8 @@ export type { MapDraft } from './map-store';
 export { useReplayStore } from './replay-store';
 export { useHistoryStore } from './history-store';
 export { useBadgeStore } from './badge-store';
+export { useFlightStore } from './flight-store';
+export type { Flyer } from './flight-store';
 export { connectBadges } from './connect-badges';
 export { useProfileStore } from './profile-store';
 export type { ActiveSession } from './session-store';

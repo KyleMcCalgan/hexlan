@@ -1,8 +1,9 @@
 import { Suspense, useState } from 'react';
 import type { GameView } from '@/engine';
+import type { Grade } from '@/badges';
 import type { ShownBadge } from '@/protocol';
 import type { Emote, GameSummary } from '@/session';
-import { useBadgeStore } from '@/stores';
+import { useBadgeStore, type Flyer } from '@/stores';
 import { Harmless, quietly } from '../components/quietly';
 
 // The badges inside other screens. Their code and pictures are fetched when there is a badge to show; until then, and
@@ -12,14 +13,18 @@ const InGame = quietly(() => import('./all').then((m) => m.GameBadges));
 const Choice = quietly(() => import('./all').then((m) => m.BadgeChoice));
 const Shown = quietly(() => import('./all').then((m) => m.ShownBadgeArt));
 const Name = quietly(() => import('./all').then((m) => m.BadgeName));
+const Reveal = quietly(() => import('./all').then((m) => m.BadgeReveal));
 
 /** Up to three badges under a player's name in the lobby. */
 export function SeatBadges({
   name,
   badges,
+  mine,
 }: {
   name: string;
   badges: readonly ShownBadge[] | undefined;
+  /** The name is this player's own. */
+  mine: boolean;
 }) {
   const [open, setOpen] = useState(false);
   if (badges === undefined || badges.length === 0) return null;
@@ -30,6 +35,7 @@ export function SeatBadges({
         <Pins
           name={name}
           badges={badges}
+          mine={mine}
           open={open}
           onOpen={() => {
             setOpen(true);
@@ -86,6 +92,18 @@ export function BadgeName({ id }: { id: string }) {
     <Harmless>
       <Suspense fallback={null}>
         <Name id={id} />
+      </Suspense>
+    </Harmless>
+  );
+}
+
+/** The badge of the hidden game, where a run has just earned it: 104 px wide, dropping in. */
+export function FlightBadge({ grade, flyer }: { grade: Grade; flyer: Flyer }) {
+  return (
+    <Harmless>
+      {/* The room is kept, so that the card around it does not jump. */}
+      <Suspense fallback={<span className="block h-[109px] w-[104px]" />}>
+        <Reveal id="when-sheep-fly" grade={grade} count={1} size={104} label={null} flyer={flyer} />
       </Suspense>
     </Harmless>
   );

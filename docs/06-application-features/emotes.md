@@ -20,7 +20,7 @@ What players can show each other for a moment during a game, how it travels, and
 
 They are stickers: an ink outline, flat colours and a thick cream edge, so that they stand out on any tile and look nothing like a [badge](badges.md). Each moves once, for 1.6 seconds, and has a sound of its own that follows the movement.
 
-Any **badge** on the player's own shelf can be sent as well. All badges share one sound, and the name of the badge stands below it.
+Any **badge** on the player's own shelf can be sent as well. All badges share one sound, and the name of the badge stands below it. A secret badge ([secret-game](secret-game.md)) is shown as a secret on every phone, also on the sender's: you see what the others see.
 
 ## How it works
 

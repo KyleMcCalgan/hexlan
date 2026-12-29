@@ -3,6 +3,7 @@ import type { SeatId, SecretId } from '../engine';
 import type { AppStorage, Profile } from '../persistence';
 import { CLASSIC_PAINT, type HostSession } from '../session';
 import { useBadgeStore } from './badge-store';
+import { useFlightStore } from './flight-store';
 import { useHistoryStore } from './history-store';
 import { useProfileStore } from './profile-store';
 import { useSessionStore } from './session-store';
@@ -14,6 +15,7 @@ import { useSessionStore } from './session-store';
  */
 export async function connectDevice(storage: AppStorage, newId: () => SecretId): Promise<void> {
   useSessionStore.getState().setStorage(storage);
+  const flight = useFlightStore.getState().load(storage);
   let saved: Profile | null = null;
   let readable = true;
   try {
@@ -60,6 +62,8 @@ export async function connectDevice(storage: AppStorage, newId: () => SecretId):
   useSessionStore.subscribe((now, before) => {
     if (now.playerName !== before.playerName) save();
   });
+  // The badges are first counted once the games are there: by then the best flight is too. It never fails.
+  await flight;
   await useHistoryStore.getState().load(storage);
 }
 

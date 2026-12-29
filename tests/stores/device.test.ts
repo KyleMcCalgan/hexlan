@@ -69,6 +69,18 @@ describe('what the device remembers', () => {
     expect(app.useHistoryStore.getState().durable).toBe(false);
   });
 
+  it('brings the rest back when only the hidden game cannot be read', async () => {
+    await storage.profile.put({ key: 'me', playerId: pid('m'), name: 'Ann', colour: null });
+    await storage.records.put(gameRecord(1, [pid('m'), pid('b')]));
+    const no = () => Promise.reject(new Error('no disk'));
+    const flights = { get: no, all: no, keys: no, put: no, remove: no };
+    const app = await openApp();
+    await app.connectDevice({ ...storage, flights }, newId);
+    expect(app.useSessionStore.getState().playerName).toBe('Ann');
+    expect(app.useHistoryStore.getState().games).toHaveLength(1);
+    expect(app.useFlightStore.getState().best).toBe(0);
+  });
+
   it('keeps games from before the storage was open, and never replaces one', async () => {
     const game = (n: number, winner = 0): GameRecord => gameRecord(n, [pid('n'), pid('b')], winner);
     await storage.records.put(game(1));

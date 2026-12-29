@@ -3,6 +3,7 @@ import type { BadgeState, Earned } from '../badges';
 import type { ShownBadge } from '../protocol';
 import { computerLevel } from '../session';
 import { useBadgeStore } from './badge-store';
+import { useFlightStore } from './flight-store';
 import { useHistoryStore } from './history-store';
 import { useProfileStore } from './profile-store';
 import { useSessionStore } from './session-store';
@@ -22,9 +23,9 @@ function toShow(b: BadgeState | Earned): ShownBadge[] {
 }
 
 /**
- * Keeps this player's badges in step with the finished games (D-111): counts them again whenever a game or the player
- * id changes, says what a game that has just ended brought, and tells the lobby what to show. When the rules cannot be
- * fetched there are no badges, and everything else goes on.
+ * Keeps this player's badges in step with the finished games (D-111): counts them again whenever a game, the player
+ * id or the best flight changes, says what a game that has just ended brought, and tells the lobby what to show. When
+ * the rules cannot be fetched there are no badges, and everything else goes on.
  */
 export async function connectBadges(load: () => Promise<BadgeModule>): Promise<void> {
   let module: BadgeModule;
@@ -53,7 +54,8 @@ export async function connectBadges(load: () => Promise<BadgeModule>): Promise<v
     const { playerId } = useProfileStore.getState();
     const { games, durable } = useHistoryStore.getState();
     if (playerId === null || durable === null) return;
-    useBadgeStore.setState({ shelf: shelfOf(games, playerId, computerLevel) });
+    const { best } = useFlightStore.getState();
+    useBadgeStore.setState({ shelf: shelfOf(games, playerId, computerLevel, best) });
     show();
   };
 
@@ -102,6 +104,9 @@ export async function connectBadges(load: () => Promise<BadgeModule>): Promise<v
   });
   useProfileStore.subscribe((now, before) => {
     if (now.playerId !== before.playerId) count();
+  });
+  useFlightStore.subscribe((now, before) => {
+    if (now.best !== before.best) count();
   });
   useBadgeStore.subscribe((now, before) => {
     if (now.picks !== before.picks) show();

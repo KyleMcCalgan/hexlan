@@ -14,6 +14,8 @@ Players earn badges for what happened in finished games (D-111, [badges](../../0
 4. **Boundaries.** `stores` and `ui` may use `import type` from `badges`; `app` hands the stores a loader. Neither `engine`, `protocol` nor `session` knows the badges: on the wire a badge is an open word, a grade and a number.
 5. **Badges prove nothing.** The host passes on what a phone says about its own badges, checked for form only. Nothing in the game depends on them.
 
+**Amended by [ADR-015](adr-015-a-badge-from-the-hidden-game.md) (2026-12-28):** one badge goes by the stored best score of the hidden game.
+
 ## Consequences
 
 - The boundaries in AGENTS.md section 3 and [application-structure](../application-structure.md) change as above.

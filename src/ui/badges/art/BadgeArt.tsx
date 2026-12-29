@@ -1,14 +1,16 @@
 import type { CSSProperties } from 'react';
-import type { BadgeId, Grade } from '@/badges';
+import type { Grade } from '@/badges';
+import type { Flyer } from '@/stores';
+import type { SeenId } from '../hidden';
 import { SMALL, SmallBadge } from './SmallBadge';
 import { Defs, Halo, Tile } from './Tile';
-import { SCENES } from './scenes';
+import { sceneOf } from './scenes';
 import { Roads, Token } from './token';
 import { usePause } from './use-pause';
 import { useUid } from './use-uid';
 
 export interface BadgeArtProps {
-  id: BadgeId;
+  id: SeenId;
   grade: Grade;
   /** How often it was earned. Without it the token has only the dots of the grade. */
   count?: number | undefined;
@@ -20,6 +22,8 @@ export interface BadgeArtProps {
   still?: boolean | undefined;
   /** Without the roads and houses round it, which stand up to a seventh of the size outside the picture. */
   bare?: boolean | undefined;
+  /** Who flew it, for the badge of the hidden game: the sheep if nobody says. */
+  flyer?: Flyer | undefined;
 }
 
 /** From this width on the picture plays its little story once when it appears. */
@@ -35,10 +39,10 @@ interface PlayedProps extends BadgeArtProps {
 
 /** The full picture, with a say in when its story is told: for the reveals of this folder. */
 export function PlayedBadge(props: PlayedProps) {
-  const { id, grade, count, size, label, still = false, bare = false, story } = props;
+  const { id, grade, count, size, label, still = false, bare = false, story, flyer } = props;
   const uid = useUid();
   const pause = usePause(!still);
-  const scene = SCENES[id]({ g: grade, uid });
+  const scene = sceneOf(id)({ g: grade, uid, flyer });
   const moves = still ? '' : story === null ? ' ba-live' : ' ba-live ba-story';
   return (
     <svg
@@ -62,7 +66,8 @@ export function PlayedBadge(props: PlayedProps) {
 
 /** A badge somebody has. */
 export function BadgeArt(props: BadgeArtProps) {
-  const { id, grade, size, label } = props;
-  if (size <= SMALL) return <SmallBadge id={id} grade={grade} size={size} label={label} />;
+  const { id, grade, size, label, flyer } = props;
+  if (size <= SMALL)
+    return <SmallBadge id={id} grade={grade} size={size} label={label} flyer={flyer} />;
   return <PlayedBadge {...props} story={size >= STORY ? 0.2 : null} />;
 }

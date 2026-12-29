@@ -254,7 +254,9 @@ test('shows a large drawn map', async ({ page }) => {
 });
 
 test('a long game follows the bar while it is dragged', async ({ page }) => {
-  const game = playedGame({ n: 8, players: 4, target: 10 });
+  // 120 steps with the 3D board drawn without a graphics card took 25 to 30 seconds in CI.
+  test.setTimeout(90_000);
+  const game = playedGame({ n: 23, players: 4, target: 10 });
   const end = game.log.moves.length;
   expect(end).toBeGreaterThan(2400);
   await watch(page, game, SIZES[1]);

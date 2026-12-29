@@ -21,6 +21,7 @@ State what data the app touches and the promise it makes: **it collects nothing*
 | Player id (D-081) | Random, made on the device, in IndexedDB | Sent to the host and shown to the apps in the same lobby; stored in the finished games of the people you played with | Says nothing about the person or the phone; stays the same between games, so that the leaderboard can match them |
 | Finished games (D-081) | IndexedDB on every phone that played | Only to phones of people who were in that game | Names, points, totals, date, length and rules; no cards from the game |
 | Badges (D-111) | Worked out from the finished games; the three picked ones in IndexedDB | The three a player shows, to the others in the lobby; a new Starlight badge, to the others in that game | Nothing about the person |
+| Hidden game (D-123) | Best score, who flew it and who flies next, in IndexedDB | Only its badge with the grade, when the player shows it; the other phones show it as a secret. Never the score or who flew it | Nothing about the person |
 | Replays (D-096) | IndexedDB on every phone that played | Only to phones of people who were in that game, and only after its end | All moves and everybody's cards of a finished game; can be turned off and deleted |
 | Display name, colour | Settings on the device; shown to the other players | Sent to the host/players in the game | Chosen by the player; may be a nickname |
 | Game state and actions | Host device (and views on clients) | Sent over the local data channel, encrypted | Not sent anywhere else |

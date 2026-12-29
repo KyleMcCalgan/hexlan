@@ -28,6 +28,8 @@ With the fourth round (D-112 to D-116, 2026-12-27, `build:web`): first-load JS 2
 
 With emotes (D-117, 2026-12-27, `build:web`): first-load JS 248.0 KB gzip of 250, CSS 26 KB of 30, precache 3,983 KiB of 10,240, sounds 159 KB of 160 (full). The drawings, the panel and their texts are a chunk of 6 KB with 4 KB of CSS, fetched when a game with other people begins.
 
+With the hidden game (D-123, 2026-12-28, `build:web`): first-load JS 246.7 KB gzip of 250 (246.3 before), CSS 26 KB of 30, precache 4,055 KiB of 10,240, no new sounds. Only the dice of the home screen load first; the game is a chunk of 11 KB with 1 KB of CSS, fetched with the first roll. In Chromium with a graphics card and a processor slowed down four times it drew 60 pictures a second. In WebKit on a computer without one it drew about 20; nothing is measured on a phone.
+
 ## Budgets
 
 ### Size and load

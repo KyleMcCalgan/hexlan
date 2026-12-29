@@ -37,6 +37,7 @@ export const BADGE_IDS = [
   'old-rivals',
   'outsmarted',
   'nobodys-island',
+  'when-sheep-fly',
 ] as const;
 export type BadgeId = (typeof BADGE_IDS)[number];
 
@@ -57,8 +58,9 @@ export interface BadgeRule {
   /**
    * `game`: one game reaches the bar. `total`: games add up over time. `streak`: games in a row.
    * Only a `game` badge is earned again and again at its grade; the others count on by themselves.
+   * `flight`: the best score of the hidden game, no finished game at all (ADR-015).
    */
-  kind: 'game' | 'total' | 'streak';
+  kind: 'game' | 'total' | 'streak' | 'flight';
   /** The bar of each grade, Timber first; null where there is no such grade. */
   bars: Readonly<
     Record<TableSize, readonly [number | null, number | null, number | null, number | null]>
@@ -76,9 +78,9 @@ export interface BadgeState {
   grade: Grade | null;
   /** How often it was earned at that grade. 0 until the first. */
   count: number;
-  /** For `total` and `streak` badges below their top grade: where the player is, and the next bar. */
+  /** For every badge but a `game` one, below its top grade: where the player is, and the next bar. */
   progress: { at: number; next: number } | null;
-  /** The game that earned the grade shown for the first time. */
+  /** The game that earned the grade shown for the first time. Null for a `flight` badge: no game did. */
   since: { gameId: string; finishedAt: number } | null;
   /** Old Rivals: the others of the group that counts. */
   names?: readonly string[];

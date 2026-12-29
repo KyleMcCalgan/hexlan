@@ -42,6 +42,30 @@ for (const [name, open] of [
       expect(await s.rejoin.keys()).toContain(entry(3).sessionId);
     });
 
+    it('keeps the hidden game beside the choices about replays', async () => {
+      const s = await open();
+      const flight = { key: 'flight', best: 31, bestFlyer: 'gull', flyer: 'robber' } as const;
+      const replays = {
+        key: 'replays',
+        saving: false,
+        limit: 50,
+        look: 'list',
+        gone: [gameId(1)],
+      } as const;
+      await s.settings.put({ ...replays, gone: [...replays.gone] });
+      expect(await s.flights.get('flight')).toBeNull();
+      await s.flights.put(flight);
+      expect(await s.flights.get('flight')).toEqual(flight);
+      expect(await s.settings.get('replays')).toEqual(replays);
+      // Each sees only its own kind, also in the one place where the browser keeps both.
+      expect(await s.flights.all()).toEqual([flight]);
+      expect(await s.settings.all()).toEqual([replays]);
+      await s.flights.put({ ...flight, best: -1 });
+      expect(await s.flights.get('flight')).toBeNull();
+      await s.flights.remove('flight');
+      expect(await s.settings.get('replays')).toEqual(replays);
+    });
+
     it('keeps a replay packed as bytes', async () => {
       const s = await open();
       const data = {

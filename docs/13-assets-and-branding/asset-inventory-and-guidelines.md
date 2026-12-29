@@ -22,7 +22,8 @@ List every asset the app needs, how each is made and tracked, and the technical 
 | README pictures | 8 pictures of the app in `docs/images/readme/`, not shipped (D-114) | WebP | Taken from the running app by `npm run readme:pictures` | S1 |
 | UI icons | about 30 (build, trade, cards, settings, camera, QR, wifi, host, ...) | SVG | Original or permissive icon set with recorded licence | 4 |
 | Fonts | Display serif, interface sans (subsetted) | woff2 | OFL fonts, bundled | 4 |
-| Badges | 28 scenes in four grades, a simpler set for small sizes and the Starlight scene (D-111) | SVG drawn in code, `src/ui/badges/art/` | Original, made for this app | after S1 |
+| Badges | 29 scenes in four grades, a simpler set for small sizes and the Starlight scene (D-111) | SVG drawn in code, `src/ui/badges/art/` | Original, made for this app | after S1 |
+| Hidden game | Three fliers, tiles seen from the side, scenery (D-123) | SVG text and canvas drawing in code, `src/ui/flight/` | Original, made for this app | after S1 |
 | Sound effects | 20 short cues (D-077, D-078, D-093, D-111) | WAV master → MP3 | Original, made by our own script | 6 |
 | Illustrations for help | Install steps, pairing steps, rules diagrams | SVG | Original | 4/6 |
 | Screenshots / promo | For README and release page | PNG | Taken from the app | 6 |

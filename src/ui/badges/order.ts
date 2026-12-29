@@ -1,5 +1,6 @@
 import type { BadgeGroup, BadgeId, BadgeRule, Earned, Grade } from '@/badges';
 import type { ShownBadge } from '@/protocol';
+import { A_SECRET, seenByOthers, type SeenId } from './hidden';
 
 /** As many as stand beside a name (MAX_SHOWN_BADGES in src/protocol/badge.ts). */
 export const MOST_SHOWN = 3;
@@ -44,13 +45,15 @@ export interface Spot {
   x: number;
   y: number;
 }
-/** Every second row starts half a tile further in, whatever the lengths. */
+/** Every second row starts half a tile further in, and a short one stands below the middle of the group. */
 export function spotsOf(n: number): { spots: Spot[]; width: number; height: number } {
   const rows = rowsOf(n);
   const width = Math.max(0, ...rows.map((length, y) => length + (y % 2 === 1 ? 0.5 : 0)));
-  const spots = rows.flatMap((length, y) =>
-    Array.from({ length }, (_, i) => ({ x: i + (y % 2 === 1 ? 0.5 : 0), y })),
-  );
+  const spots = rows.flatMap((length, y) => {
+    const half = y % 2 === 1 ? 0.5 : 0;
+    const start = half + Math.floor((width - half - length) / 2);
+    return Array.from({ length }, (_, i) => ({ x: start + i, y }));
+  });
   return { spots, width, height: rows.length };
 }
 
@@ -80,8 +83,8 @@ export function withoutPick(
 export const isQuiet = (earned: readonly Earned[]): boolean =>
   earned.every((e) => e.how === 'again' && e.grade === 1);
 
-/** The badges from another phone that this app knows, as its own. */
-export function known(
+/** Those of this player's own badges, as they are sent, that this app knows. */
+export function ownBadges(
   badges: readonly ShownBadge[],
   hasArt: (id: string) => boolean,
 ): { id: BadgeId; grade: Grade; count: number }[] {
@@ -91,3 +94,13 @@ export function known(
       : [],
   );
 }
+
+/** The badges of somebody else that this app knows, and the one place where a secret one is hidden (hidden.ts). */
+export const othersBadges = (
+  badges: readonly ShownBadge[],
+  hasArt: (id: string) => boolean,
+): { id: SeenId; grade: Grade; count: number }[] =>
+  ownBadges(badges, hasArt).map((badge) => {
+    const id = seenByOthers(badge.id);
+    return { ...badge, id, count: id === A_SECRET ? 1 : badge.count };
+  });

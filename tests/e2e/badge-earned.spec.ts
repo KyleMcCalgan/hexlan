@@ -19,13 +19,17 @@ test.beforeEach(async ({ request }) => {
 
 const [ana, ben] = [pid('a'), pid('b')];
 
-/** To 15 points: a shorter game counts for hardly any badge. The first of these games ends the right way. */
+/**
+ * To 15 points: a shorter game counts for hardly any badge. The first of these games that ends the right way, and in
+ * which nobody has the 10 Knights for another Starlight: Ben's own would keep the banner about Ana's away.
+ */
 function wonByBuilding(): PlayedGame {
   const config = { ...presetConfig('twoPlayer', 2), turnTimer: false };
   for (let n = 8; n < 30; n += 1) {
     const game = playedGame({ n, config, target: config.victoryTarget });
     const [seat, action] = game.log.moves.at(-1) ?? ['s1', { type: 'END_TURN' }];
-    if (seat === 's0' && action.type === 'BUILD_CITY') return game;
+    const knights = Object.values(game.states.at(-1)?.seats ?? {}).map((s) => s.playedKnights);
+    if (seat === 's0' && action.type === 'BUILD_CITY' && Math.max(...knights) < 10) return game;
   }
   throw new Error('no such game');
 }

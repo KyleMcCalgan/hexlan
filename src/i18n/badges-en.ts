@@ -2,7 +2,8 @@
  * The badges (D-111): names, jokes and what each takes. Loaded with the pictures and not at the start, so it has a
  * catalogue of its own. `<id>.takes` has the bar as `{n}`; `.takes.one` is for a bar of 1, `.takes.4` and the like for
  * a grade that needs words of its own, `.takes.two.1` for one that also depends on the number of players
- * (src/ui/badges/text.ts). They read as an aim on the card and as a reason after a game.
+ * (src/ui/badges/text.ts). They read as an aim on the card and as a reason after a game. `.secret` is the hint of a
+ * secret badge that is not earned.
  */
 export const badgesEn = {
   // The page
@@ -13,7 +14,7 @@ export const badgesEn = {
   empty: 'Your island is still a blank chart',
   emptyHelp:
     'Finish a game and the first badges appear, for the winner and for everybody else. Tap a tile to see what it takes.',
-  since: 'Only games finished since badges arrived count.',
+  since: 'Games finished before badges arrived do not count.',
   notKept: 'This device does not keep finished games, so badges are gone when the app closes.',
   loading: 'Counting your games',
   loadFailed: 'The badges could not be loaded. Close the app and open it again.',
@@ -178,6 +179,10 @@ export const badgesEn = {
   'nobodys-island.name': "Nobody's Island",
   'nobodys-island.line': 'Everybody stayed for the sunset instead.',
   'nobodys-island.takes.1': 'A game that nobody could win any more',
+  'when-sheep-fly.name': 'When Sheep Fly',
+  'when-sheep-fly.line': 'The farmer has stopped asking.',
+  'when-sheep-fly.takes': '{n} points in one run',
+  'when-sheep-fly.secret': 'Seven opens more than one door.',
 } as const satisfies Record<string, string>;
 
 export type BadgeKey = keyof typeof badgesEn;

@@ -52,7 +52,7 @@ function EmotePop({ view, shown }: { view: GameView; shown: ShownEmote }) {
         style={{ left: place.x, top: place.y }}
         data-testid="emote"
         data-seat={seat}
-        data-emote={badge ? emote.badge.id : emote.id}
+        data-emote={badge ? 'badge' : emote.id}
       >
         <div className="ui-scale">
           <div

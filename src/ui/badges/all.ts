@@ -6,3 +6,4 @@ export { BadgesScreen } from '../screens/BadgesScreen';
 export { BadgeChoice, BadgeName, ShownBadgeArt } from './BadgeChoice';
 export { GameBadges } from './GameBadges';
 export { SeatPins } from './parts';
+export { BadgeReveal } from './art';
