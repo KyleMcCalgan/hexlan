@@ -6,6 +6,8 @@ class FakeSocket implements RelaySocket {
   onmessage: ((event: { data: unknown }) => void) | null = null;
   onclose: ((event: { code: number }) => void) | null = null;
   open = true;
+  /** Looks open and carries nothing, as after a phone was locked. */
+  dead = false;
   /** What the relay does with a message, and when this end hangs up. */
   heard: (text: string) => void = () => undefined;
   hungUp: () => void = () => undefined;
@@ -13,7 +15,7 @@ class FakeSocket implements RelaySocket {
   constructor(private readonly relay: FakeRelay) {}
 
   send(text: string): void {
-    if (this.open && this.relay.up)
+    if (this.open && !this.dead && this.relay.up)
       this.relay.later(() => {
         if (this.open) this.heard(text);
       });
@@ -30,7 +32,7 @@ class FakeSocket implements RelaySocket {
   /** From the relay. */
   deliver(text: string): void {
     this.relay.later(() => {
-      if (this.open) this.onmessage?.({ data: text });
+      if (this.open && !this.dead) this.onmessage?.({ data: text });
     });
   }
 
@@ -130,7 +132,8 @@ export class FakeRelay {
     const id = this.next++;
     room.guests.set(id, socket);
     socket.heard = (text) => {
-      host.deliver(`${id}:${text}`);
+      if (text === 'ping') socket.deliver('pong');
+      else host.deliver(`${id}:${text}`);
     };
     socket.hungUp = () => {
       if (room.guests.delete(id)) host.deliver(`-${id}`);

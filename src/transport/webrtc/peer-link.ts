@@ -1,5 +1,6 @@
 import {
   buildSdp,
+  candidateLine,
   err,
   ok,
   parseSdp,
@@ -50,6 +51,7 @@ export interface PeerConnectionLike {
   createAnswer(): Promise<{ type: 'answer'; sdp?: string }>;
   setLocalDescription(description: { type: 'offer' | 'answer'; sdp?: string }): Promise<void>;
   setRemoteDescription(description: { type: 'offer' | 'answer'; sdp: string }): Promise<void>;
+  addIceCandidate(candidate: { candidate: string; sdpMid: string }): Promise<void>;
   close(): void;
   onicecandidate: ((event: { candidate: unknown }) => void) | null;
   onicegatheringstatechange: (() => void) | null;
@@ -85,6 +87,8 @@ export const GATHER_AFTER_FIRST_CANDIDATE_MS = 2_000;
 export const GATHER_HARD_CAP_MS = 5_000;
 export const CONNECT_TIMEOUT_MS = 15_000;
 export const DISCONNECTED_TO_CLOSED_MS = 10_000;
+/** How long a joining link goes on after its first failed try. The host's code is good for as long. */
+export const ANSWER_WAIT_MS = 120_000;
 
 export interface OfferOptions {
   /** 32-bit random value from the platform's secure RNG. */
@@ -103,6 +107,9 @@ export class PeerLink implements SignalingLink {
   private channel: DataChannelLike | null = null;
   private connectTimer: unknown = null;
   private disconnectTimer: unknown = null;
+  /** Client side, until the channel has opened: the host's OFFER, for knocking again. */
+  private knocking: SignalPayload | null = null;
+  private knocks = 0;
   private readonly trace: string[] = [];
   private startedAt: number | null = null;
   private readonly messages = new Emitter<string>();
@@ -145,6 +152,7 @@ export class PeerLink implements SignalingLink {
     if (offer.type !== 'offer') return err({ kind: 'wrong_type', expected: 'offer' });
     this.pairing = { id: offer.pairingId, seatHint: offer.seatHint, rejoin: offer.rejoin };
     const pc = this.open();
+    this.knocking = offer;
     this.note(`other device offers ${addresses(offer)}`);
     try {
       await pc.setRemoteDescription({ type: 'offer', sdp: buildSdp(offer) });
@@ -218,6 +226,7 @@ export class PeerLink implements SignalingLink {
     this.channel = channel;
     channel.onopen = () => {
       this.clearTimer('connectTimer');
+      this.knocking = null;
       this.note('channel open');
       this.setState('open');
     };
@@ -243,7 +252,9 @@ export class PeerLink implements SignalingLink {
 
   private onIceState(ice: string): void {
     if (this.current === 'closed') return;
-    if (ice === 'failed' || ice === 'closed') {
+    if (this.knocking !== null && (ice === 'failed' || ice === 'disconnected')) {
+      this.knockAgain(this.knocking);
+    } else if (ice === 'failed' || ice === 'closed') {
       this.teardown(`ice ${ice}`);
     } else if (ice === 'disconnected') {
       // Transient: ICE may recover by itself. The session's heartbeat decides real health.
@@ -255,6 +266,23 @@ export class PeerLink implements SignalingLink {
       this.clearTimer('disconnectTimer');
       if (this.current === 'unstable') this.setState('open');
     }
+  }
+
+  /**
+   * The joining browser starts to look for the host as soon as it has the OFFER and gives up after 15 s, but the host
+   * cannot answer before a person has carried the ANSWER over. So that is no failure yet: the connection stays, and
+   * the host's addresses are offered again, which also keeps a firewall on this side open for the host. The browser
+   * ignores a candidate it knows, hence the new foundation.
+   */
+  private knockAgain(offer: SignalPayload): void {
+    this.connectTimer ??= this.deps.timers.setTimeout(() => {
+      this.teardown('the host did not connect');
+    }, ANSWER_WAIT_MS);
+    this.knocks += 1;
+    offer.candidates.forEach((c, i) => {
+      const candidate = candidateLine(c, i, this.knocks * 10 + i);
+      this.pc?.addIceCandidate({ candidate, sdpMid: '0' }).catch(() => undefined);
+    });
   }
 
   /** Waits for ICE gathering: complete, or 2 s after the first candidate, or 5 s at most. */
@@ -327,6 +355,7 @@ export class PeerLink implements SignalingLink {
     this.clearTimer('connectTimer');
     this.clearTimer('disconnectTimer');
     this.phase = 'done';
+    this.knocking = null;
     const { channel, pc } = this;
     this.channel = null;
     this.pc = null;

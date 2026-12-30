@@ -51,6 +51,7 @@ export function createFakePlatform(
     },
     keepAwake: {
       supported: false,
+      broken: false,
       acquire: () => Promise.resolve(false),
       release: () => undefined,
     },

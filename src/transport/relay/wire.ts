@@ -64,12 +64,22 @@ export interface RelayDeps {
 
 /** A player's connection to the host through the relay. */
 export interface RelayLink extends Transport {
+  /** Asks the relay for a sign of life. Without one the link closes soon, instead of after a long silence. */
+  probe(): void;
+  /** What the connection did, for the screen that says it failed. */
+  report(): string[];
   /** Why it was closed. Null while it is open, and when the host or this phone closed it. */
   readonly problem: RelayProblem | null;
 }
 
 /** How long to wait for the relay to say "ok". */
 export const RELAY_ANSWER_MS = 10_000;
+
+/**
+ * How long a probe waits. A phone that was locked often has a socket that looks open and is dead, and its clock may
+ * have stood still, so silence cannot be measured then.
+ */
+export const RELAY_PROBE_MS = 4_000;
 
 /** The wait before the next attempt, longer each time. */
 export const retryDelay = (attempt: number): number => Math.min(15_000, 1000 * 2 ** attempt);

@@ -38,6 +38,8 @@ export interface QrScannerService {
 /** Keeps the screen on while a game is running. */
 export interface KeepAwakeService {
   readonly supported: boolean;
+  /** The browser says yes and the screen goes off all the same: an installed app on an iPhone before iOS 18.4. */
+  readonly broken: boolean;
   acquire(): Promise<boolean>;
   release(): void;
 }

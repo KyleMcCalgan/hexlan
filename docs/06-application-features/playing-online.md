@@ -27,6 +27,8 @@ A link opens the browser, not an installed app. On an iPhone the two have separa
 | Joining | `HostSession` accepts a connection that came without an offer and an answer, and gives it a free seat. The host can still remove a player |
 | Coming back | The phone opens a new `Transport` and says HELLO with its seat token. A right token also replaces an old connection that the host has not yet noticed is dead |
 | Phone without its token | Not let into a running game. Another browser, or the installed app after playing in the browser, counts as another phone |
+| Joining fails | Tried four times within about 7 s when the relay cannot be reached, and for somebody with a seat also when the host is away. Then the message, with a report of every attempt (D-124) |
+| Phone wakes up | It sends the relay a `ping`. Without an answer in 4 s the connection counts as dead and a new one is made (D-124) |
 | Host drops | The players' phones keep trying for half an hour, then say so; "Rejoin your game" still works after that |
 | Resuming a saved game | A game last played online opens the same room by itself. Any paused game can be taken online |
 | Used up for today | The app says until when. The game is saved on the host's phone, and can go on in one room |

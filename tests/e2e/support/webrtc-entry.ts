@@ -126,4 +126,27 @@ async function runLoopback(): Promise<LoopbackSummary> {
   };
 }
 
-(window as unknown as { runLoopback: typeof runLoopback }).runLoopback = runLoopback;
+/**
+ * The joining side cannot reach the host, as behind a firewall, and the ANSWER takes `waitMs` to get there. Needs the
+ * camera: hidden addresses leave nothing to try.
+ */
+async function runSlowAnswer(waitMs: number): Promise<string[]> {
+  const host = makeLink();
+  const client = makeLink();
+  const offer = unwrap(
+    await host.createOffer({ pairingId: 0x1badcafe, seatHint: 1, rejoin: false }),
+    'createOffer',
+  );
+  const candidates = offer.candidates.map((c) =>
+    c.kind === 'ipv4' ? { ...c, ip: c.ip.replace(/\d+$/, '253'), port: 50_009 } : c,
+  );
+  const answer = unwrap(await client.acceptOffer({ ...offer, candidates }), 'acceptOffer');
+  await new Promise((done) => window.setTimeout(done, waitMs));
+  if (client.state !== 'connecting') return client.report();
+  const opened = waitFor<TransportState>((done) => client.onState(done), 10_000, 'client open');
+  unwrap(await host.acceptAnswer(answer), 'acceptAnswer');
+  await opened;
+  return client.report();
+}
+
+Object.assign(window, { runLoopback, runSlowAnswer });

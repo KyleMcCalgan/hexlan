@@ -3,7 +3,12 @@ import type { SeatId } from '@/engine';
 import { t } from '@/i18n';
 import type { LobbySeat, LobbyState, StartBlocker } from '@/protocol';
 import { computerSeat, paintOf, type BotLevel, type SessionError } from '@/session';
-import { useScreenStore, useSessionStore, type ActiveSession } from '@/stores';
+import {
+  useCapabilitiesStore,
+  useScreenStore,
+  useSessionStore,
+  type ActiveSession,
+} from '@/stores';
 import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
 import { MenuPage, Waiting } from '../components/MenuPage';
@@ -80,6 +85,7 @@ function LobbyView({ session }: { session: ActiveSession }) {
   const closeReason = useObservable(session.closeReason);
   const rejection = useObservable(session.lastRejection);
   const plan = useObservable(session.startPlan);
+  const screenSleeps = useCapabilitiesStore((s) => s.screenSleeps);
   const pairing = usePairing();
   useEffect(() => {
     if (status === 'playing' || status === 'paused' || status === 'ended') navigate('game');
@@ -207,6 +213,11 @@ function LobbyView({ session }: { session: ActiveSession }) {
         </p>
       )}
 
+      {screenSleeps && computer === null && !started ? (
+        <p className="menu-notice text-sm" data-testid="screen-sleeps">
+          {t('lobby.screenSleeps')}
+        </p>
+      ) : null}
       {online && !started ? <RoomPanel session={session} alone={!others} /> : null}
       {computer === null ? <SamePlayerNotice session={session} lobby={lobby} /> : null}
       <ul className="flex flex-col gap-2" data-testid="seat-list" aria-label={t('lobby.seats')}>

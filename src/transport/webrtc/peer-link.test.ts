@@ -7,6 +7,7 @@ import {
 } from '../../protocol';
 import { FakePeerConnection, FakeTimers } from '../../../tests/kit/fake-webrtc';
 import {
+  ANSWER_WAIT_MS,
   CONNECT_TIMEOUT_MS,
   DISCONNECTED_TO_CLOSED_MS,
   GATHER_AFTER_FIRST_CANDIDATE_MS,
@@ -203,6 +204,49 @@ describe('PeerLink state and timeouts', () => {
     must(await client.acceptOffer(must(await host.createOffer(OFFER))));
     timers.advance(CONNECT_TIMEOUT_MS * 8);
     expect(client.state).toBe('connecting');
+  });
+
+  // An iPhone, 2026-12-30: ICE failed 15 s after the scan, while the answer was still being carried to the host.
+  it.each(['failed', 'disconnected'])(
+    'keeps knocking when the joining side is %s before the host has the answer',
+    async (state) => {
+      const { link, created, timers } = setup();
+      const host = link();
+      const client = link();
+      const answer = must(await client.acceptOffer(must(await host.createOffer(OFFER))));
+      const [h, c] = pair(created);
+      timers.advance(15_000);
+      c.setIce(state);
+      c.setIce('checking');
+      timers.advance(15_000);
+      c.setIce(state);
+      expect(client.state).toBe('connecting');
+      expect(c.closed).toBe(false);
+      // The same address each time, but new to the browser.
+      expect(c.added).toHaveLength(2);
+      expect(new Set(c.added.map((line) => line.split(' ')[0])).size).toBe(2);
+      expect(new Set(c.added.map((line) => line.split(' ').slice(1).join(' '))).size).toBe(1);
+
+      must(await host.acceptAnswer(answer));
+      FakePeerConnection.connect(h, c);
+      timers.advance(ANSWER_WAIT_MS * 2);
+      expect(client.state).toBe('open');
+      // From here on a failure is one.
+      c.setIce('failed');
+      expect(client.state).toBe('closed');
+    },
+  );
+
+  it('stops knocking when the host never connects, and says so', async () => {
+    const { link, created, timers } = setup();
+    const client = link();
+    must(await client.acceptOffer(must(await link().createOffer(OFFER))));
+    pair(created)[1].setIce('failed');
+    timers.advance(ANSWER_WAIT_MS - 1);
+    expect(client.state).toBe('connecting');
+    timers.advance(1);
+    expect(client.state).toBe('closed');
+    expect(client.report().join()).toContain('the host did not connect');
   });
 
   it('does not close an opened link at the connect timeout', async () => {

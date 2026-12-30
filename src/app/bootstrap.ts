@@ -120,6 +120,7 @@ export function bootstrap(): { applyUpdate: () => void } {
   saveOnHide();
   wakeOnReturn();
   useCapabilitiesStore.getState().setScanner(platform.scanner);
+  useCapabilitiesStore.getState().setScreenSleeps(platform.keepAwake.broken);
   useSoundStore.getState().setService(platform.sound);
   useBoardStore.getState().setService(platform.boardView);
   useEmoteStore.getState().setService(platform.emotes);

@@ -22,6 +22,13 @@
 @import '../ui/theme/emote-button.css';
 @import '../ui/theme/splash.css';
 
+/* Safari before iOS 18 starts every button with `align-items: flex-start`, which shrinks what should fill it. */
+@layer base {
+  button {
+    align-items: normal;
+  }
+}
+
 html {
   background-color: var(--color-paper-100);
   color: var(--color-ink-900);

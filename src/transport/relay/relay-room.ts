@@ -9,6 +9,7 @@ import {
 } from '../transport';
 import {
   RELAY_ANSWER_MS,
+  RELAY_PROBE_MS,
   RELAY_PROTOCOL,
   problemOf,
   retryDelay,
@@ -44,6 +45,7 @@ export class RelayRoom {
   private lastHeard = 0;
   private answerTimer: unknown = null;
   private retryTimer: unknown = null;
+  private probing: unknown = null;
   private readonly pinging: unknown;
 
   constructor(
@@ -62,7 +64,12 @@ export class RelayRoom {
       this.deps.timers.clearTimeout(this.retryTimer);
       this.attempt = 0;
       this.connect();
-    } else this.ping();
+    } else if (this.state === 'open' && this.probing === null) {
+      this.probing = this.deps.timers.setTimeout(() => {
+        this.lost('unreachable');
+      }, RELAY_PROBE_MS);
+      this.socket?.send('ping');
+    }
   }
 
   close(): void {
@@ -91,6 +98,7 @@ export class RelayRoom {
 
   private hear(text: string): void {
     this.lastHeard = this.deps.now();
+    this.stopProbe();
     if (text === 'pong') return;
     if (text === 'ok') {
       this.deps.timers.clearTimeout(this.answerTimer);
@@ -148,8 +156,14 @@ export class RelayRoom {
     this.tell(problem);
   }
 
+  private stopProbe(): void {
+    if (this.probing !== null) this.deps.timers.clearTimeout(this.probing);
+    this.probing = null;
+  }
+
   private hangUp(): void {
     this.deps.timers.clearTimeout(this.answerTimer);
+    this.stopProbe();
     const { socket } = this;
     this.socket = null;
     const players = [...this.players.values()];

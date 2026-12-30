@@ -15,6 +15,15 @@ export const aboutEn = {
     'Phones with an older version cannot join. Update them all before you play together.',
   together: 'Plays together with version {version}, so nobody has to update first.',
 
+  '0.9.1.title': 'Better on the iPhone',
+  '0.9.1.scan':
+    'Fixed: joining in one room failed when the host took longer than 15 seconds to scan the answer.',
+  '0.9.1.online':
+    'Online, a phone that was locked notices a lost connection sooner, and joining tries a few times before it gives up.',
+  '0.9.1.screen':
+    'An iPhone that cannot keep its screen on during a game now says so in the lobby, and what to do about it.',
+  '0.9.1.cards': 'The cards on the home screen look right on older iPhones.',
+
   '0.9.0.title': 'A well-kept secret',
   '0.9.0.secret':
     'There is a new secret on the badge page. It gives a hint, and the rest is up to you.',

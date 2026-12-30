@@ -75,3 +75,26 @@ test('PeerLink still connects when the browser may show real addresses (camera a
   expect(s.echoOk).toBe(true);
   await browser.close();
 });
+
+// What an iPhone ran into (PF-30): the browser gives up after 15 s, and Chromium's link was closed 10 s after that.
+test('a player gets in although the host is slow to scan the answer', async ({ baseURL }, info) => {
+  test.skip(info.project.name !== 'chromium', 'uses Chromium camera flags');
+  test.setTimeout(70_000);
+  const browser = await chromium.launch({
+    channel: 'chromium',
+    args: ['--use-fake-device-for-media-stream'],
+  });
+  const context = await browser.newContext({ permissions: ['camera'] });
+  const page = await context.newPage();
+  await page.goto(new URL('/__ping', baseURL).href);
+  await page.evaluate(() => navigator.mediaDevices.getUserMedia({ video: true }));
+  await page.addScriptTag({ content: bundle });
+  const report = await page.evaluate(() =>
+    (window as unknown as { runSlowAnswer: (ms: number) => Promise<string[]> }).runSlowAnswer(
+      28_000,
+    ),
+  );
+  expect(report.join('\n')).toMatch(/ice (disconnected|failed)/);
+  expect(report.at(-1)).toContain('channel open');
+  await browser.close();
+});

@@ -126,6 +126,13 @@ export class FakePeerConnection implements PeerConnectionLike {
     return Promise.resolve();
   }
 
+  /** Candidates offered after the description. */
+  added: string[] = [];
+  addIceCandidate({ candidate }: { candidate: string }): Promise<void> {
+    this.added.push(candidate);
+    return Promise.resolve();
+  }
+
   close(): void {
     this.closed = true;
     this.iceConnectionState = 'closed';

@@ -48,6 +48,7 @@ Sizes compare the items with each other. "Same app needed" means every phone mus
 | [PF-27](#pf-26-and-pf-27-a-sound-at-the-start-and-a-calmer-menu) | 2026-12-27 | A menu in the game that is less full | Change | DONE (D-119), to try on phones | Yes | Medium | No |
 | [PF-28](#pf-28-same-tiles-apart-and-a-friendly-robber-for-two) | 2026-12-27 | Equal numbers apart by default, and the friendly robber for two players | Wish | DONE (D-120, D-122), to try on phones | Yes | Medium | **Yes** |
 | [PF-29](#pf-29-a-hidden-game) | 2026-12-28 | A hidden one-tap flying game with a secret badge | Wish | DONE (D-123), to try on phones | Yes | Large | No |
+| [PF-30](#pf-30-first-test-on-an-iphone) | 2026-12-30 | On an iPhone: joining in one room fails, online play drops after a while, and the cards on the home screen look wrong | Bug | DONE (D-124), to check on the iPhone | Yes | Medium | No |
 
 **All seven were built on 2026-12-23 (D-090 to D-098).** What to try on phones stands with each item.
 
@@ -317,6 +318,24 @@ To try on phones:
 3. **The dice:** easy to hit once one knows, and never rolled by accident?
 4. **The tap sound:** still pleasant after ten runs?
 5. **Somebody who does not know:** do they find it with the hint alone?
+
+## PF-30 First test on an iPhone
+
+**Report (owner, 2026-12-30):** iPhone 13 Pro Max with iOS 17.6.1, the app installed on the home screen, version 0.9.0. Joining a host in one room never worked. Online play worked, then dropped, and "Rejoin your game" said that online play is not available. The home screen looked strange. Online play between a laptop and a phone had been fine.
+
+| What | Found | How sure |
+|---|---|---|
+| Joining in one room | The report on the phone ends with `ice failed` at 15.1 s. The clock starts when the phone scans the host's code, and the host cannot answer before it has scanned the phone's. Our code took the browser's giving up as the end. Repeated in Chromium with an address that does not answer: it gives up after the same 15.1 s, and connects later if the link is kept | The fault is certain and fixed. Whether it was the only one shows on the iPhone |
+| Dropping online | Installed apps on iOS before 18.4 cannot keep the screen on (E-07), and the battery was at 18%, where Low Power Mode locks the screen after 30 s. A locked iPhone loses its connections | Likely, not proven |
+| Rejoining failed | One failed attempt was enough for the message. The relay answered normally later the same day. What the browser said was not recorded; the screen now shows it | Cause open |
+| The home screen | Older Safari starts buttons with `align-items: flex-start`, so the green plate of each card was only as wide as its text. Repeated in WebKit with that rule | Certain, fixed |
+
+To try on the iPhone, after updating:
+
+1. **In one room,** the iPhone joins a laptop, and once more with 30 seconds before the laptop scans the answer. Then the other way round, with the iPhone as host. If it fails, a picture of the connection report on **both** devices.
+2. **Online,** with Low Power Mode off and Auto-Lock on Never: does it hold for a whole game?
+3. **Online,** lock the iPhone for a minute in the middle of a game and unlock it: is it back by itself?
+4. **The home screen:** do the plates fill the cards?
 
 ## Related Documents
 

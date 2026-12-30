@@ -18,7 +18,7 @@ All browsers on iOS use WebKit. The installed PWA runs in a standalone WebKit we
 | Camera (`getUserMedia`) | Supported in standalone from iOS 13.4+; permission may be asked each launch | | Pairing explains why; denial handled |
 | Real IP candidates | Hidden behind mDNS unless capture permission is held (E-02) | | Pairing mode keeps camera active |
 | QR detection | `BarcodeDetector` disabled by default in Safari (E-14) | | Bundled WASM decoder |
-| Wake Lock | Broken in standalone web apps until **iOS 18.4** (E-07) | | Minimum for hosts; fallback below; warn |
+| Wake Lock | Broken in standalone web apps until **iOS 18.4** (E-07) | | Minimum for hosts; below that the lobby says so and names the settings (D-124) |
 | Background execution | Networking suspended soon after leaving the app (E-08) | | Host foreground, rejoin |
 | Storage | IndexedDB available; eviction risk (E-09) | | `persist()`, export, status |
 | Install | Add to Home Screen only; iOS 26 default-web-app behaviour (E-10) | | Guide, detect standalone |
@@ -33,6 +33,10 @@ All browsers on iOS use WebKit. The installed PWA runs in a standalone WebKit we
 | Safe areas | Notch, Dynamic Island, home indicator | | `env(safe-area-inset-*)` |
 | Pull-to-refresh / overscroll | Rubber-band in Safari tabs; standalone differs | | `overscroll-behavior`, prevent gestures on board |
 | Dark mode | OS-driven | | Theme tokens support later |
+
+## Seen on a device
+
+iPhone 13 Pro Max, iOS 17.6.1, installed app, 2026-12-30: joining in one room failed, online play connected and later dropped ([PF-30](../12-project-management/playtest-feedback.md#pf-30-first-test-on-an-iphone)). Older Safari also starts every button with `align-items: flex-start`; `src/app/styles.css` sets it back, because Playwright's WebKit is too new to show it.
 
 ## Known WebKit pitfalls to test
 

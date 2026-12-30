@@ -623,8 +623,10 @@ export const en = {
   'online.comesBack': 'They come back by themselves as soon as they are online.',
   'online.resumeHelp': 'With the room open, the others tap "Rejoin your game".',
   'online.inProgress': 'The host is in the middle of a game you are not part of on this device.',
+  'lobby.screenSleeps':
+    'This iPhone turns its screen off by itself, and then the game loses its connection. Before you play, turn off Low Power Mode and set Auto-Lock to Never (Settings, Display & Brightness).',
   'online.unreachable':
-    "Online play is not available right now. If your internet works, today's free time may be used up: try again tomorrow. You can always play in one room.",
+    "Online play is not available right now. Check your internet and try again. If it still does not work, today's free time may be used up. You can always play in one room.",
   'online.spent':
     "Today's free time for online play is used up. It is back at {time}. You can always play in one room.",
   'online.no_room': 'There is no room with this code. Check it with the host.',

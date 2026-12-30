@@ -12,7 +12,7 @@ export {
   decodeCompact,
   encodeCompact,
 } from './compact-codec';
-export { buildSdp, candidatePriority, chooseCandidates, parseSdp } from './sdp';
+export { buildSdp, candidateLine, candidatePriority, chooseCandidates, parseSdp } from './sdp';
 export type { SdpFields } from './sdp';
 export { fromText, toText } from './text';
 export { SEAT_HINT_ANY } from './types';

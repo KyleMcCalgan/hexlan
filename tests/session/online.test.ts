@@ -112,7 +112,41 @@ describe('joining online', () => {
     w.relay.spent = true;
     expect(w.join('Ben').closeReason.get()).toEqual({ kind: 'online', problem: 'spent' });
     w.relay.up = false;
-    expect(w.join('Ben').closeReason.get()).toEqual({ kind: 'online', problem: 'unreachable' });
+    const ben = w.join('Ben');
+    w.tick(5_000);
+    expect(ben.status.get()).toBe('joining');
+    w.tick(5_000);
+    expect(ben.closeReason.get()).toEqual({ kind: 'online', problem: 'unreachable' });
+    // For the screen that says it failed: every attempt, with what the browser said.
+    expect(ben.connectionReport()).toHaveLength(4);
+    expect(ben.connectionReport()[0]).toContain('1006');
+  });
+
+  it('a phone that finds its network a moment later gets in by itself', () => {
+    const w = world();
+    w.host.openRoom(OWN);
+    w.relay.flush();
+    w.relay.up = false;
+    const ben = w.join('Ben');
+    w.tick(500);
+    w.relay.up = true;
+    ben.wake();
+    w.relay.flush();
+    expect(ben.status.get()).toBe('lobby');
+  });
+
+  it('leaving while it still tries ends it', async () => {
+    const w = world();
+    w.host.openRoom(OWN);
+    w.relay.flush();
+    w.relay.up = false;
+    const ben = w.join('Ben');
+    await ben.leave();
+    w.relay.up = true;
+    const before = w.relay.sockets.length;
+    w.tick(30_000);
+    expect(w.relay.sockets).toHaveLength(before);
+    expect(ben.closeReason.get()).toEqual({ kind: 'left' });
   });
 
   it('the host learns that there is no room today, and can try again', () => {
@@ -203,6 +237,45 @@ describe('a game online', () => {
     expect(again.mySeat.get()).toBe(seat.seat);
     expect(again.status.get()).toBe('playing');
     expect(w.host.status.get()).toBe('playing');
+  });
+
+  it.each(['guest', 'host'] as const)(
+    'a %s whose phone was locked notices the dead connection on waking, not 15 s later',
+    async (who) => {
+      const w = await playing();
+      const socket = w.relay.sockets[who === 'host' ? 0 : 1];
+      if (socket === undefined) throw new Error('no socket');
+      socket.dead = true;
+      w[who].wake();
+      w.tick(4_100);
+      expect(w.relay.sockets.length).toBeGreaterThanOrEqual(2);
+      w.tick(6_000);
+      expect(w.relay.sockets.length).toBeGreaterThanOrEqual(3);
+      expect([w.host.status.get(), w.guest.status.get()]).toEqual(['playing', 'playing']);
+      expect(w.guest.connection.get()).toBe('ok');
+    },
+  );
+
+  it('waking with a good connection changes nothing', async () => {
+    const w = await playing();
+    w.host.wake();
+    w.guest.wake();
+    w.tick(20_000);
+    expect(w.relay.sockets).toHaveLength(2);
+    expect(w.guest.status.get()).toBe('playing');
+  });
+
+  it('a player whose app was closed waits for a host who is just coming back', async () => {
+    const w = await playing();
+    const seat = w.guest.rejoinRecord;
+    if (seat === null) throw new Error('no seat');
+    w.relay.sockets[0]?.cut(1006);
+    w.relay.flush();
+    await w.guest.leave(); // nobody hears it
+    const back = w.join('Ben', { sessionId: seat.sessionId, seatToken: seat.seatToken });
+    expect(back.status.get()).toBe('joining');
+    w.tick(8_000);
+    expect(back.status.get()).toBe('playing');
   });
 
   it('without the secret of a seat nobody gets into a running game', async () => {

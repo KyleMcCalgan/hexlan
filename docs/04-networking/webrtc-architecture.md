@@ -61,6 +61,8 @@ stateDiagram-v2
 
 The transport reports a simplified state to the session layer: `connecting | open | unstable | closed`. **There is no "reconnecting" state at the transport layer**: only ICE's own transient recovery (`disconnected → connected`) is automatic; `failed` is terminal (F-01).
 
+**Exception while joining (D-124):** until the channel has opened once, `failed` and `disconnected` do not end the link of the joining side. Its browser starts checking when it gets the OFFER and gives up after 15 s, while a person is still carrying the ANSWER to the host. The link offers the host's candidates again with a new foundation (the browser ignores one it knows), which starts the checks again, for at most 120 s.
+
 ICE restart (`restartIce()`) needs a signalling channel, which does not exist after a failure; do **not** attempt it. Document-only exception: while the channel is still open but ICE reports `disconnected`, the app-level heartbeat decides health, not ICE.
 
 ## Gathering strategy (non-trickle)
@@ -121,7 +123,7 @@ Notes: priorities are recomputed from candidate order using the standard formula
 
 ### PeerLink (S1-M2, part 2)
 
-`src/transport/webrtc/peer-link.ts` is the WebRTC `Transport`. The browser APIs come in through small interfaces (`PeerConnectionLike`, `DataChannelLike`, `Timers`), so it is unit-tested with fakes. It follows this document: no ICE servers, `max-bundle`, a negotiated reliable ordered channel with id 0, non-trickle gathering (finish when complete, 2 s after the first candidate, or 5 s at most), a 15 s connect timeout, and ICE `disconnected` shown as `unstable` and closed after 10 s. `failed` is terminal; no `restartIce()`. A link with no usable candidate, or an SDP outside the compact codec, is refused with an error (the deflated-SDP fallback is not built).
+`src/transport/webrtc/peer-link.ts` is the WebRTC `Transport`. The browser APIs come in through small interfaces (`PeerConnectionLike`, `DataChannelLike`, `Timers`), so it is unit-tested with fakes. It follows this document: no ICE servers, `max-bundle`, a negotiated reliable ordered channel with id 0, non-trickle gathering (finish when complete, 2 s after the first candidate, or 5 s at most), a 15 s connect timeout, and ICE `disconnected` shown as `unstable` and closed after 10 s. `failed` is terminal once the channel has been open (see the exception while joining); no `restartIce()`. A link with no usable candidate, or an SDP outside the compact codec, is refused with an error (the deflated-SDP fallback is not built).
 
 Evidence level: unit tests with fakes, and `tests/e2e/webrtc.spec.ts`, which runs two real `RTCPeerConnection`s **in one page on one machine** through the codec and the text form (offer, answer, channel open, a 16 KiB message, close). That is desktop evidence only. **No phone, hotspot or Wi-Fi result exists**, so networking stays PROPOSED/RECOMMENDED (AGENTS.md rule 2).
 

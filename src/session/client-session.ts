@@ -84,11 +84,17 @@ export interface JoinRoomOptions extends Omit<JoinOptions, 'offerText'> {
 /** A link of either kind: a paired one can report, one through the relay knows what went wrong. */
 type Link = Transport & {
   report?(): string[];
+  probe?(): void;
   readonly problem?: RelayProblem | null;
 };
 
 /** After this long away the phone stops trying by itself. The seat can still be taken back. */
 const GIVE_UP_MS = 30 * 60_000;
+/**
+ * How often a room is tried before a player who is joining is told that it does not work. A phone that has just been
+ * unlocked often needs a moment to find its network, and a host who dropped out is back a little later.
+ */
+const JOIN_ATTEMPTS = 4;
 const RESYNC_MIN_GAP_MS = 2_000;
 const MAX_EVENT_LOG = 200;
 
@@ -117,7 +123,7 @@ export class ClientSession implements GameSession {
   private lastEmoteAt = -Infinity;
   /** What the connection did, for the screen that says it failed. */
   connectionReport(): string[] {
-    return this.link.report?.() ?? [];
+    return [...this.earlier, ...(this.link.report?.() ?? [])];
   }
 
   /** The text of the ANSWER to show to the host (a QR or to copy). */
@@ -134,6 +140,10 @@ export class ClientSession implements GameSession {
   private offs: (() => void)[] = [];
   /** Online: when the link was lost, and the attempts to come back since then. Null while connected. */
   private away: { since: number; attempt: number; timer: unknown } | null = null;
+  /** Online, before there is a seat: the attempts so far, and the wait for the next one. */
+  private joinAttempts = 1;
+  private joinTimer: unknown = null;
+  private readonly earlier: string[] = [];
   private statics: GameStatics | null = null;
   private version = -1;
   private lastResyncAt = -RESYNC_MIN_GAP_MS;
@@ -233,7 +243,11 @@ export class ClientSession implements GameSession {
   wake(): void {
     if (this.away !== null) {
       if (this.away.timer !== null) this.tryAgain();
-    } else this.checkHost();
+    } else if (this.joinTimer !== null) this.joinAgain();
+    else {
+      this.checkHost();
+      this.link.probe?.();
+    }
   }
 
   /** What the app stores to rejoin later (in-game reconnect, S1-M7). Null until WELCOME. */
@@ -361,10 +375,34 @@ export class ClientSession implements GameSession {
     if (status === 'closed') return;
     // Trying again does not bring the allowance of today back.
     if (problem === 'spent') this.finish({ kind: 'online', problem });
-    else if (status === 'joining')
+    else if (status === 'joining' && this.canJoinAgain(problem)) {
+      this.earlier.push(...(this.link.report?.() ?? []));
+      this.unlink();
+      this.joinTimer = this.deps.timers.setTimeout(
+        () => {
+          this.joinAgain();
+        },
+        retryDelay(this.joinAttempts++ - 1),
+      );
+    } else if (status === 'joining')
       this.finish(problem === null ? { kind: 'connection_failed' } : { kind: 'online', problem });
     else if (this.room === null || status === 'ended') this.finish({ kind: 'host_lost' });
     else this.comeBack();
+  }
+
+  /** A wrong code stays wrong; no network, or for somebody with a seat a host who is away, may pass. */
+  private canJoinAgain(problem: RelayProblem | null): boolean {
+    const passing =
+      problem === 'unreachable' || (problem === 'host_away' && this.rejoin !== undefined);
+    return this.room !== null && passing && this.joinAttempts < JOIN_ATTEMPTS;
+  }
+
+  private joinAgain(): void {
+    if (this.room === null) return;
+    this.deps.timers.clearTimeout(this.joinTimer);
+    this.joinTimer = null;
+    this.link = this.room.connect();
+    this.follow();
   }
 
   /** Online the way back needs nobody's help: wait a little, connect again and show the seat's token. */
@@ -642,6 +680,8 @@ export class ClientSession implements GameSession {
     if (this.status.get() === 'closed') return;
     if (this.away !== null) this.deps.timers.clearTimeout(this.away.timer);
     this.away = null;
+    if (this.joinTimer !== null) this.deps.timers.clearTimeout(this.joinTimer);
+    this.joinTimer = null;
     for (const id of [...this.pending.keys()]) this.settle(id, { ok: false, reason: 'CLOSED' });
     if (this.watchdog !== null) this.deps.timers.clearInterval(this.watchdog);
     this.watchdog = null;

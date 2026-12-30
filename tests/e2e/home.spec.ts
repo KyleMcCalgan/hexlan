@@ -285,3 +285,20 @@ test('stands still with reduced motion, and turns at once', async ({ browser }) 
   expect(await moving()).toBe(0);
   await context.close();
 });
+
+test('the name of a card fills it, also where buttons start with other rules', async ({ page }) => {
+  await open(page);
+  // Safari before iOS 18 has this in its own style sheet (PF-30). `theme` is the first layer, so everything beats it.
+  await page.evaluate(() => {
+    const old = new CSSStyleSheet();
+    old.replaceSync('@layer theme { button { align-items: flex-start } }');
+    document.adoptedStyleSheets = [old];
+  });
+  for (const card of [playCard(page), mapsCard(page), replaysCard(page)]) {
+    const [inner, plate] = await card.evaluate((el) => [
+      el.clientWidth,
+      el.querySelector<HTMLElement>('.home-plate')?.offsetWidth ?? 0,
+    ]);
+    expect(plate).toBe(inner);
+  }
+});

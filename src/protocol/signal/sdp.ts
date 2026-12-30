@@ -103,6 +103,11 @@ function address(c: SignalCandidate): string {
   return c.kind === 'ipv4' || c.kind === 'ipv6' ? c.ip : `${c.uuid}.local`;
 }
 
+/** One candidate as browsers write it. The foundation is what makes it a new one to them. */
+export function candidateLine(c: SignalCandidate, index: number, foundation = index): string {
+  return `candidate:${foundation} 1 udp ${candidatePriority(index)} ${address(c)} ${c.port} typ host generation 0`;
+}
+
 /** Builds the SDP for `setRemoteDescription`. An offer is `actpass`, an answer is `active`. */
 export function buildSdp(p: SignalPayload): string {
   const lines = [
@@ -121,10 +126,7 @@ export function buildSdp(p: SignalPayload): string {
     'a=mid:0',
     'a=sctp-port:5000',
     'a=max-message-size:262144',
-    ...p.candidates.map(
-      (c, i) =>
-        `a=candidate:${i} 1 udp ${candidatePriority(i)} ${address(c)} ${c.port} typ host generation 0`,
-    ),
+    ...p.candidates.map((c, i) => `a=${candidateLine(c, i)}`),
   ];
   return `${lines.join('\r\n')}\r\n`;
 }
