@@ -137,9 +137,10 @@ async function runSlowAnswer(waitMs: number): Promise<string[]> {
     await host.createOffer({ pairingId: 0x1badcafe, seatHint: 1, rejoin: false }),
     'createOffer',
   );
-  const candidates = offer.candidates.map((c) =>
-    c.kind === 'ipv4' ? { ...c, ip: c.ip.replace(/\d+$/, '253'), port: 50_009 } : c,
-  );
+  // No IPv6: it would be a second way in.
+  const candidates = offer.candidates
+    .filter((c) => c.kind === 'ipv4')
+    .map((c) => ({ ...c, ip: c.ip.replace(/\d+$/, '253'), port: 50_009 }));
   const answer = unwrap(await client.acceptOffer({ ...offer, candidates }), 'acceptOffer');
   await new Promise((done) => window.setTimeout(done, waitMs));
   if (client.state !== 'connecting') return client.report();

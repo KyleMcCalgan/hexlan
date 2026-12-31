@@ -48,7 +48,7 @@ For n = 3: 71 + 21 + 2 = **94 bytes**. Matches the measurement.
 | 4 | tcp: reserved (0 = udp) |
 | 5-7 | reserved (0) |
 
-IPv6 and mDNS entries are allowed but optional; the encoder prefers up to three IPv4 candidates. Order of the candidate list is the preference order; candidate priorities are rebuilt from the order.
+IPv6 and mDNS entries are allowed but optional; the encoder prefers up to three IPv4 candidates, and adds one IPv6 address when there are at most two (D-126; 106 bytes with two IPv4, or 118 with Firefox's longer keys). Order of the candidate list is the preference order; candidate priorities are rebuilt from the order.
 
 ## Encoding rules
 

@@ -150,6 +150,11 @@ export class PeerLink implements SignalingLink {
     return lines;
   }
 
+  unheard(): boolean {
+    const [sent, answered, heard] = this.traffic();
+    return !this.opened && sent > 0 && answered + heard === 0;
+  }
+
   /** Host side: builds the OFFER payload to show as a QR or text. */
   async createOffer(options: OfferOptions): Promise<Result<SignalPayload, LinkError>> {
     if (this.phase !== 'new') return err({ kind: 'wrong_state', state: this.phase });

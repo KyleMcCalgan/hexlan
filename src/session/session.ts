@@ -43,6 +43,8 @@ export type CloseReason =
   | { kind: 'host_lost' }
   | { kind: 'rejected'; code: RejectCode }
   | { kind: 'connection_failed' }
+  /** Nothing came from the other device: the network keeps them apart, or they are on different ones. */
+  | { kind: 'unheard' }
   /** Online play (ADR-014) did not work. */
   | { kind: 'online'; problem: RelayProblem }
   | { kind: 'bad_pairing'; detail: string };

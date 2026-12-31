@@ -5,6 +5,7 @@ import {
   MAX_COMPACT_BYTES,
   buildSdp,
   chooseCandidates,
+  candidateRoom,
   confirmationCode,
   crc16,
   decodeCompact,
@@ -271,6 +272,11 @@ const chromeOffer = [
   '',
 ].join('\r\n');
 
+const CHROME_CANDIDATES = [
+  { kind: 'ipv4', ip: '192.168.1.20', port: 54321 },
+  { kind: 'ipv6', ip: 'fd00::1234', port: 50000 },
+];
+
 describe('SDP', () => {
   it('rebuilds an SDP that parses back to the same fields', () => {
     const p = offer();
@@ -308,7 +314,7 @@ describe('SDP', () => {
     const noSrflx = chromeOffer.replace(/a=candidate:4[^\r]*\r\n/, '');
     const r = parseSdp(noSrflx);
     expect(r.ok && r.value.ufrag).toBe('Ab3d');
-    expect(r.ok && r.value.candidates).toEqual([{ kind: 'ipv4', ip: '192.168.1.20', port: 54321 }]);
+    expect(r.ok && r.value.candidates).toEqual(CHROME_CANDIDATES);
   });
 
   it('leaves out the TCP candidates Chrome lists beside the UDP ones', () => {
@@ -316,7 +322,7 @@ describe('SDP', () => {
     const tcp =
       'a=candidate:9 1 tcp 1518280447 192.168.1.20 9 typ host tcptype active generation 0\r\n';
     const r = parseSdp(`${base}${tcp}`);
-    expect(r.ok && r.value.candidates).toEqual([{ kind: 'ipv4', ip: '192.168.1.20', port: 54321 }]);
+    expect(r.ok && r.value.candidates).toEqual(CHROME_CANDIDATES);
   });
 
   it('asks for the fallback when it meets something it cannot carry', () => {
@@ -349,7 +355,17 @@ describe('SDP', () => {
     ]);
     expect(chooseCandidates([v4('169.254.1.1')]).length).toBe(1);
     const v6 = { kind: 'ipv6' as const, ip: 'fd00:0:0:0:0:0:0:1', port: 1 };
-    expect(chooseCandidates([v6, v4('10.0.0.1')])).toEqual([v4('10.0.0.1')]);
+    // IPv6 as a second way, as long as there is room.
+    const [a, b, c] = [v4('10.0.0.1'), v4('10.0.0.2'), v4('10.0.0.3')];
+    expect(chooseCandidates([v6, a, v6, b])).toEqual([a, b, v6]);
+    expect(chooseCandidates([v6, a, b, c])).toEqual([a, b, c]);
+    // A VPN's own address does not take the place of the Wi-Fi's.
+    const wide = { ...v6, ip: '2001:db8:0:0:0:0:0:1' };
+    expect(chooseCandidates([v6, wide, a])).toEqual([a, wide]);
+    expect(chooseCandidates([{ ...v6, ip: 'fe80::1' }, a])).toEqual([a]);
+    // A phone's address on the mobile network is no use to the phone beside it (an Android, 2026-12-31).
+    expect(chooseCandidates([v4('55.1.2.3'), v4('100.64.0.1'), a])).toEqual([a]);
+    expect(chooseCandidates([v4('172.32.0.1')])).toEqual([v4('172.32.0.1')]);
     expect(chooseCandidates([v6])).toEqual([v6]);
     const m = (n: number) => ({
       kind: 'mdns' as const,
@@ -357,6 +373,25 @@ describe('SDP', () => {
       port: 1,
     });
     expect(chooseCandidates([m(1), m(2), m(3)])).toEqual([m(1), m(2)]);
+    expect(chooseCandidates([m(1), a])).toEqual([a]);
+  });
+
+  it('always fits in a code, also with the longest keys a browser makes', async () => {
+    const port = fc.integer({ min: 1, max: 65535 });
+    const byte = fc.integer({ min: 0, max: 255 });
+    const v4 = fc
+      .tuple(fc.constantFrom('10.0', '192.168', '169.254', '55.1'), byte, byte, port)
+      .map(([net, x, y, p]) => ({ kind: 'ipv4' as const, ip: `${net}.${x}.${y}`, port: p }));
+    const v6 = port.map((p) => ({ kind: 'ipv6' as const, ip: '2001:db8:0:0:0:0:0:1', port: p }));
+    await fc.assert(
+      fc.property(fc.array(fc.oneof(v4, v6), { maxLength: 8 }), (all) => {
+        // Firefox: 8 and 32 characters.
+        const [ufrag, pwd] = ['a'.repeat(8), 'b'.repeat(32)];
+        const candidates = chooseCandidates(all, candidateRoom(ufrag, pwd));
+        expect(candidates.length > 0).toBe(all.length > 0);
+        expect(bytesOf(offer({ ufrag, pwd, candidates })).length).toBeLessThanOrEqual(120);
+      }),
+    );
   });
 });
 

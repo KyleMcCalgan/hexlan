@@ -938,7 +938,8 @@ export class HostSession implements GameSession, HostControls {
     if (conn.closed) return;
     conn.closed = true;
     conn.history?.stop();
-    if (this.pairing?.conn === conn) this.failPairing('CONNECT_FAILED');
+    if (this.pairing?.conn === conn)
+      this.failPairing(this.pairing.link.unheard?.() === true ? 'UNHEARD' : 'CONNECT_FAILED');
     if (conn.helloTimer !== null) this.deps.timers.clearTimeout(conn.helloTimer);
     for (const off of conn.offs) off();
     conn.link.close();

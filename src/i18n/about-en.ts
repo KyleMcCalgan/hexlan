@@ -15,6 +15,14 @@ export const aboutEn = {
     'Phones with an older version cannot join. Update them all before you play together.',
   together: 'Plays together with version {version}, so nobody has to update first.',
 
+  '0.9.3.title': 'A second way to connect',
+  '0.9.3.ways':
+    'Phones in one room also try their newer kind of address (IPv6), in case the usual one gets no answer.',
+  '0.9.3.mobile':
+    'The code leaves out addresses of the mobile network, which are no use in one room.',
+  '0.9.3.advice':
+    'When two phones cannot reach each other, the app says what to do: the same Wi-Fi, a hotspot, or online.',
+
   '0.9.2.title': 'Clearer connections',
   '0.9.2.camera':
     'The camera stays on until two phones are connected, because an iPhone can cut the connection without it.',

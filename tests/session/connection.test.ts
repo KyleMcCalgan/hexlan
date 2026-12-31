@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { RULES_VERSION, presetConfig } from '../../src/engine';
 import {
   HEARTBEAT_MS,
@@ -12,7 +12,7 @@ import {
   type MessageBody,
 } from '../../src/protocol';
 import { ClientSession } from '../../src/session';
-import { OFFER_TTL_MS, type MemoryLink } from '../../src/transport';
+import { MemoryLink, OFFER_TTL_MS } from '../../src/transport';
 import { newTable, type Table } from '../kit/session-kit';
 
 /** A hand-driven client end, to send things a well-behaved ClientSession never would. */
@@ -295,6 +295,25 @@ describe('heartbeat and loss', () => {
     await p.handle.submitAnswer(joined.session.answerText);
     (joined.session as unknown as { link: MemoryLink }).link.close();
     expect(joined.session.closeReason.get()).toEqual({ kind: 'connection_failed' });
+  });
+
+  it('says on both phones when nothing at all came from the other one', async () => {
+    const t = await newTable();
+    const p = await t.host.addPlayer();
+    if (!p.ok) throw new Error('no pairing');
+    const joined = await ClientSession.join(t.deps, { offerText: p.handle.offerText, name: 'Bo' });
+    if (!joined.ok) throw new Error('join');
+    const unheard = vi.fn(() => true);
+    Object.assign(MemoryLink.prototype, { unheard });
+    try {
+      await p.handle.submitAnswer(joined.session.answerText);
+      (joined.session as unknown as { link: MemoryLink }).link.close();
+      t.network.flush();
+      expect(joined.session.closeReason.get()).toEqual({ kind: 'unheard' });
+      expect(p.handle.failure.get()).toBe('UNHEARD');
+    } finally {
+      Reflect.deleteProperty(MemoryLink.prototype, 'unheard');
+    }
   });
 
   it('closed sessions refuse further requests', async () => {

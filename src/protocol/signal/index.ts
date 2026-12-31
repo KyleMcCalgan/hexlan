@@ -7,6 +7,7 @@ import type { SignalError, SignalPayload } from './types';
 export { crc16 } from './crc16';
 export {
   MAX_COMPACT_BYTES,
+  candidateRoom,
   SIGNAL_MAGIC,
   SIGNAL_VERSION,
   decodeCompact,

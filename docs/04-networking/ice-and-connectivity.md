@@ -15,7 +15,7 @@ Each side lists its own IP addresses and ports (host candidates), sends them thr
 | # | Scenario | Expected | Notes |
 |---|---|---|---|
 | N1 | All phones on one home or venue Wi-Fi router (no isolation) | Works | Typical |
-| N2 | Router with **client/AP isolation** (guest Wi-Fi, some cafes, hotel Wi-Fi) | **Fails**: devices cannot see each other | Not fixable in the app; detect and suggest a hotspot |
+| N2 | Router with **client/AP isolation** (guest Wi-Fi, some cafes, hotel Wi-Fi) | **Fails**: devices cannot see each other | Not fixable in the app. When checks were sent and nothing came back, both phones suggest the same Wi-Fi, a hotspot or online play (D-126) |
 | N3 | **Android** phone hotspot, others joined to it | Probably works; host on the hotspot owner is the lowest-risk case | PoC; E-06 reports a case where the AP interface was invisible to native WebRTC |
 | N4 | **iPhone** Personal Hotspot, others joined | Probably works; limited clients; iPhone as host or client | PoC; E-05 (about 5 clients, low confidence) |
 | N5 | Hotspot owner is a **client**, not the host | Works in principle; the hotspot owner's interface address must appear among its candidates | PoC; the single most important test |
@@ -52,8 +52,8 @@ A phone that locks its screen or switches app may suspend network sockets; on iO
 ## Candidate filtering rules
 
 1. Keep UDP host candidates only.
-2. Prefer IPv4 private ranges (192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12) over link-local (169.254/16).
-3. Include IPv6 only if no IPv4 or the payload has room (flag bit set).
+2. Prefer IPv4 private ranges (192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12) over link-local (169.254/16). When there is a private address, leave out public ones: on a phone they belong to the mobile network (D-126).
+3. Include IPv6 if there is no IPv4 (at most two), or **one** address as a second way when there are at most two IPv4 (D-126; flag bit set). Never link-local IPv6 beside IPv4, and addresses from fc00::/7 last, because a VPN often has one.
 4. Remove loopback, unspecified, and docker/VPN-like patterns when detectable (e.g. 10.8.x tunnels is **not** safe to guess; do not filter by guesswork, only by type and range).
 5. Cap at 3 (default) so the QR stays at version 6; if more than 3 distinct private IPv4 addresses exist, keep those sharing a /24 with the other side's candidates once known (not at OFFER time) or order by interface type (Wi-Fi first) if the platform exposes it; otherwise keep the first three by priority.
 

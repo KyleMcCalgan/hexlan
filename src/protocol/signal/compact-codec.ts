@@ -13,6 +13,12 @@ export const SIGNAL_VERSION = 1;
 export const MAX_COMPACT_BYTES = 120;
 /** Smallest valid payload: 8 header + 2 ufrag + 2 pwd + 32 fingerprint + 1 count + 2 crc, with one-character credentials and no candidates. */
 const MIN_BYTES = 47;
+
+/** The bytes left for candidates beside these credentials: an IPv4 entry takes 7, an IPv6 or mDNS entry 19. */
+export function candidateRoom(ufrag: string, pwd: string): number {
+  return MAX_COMPACT_BYTES - (MIN_BYTES - 2) - ufrag.length - pwd.length;
+}
+
 const MAX_DECODE_BYTES = 140;
 const MAX_CANDIDATES = 6;
 

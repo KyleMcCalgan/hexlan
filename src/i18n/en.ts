@@ -131,6 +131,8 @@ export const en = {
   'closed.version':
     'This phone and the host have different versions of the app. Update both, then try again.',
   'closed.connection_failed': 'Could not connect to the host.',
+  'closed.unheard':
+    'These two phones cannot reach each other on this network. Check that both use the same Wi-Fi, with no VPN on. If they do, switch on the hotspot of one phone and let the other join it, or play online.',
   'closed.bad_pairing': 'The pairing did not work ({reason}).',
   'closed.home': 'Back to the home screen',
   'closed.title': 'Connection lost',
@@ -166,7 +168,7 @@ export const en = {
   'join.answerText': 'Text form of the code',
   'join.waiting': 'Waiting for the host to connect...',
   'join.slow':
-    "Not connected yet. If the host's phone shows an error, cancel here and scan the host's new code.",
+    "Not connected yet. If the host's phone shows an error, cancel here and scan the host's new code. Does it fail again? Then use the hotspot of one of the phones.",
   'join.failed': 'Could not join ({reason}).',
 
   'scan.looking': 'Hold the code in the picture.',

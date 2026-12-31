@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { chromium, expect, test, type Page } from '@playwright/test';
 import { inRules, pickStyle } from './support/rules';
 import { pair } from './support/two-players';
 import { enterName, hostGame, joinGame, openPlay, playCard } from './support/home';
@@ -184,6 +184,51 @@ test('scanning goes on by itself: no tap between showing the host code and the l
   await expect(host.getByTestId('seat-s1')).toContainText('Not ready');
   await host.context().close();
   await guest.context().close();
+});
+
+// Two phones on a network that keeps them apart (PF-30): the guest never learns where the host is, and is
+// gone before the host tries.
+test('a host who hears nothing at all is told what to do', async ({ baseURL }, info) => {
+  test.skip(info.project.name !== 'chromium', 'uses Chromium camera flags');
+  test.setTimeout(90_000);
+  // With a camera the browser shows real addresses, which can be tried after the guest has gone.
+  const browser = await chromium.launch({
+    channel: 'chromium',
+    args: ['--use-fake-device-for-media-stream'],
+  });
+  const context = await browser.newContext({
+    ...(baseURL === undefined ? {} : { baseURL }),
+    permissions: ['camera'],
+    viewport: { width: 360, height: 640 },
+  });
+  const [host, guest] = [await context.newPage(), await context.newPage()];
+  await guest.addInitScript(() => {
+    const prototype = RTCPeerConnection.prototype;
+    const original = Reflect.get(prototype, 'setRemoteDescription') as (d: object) => Promise<void>;
+    Reflect.set(prototype, 'setRemoteDescription', function (this: unknown, d: { sdp: string }) {
+      return original.apply(this, [{ ...d, sdp: d.sdp.replace(/a=candidate:.*\r\n/g, '') }]);
+    });
+  });
+  await host.goto('./');
+  await hostGame(host, 'Ana');
+  await host.getByRole('button', { name: 'Add a player' }).click();
+  await host.getByText('Use text instead').click();
+  const offer = await host.getByTestId('code-text').inputValue();
+  await guest.goto('./');
+  await joinGame(guest, 'Ben');
+  await pasteCode(guest, 'offer-input', offer);
+  await guest.getByText('Send it as text instead').click();
+  const answer = await guest.getByTestId('code-text').inputValue();
+  await guest.close();
+  await host.bringToFront();
+  await host.getByTestId('answer-input').fill(answer);
+  await expect(host.getByRole('alert')).toContainText('cannot reach each other', {
+    timeout: 25_000,
+  });
+  await expect(host.getByTestId('connection-report')).toContainText('0 answered, 0 heard');
+  await expect(host.getByRole('button', { name: 'Try again' })).toBeInViewport();
+  if (process.env.SHOT !== undefined) await host.screenshot({ path: process.env.SHOT });
+  await browser.close();
 });
 
 test('a client sees the host close the lobby', async ({ browser }, info) => {

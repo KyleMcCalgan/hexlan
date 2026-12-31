@@ -262,11 +262,13 @@ describe('PeerLink state and timeouts', () => {
     await settle(3000);
     expect(joining.report().join('\n')).toContain('60 sent, 0 answered, 0 heard');
     expect(joining.report().at(-1)).toContain('nothing has come back');
+    expect(joining.unheard()).toBe(true);
     // The host is trying, so waiting two minutes is no use.
     stats = [{ type: 'candidate-pair', id: 'b', requestsSent: 5, requestsReceived: 4 }];
     await settle(25_000);
     expect(joining.state).toBe('closed');
     expect(joining.report().at(-1)).toContain('the other device reaches this one');
+    expect(joining.unheard()).toBe(false);
     client.close();
   });
 

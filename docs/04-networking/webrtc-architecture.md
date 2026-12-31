@@ -70,7 +70,7 @@ ICE restart (`restartIce()`) needs a signalling channel, which does not exist af
 1. Create the offer (or answer) and `setLocalDescription`.
 2. Collect `icecandidate` events; finish on `iceGatheringState === 'complete'` **or** 2 seconds after the first candidate, whichever first, with a 5 s hard cap.
 3. Read `pc.localDescription` and extract `ice-ufrag`, `ice-pwd`, `fingerprint` and all candidates.
-4. Filter: keep IPv4 host candidates on private ranges (10/8, 172.16/12, 192.168/16, 169.254/16 with low priority) first; keep IPv6 link-local or ULA only if no IPv4; drop loopback and VPN-like interface addresses when identifiable; cap at **3** candidates to keep the QR at version 6.
+4. Filter: keep IPv4 host candidates on private ranges (10/8, 172.16/12, 192.168/16, 169.254/16 with low priority) first; leave out public IPv4 when there is a private one; add one IPv6 address when there are at most two IPv4 (D-126, [rules](ice-and-connectivity.md#candidate-filtering-rules)); drop loopback and VPN-like interface addresses when identifiable; cap at **3** candidates to keep the QR at version 6.
 5. Encode.
 
 ## Pairing mode (camera active)

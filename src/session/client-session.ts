@@ -84,6 +84,7 @@ export interface JoinRoomOptions extends Omit<JoinOptions, 'offerText'> {
 /** A link of either kind: a paired one can report, one through the relay knows what went wrong. */
 type Link = Transport & {
   report?(): string[];
+  unheard?(): boolean;
   probe?(): void;
   readonly problem?: RelayProblem | null;
 };
@@ -384,8 +385,9 @@ export class ClientSession implements GameSession {
         },
         retryDelay(this.joinAttempts++ - 1),
       );
-    } else if (status === 'joining')
-      this.finish(problem === null ? { kind: 'connection_failed' } : { kind: 'online', problem });
+    } else if (status === 'joining' && problem !== null) this.finish({ kind: 'online', problem });
+    else if (status === 'joining')
+      this.finish({ kind: this.link.unheard?.() === true ? 'unheard' : 'connection_failed' });
     else if (this.room === null || status === 'ended') this.finish({ kind: 'host_lost' });
     else this.comeBack();
   }

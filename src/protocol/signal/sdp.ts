@@ -1,4 +1,5 @@
 import { err, ok, type Result } from '../result';
+import { candidateRoom } from './compact-codec';
 import type { SignalCandidate, SignalError, SignalPayload } from './types';
 
 /**
@@ -52,7 +53,8 @@ export function parseSdp(sdp: string): Result<SdpFields, SignalError> {
   }
   if (ufrag === null || pwd === null) return unsupported('missing ice credentials');
   if (fingerprint === null) return unsupported('missing fingerprint');
-  return ok({ ufrag, pwd, fingerprint, candidates: chooseCandidates(candidates) });
+  const chosen = chooseCandidates(candidates, candidateRoom(ufrag, pwd));
+  return ok({ ufrag, pwd, fingerprint, candidates: chosen });
 }
 
 function candidateFrom(address: string, port: number): SignalCandidate | null {
@@ -73,21 +75,37 @@ function isLinkLocal(c: SignalCandidate): boolean {
   return c.kind === 'ipv4' && c.ip.startsWith('169.254.');
 }
 
+function isPrivate(c: SignalCandidate): boolean {
+  return c.kind === 'ipv4' && /^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(c.ip);
+}
+
 /**
- * Candidate filter (webrtc-architecture, "Gathering strategy"): drop loopback; prefer private IPv4
- * (link-local last); use IPv6 or mDNS only when no IPv4 exists; cap at three IPv4 (two IPv6 or mDNS) to keep the QR small.
+ * Candidate filter (ice-and-connectivity, "Candidate filtering rules"): drop loopback; private IPv4 first, and then
+ * no public one, which is the mobile network's; link-local last. One IPv6 address as a second way when there are at
+ * most two IPv4. Without IPv4, two IPv6 or mDNS. What does not fit in `room` bytes is left out: Firefox has long
+ * credentials.
  */
-export function chooseCandidates(all: SignalCandidate[]): SignalCandidate[] {
+export function chooseCandidates(all: SignalCandidate[], room = 38): SignalCandidate[] {
   const usable = all.filter(
     (c) =>
       !isLoopback(c) &&
       !(c.kind === 'ipv6' && /^fe80/i.test(c.ip) && all.some((o) => o.kind === 'ipv4')),
   );
   const v4 = usable.filter((c) => c.kind === 'ipv4');
-  const preferred = [...v4.filter((c) => !isLinkLocal(c)), ...v4.filter(isLinkLocal)];
-  const rest = usable.filter((c) => c.kind !== 'ipv4');
-  // Three IPv4 entries are 21 bytes; IPv6 and mDNS entries are 19 bytes each, so only two fit under the 120-byte limit.
-  return preferred.length > 0 ? preferred.slice(0, 3) : rest.slice(0, 2);
+  const routable = v4.filter((c) => !isLinkLocal(c));
+  const local = routable.filter(isPrivate);
+  const preferred = [...(local.length > 0 ? local : routable), ...v4.filter(isLinkLocal)].slice(
+    0,
+    3,
+  );
+  const others = usable.filter((c) => c.kind !== 'ipv4');
+  // An IPv6 address from fc00::/7 is often a VPN's.
+  const isUla = (c: SignalCandidate) => c.kind === 'ipv6' && /^f[cd]/i.test(c.ip);
+  const rest = [...others.filter((c) => !isUla(c)), ...others.filter(isUla)];
+  const second = preferred.length < 3 ? rest.filter((c) => c.kind === 'ipv6').slice(0, 1) : [];
+  const chosen = preferred.length === 0 ? rest.slice(0, 2) : [...preferred, ...second];
+  let left = room;
+  return chosen.filter((c) => (left -= c.kind === 'ipv4' ? 7 : 19) >= 0);
 }
 
 /** Candidate priority from its position (host type preference 126, then falling local preference). */

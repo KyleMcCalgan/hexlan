@@ -125,7 +125,9 @@ export function PairingSheet({ handle, who, onClose, onRetry }: PairingSheetProp
       {phase === 'failed' ? (
         <>
           <p role="alert" className="menu-notice">
-            {t('pair.failed', { reason: failure ?? 'unknown' })}
+            {failure === 'UNHEARD'
+              ? t('closed.unheard')
+              : t('pair.failed', { reason: failure ?? 'unknown' })}
           </p>
           <Button variant="primary" large onClick={onRetry}>
             {t('pair.tryAgain')}

@@ -75,4 +75,6 @@ export interface SignalingLink extends Transport {
    * (REQ-NET-17). Local network addresses only; no keys or passwords. Readable after close.
    */
   report?(): string[];
+  /** True when this device has tried and nothing at all has come from the other one. Readable after close. */
+  unheard?(): boolean;
 }

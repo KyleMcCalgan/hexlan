@@ -332,6 +332,17 @@ To try on phones:
 
 **Second test (owner, 2026-12-30, 0.9.1 on a test address):** an Android phone and the same iPhone still do not connect in one room, while other pairs connect at once. Only the host showed an error. So the slow scan was a fault, but not the only one. The camera now stays on until the phones are connected, which is a guess at the cause, and both phones show a report that says whether they heard each other (D-125, 0.9.2). Cause open.
 
+**Third test (owner, 2026-12-31, 0.9.2):** the Android phone as host and the iPhone in a Safari tab still do not connect. The owner says that it worked once earlier the same day on the test address, and then no longer on either address. The reports of both phones:
+
+| Phone | Private address found | Checks sent | Answered | Heard |
+|---|---|---|---|---|
+| Android (host) | yes | 226 | 0 | 0 |
+| iPhone | yes, in the same range | 493 | 0 | 0 |
+
+So the codes, the camera and the addresses are fine, and nothing gets from one phone to the other in either direction. That points at the network between them (a router that keeps devices apart, always or between its bands) or a VPN on one of them. **Not proven:** a laptop on the same Wi-Fi got no reply from the iPhone either, but that laptop has a VPN with a route of its own, and a sleeping iPhone does not reply. 0.9.3 tries a second address and gives advice (D-126). Cause open.
+
+**The test that decides it:** both phones on the hotspot of one of them, without Wi-Fi. If that connects, it is the Wi-Fi; if not, it is a phone or the app.
+
 To try on the iPhone, after updating:
 
 1. **In one room,** the iPhone joins a laptop, and once more with 30 seconds before the laptop scans the answer. Then the other way round, with the iPhone as host. If it fails, a picture of the connection report on **both** devices.
