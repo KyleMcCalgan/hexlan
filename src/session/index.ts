@@ -68,8 +68,8 @@ export {
   computerRules,
   computerSeat,
 } from './computer';
-export { DAILY_POINTS, dailyOf, dayBefore, dayOf, fastWin, twistOf } from './daily';
-export type { Daily, DailyTwist } from './daily';
+export { DAILY_POINTS, dailyBoard, dailyOf, dayBefore, dayOf, fastWin, planOf } from './daily';
+export type { Daily, DailyPlan, DailyTwist } from './daily';
 export { loadOpponent } from './load-opponent';
 export type { Opponent } from './load-opponent';
 export type { Pace } from './computer';

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { memoryStorage, type AppStorage } from '../../src/persistence';
 import { COMPUTER_PLAYERS } from '../../src/session/computer';
-import { dayBefore, fastWin, twistOf } from '../../src/session';
+import { dayBefore, fastWin, planOf } from '../../src/session';
 import { countDaily, dailyGame } from '../../src/stores';
 import { gameId, gameRecord, pid } from '../kit/record-kit';
 import { parsers } from '../kit/storage-kit';
@@ -60,7 +60,7 @@ describe('counting the daily island', () => {
   });
 
   it('counts own turns, whoever went first, and gives the third star for a fast win', () => {
-    const limit = fastWin(twistOf(TODAY));
+    const limit = fastWin(planOf(TODAY));
     const first = (turns: number, winner = 0) =>
       dailyGame(gameRecord(1, [ME, BOT], winner, { turns }), TODAY);
     // Going first, the last of these turns is one's own.

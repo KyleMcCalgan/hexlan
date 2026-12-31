@@ -115,6 +115,11 @@
     height: auto;
     translate: -50% -50%;
   }
+  .daily-scene > .thumb {
+    width: 100%;
+    height: 100%;
+    padding: 3px;
+  }
   .daily-plate {
     display: flex;
     align-items: center;
@@ -259,7 +264,33 @@
     gap: 4px;
   }
 
-  /* A phone held sideways: the two groups next to each other, so that nothing has to scroll. */
+  /* Wider than high: the two groups next to each other, so that nothing has to scroll, on a tablet too. */
+  @media (orientation: landscape) and (min-width: 560px) {
+    .dialog:has(.play-ways),
+    .dialog:has(.daily-step) {
+      --dialog-width: 720px;
+    }
+    .play-ways {
+      display: grid;
+      align-items: start;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px 16px;
+    }
+    .daily-step {
+      display: grid;
+      align-items: center;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 14px;
+    }
+    .daily-step > :is(.daily-actions, .menu-notice) {
+      grid-column: 1 / -1;
+    }
+    .daily-side {
+      display: contents;
+    }
+  }
+
+  /* A phone held sideways: everything a little smaller besides. */
   @media (orientation: landscape) and (max-height: 540px) {
     .dialog:has(.play-ways),
     .dialog:has(.daily-step) {
@@ -271,12 +302,6 @@
       align-items: center;
       gap: 12px;
       white-space: nowrap;
-    }
-    .play-ways {
-      display: grid;
-      align-items: start;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
     }
     .play-ways > section {
       gap: 7px;
@@ -293,18 +318,6 @@
     }
     .btn.play-line {
       min-height: 48px;
-    }
-    .daily-step {
-      display: grid;
-      align-items: center;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px 14px;
-    }
-    .daily-step > :is(.daily-actions, .menu-notice) {
-      grid-column: 1 / -1;
-    }
-    .daily-side {
-      display: contents;
     }
     .daily-result {
       flex-flow: row wrap;
@@ -323,6 +336,13 @@
       justify-content: center;
       gap: 8px;
       text-align: left;
+    }
+    .daily-today p {
+      line-height: 1.25;
+    }
+    .daily-foe > svg {
+      width: 26px;
+      height: 26px;
     }
     /* The summary has them too, and the buttons are to be seen without scrolling. */
     .daily-result ~ .won-notes {

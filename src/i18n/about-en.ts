@@ -15,6 +15,13 @@ export const aboutEn = {
     'Phones with an older version cannot join. Update them all before you play together.',
   together: 'Plays together with version {version}, so nobody has to update first.',
 
+  '0.11.0.title': 'Islands of every shape',
+  '0.11.0.shapes':
+    'The daily island now comes as a ring, a star, an hourglass and more. Once in a while it is tiny, or really big.',
+  '0.11.0.rich':
+    'Some days are rich and poor: a lot of one resource, and only a little of another.',
+  '0.11.0.tablet': 'The Play window fits on a tablet held sideways, without scrolling.',
+
   '0.10.0.title': 'The daily island',
   '0.10.0.island':
     'A new island every day, the same for everybody: a short game against the computer, often with a rule of its own.',

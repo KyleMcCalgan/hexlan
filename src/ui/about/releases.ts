@@ -51,6 +51,18 @@ export interface Release {
 /** Every release, newest first. The first one is the app as it is built now (tests/ui/releases.test.ts). */
 export const RELEASES = [
   {
+    version: '0.11.0',
+    date: '2026-12-31',
+    protocol: 13,
+    rules: 3,
+    picture: 'map',
+    notes: [
+      { id: 'shapes', picture: 'map' },
+      { id: 'rich', picture: 'grain' },
+      { id: 'tablet', picture: 'check' },
+    ],
+  },
+  {
     version: '0.10.0',
     date: '2026-12-31',
     protocol: 13,

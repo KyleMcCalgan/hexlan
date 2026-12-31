@@ -204,6 +204,7 @@ test('the opponent window fits, can be used by keyboard and goes back a step', a
 
   for (const size of [
     { width: 640, height: 360 },
+    { width: 1024, height: 640 },
     { width: 360, height: 640 },
     { width: 1280, height: 800 },
   ]) {

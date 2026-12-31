@@ -19,6 +19,9 @@ export const SIZES = [
   { width: 640, height: 360 },
   { width: 844, height: 390 },
   { width: 1280, height: 800 },
+  // Tablets, less what the browser takes for itself.
+  { width: 1024, height: 640 },
+  { width: 820, height: 1080 },
 ];
 export const UPRIGHT = { width: 390, height: 844 };
 

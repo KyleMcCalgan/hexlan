@@ -50,6 +50,8 @@ Sizes compare the items with each other. "Same app needed" means every phone mus
 | [PF-29](#pf-29-a-hidden-game) | 2026-12-28 | A hidden one-tap flying game with a secret badge | Wish | DONE (D-123), to try on phones | Yes | Large | No |
 | [PF-30](#pf-30-first-test-on-an-iphone) | 2026-12-30 | On an iPhone: joining in one room fails, online play drops after a while, and the cards on the home screen look wrong | Bug | DONE (D-124), to check on the iPhone | Yes | Medium | No |
 | [PF-31](#pf-31-a-daily-island-and-a-calmer-play-window) | 2026-12-31 | An island of the day against the computer, with streaks, and a Play window that is less crowded | Wish | DONE (D-127), to try on phones | Yes | Large | No |
+| [PF-32](#pf-32-shapes-for-the-daily-island) | 2026-12-31 | Daily islands in different shapes, not too big, now and then a very small or very big one, and days that are rich in one thing and poor in another | Wish | DONE (D-128), to try on phones | Yes | Large | No |
+| [PF-33](#pf-33-the-play-window-scrolls-on-an-ipad) | 2026-12-31 | On an iPad held sideways one has to scroll down in the Play window | Bug | DONE (D-128), to check on the iPad | Yes, cause found | Small | No |
 
 **All seven were built on 2026-12-23 (D-090 to D-098).** What to try on phones stands with each item.
 
@@ -358,6 +360,16 @@ To try on the iPhone, after updating:
 The owner liked the idea of a daily island, and found the Play window more crowded with every new button. Chosen from sketches: everything on one page in two groups ("B"), the difficulty random and not rising through the week, days played and days won as separate streaks, a loss that does not end the first, and as many tries as one likes, with their number shown. Built as [D-127](decision-log.md); how it works is in [daily-island](../06-application-features/daily-island.md).
 
 **To try on phones:** one day with a win and one with a loss; the Share button; whether 10 points is the right length; whether a second try is too easy, because the island and most of the dice are the same.
+
+## PF-32 Shapes for the daily island
+
+The owner asked what makes a day special besides tiles and numbers, and wanted different layouts, not too big, with now and then a really big or small one as long as it can be won, and the "rich and poor" idea. Built as [D-128](decision-log.md). How the shapes did in simulated games is in [daily-island](../06-application-features/daily-island.md#simulated-games).
+
+**To try on phones:** whether the tiny island is fun and not only cramped; whether the big one takes too long.
+
+## PF-33 The Play window scrolls on an iPad
+
+**Cause:** the two groups stood side by side only on phones held sideways (at most 540 px high). A tablet held sideways is higher than that but not high enough for one column, once the browser has taken its share. **Now** every screen that is wider than high has two columns. The browser tests check 1024 x 640 and 820 x 1080 from now on. Not checked on the iPad itself.
 
 ## Related Documents
 

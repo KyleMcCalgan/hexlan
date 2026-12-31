@@ -78,7 +78,8 @@ export function runShard(options: RunOptions, shard: number, shards: number): Pa
       const swapped = index % 2 === 1;
       const a: Player = { id: 'a', make: BOTS[options.a] };
       const b: Player = { id: 'b', make: BOTS[options.b] };
-      const seed = seedOf(options.seed, pair);
+      const drawn = seedOf(options.seed, pair);
+      const seed = rules.seed?.(drawn) ?? drawn;
       const start = performance.now();
       const result = playGame({
         seed,

@@ -35,7 +35,7 @@ The types are in the [plan](../06-application-features/playing-against-the-compu
 | `SIM_GAMES` | Number of games. Every seed is played twice with the sides swapped, so luck and going first cancel out | see `tools/sim/options.ts` |
 | `SIM_A`, `SIM_B` | `simple`, `relaxed` or `sharp` | |
 | `SIM_SEED` | First seed. Tune on some seeds and judge on others | 1 |
-| `SIM_RULES` | A name from `tools/sim/rules.ts`, `standard` or `all` | `standard` |
+| `SIM_RULES` | Names from `tools/sim/rules.ts` with commas between them, `all`, or `daily` for the shapes and rules of the daily island | `standard` |
 | `SIM_TURNS` | Turn limit | 400 |
 | `SIM_CHECK` | 1: check the engine's invariants after every action | |
 | `SIM_WORKERS`, `SIM_OUT` | Processes; output folder (`.sim/`, ignored by git) | half the cores |

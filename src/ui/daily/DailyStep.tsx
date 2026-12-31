@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '@/i18n';
-import { createGame, dailyOf, fastWin, type Daily } from '@/session';
+import { dailyOf, fastWin } from '@/session';
 import {
   useDailyStore,
   useProfileStore,
@@ -12,28 +12,9 @@ import { Art } from '../art';
 import { Button } from '../components/Button';
 import { Waiting } from '../components/MenuPage';
 import { Portrait } from '../opponent/Portrait';
-import { ReplayPicture } from '../replays/ReplayPicture';
+import { DailyIsland } from './DailyIsland';
 import { ShareDay, Streaks } from './parts';
-import { shareText, triesLine, useDailyCount, useToday, wonLine } from './today';
-
-function Island({ daily }: { daily: Daily }) {
-  const game = useMemo(() => {
-    const { board } = createGame(daily.config, daily.seed, [
-      { id: 's0', name: 'A', colour: 'c1' },
-      { id: 's1', name: 'B', colour: 'c2' },
-    ]);
-    return {
-      players: [],
-      picture: {
-        hexes: Object.entries(board.hexes).map(([hex, h]): [string, string] => [hex, h.terrain]),
-        harbours: board.harbours.map((h) => h.edge),
-        roads: [],
-        buildings: [],
-      },
-    };
-  }, [daily]);
-  return <ReplayPicture game={game} />;
-}
+import { ruleOf, shareText, triesLine, useDailyCount, useToday, wonLine } from './today';
 
 /** The second step of the Play window for the daily island (D-127): what today brings, how it stands, and Play. */
 export function DailyStep({ name }: { name: string }) {
@@ -96,21 +77,25 @@ export function DailyStep({ name }: { name: string }) {
     });
 
   const text = shareText(date, count);
-  const goals = [t('daily.star1'), t('daily.star2'), t('daily.star3', { n: fastWin(daily.twist) })];
+  const rule = ruleOf(daily);
+  const goals = [t('daily.star1'), t('daily.star2'), t('daily.star3', { n: fastWin(daily) })];
   return (
     <div className="daily-step">
       <div className="daily-today">
-        <Island daily={daily} />
+        <DailyIsland daily={daily} />
         <div className="min-w-0">
           <p className="daily-foe">
             <Portrait level={daily.level} size={44} />
             {t(`computer.${daily.level}`)}
           </p>
           <p className="font-bold">
-            {t('daily.points', { n: daily.config.victoryTarget })}
-            {daily.twist === null ? null : (
-              <span className="daily-twist">{t(`daily.${daily.twist}.about`)}</span>
-            )}
+            {daily.shape === null
+              ? t('daily.points', { n: daily.config.victoryTarget })
+              : t('daily.on', {
+                  map: t(`daily.map.${daily.shape}`),
+                  n: daily.config.victoryTarget,
+                })}
+            {rule === null ? null : <span className="daily-twist">{rule}</span>}
           </p>
         </div>
       </div>

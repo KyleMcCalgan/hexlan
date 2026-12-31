@@ -355,7 +355,7 @@ export const helpEn = {
     'There is no turn timer, and the game waits for you. Leave whenever you like and go on later.',
   'computer.daily': 'The daily island',
   'computer.daily1':
-    'Every day brings one island that is the same for everybody, up to **{dailyPoints} points**. The opponent changes, and many days have a rule of their own.',
+    'Every day brings one island that is the same for everybody, up to **{dailyPoints} points**. The shape of the land and the opponent change, and many days have a rule of their own.',
   'computer.daily2':
     'Try as often as you like: any win wins the day. A loss ends the days won in a row, but not the days played.',
   'computer.fair': 'Does it play fair?',

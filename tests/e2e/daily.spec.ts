@@ -104,14 +104,16 @@ test('is started from the Play window, left, and gone on with', async ({ page })
 });
 
 test('fits on days with a rule of their own', async ({ page }) => {
-  for (const date of ['2027-01-02', '2027-01-05', '2027-01-06']) {
+  // The longest names, rules and sentences, and the widest and highest shapes.
+  const dates = ['2027-01-02', '2027-01-05', '2027-01-06', '2027-01-16', '2027-01-22'];
+  for (const date of dates) {
     await page.clock.setFixedTime(new Date(`${date}T10:00:00`));
     await open(page);
-    if (date === '2027-01-02') await enterName(page, 'Ana');
+    if (date === dates[0]) await enterName(page, 'Ana');
     await openPlay(page);
     await look(page, `7-play-${date}`, 'play');
     await banner(page).click();
-    await expect(play(page).locator('.daily-twist')).toBeVisible();
+    await expect(play(page).locator('.daily-today .thumb')).toBeVisible();
     await look(page, `8-day-${date}`, 'play');
   }
 });

@@ -1,5 +1,6 @@
 import {
   CONFIG_RANGES,
+  RESOURCES,
   SUPPLY_RANGES,
   maxVictoryTarget,
   parseGameConfig,
@@ -8,6 +9,8 @@ import {
   type Supplies,
 } from '../../src/engine';
 import { computerGameConfig } from '../../src/session/computer';
+import { DAILY_TWISTS, dailyConfig, uneven, type DailyTwist } from '../../src/session/daily';
+import { DAILY_SHAPES } from '../../src/session/daily-maps';
 import { SHAPES, drawnMap } from '../../tests/kit/map-kit';
 
 /** One set of rules to simulate. */
@@ -16,6 +19,8 @@ export interface RuleSet {
   config: GameConfig;
   /** Alters the created game where the rules cannot say what is wanted. */
   prepare?: (state: GameState) => GameState;
+  /** Another seed instead of the one of the run. */
+  seed?: (seed: string) => string;
 }
 
 function rules(name: string, over: Partial<GameConfig>): RuleSet {
@@ -91,8 +96,21 @@ export const RULE_SETS: readonly RuleSet[] = [
   { ...rules('noBrick', {}), prepare: withoutBrick },
 ];
 
+/** The daily islands (D-127, D-128): each shape with the usual rules, and each rule on the usual island. */
+export const DAILY_SETS: readonly RuleSet[] = [
+  { name: 'daily-usual', config: dailyConfig(null, null) },
+  ...DAILY_SHAPES.map((shape) => ({ name: `daily-${shape}`, config: dailyConfig(null, shape) })),
+  ...(Object.keys(DAILY_TWISTS) as DailyTwist[]).map((twist): RuleSet => {
+    const config = dailyConfig(twist, null);
+    if (twist !== 'richPoor') return { name: `daily-${twist}`, config };
+    const pick = (seed: string) =>
+      uneven(seed, config, RESOURCES[Number(seed.slice(-7)) % RESOURCES.length] ?? 'ore').seed;
+    return { name: `daily-${twist}`, config, seed: pick };
+  }),
+];
+
 export function ruleSet(name: string): RuleSet {
-  const found = RULE_SETS.find((r) => r.name === name);
+  const found = [...RULE_SETS, ...DAILY_SETS].find((r) => r.name === name);
   if (found === undefined) throw new Error(`sim: no rules called ${name}`);
   return found;
 }

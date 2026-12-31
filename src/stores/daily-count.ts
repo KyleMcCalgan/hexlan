@@ -1,5 +1,5 @@
 import type { GameRecord, SecretId } from '../engine';
-import { computerLevel, dayBefore, fastWin, twistOf } from '../session';
+import { computerLevel, dayBefore, fastWin, planOf } from '../session';
 
 export interface DailyGame {
   won: boolean;
@@ -36,7 +36,7 @@ export function dailyGame(record: GameRecord, date: string): DailyGame | null {
   const won = record.winner === me.seat;
   // `players` is in turn order, and `turns` counts those of both.
   const turns = Math.floor((record.turns + 1 - at) / 2);
-  const stars = !won ? 1 : turns <= fastWin(twistOf(date)) ? 3 : 2;
+  const stars = !won ? 1 : turns <= fastWin(planOf(date)) ? 3 : 2;
   return { won, mine: me.points, theirs: other.points, turns, stars };
 }
 

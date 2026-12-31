@@ -1,13 +1,23 @@
-import { DEFAULT_FIXED_HAND, type GameConfig, type GameConfigPatch } from '../engine';
+import {
+  DEFAULT_FIXED_HAND,
+  RESOURCES,
+  createGame,
+  waysToRoll,
+  type GameConfig,
+  type GameConfigPatch,
+  type GameState,
+  type Resource,
+} from '../engine';
 import type { BotLevel } from '../bot';
 import { computerGameConfig, computerRules } from './computer';
+import { DAILY_SHAPES, dailyMap, type DailyShape } from './daily-maps';
 
 /**
  * The daily island (docs/06-application-features/daily-island.md): a short game against the computer that is the same
  * for everybody on one day. Everything about it follows from the date, so no phone has to ask anybody. What a date
- * gives never changes once released: a change is a new `EDITION`, from a day that nobody has played yet.
+ * gives never changes once released: a change is a new edition, from a day that nobody has played yet.
  */
-const EDITION = 'daily1';
+const SHAPES_FROM = '2027-01-01';
 export const DAILY_POINTS = 10;
 
 /** One rule that is different today. */
@@ -17,36 +27,31 @@ export const DAILY_TWISTS = {
   busyPorts: { portRates: { generic: 2, specific: 1 } },
   robberAnywhere: { friendlyRobber: false },
   headStart: { startingMode: 'fixedHand', fixedHand: DEFAULT_FIXED_HAND },
+  /** Much of one resource and little of another. The rules are the usual ones: the numbers make it so. */
+  richPoor: {},
 } as const satisfies Record<string, GameConfigPatch>;
 export type DailyTwist = keyof typeof DAILY_TWISTS;
 
-export interface Daily {
+export interface DailyPlan {
   /** YYYY-MM-DD, by the calendar of this phone. */
   date: string;
   level: BotLevel;
   /** Null on a day with the usual rules. */
   twist: DailyTwist | null;
+  /** Null for the usual island. */
+  shape: DailyShape | null;
+  /** On a day of `richPoor`: what there is little of. */
+  little: Resource | null;
+}
+
+export interface Daily extends DailyPlan {
+  /** On a day of `richPoor`: what there is much of. */
+  much: Resource | null;
   seed: string;
   config: GameConfig;
 }
 
-/**
- * Turns of their own within which a win earns the third star: what the sharp opponent needs in half of its wins, in
- * 610 simulated games (2026-12-31).
- */
-const FAST = {
-  none: 28,
-  smallHand: 35,
-  poorPorts: 30,
-  busyPorts: 27,
-  robberAnywhere: 28,
-  headStart: 22,
-};
-
-export const fastWin = (twist: DailyTwist | null): number => FAST[twist ?? 'none'];
-
 const LEVELS: readonly BotLevel[] = ['relaxed', 'sharp'];
-const NO_TWIST = 3;
 
 /** A number from a text, evenly spread also for texts that differ in one digit (FNV-1a and a final mix). */
 function spread(text: string): number {
@@ -57,23 +62,161 @@ function spread(text: string): number {
   return (h ^ (h >>> 16)) >>> 0;
 }
 
-const TWISTS = Object.keys(DAILY_TWISTS) as DailyTwist[];
+const times = <T>(n: number, ...list: readonly T[]): T[] =>
+  Array.from({ length: n }, () => list).flat();
+const pick = <T>(text: string, from: readonly T[]): T => from[spread(text) % from.length] as T;
 
-export const twistOf = (date: string): DailyTwist | null =>
-  TWISTS[(spread(`${EDITION} twist ${date}`) % (TWISTS.length + NO_TWIST)) - NO_TWIST] ?? null;
+const RULES: readonly DailyTwist[] = [
+  'smallHand',
+  'poorPorts',
+  'busyPorts',
+  'robberAnywhere',
+  'headStart',
+];
+/** Of eight days three have the usual rules. The only edition without shapes. */
+const FIRST_TWISTS = [...times(3, null), ...RULES];
+
+/** Very small and very big islands are rare: one of them in every deck, in turn. */
+const RARE: readonly DailyShape[] = ['tiny', 'big'];
+/** The shapes are dealt like a shuffled deck, each once before any comes again. Two of its days have the usual island. */
+const DECK: readonly (DailyShape | null)[] = [
+  null,
+  null,
+  ...DAILY_SHAPES.filter((s) => !RARE.includes(s)),
+];
+/** The usual island nearly always has a rule of its own; another shape is special enough on half of its days. */
+const TWISTS = [...RULES, ...times<DailyTwist>(2, 'richPoor')];
+const TWISTS_USUAL = [null, ...TWISTS];
+const TWISTS_SHAPE = [...times(TWISTS.length, null), ...TWISTS];
+
+const DAY_MS = 86_400_000;
+
+function shapeFor(date: string): DailyShape | null {
+  const day = Math.round((Date.parse(date) - Date.parse(SHAPES_FROM)) / DAY_MS);
+  const size = DECK.length + 1;
+  const deck = Math.floor(day / size);
+  const cards = [...DECK, RARE[deck % RARE.length] ?? null]
+    .map((shape, i) => ({ shape, at: spread(`daily2 deck ${String(deck)} ${String(i)}`) }))
+    .sort((a, b) => a.at - b.at);
+  return cards[day % size]?.shape ?? null;
+}
+
+/** What a day brings, without working out its island. */
+export function planOf(date: string): DailyPlan {
+  const usual = { date, shape: null, little: null };
+  if (date < SHAPES_FROM)
+    return {
+      ...usual,
+      level: pick(`daily1 level ${date}`, LEVELS),
+      twist: pick(`daily1 twist ${date}`, FIRST_TWISTS),
+    };
+  const shape = shapeFor(date);
+  const twist =
+    shape !== null && RARE.includes(shape)
+      ? null
+      : pick(`daily2 twist ${date}`, shape === null ? TWISTS_USUAL : TWISTS_SHAPE);
+  const plan = { ...usual, shape, twist, level: pick(`daily2 level ${date}`, LEVELS) };
+  return twist === 'richPoor'
+    ? { ...plan, little: pick(`daily2 little ${date}`, RESOURCES) }
+    : plan;
+}
 
 export function dailyOf(date: string): Daily {
-  const level = LEVELS[spread(`${EDITION} level ${date}`) % LEVELS.length] ?? 'relaxed';
-  const twist = twistOf(date);
-  return { date, level, twist, seed: `${EDITION}-${date}`, config: dailyConfig(twist) };
+  const plan = planOf(date);
+  const config = dailyConfig(plan.twist, plan.shape);
+  const seed = `${date < SHAPES_FROM ? 'daily1' : 'daily2'}-${date}`;
+  const island = plan.little === null ? { seed, much: null } : uneven(seed, config, plan.little);
+  return { ...plan, config, ...island };
 }
 
-export function dailyConfig(twist: DailyTwist | null): GameConfig {
+export function dailyConfig(twist: DailyTwist | null, shape: DailyShape | null): GameConfig {
   const base = { ...computerGameConfig(), victoryTarget: DAILY_POINTS };
-  const rules = computerRules(twist === null ? {} : DAILY_TWISTS[twist], base);
-  // The twists are fixed, and a test tries each of them.
+  const map = shape === null ? null : dailyMap(shape);
+  const rules = computerRules(
+    {
+      ...(twist === null ? {} : DAILY_TWISTS[twist]),
+      ...(map === null ? {} : { board: { map }, supplies: map.supplies }),
+    },
+    base,
+  );
+  // The twists and shapes are fixed, and a test tries each of them.
   return rules.ok ? rules.config : base;
 }
+
+/** The two players, as a day's island is worked out and drawn. */
+export const dailyBoard = (config: GameConfig, seed: string): GameState['board'] =>
+  createGame(config, seed, [
+    { id: 's0', name: 'A', colour: 'c1' },
+    { id: 's1', name: 'B', colour: 'c2' },
+  ]).board;
+
+const TERRAIN: Record<Resource, string> = {
+  lumber: 'forest',
+  wool: 'pasture',
+  grain: 'fields',
+  brick: 'hills',
+  ore: 'mountains',
+};
+
+/** In how many of 36 rolls the tiles of a resource give something, each tile counted. */
+export function rollsFor(board: GameState['board'], resource: Resource): number {
+  return Object.values(board.hexes)
+    .filter((h) => h.terrain === TERRAIN[resource])
+    .reduce((sum, h) => sum + (h.token === null ? 0 : waysToRoll(h.token)), 0);
+}
+
+const SEEDS = 100;
+
+/** Of so many islands the one on which a resource is scarcest beside another one, which there is much of. */
+export function uneven(
+  seed: string,
+  config: GameConfig,
+  little: Resource,
+): { seed: string; much: Resource } {
+  const others = RESOURCES.filter((r) => r !== little);
+  let best = { seed, much: others[0] ?? little };
+  let most = -1;
+  for (let n = 0; n < SEEDS; n += 1) {
+    const tried = `${seed}-${String(n)}`;
+    const board = dailyBoard(config, tried);
+    const few = Math.max(1, rollsFor(board, little));
+    for (const much of others) {
+      const share = rollsFor(board, much) / few;
+      if (share > most) [best, most] = [{ seed: tried, much }, share];
+    }
+  }
+  return best;
+}
+
+/**
+ * Turns of their own within which a win earns the third star: about what the sharp opponent needs in half of its wins,
+ * in simulated games (2026-12-31): for each shape with the usual rules, and how much each rule changes it.
+ */
+const FAST: Record<DailyShape | 'usual', number> = {
+  usual: 28,
+  ring: 28,
+  long: 29,
+  bay: 28,
+  hourglass: 29,
+  twins: 30,
+  star: 34,
+  triangle: 27,
+  lakes: 29,
+  ridge: 29,
+  tiny: 37,
+  big: 25,
+};
+const FAST_CHANGE: Record<DailyTwist, number> = {
+  smallHand: 7,
+  poorPorts: 2,
+  busyPorts: -1,
+  robberAnywhere: 0,
+  headStart: -6,
+  richPoor: 1,
+};
+
+export const fastWin = ({ twist, shape }: Pick<DailyPlan, 'twist' | 'shape'>): number =>
+  FAST[shape ?? 'usual'] + (twist === null ? 0 : FAST_CHANGE[twist]);
 
 /** The date on this phone's calendar, `days` later. */
 export function dayOf(now: number, days = 0): string {
