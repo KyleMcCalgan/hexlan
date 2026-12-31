@@ -75,7 +75,7 @@ ICE restart (`restartIce()`) needs a signalling channel, which does not exist af
 
 ## Pairing mode (camera active)
 
-While gathering, the page holds an active `getUserMedia({video})` stream (the same stream that will scan the other device's QR). With the capture permission granted, Chromium and WebKit expose real host IPs instead of mDNS `.local` names (E-01, E-02; F-03). The stream stays open until pairing succeeds or is cancelled.
+While gathering, the page holds an active `getUserMedia({video})` stream (the same stream that will scan the other device's QR). With the capture permission granted, Chromium and WebKit expose real host IPs instead of mDNS `.local` names (E-01, E-02; F-03). The stream stays open until pairing succeeds or is cancelled (built since D-125; before, it was closed once the code was made).
 
 If camera permission is denied, the app enters the **text fallback**: candidates may be mDNS names; connection may still work on LANs where mDNS resolves, but this is not guaranteed; the UI says so ([ice-and-connectivity](ice-and-connectivity.md)).
 

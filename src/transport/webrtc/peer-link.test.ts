@@ -237,6 +237,39 @@ describe('PeerLink state and timeouts', () => {
     },
   );
 
+  it('says who heard whom, also after the browser has forgotten it', async () => {
+    const { link, created, timers } = setup();
+    const client = link();
+    const offer = must(await link().createOffer(OFFER));
+    const pc = new FakePeerConnection();
+    let stats: unknown[] = [
+      { type: 'candidate-pair', id: 'a', requestsSent: 60, responsesReceived: 0 },
+      { type: 'transport', id: 't' },
+    ];
+    Object.assign(pc, { getStats: () => Promise.resolve(stats) });
+    created.length = 0;
+    const joining = new PeerLink({ timers, createPeerConnection: () => pc });
+    must(await joining.acceptOffer(offer));
+    const settle = async (ms: number) => {
+      for (let t = 0; t < ms; t += 1000) {
+        timers.advance(1000);
+        await Promise.resolve();
+        await Promise.resolve();
+      }
+    };
+    await settle(1000);
+    stats = [];
+    await settle(3000);
+    expect(joining.report().join('\n')).toContain('60 sent, 0 answered, 0 heard');
+    expect(joining.report().at(-1)).toContain('nothing has come back');
+    // The host is trying, so waiting two minutes is no use.
+    stats = [{ type: 'candidate-pair', id: 'b', requestsSent: 5, requestsReceived: 4 }];
+    await settle(25_000);
+    expect(joining.state).toBe('closed');
+    expect(joining.report().at(-1)).toContain('the other device reaches this one');
+    client.close();
+  });
+
   it('stops knocking when the host never connects, and says so', async () => {
     const { link, created, timers } = setup();
     const client = link();

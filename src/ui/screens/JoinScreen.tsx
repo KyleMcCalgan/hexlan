@@ -3,6 +3,7 @@ import { t } from '@/i18n';
 import type { ClientSession } from '@/session';
 import { useCapabilitiesStore, useScreenStore, useSessionStore } from '@/stores';
 import { closeMessage } from '../close-message';
+import { releaseAfter } from '../hooks/use-pairing';
 import { useObservable } from '../hooks/use-observable';
 import { Button } from '../components/Button';
 import { ConnectionReport } from '../components/ConnectionReport';
@@ -12,6 +13,9 @@ import { PasteBox } from '../components/PasteBox';
 import { QrDisplay } from '../components/QrDisplay';
 import { QrScanPanel } from '../components/QrScanPanel';
 import { TextCode } from '../components/TextCode';
+
+/** Connecting takes a moment, and showing the code to the host a little longer. */
+const REPORT_AFTER_MS = 20_000;
 
 /** Client side of pairing: take the host's code, show ours, wait for the host to connect. */
 export function JoinScreen() {
@@ -41,10 +45,16 @@ export function JoinScreen() {
     if (busy || client !== null) return;
     setBusy(true);
     setError(null);
-    const release = await scanner?.hold();
+    const release = (await scanner?.hold()) ?? (() => undefined);
+    let kept = false;
     try {
       const result = await join(text, playerName.trim(), { rejoin: rejoin !== null });
       if (result.ok) {
+        const joining = useSessionStore.getState().session;
+        if (joining !== null) {
+          kept = true;
+          releaseAfter(joining.status, (now) => now === 'joining', release);
+        }
         // Left while the answer was being made: nobody will ever show it to the host.
         if (gone.current) discard();
       } else {
@@ -54,7 +64,7 @@ export function JoinScreen() {
     } catch (e) {
       setError(t('join.failed', { reason: e instanceof Error ? e.message : String(e) }));
     } finally {
-      release?.();
+      if (!kept) release();
       setBusy(false);
     }
   };
@@ -149,7 +159,7 @@ function JoinProgress({
           {t('pair.tryAgain')}
         </Button>
         <Button onClick={onLeave}>{t('closed.home')}</Button>
-        <ConnectionReport lines={client.connectionReport()} />
+        <ConnectionReport read={() => client.connectionReport()} />
       </MenuPage>
     );
   }
@@ -178,6 +188,11 @@ function JoinProgress({
           <Button variant="danger" onClick={onLeave}>
             {t('common.cancel')}
           </Button>
+          <ConnectionReport
+            read={() => client.connectionReport()}
+            afterMs={REPORT_AFTER_MS}
+            note={t('join.slow')}
+          />
         </section>
       </div>
     </MenuPage>

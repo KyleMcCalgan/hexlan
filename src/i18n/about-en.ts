@@ -15,6 +15,13 @@ export const aboutEn = {
     'Phones with an older version cannot join. Update them all before you play together.',
   together: 'Plays together with version {version}, so nobody has to update first.',
 
+  '0.9.2.title': 'Clearer connections',
+  '0.9.2.camera':
+    'The camera stays on until two phones are connected, because an iPhone can cut the connection without it.',
+  '0.9.2.report':
+    'If phones cannot connect, the report says whether they heard each other, and it can be copied.',
+  '0.9.2.waiting': 'The phone that joins also says when connecting takes too long.',
+
   '0.9.1.title': 'Better on the iPhone',
   '0.9.1.scan':
     'Fixed: joining in one room failed when the host took longer than 15 seconds to scan the answer.',

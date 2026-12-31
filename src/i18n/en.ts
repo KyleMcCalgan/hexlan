@@ -165,6 +165,8 @@ export const en = {
   'join.answerLabel': 'Code for the host',
   'join.answerText': 'Text form of the code',
   'join.waiting': 'Waiting for the host to connect...',
+  'join.slow':
+    "Not connected yet. If the host's phone shows an error, cancel here and scan the host's new code.",
   'join.failed': 'Could not join ({reason}).',
 
   'scan.looking': 'Hold the code in the picture.',

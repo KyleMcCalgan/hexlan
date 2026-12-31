@@ -1,5 +1,5 @@
 import wasmUrl from 'zxing-wasm/reader/zxing_reader.wasm?url';
-import type { QrScannerService, ScanError } from './types';
+import type { CameraState, QrScannerService, ScanError } from './types';
 
 /**
  * Camera QR scanning. Uses the browser's own BarcodeDetector when it supports QR codes, otherwise
@@ -36,6 +36,59 @@ async function createDetector(): Promise<Detector> {
   return new lib.BarcodeDetector({ formats: ['qr_code'] });
 }
 
+/**
+ * One camera stream for everybody who needs it: an iPhone silences the first one when a page opens a second. It is
+ * on until the last user lets go.
+ */
+function sharedCamera() {
+  let current: { stream: Promise<MediaStream>; users: number } | null = null;
+  let live: MediaStream | null = null;
+  const on = () => live?.getTracks().some((track) => track.readyState === 'live') === true;
+  return {
+    state: (): CameraState =>
+      !on() ? 'off' : live?.getTracks().some((track) => track.muted) === true ? 'paused' : 'on',
+    async take(): Promise<{ stream: MediaStream; release: () => void }> {
+      // The phone has ended it, for example after a call.
+      if (live !== null && !on()) current = live = null;
+      current ??= {
+        users: 0,
+        stream: navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: 'environment' },
+            // A dense code on another screen needs resolution to read.
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
+          audio: false,
+        }),
+      };
+      const mine = current;
+      mine.users += 1;
+      let released = false;
+      try {
+        const stream = await mine.stream;
+        if (current === mine) live = stream;
+        return {
+          stream,
+          release: () => {
+            if (released) return;
+            released = true;
+            mine.users -= 1;
+            if (mine.users > 0) return;
+            stream.getTracks().forEach((track) => {
+              track.stop();
+            });
+            if (current === mine) current = live = null;
+          },
+        };
+      } catch (error) {
+        if (current === mine) current = null;
+        throw error;
+      }
+    },
+  };
+}
+
 function classify(error: unknown): ScanError {
   const name = error instanceof DOMException ? error.name : '';
   if (name === 'NotAllowedError' || name === 'SecurityError') return 'denied';
@@ -45,20 +98,14 @@ function classify(error: unknown): ScanError {
 
 export function createQrScanner(): QrScannerService {
   const available = typeof navigator !== 'undefined' && 'mediaDevices' in navigator;
+  const camera = sharedCamera();
   return {
     available,
+    camera: camera.state,
     async hold() {
       if (!available) return () => undefined;
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' } },
-          audio: false,
-        });
-        return () => {
-          stream.getTracks().forEach((track) => {
-            track.stop();
-          });
-        };
+        return (await camera.take()).release;
       } catch {
         // Denied or no camera: pairing goes on, with the addresses the browser is willing to give.
         return () => undefined;
@@ -67,16 +114,9 @@ export function createQrScanner(): QrScannerService {
     async start(video, onText) {
       if (!available) return { ok: false, error: 'unsupported' };
       let stream: MediaStream;
+      let release: () => void;
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: { ideal: 'environment' },
-            // A dense code on another screen needs resolution to read.
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
-          },
-          audio: false,
-        });
+        ({ stream, release } = await camera.take());
       } catch (error) {
         return { ok: false, error: classify(error) };
       }
@@ -88,9 +128,7 @@ export function createQrScanner(): QrScannerService {
         video.muted = true;
         await video.play();
       } catch {
-        stream.getTracks().forEach((track) => {
-          track.stop();
-        });
+        release();
         return { ok: false, error: 'failed' };
       }
       let stopped = false;
@@ -115,9 +153,7 @@ export function createQrScanner(): QrScannerService {
           if (stopped) return;
           stopped = true;
           window.clearInterval(timer);
-          stream.getTracks().forEach((track) => {
-            track.stop();
-          });
+          release();
           // A newer picture may already be in the same <video>.
           if (video.srcObject === stream) video.srcObject = null;
         },

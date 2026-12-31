@@ -46,6 +46,7 @@ export function createFakePlatform(
     install: { hint: () => options.hint ?? 'not-applicable' },
     scanner: {
       available: false,
+      camera: () => 'off',
       start: () => Promise.resolve({ ok: false, error: 'unsupported' }),
       hold: () => Promise.resolve(() => undefined),
     },

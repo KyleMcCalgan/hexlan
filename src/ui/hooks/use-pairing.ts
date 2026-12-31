@@ -1,6 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { PairingHandle, SessionError } from '@/session';
+import type { Observable, PairingHandle, SessionError } from '@/session';
 import { useCapabilitiesStore } from '@/stores';
+
+/**
+ * Lets go of the camera once pairing is over, one way or the other. Until then it stays on: an iPhone may cut the
+ * connections to other devices in the room without it (docs/04-networking/webrtc-architecture.md, pairing mode).
+ */
+export function releaseAfter<T>(
+  phase: Observable<T>,
+  pairing: (now: T) => boolean,
+  release: () => void,
+): void {
+  if (!pairing(phase.get())) {
+    release();
+    return;
+  }
+  const off = phase.subscribe((now) => {
+    if (pairing(now)) return;
+    off();
+    release();
+  });
+}
 
 type Opened = { ok: true; handle: PairingHandle } | { ok: false; error: SessionError };
 
@@ -27,9 +47,18 @@ export function usePairing() {
     async (make: () => Promise<Opened>, onError: (reason: string) => void) => {
       setHandle(null);
       setPreparing(true);
-      const release = await scanner?.hold();
+      const release = (await scanner?.hold()) ?? (() => undefined);
+      let kept = false;
       try {
         const next = await make();
+        if (next.ok) {
+          kept = true;
+          releaseAfter(
+            next.handle.phase,
+            (now) => now === 'offer_ready' || now === 'connecting',
+            release,
+          );
+        }
         if (!next.ok) onError(next.error.code === 'REFUSED' ? next.error.reason : next.error.code);
         else if (!mounted.current) next.handle.cancel();
         else {
@@ -39,7 +68,7 @@ export function usePairing() {
       } catch (e) {
         onError(e instanceof Error ? e.message : String(e));
       } finally {
-        release?.();
+        if (!kept) release();
         setPreparing(false);
       }
     },

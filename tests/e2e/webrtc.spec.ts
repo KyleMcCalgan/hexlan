@@ -95,6 +95,8 @@ test('a player gets in although the host is slow to scan the answer', async ({ b
     ),
   );
   expect(report.join('\n')).toMatch(/ice (disconnected|failed)/);
-  expect(report.at(-1)).toContain('channel open');
+  expect(report.at(-2)).toContain('channel open');
+  // The browser's own numbers.
+  expect(report.at(-1)).toMatch(/checks: [1-9]\d* sent, \d+ answered, \d+ heard/);
   await browser.close();
 });

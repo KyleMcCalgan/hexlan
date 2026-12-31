@@ -330,6 +330,8 @@ To try on phones:
 | Rejoining failed | One failed attempt was enough for the message. The relay answered normally later the same day. What the browser said was not recorded; the screen now shows it | Cause open |
 | The home screen | Older Safari starts buttons with `align-items: flex-start`, so the green plate of each card was only as wide as its text. Repeated in WebKit with that rule | Certain, fixed |
 
+**Second test (owner, 2026-12-30, 0.9.1 on a test address):** an Android phone and the same iPhone still do not connect in one room, while other pairs connect at once. Only the host showed an error. So the slow scan was a fault, but not the only one. The camera now stays on until the phones are connected, which is a guess at the cause, and both phones show a report that says whether they heard each other (D-125, 0.9.2). Cause open.
+
 To try on the iPhone, after updating:
 
 1. **In one room,** the iPhone joins a laptop, and once more with 30 seconds before the laptop scans the answer. Then the other way round, with the iPhone as host. If it fails, a picture of the connection report on **both** devices.

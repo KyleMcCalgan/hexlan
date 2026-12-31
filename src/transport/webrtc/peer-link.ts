@@ -51,6 +51,8 @@ export interface PeerConnectionLike {
   createAnswer(): Promise<{ type: 'answer'; sdp?: string }>;
   setLocalDescription(description: { type: 'offer' | 'answer'; sdp?: string }): Promise<void>;
   setRemoteDescription(description: { type: 'offer' | 'answer'; sdp: string }): Promise<void>;
+  /** What was sent and heard, for the report. */
+  getStats?(): Promise<{ forEach(each: (entry: unknown) => void): void }>;
   addIceCandidate(candidate: { candidate: string; sdpMid: string }): Promise<void>;
   close(): void;
   onicecandidate: ((event: { candidate: unknown }) => void) | null;
@@ -90,6 +92,13 @@ export const DISCONNECTED_TO_CLOSED_MS = 10_000;
 /** How long a joining link goes on after its first failed try. The host's code is good for as long. */
 export const ANSWER_WAIT_MS = 120_000;
 
+const SAMPLE_MS = 1_000;
+/** A joining link that has heard the host this long and is still not open will not be. */
+const HEARD_SAMPLES = 20;
+
+/** The checks of one pair of addresses: ours sent, theirs answered, and theirs heard. */
+type Checks = [sent: number, answered: number, heard: number];
+
 export interface OfferOptions {
   /** 32-bit random value from the platform's secure RNG. */
   pairingId: number;
@@ -110,6 +119,12 @@ export class PeerLink implements SignalingLink {
   /** Client side, until the channel has opened: the host's OFFER, for knocking again. */
   private knocking: SignalPayload | null = null;
   private knocks = 0;
+  private sampleTimer: unknown = null;
+  /** By pair, because the browser forgets the ones it has given up. Null while it has told us nothing. */
+  private readonly checks = new Map<string, Checks>();
+  private samples = 0;
+  private heardSamples = 0;
+  private opened = false;
   private readonly trace: string[] = [];
   private startedAt: number | null = null;
   private readonly messages = new Emitter<string>();
@@ -127,7 +142,12 @@ export class PeerLink implements SignalingLink {
   }
 
   report(): string[] {
-    return [...this.trace];
+    const lines = [...this.trace];
+    if (this.samples === 0 || this.phase === 'offered') return lines;
+    const [sent, answered, heard] = this.traffic();
+    lines.push(`checks: ${sent} sent, ${answered} answered, ${heard} heard from the other device`);
+    if (!this.opened) lines.push(`=> ${verdict(sent, answered, heard)}`);
+    return lines;
   }
 
   /** Host side: builds the OFFER payload to show as a QR or text. */
@@ -139,6 +159,7 @@ export class PeerLink implements SignalingLink {
     await pc.setLocalDescription(offer);
     const local = await this.gather(pc);
     if (!local.ok) return this.fail(local.error);
+    this.note(`found ${found(local.value)}`);
     const payload = this.payloadFrom('offer', local.value);
     if (!payload.ok) return this.fail(payload.error);
     this.note(`this device offers ${addresses(payload.value)}`);
@@ -163,6 +184,7 @@ export class PeerLink implements SignalingLink {
     }
     const local = await this.gather(pc);
     if (!local.ok) return this.fail(local.error);
+    this.note(`found ${found(local.value)}`);
     const payload = this.payloadFrom('answer', local.value);
     if (!payload.ok) return this.fail(payload.error);
     this.note(`this device offers ${addresses(payload.value)}`);
@@ -227,6 +249,7 @@ export class PeerLink implements SignalingLink {
     channel.onopen = () => {
       this.clearTimer('connectTimer');
       this.knocking = null;
+      this.opened = true;
       this.note('channel open');
       this.setState('open');
     };
@@ -247,7 +270,44 @@ export class PeerLink implements SignalingLink {
     pc.onconnectionstatechange = () => {
       this.note(`connection ${pc.connectionState ?? 'unknown'}`);
     };
+    this.sample(pc);
     return pc;
+  }
+
+  /** Once a second while connecting: afterwards the connection is closed and says nothing any more. */
+  private sample(pc: PeerConnectionLike): void {
+    if (pc.getStats === undefined) return;
+    this.sampleTimer = this.deps.timers.setTimeout(() => {
+      void pc
+        .getStats?.()
+        .then((stats) => {
+          if (this.pc !== pc) return;
+          stats.forEach((entry) => {
+            const s = entry as Record<string, unknown>;
+            if (s.type !== 'candidate-pair') return;
+            const n = (key: string) => (typeof s[key] === 'number' ? s[key] : 0);
+            const now: Checks = [n('requestsSent'), n('responsesReceived'), n('requestsReceived')];
+            // The browser starts again at 0 when it drops a pair, but keeps its id.
+            const before = this.checks.get(String(s.id)) ?? [0, 0, 0];
+            this.checks.set(String(s.id), now.map((v, i) => Math.max(v, before[i] ?? 0)) as Checks);
+          });
+          this.samples += 1;
+          if (this.knocking !== null && this.traffic()[2] > 0) this.heardSamples += 1;
+          if (this.heardSamples > HEARD_SAMPLES) this.teardown('heard the host, but not connected');
+        })
+        .catch(() => undefined);
+      if (this.pc === pc && this.current === 'connecting') this.sample(pc);
+    }, SAMPLE_MS);
+  }
+
+  private traffic(): Checks {
+    const sum: Checks = [0, 0, 0];
+    for (const [sent, answered, heard] of this.checks.values()) {
+      sum[0] += sent;
+      sum[1] += answered;
+      sum[2] += heard;
+    }
+    return sum;
   }
 
   private onIceState(ice: string): void {
@@ -333,7 +393,7 @@ export class PeerLink implements SignalingLink {
     }, CONNECT_TIMEOUT_MS);
   }
 
-  private clearTimer(which: 'connectTimer' | 'disconnectTimer'): void {
+  private clearTimer(which: 'connectTimer' | 'disconnectTimer' | 'sampleTimer'): void {
     const handle = this[which];
     if (handle !== null) this.deps.timers.clearTimeout(handle);
     this[which] = null;
@@ -354,6 +414,7 @@ export class PeerLink implements SignalingLink {
     if (this.phase !== 'done') this.note(`stopped: ${why}`);
     this.clearTimer('connectTimer');
     this.clearTimer('disconnectTimer');
+    this.clearTimer('sampleTimer');
     this.phase = 'done';
     this.knocking = null;
     const { channel, pc } = this;
@@ -387,6 +448,24 @@ export class PeerLink implements SignalingLink {
     this.current = state;
     this.states.emit(state);
   }
+}
+
+/** Every address the browser found, also those the code leaves out. */
+function found(sdp: string): string {
+  const lines = sdp.split(/\r?\n/).filter((line) => line.startsWith('a=candidate:'));
+  const seen = lines.map((line) => {
+    const [, , protocol, , address, port, , type] = line.split(' ');
+    const shown = address?.endsWith('.local') === true ? 'hidden.local' : (address ?? '?');
+    return `${shown}:${port ?? '?'} ${protocol?.toLowerCase() ?? '?'} ${type ?? '?'}`;
+  });
+  return seen.length === 0 ? 'no address' : seen.join(', ');
+}
+
+function verdict(sent: number, answered: number, heard: number): string {
+  if (answered > 0) return 'the devices reach each other, but the secure connection did not finish';
+  if (heard > 0) return 'the other device reaches this one, but does not get or give an answer';
+  if (sent > 0) return 'nothing has come back from the other device';
+  return 'this browser has sent nothing: it may not be allowed to reach the local network';
 }
 
 function addresses(p: SignalPayload): string {

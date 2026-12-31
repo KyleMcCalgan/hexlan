@@ -119,6 +119,7 @@ export function PairingSheet({ handle, who, onClose, onRetry }: PairingSheetProp
         <>
           <Waiting>{t('pair.connecting')}</Waiting>
           {cancel}
+          <ConnectionReport read={() => handle.report()} afterMs={3_000} />
         </>
       ) : null}
       {phase === 'failed' ? (
@@ -132,7 +133,7 @@ export function PairingSheet({ handle, who, onClose, onRetry }: PairingSheetProp
           <Button variant="danger" onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <ConnectionReport lines={handle.report()} />
+          <ConnectionReport read={() => handle.report()} />
         </>
       ) : null}
     </MenuPage>

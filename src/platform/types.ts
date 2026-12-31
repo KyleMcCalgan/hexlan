@@ -14,6 +14,9 @@ export type StorageEstimate = { usage: number; quota: number } | null;
 
 export type ScanError = 'unsupported' | 'denied' | 'no_camera' | 'failed';
 
+/** `paused`: the phone has taken the picture away, but the camera is still ours. */
+export type CameraState = 'on' | 'paused' | 'off';
+
 export interface QrScanHandle {
   stop(): void;
 }
@@ -22,6 +25,7 @@ export interface QrScanHandle {
 export interface QrScannerService {
   /** False when the browser has no camera API at all (use the text fallback). */
   readonly available: boolean;
+  camera(): CameraState;
   /** Asks for the camera and reports each QR text it reads (repeats are possible). */
   start(
     video: HTMLVideoElement,
