@@ -75,7 +75,9 @@ export function WonDialog({
   onHome,
   onClose,
   onPlayAgain,
+  againLabel,
   corner,
+  children,
 }: {
   view: GameView;
   /** Null for the moment until the host's totals are here. */
@@ -87,8 +89,11 @@ export function WonDialog({
   onClose: () => void;
   /** Against the computer: another game at once. It is then the main thing to do. */
   onPlayAgain?: () => void;
+  againLabel?: string;
   /** The button for the emotes. */
   corner?: ReactNode;
+  /** Under the scores: how it went on the daily island. */
+  children?: ReactNode;
 }) {
   if (view.winner === null) return null;
   const list = standings(view);
@@ -122,6 +127,7 @@ export function WonDialog({
           </li>
         ))}
       </ul>
+      {children}
       {summary === null ? null : <EarnedBadges view={view} summary={summary} />}
       {hidden.length === 0 ? null : (
         <p className="flex items-center justify-center gap-1.5 text-sm font-bold">
@@ -164,7 +170,7 @@ export function WonDialog({
         {summary === null ? null : <RunningScore view={view} summary={summary} />}
         {onPlayAgain === undefined ? null : (
           <Button variant="primary" className="won-more text-lg" onClick={onPlayAgain}>
-            {t('computer.again')}
+            {againLabel ?? t('computer.again')}
           </Button>
         )}
         {summary === null ? null : (

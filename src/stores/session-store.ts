@@ -10,10 +10,12 @@ import {
   matchingPreset,
   paintOf,
   type BotLevel,
+  type Daily,
   type SessionDeps,
   type SessionError,
 } from '../session';
 import { useBadgeStore } from './badge-store';
+import { useDailyStore } from './daily-store';
 import { useProfileStore } from './profile-store';
 import { newestRejoin, rememberSeat } from './rejoin';
 import { useRoomStore } from './room-store';
@@ -47,16 +49,20 @@ interface SessionState {
   createHost: (name: string) => { ok: true } | { ok: false; error: SessionError };
   /**
    * Starts a game against the computer (ADR-012), or with `lobby` only opens its lobby, for the rules and the map.
-   * While one is being opened, another call gets that one. Nothing is opened when `wanted` says no by then.
+   * `daily` makes it a try at that day's island. While one is being opened, another call gets that one. Nothing is
+   * opened when `wanted` says no by then.
    */
   playComputer: (
     level: BotLevel,
     name: string,
     botName: string,
-    options?: { lobby?: boolean; wanted?: () => boolean },
+    options?: { lobby?: boolean; wanted?: () => boolean; daily?: Daily },
   ) => Promise<Done>;
-  /** After a game against the computer: a new one with the same opponent, rules, map and seats. */
-  playAgain: () => Promise<Done>;
+  /**
+   * After a game against the computer: a new one with the same opponent, rules, map and seats, or the next try at the
+   * daily island. `botName` is what the opponent of that day is called.
+   */
+  playAgain: (next?: { daily: Daily; botName: string }) => Promise<Done>;
   /** Starts joining from the host's offer text. The answer is on the returned session. */
   join: (
     offerText: string,
@@ -84,6 +90,15 @@ function ownProfile(): { playerId?: SecretId; paint?: string; badges?: ShownBadg
     ...(paint === null ? {} : { paint }),
     ...(shown.length === 0 ? {} : { badges: [...shown] }),
   };
+}
+
+const dailyRules = (daily: Daily | undefined) =>
+  daily === undefined ? {} : { config: daily.config, seed: daily.seed };
+
+/** A try counts from its start, so that giving up does not hide one. */
+function noteTry(session: HostSession, daily: Daily | undefined): void {
+  const id = session.playedGame();
+  if (daily !== undefined && id !== null) useDailyStore.getState().began(daily.date, id);
 }
 
 /** The one place the UI gets its GameSession. `src/app` supplies the real SessionDeps. */
@@ -157,6 +172,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
         ...ownProfile(),
         level,
         botName,
+        ...dailyRules(options.daily),
         pace: useProfileStore.getState().pace ?? 'normal',
         saves: () => get().storage?.saves ?? null,
       });
@@ -169,6 +185,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
         void session.leave();
         return started;
       }
+      noteTry(session, options.daily);
       const lobby = session.lobby.get();
       set({
         session,
@@ -181,7 +198,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     });
     return opening;
   },
-  playAgain: () => {
+  playAgain: (next) => {
     opening ??= (async (): Promise<Done> => {
       const { deps, session: old } = get();
       if (deps === null || old?.role !== 'host') return { ok: false, error: NO_DEPS };
@@ -195,10 +212,12 @@ export const useSessionStore = create<SessionState>((set, get) => ({
         hostName: me.name,
         ...ownProfile(),
         paint: paintOf({ colour: me.colour, paint: me.paint }),
-        level: bot.level,
-        botName: other.name,
-        botPaint: paintOf({ colour: other.colour, paint: other.paint }),
-        config: lobby.config,
+        level: next?.daily.level ?? bot.level,
+        botName: next?.botName ?? other.name,
+        ...(next === undefined || next.daily.level === bot.level
+          ? { botPaint: paintOf({ colour: other.colour, paint: other.paint }) }
+          : {}),
+        ...(next === undefined ? { config: lobby.config } : dailyRules(next.daily)),
         pace: useProfileStore.getState().pace ?? 'normal',
         saves: () => get().storage?.saves ?? null,
       });
@@ -209,6 +228,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
         void session.leave();
         return started;
       }
+      noteTry(session, next?.daily);
       // The new one takes its place at once, so that no screen finds itself without a game.
       set({ session, leaving: old.leave() });
       return { ok: true };

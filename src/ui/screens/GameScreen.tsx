@@ -16,6 +16,8 @@ import {
 } from '@/stores';
 import { Art, Die } from '../art';
 import { SeatPaints } from '../board/SeatPaints';
+import { DailyResult } from '../daily/DailyResult';
+import { nextDaily, useDailyGame } from '../daily/today';
 import { Button } from '../components/Button';
 import { Bar } from '../components/Options';
 import { ComputerContext } from '../opponent/ComputerSign';
@@ -173,6 +175,7 @@ function GameBody({
   const clock = useObservable(session.clock);
   const play = useSoundStore((s) => s.play);
   const playAgain = useSessionStore((s) => s.playAgain);
+  const daily = useDailyGame(summary?.record);
   const pace = useProfileStore((s) => s.pace) ?? 'normal';
   const choosePace = (next: Pace) => {
     useProfileStore.getState().setPace(next);
@@ -1205,10 +1208,11 @@ function GameBody({
           }}
           onHome={goHome}
           corner={canShow ? <EmoteButton emotes={emotes} place="middle" /> : null}
+          {...(daily === null ? {} : { againLabel: t(daily.next ? 'daily.next' : 'daily.again') })}
           {...(computer
             ? {
                 onPlayAgain: () => {
-                  void playAgain().then((r) => {
+                  void playAgain(daily === null ? undefined : nextDaily()).then((r) => {
                     if (!r.ok)
                       setNote({
                         kind: 'error',
@@ -1221,7 +1225,9 @@ function GameBody({
           onClose={() => {
             setEnding('board');
           }}
-        />
+        >
+          {daily === null ? null : <DailyResult game={daily.game} date={daily.date} />}
+        </WonDialog>
       ) : null}
       {dialog === 'summary' && summary !== null ? (
         <SummaryDialog

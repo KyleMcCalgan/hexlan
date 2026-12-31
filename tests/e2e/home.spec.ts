@@ -230,7 +230,7 @@ test('a name is asked for once, where it is needed', async ({ page }) => {
   await expectName(page, 'Ana');
   // Now the keyboard of the phone stays away.
   await openPlay(page);
-  await expect(nameField(page)).not.toBeFocused();
+  await expect(nameField(page)).toHaveCount(0);
   await page.keyboard.press('Escape');
 
   await hostGame(page);

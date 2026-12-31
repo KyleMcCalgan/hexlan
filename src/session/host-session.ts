@@ -192,6 +192,8 @@ export interface HostSessionOptions {
   /** The badges this player shows beside the name (D-111). */
   badges?: ShownBadge[];
   config?: GameConfig;
+  /** The seed of its game, where it is not left to chance: the daily island. */
+  seed?: string;
   /** Where the game is saved while it is played (D-082). Without it the game lives as long as the app. */
   saves?: SavesGetter;
 }
@@ -288,6 +290,7 @@ export class HostSession implements GameSession, HostControls {
     private readonly deps: SessionDeps,
     initial: HostLobby,
     private readonly saves: SavesGetter = () => null,
+    private readonly seed?: string,
   ) {
     this.host = initial;
     this.lobby.set(initial.lobby);
@@ -310,7 +313,7 @@ export class HostSession implements GameSession, HostControls {
       config: options.config ?? presetConfig('twoPlayer'),
     });
     if (!created.ok) return { ok: false, error: { code: 'REFUSED', reason: created.error.code } };
-    return { ok: true, session: new HostSession(deps, created.host, options.saves) };
+    return { ok: true, session: new HostSession(deps, created.host, options.saves, options.seed) };
   }
 
   /**
@@ -515,6 +518,11 @@ export class HostSession implements GameSession, HostControls {
     return this.opponent?.skip() ?? false;
   }
 
+  /** The id of the game, as its record will have it. Null before it starts. */
+  playedGame(): SecretId | null {
+    return this.gameId;
+  }
+
   kick(seat: SeatId): Promise<SessionResult> {
     return Promise.resolve(this.apply(kick(this.host, 's0', seat)));
   }
@@ -526,7 +534,7 @@ export class HostSession implements GameSession, HostControls {
   start(): Promise<SessionResult> {
     if (this.status.get() === 'closed')
       return Promise.resolve({ ok: false, error: { code: 'CLOSED' } });
-    const r = start(this.host, 's0', this.deps.randomSeed());
+    const r = start(this.host, 's0', this.seed ?? this.deps.randomSeed());
     if (!r.ok) return Promise.resolve(this.refused(r.error));
     this.host = r.host;
     this.publish();

@@ -21,7 +21,9 @@ const HOUSE = {
 
 const at = (p: Point) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
 
-function drawn(game: ListedGame) {
+type Pictured = Pick<ListedGame, 'picture' | 'players'>;
+
+function drawn(game: Pictured) {
   const { hexes, harbours, roads, buildings } = game.picture;
   const { viewBox, harbours: docks } = thumbOf({
     tiles: hexes.map(([hex]) => hex),
@@ -59,7 +61,7 @@ function drawn(game: ListedGame) {
 }
 
 /** The board as it stood when the game was won: land, harbours, and everybody's roads and buildings. */
-export function ReplayPicture({ game }: { game: ListedGame }) {
+export function ReplayPicture({ game }: { game: Pictured }) {
   const { viewBox, docks, land, roads, players } = useMemo(() => drawn(game), [game]);
   return (
     <svg viewBox={viewBox} aria-hidden="true" focusable="false" className="thumb">

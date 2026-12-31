@@ -1,0 +1,332 @@
+/* The Play window in two groups, and the daily island (D-127). */
+@layer components {
+  .name-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-weight: 800;
+    text-align: center;
+  }
+  /* The name of the player, until it is to be changed. */
+  .name-label {
+    display: inline-flex;
+    max-width: 100%;
+    min-height: 48px;
+    align-items: center;
+    align-self: center;
+    gap: 8px;
+    padding: 4px 16px;
+    border: 2px solid var(--color-cream-300);
+    border-radius: var(--radius-full);
+    background: var(--color-cream-200);
+    font-weight: 800;
+  }
+  .name-change {
+    color: var(--color-pine-700);
+    font-size: var(--text-sm);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .play-ways,
+  .play-ways > section {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .play-ways h3 {
+    margin-bottom: -4px;
+    color: var(--color-pine-700);
+    font-family: var(--font-display);
+    font-size: var(--text-base);
+    line-height: 1.2;
+    text-align: center;
+  }
+  /* Somebody with a room code came to join. */
+  .play-ways[data-invited='true'] > section:last-child {
+    order: -1;
+  }
+  .play-ways[data-invited='true'] .play-pair {
+    order: 1;
+  }
+  .play-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .play-ways .btn {
+    width: 100%;
+    height: 100%;
+    font-size: var(--text-lg);
+  }
+  .play-ways .btn > svg {
+    flex: none;
+  }
+  .play-ways .btn small {
+    display: block;
+    font-family: var(--font-body);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .btn.play-tile {
+    min-height: 98px;
+    flex-direction: column;
+    gap: 3px;
+    padding-inline: 6px;
+  }
+  .btn.play-line {
+    min-height: 56px;
+    justify-content: flex-start;
+    gap: 12px;
+    text-align: left;
+  }
+
+  .daily-button {
+    position: relative;
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    border: 3px solid var(--color-pine-900);
+    border-radius: var(--radius-2xl);
+    background: linear-gradient(var(--color-ocean-400), var(--color-ocean-600));
+    box-shadow: 0 3px 0 var(--color-pine-900);
+    color: var(--color-cream-50);
+    text-align: left;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  .daily-button:active {
+    translate: 0 2px;
+  }
+  .daily-scene {
+    position: relative;
+    display: block;
+    height: 92px;
+    overflow: hidden;
+  }
+  .daily-scene > img {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 210px;
+    max-width: none;
+    height: auto;
+    translate: -50% -50%;
+  }
+  .daily-plate {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px 7px;
+    background: linear-gradient(var(--color-pine-600), var(--color-pine-700));
+  }
+  .daily-name {
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    line-height: 1.15;
+  }
+  .daily-line {
+    font-size: var(--text-sm);
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .daily-runs {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    left: 6px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .daily-run {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 9px 2px 6px;
+    border-radius: var(--radius-full);
+    background: var(--color-pine-900);
+    font-size: 0.8125rem;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  /* The window of the day */
+  .daily-step {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .daily-today {
+    display: grid;
+    align-items: center;
+    grid-template-columns: 132px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .daily-today > .thumb {
+    width: 100%;
+    height: auto;
+    max-height: 124px;
+    padding: 5px;
+    border: 2px solid var(--color-pine-900);
+    border-radius: var(--radius-2xl);
+    background: linear-gradient(var(--color-ocean-400), var(--color-ocean-600));
+  }
+  .daily-foe {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+  }
+  .daily-twist {
+    display: block;
+    font-size: var(--text-sm);
+    line-height: 1.3;
+  }
+  .daily-goals,
+  .daily-side {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .daily-goals > li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 12px;
+    border-radius: 12px;
+    background: var(--color-cream-200);
+    font-weight: 700;
+  }
+  :is(.daily-goals > li, .daily-stars > span)[data-earned='false'] > svg {
+    filter: grayscale(1);
+    opacity: 0.35;
+  }
+  .daily-streaks {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    text-align: center;
+  }
+  .daily-streaks > div {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    padding: 5px 6px 6px;
+    border-radius: 14px;
+    background: var(--color-cream-200);
+  }
+  .daily-streaks dt {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .daily-streaks dd {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--color-pine-700);
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+    line-height: 1.15;
+  }
+  .daily-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .daily-actions > span {
+    flex: 1;
+  }
+  .daily-actions > :first-child {
+    flex: 2;
+  }
+  .daily-actions .btn {
+    width: 100%;
+    height: 100%;
+  }
+
+  .daily-result {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .daily-stars {
+    display: flex;
+    gap: 4px;
+  }
+
+  /* A phone held sideways: the two groups next to each other, so that nothing has to scroll. */
+  @media (orientation: landscape) and (max-height: 540px) {
+    .dialog:has(.play-ways),
+    .dialog:has(.daily-step) {
+      --dialog-width: 640px;
+    }
+    /* The first time: the field beside its label. */
+    .name-field {
+      flex-direction: row;
+      align-items: center;
+      gap: 12px;
+      white-space: nowrap;
+    }
+    .play-ways {
+      display: grid;
+      align-items: start;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .play-ways > section {
+      gap: 7px;
+    }
+    .daily-scene {
+      height: 58px;
+    }
+    .btn.play-tile {
+      min-height: 78px;
+    }
+    .play-tile > svg {
+      width: 26px;
+      height: 26px;
+    }
+    .btn.play-line {
+      min-height: 48px;
+    }
+    .daily-step {
+      display: grid;
+      align-items: center;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 14px;
+    }
+    .daily-step > :is(.daily-actions, .menu-notice) {
+      grid-column: 1 / -1;
+    }
+    .daily-side {
+      display: contents;
+    }
+    .daily-result {
+      flex-flow: row wrap;
+      justify-content: center;
+      gap: 6px 14px;
+    }
+    .daily-stars svg {
+      width: 26px;
+      height: 26px;
+    }
+    .daily-result > .daily-streaks {
+      width: 340px;
+    }
+    .daily-result .daily-streaks > div {
+      flex-direction: row-reverse;
+      justify-content: center;
+      gap: 8px;
+      text-align: left;
+    }
+    /* The summary has them too, and the buttons are to be seen without scrolling. */
+    .daily-result ~ .won-notes {
+      display: none;
+    }
+  }
+}

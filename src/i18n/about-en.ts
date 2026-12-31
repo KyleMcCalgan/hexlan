@@ -15,6 +15,13 @@ export const aboutEn = {
     'Phones with an older version cannot join. Update them all before you play together.',
   together: 'Plays together with version {version}, so nobody has to update first.',
 
+  '0.10.0.title': 'The daily island',
+  '0.10.0.island':
+    'A new island every day, the same for everybody: a short game against the computer, often with a rule of its own.',
+  '0.10.0.streaks':
+    'Two streaks: days played and days won. A loss ends only the second, and you can try again as often as you like.',
+  '0.10.0.play': 'The Play window is tidier: on your own at the top, together below.',
+
   '0.9.3.title': 'A second way to connect',
   '0.9.3.ways':
     'Phones in one room also try their newer kind of address (IPv6), in case the usual one gets no answer.',

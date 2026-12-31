@@ -40,6 +40,8 @@ The hidden game (PF-29, D-123, ADR-015, release 0.9.0, 2026-12-28): the dice on 
 
 First test on an iPhone (PF-30, D-124, release 0.9.1, 2026-12-30): joining in one room no longer fails when the host is slow to scan, online play recovers faster after a locked screen, and the home cards look right in older Safari. Neither the protocol nor the saves changed. Checked in tests and browsers only; what to try again on the iPhone is in [playtest-feedback](playtest-feedback.md#pf-30-first-test-on-an-iphone).
 
+The daily island and the Play window in two groups (PF-31, D-127, release 0.10.0, 2026-12-31): one short game a day against the computer, the same for everybody, with counted tries and two streaks ([daily-island](../06-application-features/daily-island.md)). Neither the protocol nor the saves changed. Checked in tests, simulated games and browsers only.
+
 **When work resumes:** start with the owner's playtest notes in [playtest-feedback](playtest-feedback.md); new notes go there too. Record each round as one decision-log row, as D-074 and D-075 do, and update the "As built" part of the feature's doc. After that, still open: recorded device tests, the Android APK (see "Still to do").
 
 **What the owner has asked for so far, and what should stay true:** few taps and no confirmation questions while playing; things happen by themselves where they can; every screen looks like the rest of the game and is easy on a phone, sideways and upright; thorough statistics at the end.

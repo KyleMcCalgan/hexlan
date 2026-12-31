@@ -49,6 +49,7 @@ Sizes compare the items with each other. "Same app needed" means every phone mus
 | [PF-28](#pf-28-same-tiles-apart-and-a-friendly-robber-for-two) | 2026-12-27 | Equal numbers apart by default, and the friendly robber for two players | Wish | DONE (D-120, D-122), to try on phones | Yes | Medium | **Yes** |
 | [PF-29](#pf-29-a-hidden-game) | 2026-12-28 | A hidden one-tap flying game with a secret badge | Wish | DONE (D-123), to try on phones | Yes | Large | No |
 | [PF-30](#pf-30-first-test-on-an-iphone) | 2026-12-30 | On an iPhone: joining in one room fails, online play drops after a while, and the cards on the home screen look wrong | Bug | DONE (D-124), to check on the iPhone | Yes | Medium | No |
+| [PF-31](#pf-31-a-daily-island-and-a-calmer-play-window) | 2026-12-31 | An island of the day against the computer, with streaks, and a Play window that is less crowded | Wish | DONE (D-127), to try on phones | Yes | Large | No |
 
 **All seven were built on 2026-12-23 (D-090 to D-098).** What to try on phones stands with each item.
 
@@ -343,12 +344,20 @@ So the codes, the camera and the addresses are fine, and nothing gets from one p
 
 **The test that decides it:** both phones on the hotspot of one of them, without Wi-Fi. If that connects, it is the Wi-Fi; if not, it is a phone or the app.
 
+**Result (owner, 2026-12-31):** on a hotspot the Android phone and the iPhone connect "perfectly"; on the home Wi-Fi they still do not. Which version was used and whose hotspot it was were not noted. So the app, the codes and both phones can do it, and what fails is the iPhone together with this Wi-Fi. Pairs of Android and Windows devices do connect on that Wi-Fi, so it does not keep all devices apart. Why the iPhone is different there is **open**: possibly another band or access point, or a setting of the iPhone for that network. The laptop's Tailscale route may also have helped the pairs with the laptop.
+
 To try on the iPhone, after updating:
 
 1. **In one room,** the iPhone joins a laptop, and once more with 30 seconds before the laptop scans the answer. Then the other way round, with the iPhone as host. If it fails, a picture of the connection report on **both** devices.
 2. **Online,** with Low Power Mode off and Auto-Lock on Never: does it hold for a whole game?
 3. **Online,** lock the iPhone for a minute in the middle of a game and unlock it: is it back by itself?
 4. **The home screen:** do the plates fill the cards?
+
+## PF-31 A daily island, and a calmer Play window
+
+The owner liked the idea of a daily island, and found the Play window more crowded with every new button. Chosen from sketches: everything on one page in two groups ("B"), the difficulty random and not rising through the week, days played and days won as separate streaks, a loss that does not end the first, and as many tries as one likes, with their number shown. Built as [D-127](decision-log.md); how it works is in [daily-island](../06-application-features/daily-island.md).
+
+**To try on phones:** one day with a win and one with a loss; the Share button; whether 10 points is the right length; whether a second try is too easy, because the island and most of the dice are the same.
 
 ## Related Documents
 

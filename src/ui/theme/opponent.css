@@ -1,31 +1,5 @@
 /* A game against the computer (D-104): its windows, and the small signs of it elsewhere. */
 @layer components {
-  /* The three ways into a game. Sideways they stand next to each other, so that the window needs no scrolling. */
-  .play-choices {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .play-choices .btn {
-    width: 100%;
-    height: 100%;
-  }
-  @media (orientation: landscape) and (max-height: 540px) {
-    .dialog:has(.play-choices) {
-      --dialog-width: 560px;
-    }
-    .play-choices {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      align-items: stretch;
-    }
-    .play-choices .btn.home-choice {
-      padding-inline: 8px;
-      font-size: var(--text-lg);
-      line-height: 1.15;
-    }
-  }
-
   .opponent-step {
     display: flex;
     flex-direction: column;

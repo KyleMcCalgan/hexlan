@@ -23,6 +23,7 @@ function LoadFailed() {
 }
 
 export const OpponentStep = onDemand(() => import('./OpponentStep').then((m) => m.OpponentStep));
+export const DailyStep = onDemand(() => import('../daily/DailyStep').then((m) => m.DailyStep));
 export const OpponentDialog = onDemand(() =>
   import('./OpponentDialog').then((m) => m.OpponentDialog),
 );

@@ -3,6 +3,7 @@ import type { SeatId, SecretId } from '../engine';
 import type { AppStorage, Profile } from '../persistence';
 import { CLASSIC_PAINT, type HostSession } from '../session';
 import { useBadgeStore } from './badge-store';
+import { useDailyStore } from './daily-store';
 import { useFlightStore } from './flight-store';
 import { useHistoryStore } from './history-store';
 import { useProfileStore } from './profile-store';
@@ -64,6 +65,7 @@ export async function connectDevice(storage: AppStorage, newId: () => SecretId):
   });
   // The badges are first counted once the games are there: by then the best flight is too. It never fails.
   await flight;
+  void useDailyStore.getState().load(storage);
   await useHistoryStore.getState().load(storage);
 }
 

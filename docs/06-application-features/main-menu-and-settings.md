@@ -19,7 +19,7 @@ Specify the home screen and the settings the app stores locally (REQ-UI-01, REQ-
 | Menu button | Volume, about and versions, install guide |
 | Name of the game, update notice | Two dice stand by the name and roll when they are tapped ([secret-game](secret-game.md)). The notice shows only when there is an update |
 | **A game to go on with** | An unfinished game (D-082), a seat in somebody else's, or the session that is open. It has the only gold button of the screen and is one tap away. Older games are in a fold; throwing one away can be undone |
-| **Play, Maps, Replays** | Three large cards. Play opens a dialog with the name, **Host a game** and **Join a game**, or leads back to the session that is open. Maps and Replays go to their screens and say how many there are |
+| **Play, Maps, Replays** | Three large cards. Play opens a dialog with the name and the ways to play, alone or together ([daily-island](daily-island.md#the-play-window)), or leads back to the session that is open. Maps and Replays go to their screens and say how many there are |
 | Smaller ways on | A row (`home-links`) that shares its width between what is in it: **Leaderboard** with the score against the main opponent ([game-history-and-summary](game-history-and-summary.md)), once there is a name or a counted game; **Badges** ([badges](badges.md)) |
 | Offline badge, Install | As before |
 

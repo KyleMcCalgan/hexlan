@@ -20,6 +20,14 @@ export type { MapDraft } from './map-store';
 export { useReplayStore } from './replay-store';
 export { useHistoryStore } from './history-store';
 export { useBadgeStore } from './badge-store';
+export { useDailyStore } from './daily-store';
+export {
+  countDaily,
+  dailyGame,
+  type DailyCount,
+  type DailyDay,
+  type DailyGame,
+} from './daily-count';
 export { useFlightStore } from './flight-store';
 export type { Flyer } from './flight-store';
 export { connectBadges } from './connect-badges';

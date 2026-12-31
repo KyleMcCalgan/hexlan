@@ -158,6 +158,18 @@ export const flightSchema = z.strictObject({
 });
 export type Flight = z.infer<typeof flightSchema>;
 
+const MAX_TRIES = 999;
+
+/**
+ * The games played on the daily island of one day, in the order they were started. How they ended is in their
+ * records. One entry a day, under the key `daily:<date>`, beside the settings.
+ */
+export const dailyGamesSchema = z.strictObject({
+  key: z.string().regex(/^daily:\d{4}-\d{2}-\d{2}$/),
+  games: z.array(id).min(1).max(MAX_TRIES),
+});
+export type DailyGames = z.infer<typeof dailyGamesSchema>;
+
 export interface AppStorage {
   /** False when nothing outlives the app: private browsing, or a browser that refuses. */
   readonly durable: boolean;
@@ -170,6 +182,7 @@ export interface AppStorage {
   readonly replayData: Collection<StoredReplayData>;
   readonly settings: Collection<ReplaySettings>;
   readonly flights: Collection<Flight>;
+  readonly daily: Collection<DailyGames>;
 }
 
 type Parse<T> = (value: unknown) => T | null;
@@ -273,6 +286,7 @@ export function memoryStorage(parsers: StorageParsers): AppStorage {
     replayData: memoryCollection('replayData', parser(storedReplayDataSchema)),
     settings: memoryCollection('settings', parser(replaySettingsSchema)),
     flights: memoryCollection('settings', parser(flightSchema)),
+    daily: memoryCollection('settings', parser(dailyGamesSchema)),
   };
 }
 
@@ -302,6 +316,7 @@ export async function openStorage(parsers: StorageParsers): Promise<AppStorage> 
       replayData: indexedCollection(db, 'replayData', parser(storedReplayDataSchema)),
       settings: indexedCollection(db, 'settings', parser(replaySettingsSchema)),
       flights: indexedCollection(db, 'settings', parser(flightSchema)),
+      daily: indexedCollection(db, 'settings', parser(dailyGamesSchema)),
     };
   } catch {
     return memoryStorage(parsers);

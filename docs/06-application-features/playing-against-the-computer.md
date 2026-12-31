@@ -32,7 +32,7 @@ The design should not make the first two impossible, but nothing is built for th
 
 ## How a game goes
 
-1. **Start:** Home > Play > **Against the computer**. The Play window gets this third choice next to Host and Join.
+1. **Start:** Home > Play > **Against the computer**. It stands in the group "On your own" of the Play window, below the [daily island](daily-island.md).
 2. **Choose:** a window shows the two opponents with one sentence each. The last choice is remembered. **Play** starts at once. No code, no scanning, no Ready. If the app has only just been opened, it first waits for the storage: a game started before the player's id is known would count as a guest's and be missing from the leaderboard.
 3. **Rules and map (optional):** a second button opens the normal lobby with the opponent already seated. The rules screens and the player's own maps work there as they do now, so no second set of screens is needed. What differs is listed under [The lobby with a computer seat](#the-lobby-with-a-computer-seat).
 4. **Play:** the normal game screen. The opponent makes one move at a time, with a pause so that it can be followed.

@@ -371,6 +371,10 @@ const PAGES: Record<ChapterId, () => ReactNode> = {
       <Part title="computer.differs">
         <Items keys={['computer.differs1', 'computer.differs2', 'computer.differs3']} />
       </Part>
+      <Part title="computer.daily">
+        <P k="computer.daily1" />
+        <P k="computer.daily2" />
+      </Part>
       <Part title="computer.fair">
         <P k="computer.fair1" />
       </Part>

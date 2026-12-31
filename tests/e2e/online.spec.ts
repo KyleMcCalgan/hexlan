@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { prefer3D } from './support/board';
+import { SIZES, UPRIGHT } from './support/computer';
 import { hostGame, nameField, openPlay } from './support/home';
 import { placeNext } from './support/two-players';
 
@@ -12,6 +13,7 @@ import { placeNext } from './support/two-players';
 test.describe.configure({ mode: 'serial' });
 test.skip(!existsSync('relay/node_modules/wrangler'), 'needs `npm ci --prefix relay`');
 
+const SHOTS = process.env.DAILY_SHOTS;
 const server = `http://localhost:${process.env.E2E_PORT ?? '4173'}`;
 test.beforeEach(async ({ request }) => {
   await request.get(`${server}/__switch/v4`);
@@ -156,4 +158,39 @@ test('without the relay the app says so, and an app built without one shows noth
   await nameField(plain).fill('Ana');
   await hostGame(plain);
   await expect(plain.getByRole('button', { name: 'Add a player' })).toBeVisible();
+});
+
+test('the Play window has room for it on every phone, also with an invitation', async ({
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  for (const at of ['./', './#join=ABCDEF']) {
+    const context = await browser.newContext({ viewport: UPRIGHT });
+    const page = await context.newPage();
+    await page.goto(at);
+    const window = page.getByTestId('play');
+    const fits = async (what: string) => {
+      for (const size of SIZES) {
+        await page.setViewportSize(size);
+        await page.waitForTimeout(300);
+        const where = `${at === './' ? 'online' : 'invited'}-${what}-${String(size.width)}x${String(size.height)}`;
+        if (SHOTS !== undefined) await page.screenshot({ path: `${SHOTS}/9-${where}.png` });
+        const over = await window
+          .locator('.dialog-body')
+          .evaluate((el) => el.scrollHeight - el.clientHeight);
+        expect.soft(over, where).toBeLessThanOrEqual(1);
+      }
+      await page.setViewportSize(UPRIGHT);
+      await expect(window.locator('.btn-primary')).toHaveCount(1);
+    };
+    if (at === './') await openPlay(page);
+    await expect(window).toBeVisible();
+    await fits('new');
+    await nameField(page).fill('Wilhelmina Longname');
+    await page.keyboard.press('Escape');
+    await openPlay(page);
+    await expect(page.getByTestId('name-label')).toBeVisible();
+    await fits('named');
+    await context.close();
+  }
 });

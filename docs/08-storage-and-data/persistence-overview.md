@@ -22,6 +22,7 @@ Settings, profile, saved games, rejoin records, diagnostics. No server storage e
 - **Drawn maps** (D-084) are kept in `maps` by `src/stores/map-store.ts`, at most about 1 KB each. They are only on this phone; another player gets a copy through a game ([map-editor](../06-application-features/map-editor.md)).
 - **Replays** (D-096) are kept by `src/stores/replay-store.ts`, 25 at first and any number kept for good ([replays](../06-application-features/replays.md)). When the phone has no room, old ones make place for the new one. The data is written before the entry in the list, and half a replay left by an app that was closed in between is tidied away at the next start.
 - **The hidden game** (D-123) keeps its best score, who flew it and who flies next as one entry `flight` in `settings` ([secret-game](../06-application-features/secret-game.md)).
+- **The daily island** (D-127) keeps the ids of each day's games as one entry `daily:<date>` in `settings`, up to 999 a day ([daily-island](../06-application-features/daily-island.md)).
 - **Without storage** (a private window, or a browser that refuses) everything works until the app closes; the leaderboard and the replays page say so.
 
 The sections below are the original plan; where they differ, this one is right.
@@ -78,7 +79,7 @@ Multiple tabs of the web build could open the same database. Use `idb` `blocked`
 
 A client's seat is stored when the game starts and stays when the connection is lost, when the host closes the game and when the player leaves. It goes when somebody has won, when the player throws it away, or after 30 days.
 
-Not built: a general settings store (`settings` holds only the choices about replays and the entry of the hidden game), diagnostics, a quota warning, quarantine and "Delete all data".
+Not built: a general settings store (`settings` holds only the choices about replays and the entries of the hidden game and the daily island), diagnostics, a quota warning, quarantine and "Delete all data".
 
 ## Privacy
 
