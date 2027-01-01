@@ -23,7 +23,7 @@ export function TileCard({
   const upright = useUpright();
   const info = tileInfo(view, hex);
   if (info === null) return null;
-  const { resource, token, owners } = info;
+  const { resource, token, owners, landHidden, tokenHidden } = info;
   return (
     <Callout find={tappedTile} tile tail docked={upright} onCancel={onClose}>
       <section
@@ -34,14 +34,18 @@ export function TileCard({
         <div className="flex items-center gap-1.5">
           {resource === null ? null : <Art name={resource} size={30} />}
           <h2 className="min-w-0 grow text-lg">
-            {resource === null ? t('terrain.desert') : t(`resource.${resource}`)}
+            {resource !== null
+              ? t(`resource.${resource}`)
+              : t(landHidden ? 'terrain.unknown' : 'terrain.desert')}
           </h2>
           <Button className="tile-close" aria-label={t('bar.close')} onClick={onClose}>
             <Art name="cross" size={18} />
           </Button>
         </div>
         {token === null ? (
-          <p className="text-sm font-bold">{t('tile.nothing')}</p>
+          <p className="text-sm font-bold">
+            {t(tokenHidden ? 'tile.hidden' : landHidden ? 'tile.desertInFog' : 'tile.nothing')}
+          </p>
         ) : (
           <p className="flex items-center gap-2 text-sm font-bold">
             <svg viewBox="0 0 44 44" width="38" height="38" aria-hidden="true">
@@ -59,7 +63,10 @@ export function TileCard({
             {t('tile.robber')}
           </p>
         ) : null}
-        {owners.length === 0 ? (
+        {landHidden && !tokenHidden && token !== null ? (
+          <p className="text-sm">{t('tile.landHidden')}</p>
+        ) : null}
+        {landHidden || tokenHidden ? null : owners.length === 0 ? (
           <p className="text-sm">{t('tile.nobody')}</p>
         ) : (
           <ul className="flex flex-col gap-1 border-t border-cream-300 pt-1.5 text-sm">

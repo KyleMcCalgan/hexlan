@@ -67,6 +67,18 @@ const EVERY: Record<GameEvent['type'], [GameEvent, string[]]> = {
     { type: 'DISCARDED', version: v, seat: 's1', count: 3, cards: { wool: 3 } },
     ['s1 Discarded (-3wool)'],
   ],
+  TILES_FOUND: [
+    {
+      type: 'TILES_FOUND',
+      version: v,
+      seat: 's1',
+      tiles: [
+        { hex: 'h0,0', terrain: 'forest', token: 8 },
+        { hex: 'h1,0', terrain: 'desert', token: null },
+      ],
+    },
+    ['s1 Found (lumber #8) (Desert)'],
+  ],
   ROBBER_MOVED: [
     { type: 'ROBBER_MOVED', version: v, seat: 's1', hex: desert },
     ['s1 robber arrow (Desert)'],

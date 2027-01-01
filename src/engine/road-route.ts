@@ -1,6 +1,5 @@
 import type { EdgeId, SeatId } from './ids';
-import { roadNetwork } from './scoring';
-import type { GameState } from './types';
+import { roadNetwork, type RoadFacts } from './scoring';
 
 /**
  * The bound on the work, in steps of the search: it runs on a phone while somebody waits for a tap. With up to 40 roads
@@ -13,10 +12,7 @@ const MOST_STEPS = 20_000;
  * The longest route of one player that includes this road, as roads in the order in which they are passed. The rules
  * are those of `longestRoadLength`. The same roads and buildings always give the same route. Empty without a road here.
  */
-export function longestRouteThrough(
-  state: Pick<GameState, 'board' | 'pieces'>,
-  edge: EdgeId,
-): EdgeId[] {
+export function longestRouteThrough(state: RoadFacts, edge: EdgeId): EdgeId[] {
   const { roads } = state.pieces;
   const seat: SeatId | undefined = roads[edge];
   if (seat === undefined) return [];

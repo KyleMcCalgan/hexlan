@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { gameMapSchema } from '../board/map';
+import { fogSchema, gameMapSchema } from '../board/map';
 import { RESOURCES, type Resource } from '../ids';
 import { RULES_VERSION } from '../version';
 import { DEFAULT_SUPPLIES, SUPPLY_RANGES, maxVictoryTarget, suppliesSchema } from './supplies';
@@ -60,6 +60,8 @@ const boardSchema = z.strictObject({
   harbours: z.literal('frame'),
   /** No two tiles of the same terrain together (D-120). Off by default (D-122) and then left out, as in every game before it. */
   terrainApart: z.literal(true).optional(),
+  /** Land, numbers or both stay hidden until somebody builds beside them (D-129). */
+  fog: fogSchema.optional(),
   map: gameMapSchema.optional(),
 });
 

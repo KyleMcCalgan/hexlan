@@ -65,7 +65,8 @@ export function soundsFor(events: readonly GameEvent[], view: GameView): Cue[] {
         if (e.seat === me) add('discard');
         break;
       case 'ROBBER_MOVED':
-        if (livesOn(view, e.hex)) add('robber');
+        add('thud', LANDS_MS);
+        if (livesOn(view, e.hex)) add('robber', LANDS_MS + 160);
         break;
       case 'TRADE_PROPOSED':
         if (me !== 'public' && e.to.includes(me)) add('offer');

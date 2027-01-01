@@ -51,6 +51,18 @@ const EVENTS: { [K in GameEvent['type']]: [Extract<GameEvent, { type: K }>, stri
     { type: 'DISCARDED', version, seat: b, count: 2, cards: { brick: 2 } },
     'Ben discarded 2 brick.',
   ],
+  TILES_FOUND: [
+    {
+      type: 'TILES_FOUND',
+      version,
+      seat: a,
+      tiles: [
+        { hex: 'h0,0', terrain: 'forest', token: 8 },
+        { hex: 'h1,0', terrain: 'desert', token: null },
+      ],
+    },
+    'Ana found Forest 8, Desert.',
+  ],
   ROBBER_MOVED: [{ type: 'ROBBER_MOVED', version, seat: a, hex: 'h0,0' }, 'Ana moved the robber.'],
   STOLEN: [{ type: 'STOLEN', version, from: b, to: a, card: 'wool' }, 'Ana stole wool from Ben.'],
   BUILT: [{ type: 'BUILT', version, seat: a, piece: 'city', at: 'v', vp: 3 }, 'Ana built a city.'],

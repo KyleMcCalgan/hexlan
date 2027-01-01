@@ -109,6 +109,7 @@ interface PublicSeat {
 4. **Hidden VP cards** are counted only in the owner's own `me`-derived total; others see `publicVp`. At game end, the winner's cards are revealed to all.
 5. **Log redaction** is per recipient (see below).
 6. **The host's own seat uses the same projection**, so the host UI cannot render a field a client could not.
+7. **Fog** (D-129): tiles and numbers that nobody has found are masked for everybody, and the seed is left empty, because the island follows from it ([fog](fog.md)).
 7. **Spectators / public** (`'public'`) get the same as a seat with no `me`.
 
 ## Log and event redaction

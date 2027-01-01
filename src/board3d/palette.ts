@@ -10,7 +10,16 @@ export const TERRAIN_COLOUR: Record<Terrain, { top: number; accent: number }> = 
   clay: { top: 0xcf7a6e, accent: 0xb5523f },
   stone: { top: 0x8d96bd, accent: 0x59607f },
   barren: { top: 0xdcc285, accent: 0x80786d },
+  fog: { top: 0xa9bfcc, accent: 0xe8f0f4 },
 };
+
+/** A tile in fog (FogTile.ts): ground, clouds and the light that seems to come through them. */
+export const MIST = {
+  ground: 0x8fabbd,
+  middle: 0xc3d3dd,
+  cloud: 0xe6eef3,
+  glow: 0x9fb7c6,
+} as const;
 
 /** The colour of a piece that comes without one of its own: the prototype's, and the classic four of the game. */
 export const SEAT_COLOUR = [0x2f62d8, 0xe2502b, 0xd0409a, 0xf1ede0] as const;

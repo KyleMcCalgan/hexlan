@@ -1,5 +1,6 @@
 import { produce, type Draft } from 'immer';
 import { topologyOf } from './board/topology';
+import { foggedHexes } from './fog';
 import { COSTS, addHand, canPay, emptyHand, handCards, handTotal, subHand } from './hand';
 import {
   RESOURCES,
@@ -181,6 +182,22 @@ function setupActiveSeat(ctx: Ctx, round: 1 | 2, index: number): SeatId {
   return order[at] ?? order[0] ?? ctx.actor;
 }
 
+/** Places a piece and tells which tiles it brought out of the fog. */
+function found(ctx: Ctx, place: () => void): void {
+  const { s } = ctx;
+  const before = foggedHexes(s);
+  place();
+  if (before.length === 0) return;
+  const still = new Set(foggedHexes(s));
+  const tiles = before.flatMap((hex) => {
+    const cell = s.board.hexes[hex];
+    return still.has(hex) || cell === undefined
+      ? []
+      : [{ hex, terrain: cell.terrain, token: cell.token }];
+  });
+  if (tiles.length > 0) ctx.emit({ type: 'TILES_FOUND', seat: ctx.actor, tiles });
+}
+
 function setupSettlement(ctx: Ctx, vertex: string): void {
   const { s } = ctx;
   const step = s.turn.setupStep;
@@ -189,11 +206,13 @@ function setupSettlement(ctx: Ctx, vertex: string): void {
   const issue = settlementIssue(s, ctx.actor, vertex, true);
   if (issue !== null) fail(issue);
   const seat = seatOf(s, ctx.actor);
-  s.pieces.buildings[vertex] = { seat: ctx.actor, kind: 'settlement' };
-  seat.remaining.settlements -= 1;
-  step.expecting = 'road';
-  step.lastSettlement = vertex;
-  ctx.emit({ type: 'SETUP_PLACED', seat: ctx.actor, piece: 'settlement', at: vertex });
+  found(ctx, () => {
+    s.pieces.buildings[vertex] = { seat: ctx.actor, kind: 'settlement' };
+    seat.remaining.settlements -= 1;
+    step.expecting = 'road';
+    step.lastSettlement = vertex;
+    ctx.emit({ type: 'SETUP_PLACED', seat: ctx.actor, piece: 'settlement', at: vertex });
+  });
   if (step.round === 2 && s.config.startingMode === 'standard') {
     const gained = emptyHand();
     for (const h of topologyOf(s.board).vertexHexes[vertex] ?? []) {
@@ -215,9 +234,11 @@ function setupRoad(ctx: Ctx, edge: string): void {
   requireActive(ctx);
   const issue = roadIssue(s, ctx.actor, edge, step.lastSettlement);
   if (issue !== null) fail(issue);
-  s.pieces.roads[edge] = ctx.actor;
-  seatOf(s, ctx.actor).remaining.roads -= 1;
-  ctx.emit({ type: 'SETUP_PLACED', seat: ctx.actor, piece: 'road', at: edge });
+  found(ctx, () => {
+    s.pieces.roads[edge] = ctx.actor;
+    seatOf(s, ctx.actor).remaining.roads -= 1;
+    ctx.emit({ type: 'SETUP_PLACED', seat: ctx.actor, piece: 'road', at: edge });
+  });
   updateLongestRoad(ctx);
 
   const n = s.seatOrder.length;
@@ -397,20 +418,22 @@ function buildRoad(ctx: Ctx, edge: string): void {
   const issue = roadIssue(s, ctx.actor, edge, null);
   if (issue !== null) fail(issue);
   if (!free) pay(ctx, COSTS.road);
-  s.pieces.roads[edge] = ctx.actor;
-  seatOf(s, ctx.actor).remaining.roads -= 1;
-  if (free) {
-    s.turn.freeRoadsLeft -= 1;
-    if (s.turn.freeRoadsLeft > 0 && legalRoadEdges(s, ctx.actor).length === 0)
-      s.turn.freeRoadsLeft = 0;
-  }
-  ctx.emit({
-    type: 'BUILT',
-    seat: ctx.actor,
-    piece: 'road',
-    at: edge,
-    ...(free ? { free: true } : {}),
-    vp: publicVp(s, seatOf(s, ctx.actor)),
+  found(ctx, () => {
+    s.pieces.roads[edge] = ctx.actor;
+    seatOf(s, ctx.actor).remaining.roads -= 1;
+    if (free) {
+      s.turn.freeRoadsLeft -= 1;
+      if (s.turn.freeRoadsLeft > 0 && legalRoadEdges(s, ctx.actor).length === 0)
+        s.turn.freeRoadsLeft = 0;
+    }
+    ctx.emit({
+      type: 'BUILT',
+      seat: ctx.actor,
+      piece: 'road',
+      at: edge,
+      ...(free ? { free: true } : {}),
+      vp: publicVp(s, seatOf(s, ctx.actor)),
+    });
   });
   updateLongestRoad(ctx);
   finishAction(ctx);
@@ -422,14 +445,16 @@ function buildSettlement(ctx: Ctx, vertex: string): void {
   const issue = settlementIssue(s, ctx.actor, vertex, false);
   if (issue !== null) fail(issue);
   pay(ctx, COSTS.settlement);
-  s.pieces.buildings[vertex] = { seat: ctx.actor, kind: 'settlement' };
-  seatOf(s, ctx.actor).remaining.settlements -= 1;
-  ctx.emit({
-    type: 'BUILT',
-    seat: ctx.actor,
-    piece: 'settlement',
-    at: vertex,
-    vp: publicVp(s, seatOf(s, ctx.actor)),
+  found(ctx, () => {
+    s.pieces.buildings[vertex] = { seat: ctx.actor, kind: 'settlement' };
+    seatOf(s, ctx.actor).remaining.settlements -= 1;
+    ctx.emit({
+      type: 'BUILT',
+      seat: ctx.actor,
+      piece: 'settlement',
+      at: vertex,
+      vp: publicVp(s, seatOf(s, ctx.actor)),
+    });
   });
   updateLongestRoad(ctx); // a settlement can cut an opponent's chain
   finishAction(ctx);

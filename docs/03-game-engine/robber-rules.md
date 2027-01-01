@@ -28,7 +28,8 @@ Specify discarding, moving the robber and stealing, from both a 7 and a knight.
 
 - Target hex must be land and **different** from the current hex (`ROBBER_SAME_HEX`).
 - **Friendly robber** (config; on by default with two players and in Beginner, otherwise off, D-120): the target may not be a hex adjacent to a building of a seat with `publicVp <= 2` unless all land hexes qualify.
-- Moving to the desert is allowed.
+- Moving to the desert is allowed, and so is a tile that lies in [fog](fog.md): it blocks the tile but does not find it.
+- While the active player is trying tiles, the others see the robber held over that tile (D-130). This is only shown: it is no action and not part of the state.
 - Effect: `robberHex = target`; event `ROBBER_MOVED`.
 - Victims: seats other than the active one with a building adjacent to the hex **and** at least one card. If none → skip steal.
 - If exactly one victim, `STEAL_FROM` is still required but pre-filled in the UI (kept explicit to keep the engine simple); alternatively the engine auto-resolves (decision for P3-M5: **auto-steal when one victim**, to save a tap; the UI still shows the animation).

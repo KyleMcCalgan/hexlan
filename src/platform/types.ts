@@ -70,6 +70,7 @@ export type SoundName =
   | 'gain'
   | 'offer'
   | 'robber'
+  | 'thud'
   | 'seven'
   | 'start'
   | 'stop'

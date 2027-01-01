@@ -21,6 +21,7 @@ export function terrainLabel(view: GameView, id: string): string {
   const cell = view.board.hexes[id];
   if (cell === undefined) return t('board.sea');
   const terrain = t(`terrain.${cell.terrain}`);
+  if (cell.tokenHidden === true) return t('board.numberHidden', { terrain });
   return cell.token === null ? terrain : `${terrain} ${String(cell.token)}`;
 }
 

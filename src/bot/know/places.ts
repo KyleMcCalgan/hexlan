@@ -1,23 +1,14 @@
 // What a corner is worth, in its parts. The levels weigh the parts themselves.
-import {
-  RESOURCES,
-  TERRAIN_RESOURCE,
-  topologyOf,
-  type Hand,
-  type SeatId,
-  type VertexId,
-} from '../../engine';
-import { pips } from '../shared';
+import { RESOURCES, topologyOf, type Hand, type SeatId, type VertexId } from '../../engine';
 import type { BotView } from '../types';
+import { landOf, yieldsAt } from './land';
 import { incomeOf, ratesOf, type Income, type Rates } from './income';
 
 /** How rare each resource is here: 1 is average, more is rarer (0.5 to 2.5). */
 export function scarcity(view: BotView): Hand {
   const ways: Hand = { brick: 0, lumber: 0, wool: 0, grain: 0, ore: 0 };
-  for (const cell of Object.values(view.board.hexes)) {
-    const resource = TERRAIN_RESOURCE[cell.terrain];
-    if (resource !== null) ways[resource] += pips(cell.token);
-  }
+  for (const tile of landOf(view.board).values())
+    for (const y of tile) ways[y.resource] += y.chance * y.ways;
   const mean = RESOURCES.reduce((n, r) => n + ways[r], 0) / RESOURCES.length;
   const out = { ...ways };
   for (const r of RESOURCES) {
@@ -62,21 +53,24 @@ export function placeWorth(
   const ways: Hand = { brick: 0, lumber: 0, wool: 0, grain: 0, ore: 0 };
   const numbers = new Set<number>();
   let cards = 0;
-  for (const h of t.vertexHexes[vertex] ?? []) {
-    const cell = view.board.hexes[h];
-    const resource = cell === undefined ? null : TERRAIN_RESOURCE[cell.terrain];
-    if (cell === undefined || cell.token === null || resource === null) continue;
+  for (const { resource, chance, ways: pips, token } of yieldsAt(view.board, vertex)) {
     const has = income.perRoll[resource] * 36;
     // Up to half as much again for a resource the seat has little or none of.
     const lack = 1 + 0.5 * Math.max(0, 1 - has / 5);
-    cards += pips(cell.token) * ctx.scarcity[resource] * lack;
-    ways[resource] += pips(cell.token);
-    const known = RESOURCES.some(
-      (_, i) => (income.byRoll[((cell.token ?? 2) - 2) * 5 + i] ?? 0) > 0,
-    );
-    if (!known) numbers.add(cell.token);
+    cards += chance * pips * ctx.scarcity[resource] * lack;
+    ways[resource] += chance * pips;
+    if (token === null) continue;
+    const known = RESOURCES.some((_, i) => (income.byRoll[(token - 2) * 5 + i] ?? 0) > 0);
+    if (!known) numbers.add(token);
   }
-  const variety = RESOURCES.filter((r) => ways[r] > 0 && income.perRoll[r] === 0).length;
+  // A kind that is only possible here counts for as much as it is likely.
+  const chances: Hand = { brick: 0, lumber: 0, wool: 0, grain: 0, ore: 0 };
+  for (const y of yieldsAt(view.board, vertex))
+    chances[y.resource] = 1 - (1 - chances[y.resource]) * (1 - y.chance);
+  const variety = RESOURCES.reduce(
+    (n, r) => n + (ways[r] > 0 && income.perRoll[r] === 0 ? chances[r] : 0),
+    0,
+  );
 
   let harbour = 0;
   const { generic, specific } = view.config.portRates;

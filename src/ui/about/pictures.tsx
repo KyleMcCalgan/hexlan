@@ -127,6 +127,29 @@ const OWN = {
       <path d="M27 27H31V31H27zM34 27H38V31H34zM30.500 31H34.500V35H30.500zM27 34.500H31V38.500H27zM34 34.500H38V38.500H34z" />
     </g>
   ),
+  fog: (
+    <g strokeLinejoin="round">
+      <path
+        d="M24 4L41 13.500V33L24 43L7 33V13.500z"
+        fill="#7fae57"
+        stroke="#07343a"
+        strokeWidth="2.4"
+      />
+      <path
+        d="M11 38Q3 37 4 30Q5 24 11 24Q13 16 21 17Q29 13 33 21Q43 20 44 29Q45 37 37 38z"
+        fill="#e6eef2"
+        stroke="#07343a"
+        strokeWidth="2.4"
+      />
+      <path
+        d="M13 31Q18 27 23 31M27 28Q32 25 36 29"
+        fill="none"
+        stroke="#a9bcc6"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </g>
+  ),
   island: (
     <g>
       <circle cx="24" cy="24" r="21" fill="#9ec7e2" />

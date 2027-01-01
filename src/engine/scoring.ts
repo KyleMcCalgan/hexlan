@@ -1,5 +1,5 @@
 import { topologyOf } from './board/topology';
-import type { EdgeId, SeatId } from './ids';
+import type { EdgeId, HexId, SeatId } from './ids';
 import type { GameState, SeatState } from './types';
 
 /** Victory points and awards (docs/03-game-engine/scoring-and-victory.md). */
@@ -33,12 +33,13 @@ export interface RoadNetwork {
   ends: [number, number][];
 }
 
+/** What the length of a road depends on; a view has it too. */
+export type RoadFacts = Pick<GameState, 'pieces'> & {
+  board: { hexes: Readonly<Record<HexId, unknown>> };
+};
+
 /** How these roads of a seat hang together. Roads that meet at an opponent's building do not. */
-export function roadNetwork(
-  state: Pick<GameState, 'board' | 'pieces'>,
-  seat: SeatId,
-  mine: readonly EdgeId[],
-): RoadNetwork {
+export function roadNetwork(state: RoadFacts, seat: SeatId, mine: readonly EdgeId[]): RoadNetwork {
   const t = topologyOf(state.board);
   const corners = new Map<string, number>();
   const at: number[][] = [];
@@ -68,10 +69,7 @@ export function roadNetwork(
  * except its two ends, so of all other corners with an odd number each leaves one road out. With up to 50 roads for
  * each player (D-084) that matters.
  */
-export function longestRoadLength(
-  state: Pick<GameState, 'board' | 'pieces'>,
-  seat: SeatId,
-): number {
+export function longestRoadLength(state: RoadFacts, seat: SeatId): number {
   const mine = Object.keys(state.pieces.roads).filter((e) => state.pieces.roads[e] === seat);
   const { at, ends } = roadNetwork(state, seat, mine);
   const odd = at.filter((roads) => roads.length % 2 === 1).length;

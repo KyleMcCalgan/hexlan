@@ -15,6 +15,14 @@ export const aboutEn = {
     'Phones with an older version cannot join. Update them all before you play together.',
   together: 'Plays together with version {version}, so nobody has to update first.',
 
+  '0.12.0.title': 'Islands in fog',
+  '0.12.0.fog':
+    'New in the board rules: hide the tiles, the numbers, or both. Build beside a tile to find out what it is.',
+  '0.12.0.maps': 'Your own maps can lie in fog too. Look for Fog in the map editor.',
+  '0.12.0.daily': 'Now and then the daily island is covered in fog.',
+  '0.12.0.robber':
+    'The Robber lands with a thud, and you see where another player is holding it before it comes down.',
+
   '0.11.0.title': 'Islands of every shape',
   '0.11.0.shapes':
     'The daily island now comes as a ring, a star, an hourglass and more. Once in a while it is tiny, or really big.',

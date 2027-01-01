@@ -15,6 +15,7 @@ interface GameConfig {
   seatOrderMode: 'lobby' | 'random';          // default 'random'
   board: { layout: 'random' | 'beginner' | 'custom'; balance: 'standard' | 'strict'; harbours: 'frame';  // balance: default 'strict' (D-122)
            terrainApart?: true;               // off by default (D-122), and then left out
+           fog?: { tiles?: true; numbers?: true };   // off by default (D-129, fog.md), and then left out
            map?: GameMap };                   // map only and always with 'custom' (D-084)
   supplies: { bank; roads; settlements; cities; deck };  // how much of everything there is (D-084)
   victoryTarget: number;                      // 3..20, default 10 (D-074); up to 30 with more supplies

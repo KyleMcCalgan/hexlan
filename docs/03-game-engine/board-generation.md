@@ -92,6 +92,7 @@ The standard boards are drawn as before; the same seed still gives the same stan
 | Red adjacency | No adjacent 6/8 |
 | Equal numbers | None adjacent, unless switched off (D-122) |
 | Same terrain | May touch, unless the host switches on `terrainApart` (D-120, D-122) |
+| Fog | Does not change how the island is made, only what is shown of it ([fog](fog.md)) |
 | Harbours | 9, each in its own place of the frame, types 4 generic + 1 of each resource |
 | Resource spread | Each resource appears on at least 2 hexes (always true) |
 | Spot quality (informational) | Compute the best opening vertices' pip totals and log the spread; not a hard rule in v1.0 |

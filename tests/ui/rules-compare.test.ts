@@ -57,6 +57,19 @@ describe('what differs from a game style', () => {
     expect(withPreset(map, 'beginner').board.map).toBeUndefined();
     expect(withPreset(map, 'beginner').supplies.roads).toBe(15);
   });
+
+  it('counts fog the host chose, and not fog that came with the map (D-129)', () => {
+    const own = change(two, { board: { fog: { tiles: true, numbers: true } } });
+    expect(changedRules(own, 'twoPlayer')).toEqual(['fogTiles', 'fogNumbers']);
+    expect(groupNow('board', own)).toBe('Random island, hidden tiles and numbers');
+    const misty = { ...gameMap(SHAPES.islands, 'Misty'), fog: { tiles: true as const } };
+    const map = change(two, { board: { map: misty } });
+    expect(changedRules(map, 'twoPlayer')).toEqual([]);
+    expect(groupNow('board', map)).toBe('Misty, hidden tiles');
+    expect(changedRules(change(map, { board: { fog: { tiles: false } } }), 'twoPlayer')).toEqual([
+      'fogTiles',
+    ]);
+  });
 });
 
 describe('the game style', () => {

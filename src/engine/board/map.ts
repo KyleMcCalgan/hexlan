@@ -37,6 +37,15 @@ export const mapNameSchema = text(MAP_LIMITS.nameLength).refine((s) => s.trim() 
   error: 'a map needs a name',
 });
 
+/**
+ * What nobody can see until somebody builds beside it (D-129): the land, the numbers or both. Without fog there is no
+ * such field at all, as in every game before it.
+ */
+export const fogSchema = z
+  .strictObject({ tiles: z.literal(true).optional(), numbers: z.literal(true).optional() })
+  .refine((f) => f.tiles === true || f.numbers === true, { error: 'fog has to hide something' });
+export type Fog = z.infer<typeof fogSchema>;
+
 const shapeFields = {
   tiles: z.array(hexIdSchema).max(MAP_LIMITS.maxTiles),
   ports: z.array(edgeIdSchema).max(MAP_LIMITS.maxPorts),
@@ -53,6 +62,8 @@ export const gameMapSchema = z
     ...shapeFields,
     /** Amounts that play well on this map. Picking the map brings them along. */
     supplies: suppliesSchema.optional(),
+    /** A map to explore. Picking the map turns this on in the rules. */
+    fog: fogSchema.optional(),
   })
   .superRefine((m, ctx) => {
     for (const issue of mapIssues(m)) ctx.addIssue({ code: 'custom', message: issue });

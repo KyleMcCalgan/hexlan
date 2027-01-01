@@ -1,4 +1,4 @@
-import { gameMapSchema } from '../board/map';
+import { gameMapSchema, type Fog } from '../board/map';
 import { RESOURCES, type Resource } from '../ids';
 import {
   DEFAULT_FIXED_HAND,
@@ -13,7 +13,7 @@ import { z } from 'zod';
 
 /**
  * A partial edit of a GameConfig, as sent by the host's rules screen and by `updateConfig`.
- * `board`, `fixedHand`, `portRates`, `supplies` and `twoPlayer` merge field by field. Unknown keys are rejected.
+ * `board`, its `fog`, `fixedHand`, `portRates`, `supplies` and `twoPlayer` merge field by field. Unknown keys are rejected.
  */
 export const gameConfigPatchSchema = z.strictObject({
   playerCount: z.union([z.literal(2), z.literal(3), z.literal(4)]).optional(),
@@ -23,6 +23,9 @@ export const gameConfigPatchSchema = z.strictObject({
       layout: z.enum(['random', 'beginner']).optional(),
       balance: z.enum(['standard', 'strict']).optional(),
       terrainApart: z.boolean().optional(),
+      fog: z
+        .strictObject({ tiles: z.boolean().optional(), numbers: z.boolean().optional() })
+        .optional(),
       /** A drawn map to play on, or null to go back to the standard island. */
       map: gameMapSchema.nullable().optional(),
     })
@@ -79,12 +82,16 @@ export function applyConfigPatch(base: GameConfig, patch: unknown): ConfigResult
   // Picking a layout puts a drawn map away. A map brings its own supplies, and another one the standard amounts.
   const newLand = p.board?.map !== undefined || p.board?.layout !== undefined;
   const map = newLand ? (p.board?.map ?? undefined) : base.board.map;
+  // A map for exploring brings its fog, and takes it along when it is put away. Fog the host has chosen stays.
+  const chosenFog = newLand && base.board.map?.fog !== undefined ? undefined : base.board.fog;
+  const fog = fogWith((newLand ? map?.fog : undefined) ?? chosenFog, p.board?.fog);
   next.board = {
     layout:
       map !== undefined ? 'custom' : (p.board?.layout ?? (newLand ? 'random' : base.board.layout)),
     balance: p.board?.balance ?? base.board.balance,
     harbours: base.board.harbours,
     ...((p.board?.terrainApart ?? base.board.terrainApart) ? { terrainApart: true } : {}),
+    ...(fog === undefined ? {} : { fog }),
     ...(map === undefined ? {} : { map }),
   };
   const changesMap = newLand && (map !== undefined || base.board.map !== undefined);
@@ -138,6 +145,17 @@ export function applyConfigPatch(base: GameConfig, patch: unknown): ConfigResult
     ok: false,
     issues: checked.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
   };
+}
+
+/** Fog with one or both of its switches set; no field at all when nothing is hidden. */
+function fogWith(
+  fog: Fog | undefined,
+  change: { tiles?: boolean | undefined; numbers?: boolean | undefined } | undefined,
+): Fog | undefined {
+  const tiles = change?.tiles ?? fog?.tiles === true;
+  const numbers = change?.numbers ?? fog?.numbers === true;
+  if (!tiles && !numbers) return undefined;
+  return { ...(tiles ? { tiles } : {}), ...(numbers ? { numbers } : {}) };
 }
 
 function stripUndefined<T extends object>(value: T | undefined): Partial<T> {

@@ -49,7 +49,12 @@ export function lobbyUpdate(host: HostLobby): MessageBody {
 export function startGameMessage(plan: StartPlan): MessageBody {
   return {
     t: 'START_GAME',
-    d: { config: plan.config, seed: plan.seed, seatOrder: plan.seatOrder },
+    d: {
+      config: plan.config,
+      // In fog nobody may work out what has not been found, and the seed would tell.
+      ...(plan.config.board.fog === undefined ? { seed: plan.seed } : {}),
+      seatOrder: plan.seatOrder,
+    },
   };
 }
 

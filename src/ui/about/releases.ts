@@ -33,6 +33,7 @@ export type NotePicture =
   | 'code'
   | 'board'
   | 'robber'
+  | 'fog'
   | 'clock';
 
 export interface Release {
@@ -50,6 +51,19 @@ export interface Release {
 
 /** Every release, newest first. The first one is the app as it is built now (tests/ui/releases.test.ts). */
 export const RELEASES = [
+  {
+    version: '0.12.0',
+    date: '2027-01-02',
+    protocol: 14,
+    rules: 3,
+    picture: 'fog',
+    notes: [
+      { id: 'fog', picture: 'fog' },
+      { id: 'maps', picture: 'map' },
+      { id: 'daily', picture: 'island' },
+      { id: 'robber', picture: 'robber' },
+    ],
+  },
   {
     version: '0.11.0',
     date: '2026-12-31',

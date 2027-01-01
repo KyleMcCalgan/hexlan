@@ -67,14 +67,22 @@ function same(a: unknown, b: unknown): boolean {
 
 /**
  * A drawn map and the supplies are no part of a preset (D-084): they stay. Only a preset with a board of its own takes
- * the place of a map, and of the supplies that came with it.
+ * the place of a map, and of the supplies that came with it. A map for exploring keeps its fog (D-129).
  */
 function keepMap(from: GameConfig, to: GameConfig): GameConfig {
   const { map } = from.board;
   if (map !== undefined && to.board.layout !== 'random') return to;
   return {
     ...to,
-    board: map === undefined ? to.board : { ...to.board, layout: 'custom', map },
+    board:
+      map === undefined
+        ? to.board
+        : {
+            ...to.board,
+            layout: 'custom',
+            ...(map.fog === undefined ? {} : { fog: map.fog }),
+            map,
+          },
     supplies: from.supplies,
     victoryTarget: Math.min(to.victoryTarget, maxVictoryTarget(from.supplies)),
   };

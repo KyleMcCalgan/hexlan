@@ -352,6 +352,7 @@ const PAGES: Record<ChapterId, () => ReactNode> = {
         <Items
           keys={[
             'options.board',
+            'options.fog',
             'options.order',
             'options.start',
             'options.timer',

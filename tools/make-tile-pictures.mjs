@@ -2,7 +2,7 @@
 //
 // Run by hand, only when a model in src/board3d/models changes: `node tools/make-tile-pictures.mjs`. It is never part
 // of a build, so building needs no graphics. It draws in software (SwiftShader), so the same models give the same
-// pictures on every machine.
+// pictures on every machine. With names after it, it redraws only those: `... make-tile-pictures.mjs fog fog-turned`.
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
@@ -10,11 +10,12 @@ import { createServer } from 'vite';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const out = fileURLToPath(new URL('../src/ui/board/pictures/', import.meta.url));
-const TERRAINS = ['timber', 'fleece', 'grain', 'clay', 'stone', 'barren'];
+const TERRAINS = ['timber', 'fleece', 'grain', 'clay', 'stone', 'barren', 'fog'];
 const ANGLES = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
 /** A quarter turn the way the 3D board turns a long map on an upright screen: north comes to lie on the right. */
 const QUARTER = -Math.PI / 2;
 
+const only = process.argv.slice(2);
 const orders = [
   ...TERRAINS.flatMap((terrain) =>
     [
@@ -30,7 +31,7 @@ const orders = [
     order: { what: 'harbour', angle, scale: 90, quality: 0.75 },
   })),
   { name: 'robber', order: { what: 'robber', scale: 150, quality: 0.85 } },
-];
+].filter(({ name }) => only.length === 0 || only.includes(name));
 
 const server = await createServer({
   root,
@@ -49,7 +50,7 @@ try {
   await page.waitForFunction(() => globalThis.document.title === 'ready', null, {
     timeout: 60_000,
   });
-  rmSync(out, { recursive: true, force: true });
+  if (only.length === 0) rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   let total = 0;
   for (const { name, order } of orders) {

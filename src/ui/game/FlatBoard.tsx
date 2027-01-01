@@ -9,6 +9,8 @@ interface FlatBoardProps {
   targets: readonly Target[];
   /** The spot whose piece is shown as a preview. */
   chosen: Target | null;
+  /** The tile over which another player holds the robber. */
+  held?: string | null;
   lit: readonly LitTile[];
   /** A 7 has been rolled: light runs around the island. */
   alarm: boolean;

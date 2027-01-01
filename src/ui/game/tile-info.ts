@@ -6,6 +6,9 @@ import { CARD_OF } from './show';
 /** What a tap on a tile tells: what it gives, how often its number comes, and who stands at it. */
 export interface TileInfo {
   resource: Resource | null;
+  /** The land, or the number, has not been found yet (D-129). */
+  landHidden: boolean;
+  tokenHidden: boolean;
   token: number | null;
   /** Out of 36 rolls. */
   ways: number;
@@ -25,6 +28,8 @@ export function tileInfo(view: GameView, hex: string): TileInfo | null {
   const ways = cell.token === null ? 0 : waysToRoll(cell.token);
   return {
     resource: CARD_OF[cell.terrain],
+    landHidden: cell.terrain === 'unknown',
+    tokenHidden: cell.tokenHidden === true,
     token: cell.token,
     ways,
     percent: Math.round((ways / 36) * 100),

@@ -16,6 +16,8 @@ import {
   withPreset,
   projectEventFor,
   projectFor,
+  legalRobberHexes,
+  type HexId,
   recordBadges,
   recordStats,
   splitView,
@@ -113,7 +115,7 @@ import type { SessionDeps } from './deps';
 import { loadOpponent, type Opponent } from './load-opponent';
 import { GameSaver } from './game-saver';
 import { startExchange, type HistoryExchange } from './history-exchange';
-import { inGame } from './in-game';
+import { holdsRobber, inGame } from './in-game';
 import { Store, type Observable } from './observable';
 import { MAX_LOG_BYTES, replayMessages } from './replay-exchange';
 import { SAVE_FORMAT_VERSION, otherSlot, type SavedGame, type Slot } from './saved-game';
@@ -122,6 +124,7 @@ import type {
   ActionOutcome,
   BadgeNews,
   EmoteNews,
+  RobberHover,
   CloseReason,
   ConnectionHealth,
   GameSession,
@@ -230,6 +233,7 @@ export class HostSession implements GameSession, HostControls {
   readonly clock = new Store<TurnClock | null>(null);
   readonly badgeNews = new Store<BadgeNews | null>(null);
   readonly emoteNews = new Store<EmoteNews | null>(null);
+  readonly robberHover = new Store<RobberHover | null>(null);
   /** This phone's room for online play (ADR-014). Null until `openRoom`. */
   readonly room = new Store<RoomStatus | null>(null);
 
@@ -472,6 +476,7 @@ export class HostSession implements GameSession, HostControls {
       board: {
         balance: c.board.balance,
         terrainApart: c.board.terrainApart === true,
+        fog: { tiles: c.board.fog?.tiles === true, numbers: c.board.fog?.numbers === true },
         ...(c.board.map === undefined
           ? { layout: c.board.layout === 'beginner' ? 'beginner' : 'random' }
           : { map: c.board.map }),
@@ -1114,6 +1119,7 @@ export class HostSession implements GameSession, HostControls {
     const hostSeat = this.host.lobby.hostSeat;
     if (this.statsLog !== null) this.statsLog = recordStats(this.statsLog, state, events);
     if (this.badgeLog !== null) this.badgeLog = recordBadges(this.badgeLog, state, events);
+    this.robberHover.set(null);
     this.publishView(projectFor(state, hostSeat));
     this.appendEvents(events.flatMap((e) => projectEventFor(e, hostSeat) ?? []));
     for (const c of this.conns) {
@@ -1343,6 +1349,22 @@ export class HostSession implements GameSession, HostControls {
     return true;
   }
 
+  hoverRobber(hex: HexId | null): void {
+    this.passOnHover(this.host.lobby.hostSeat, hex);
+  }
+
+  /** Shows the others where a player holds the robber (D-130): only who has to move it, and only where it may go. */
+  private passOnHover(seat: SeatId, hex: HexId | null): void {
+    const state = this.engine;
+    if (state === null || this.status.get() !== 'playing' || !holdsRobber(state, seat)) return;
+    if (hex !== null && !legalRobberHexes(state, seat).includes(hex)) return;
+    if (seat !== this.host.lobby.hostSeat)
+      this.robberHover.set(hex === null ? null : { seat, hex });
+    for (const c of this.conns)
+      if (c.seat !== null && c.seat !== seat && !c.closed)
+        this.send(c, { t: 'ROBBER_HOVER_NEWS', d: { seat, hex } });
+  }
+
   sendEmote(emote: Emote): boolean {
     return this.passOnEmote(this.host.lobby.hostSeat, emote, EMOTE_GAP_MS);
   }
@@ -1446,6 +1468,9 @@ export class HostSession implements GameSession, HostControls {
         return true;
       case 'EMOTE':
         this.passOnEmote(seat, body.d.emote, EMOTE_GAP_MS - EMOTE_GAP_SLACK_MS);
+        return true;
+      case 'ROBBER_HOVER':
+        this.passOnHover(seat, body.d.hex);
         return true;
       case 'GOODBYE':
         this.dropConn(conn);

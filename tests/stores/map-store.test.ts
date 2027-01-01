@@ -61,4 +61,16 @@ describe('the maps on this device', () => {
     ]);
     expect((await storage.maps.get(map.id))?.map).toEqual(map);
   });
+
+  it('keeps the fog of a map, and takes the same land in other fog for another map (D-129)', async () => {
+    const app = await openApp();
+    const id = app.getState().save({ ...draft, fog: { tiles: true } });
+    const again = await openApp();
+    const map = again.getState().maps.find((m) => m.id === id)?.map;
+    if (map === undefined) throw new Error('no map');
+    expect(map.fog).toEqual({ tiles: true });
+    expect(again.getState().keep(map)).toBe(false);
+    expect(again.getState().keep({ ...map, fog: { tiles: true, numbers: true } })).toBe(true);
+    expect(again.getState().maps).toHaveLength(2);
+  });
 });

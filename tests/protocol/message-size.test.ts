@@ -37,7 +37,7 @@ import {
 const BUDGET = 12 * 1024;
 
 /** 60 tiles, 30 harbours, the longest texts and the most of everything. */
-function bigMapConfig(): GameConfig {
+function bigMapConfig(fog: boolean): GameConfig {
   const tiles: string[] = [];
   for (let r = 0; r < 15; r += 1)
     for (let q = 0; q < 4; q += 1) tiles.push(`h${q * 2 - (r >> 1)},${r}`);
@@ -55,20 +55,22 @@ function bigMapConfig(): GameConfig {
     ...centredShape({ tiles, ports }),
     supplies: suggestSupplies(60),
   };
-  const r = applyConfigPatch(presetConfig('standard', 4), { board: { map } });
+  const r = applyConfigPatch(presetConfig('standard', 4), { board: { map, fog: { tiles: fog } } });
   if (!r.ok) throw new Error(JSON.stringify(r.issues));
   return r.config;
 }
 
 describe('encoded game messages stay inside the size budget', () => {
   it.each([
-    ['size-seed-a', 4, false],
-    ['size-seed-b', 3, false],
-    ['size-seed-c', 2, false],
-    ['size-seed-d', 4, true],
-  ] as const)('%s with %i players, on the biggest map: %s', (seed, n, big) => {
+    ['size-seed-a', 4, false, false],
+    ['size-seed-b', 3, false, false],
+    ['size-seed-c', 2, false, false],
+    ['size-seed-d', 4, true, false],
+    // In fog the whole board goes with every update.
+    ['size-seed-e', 4, true, true],
+  ] as const)('%s with %i players, on the biggest map: %s', (seed, n, big, fog) => {
     const config = {
-      ...(big ? bigMapConfig() : presetConfig('standard', n)),
+      ...(big ? bigMapConfig(fog) : presetConfig('standard', n)),
       victoryTarget: big ? 30 : 8,
       seatOrderMode: 'random' as const,
     };

@@ -2,13 +2,12 @@
 import {
   COSTS,
   RESOURCES,
-  TERRAIN_RESOURCE,
   topologyOf,
-  type Board,
   type HexId,
+  type SeenBoard,
   type VertexId,
 } from '../../engine';
-import { pips } from '../shared';
+import { yieldsAt } from '../know/land';
 
 /** Amounts in the order of RESOURCES. */
 export type Vec = number[];
@@ -28,28 +27,26 @@ export interface Corner {
   /** Expected cards per roll of a house here. */
   income: Vec;
   total: number;
-  hexes: { hex: HexId; resource: number; cards: number }[];
+  /** What each tile here gives, with how likely it is that land: 1 unless it lies in fog. */
+  hexes: { hex: HexId; resource: number; cards: number; chance: number }[];
   harbour: 'generic' | number | null;
 }
 
-const cache = new WeakMap<Board, Map<VertexId, Corner>>();
+const cache = new WeakMap<SeenBoard, Map<VertexId, Corner>>();
 
-export function cornersOf(board: Board): Map<VertexId, Corner> {
+export function cornersOf(board: SeenBoard): Map<VertexId, Corner> {
   let found = cache.get(board);
   if (found !== undefined) return found;
   const t = topologyOf(board);
   found = new Map();
   for (const v of t.vertices) {
     const corner: Corner = { income: zero(), total: 0, hexes: [], harbour: null };
-    for (const hex of t.vertexHexes[v] ?? []) {
-      const cell = board.hexes[hex];
-      const resource = cell === undefined ? null : TERRAIN_RESOURCE[cell.terrain];
-      if (cell === undefined || resource === null) continue;
+    for (const { hex, resource, chance, ways } of yieldsAt(board, v)) {
       const i = RESOURCES.indexOf(resource);
-      const cards = pips(cell.token) / 36;
+      const cards = (chance * ways) / 36;
       corner.income[i] = (corner.income[i] ?? 0) + cards;
       corner.total += cards;
-      corner.hexes.push({ hex, resource: i, cards });
+      corner.hexes.push({ hex, resource: i, cards, chance });
     }
     found.set(v, corner);
   }

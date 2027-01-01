@@ -52,6 +52,10 @@ Sizes compare the items with each other. "Same app needed" means every phone mus
 | [PF-31](#pf-31-a-daily-island-and-a-calmer-play-window) | 2026-12-31 | An island of the day against the computer, with streaks, and a Play window that is less crowded | Wish | DONE (D-127), to try on phones | Yes | Large | No |
 | [PF-32](#pf-32-shapes-for-the-daily-island) | 2026-12-31 | Daily islands in different shapes, not too big, now and then a very small or very big one, and days that are rich in one thing and poor in another | Wish | DONE (D-128), to try on phones | Yes | Large | No |
 | [PF-33](#pf-33-the-play-window-scrolls-on-an-ipad) | 2026-12-31 | On an iPad held sideways one has to scroll down in the Play window | Bug | DONE (D-128), to check on the iPad | Yes, cause found | Small | No |
+| [PF-34](#pf-34-to-pf-37-fog-and-the-robber) | 2027-01-01 | Tiles hidden until somebody builds on them, with a switch to hide the numbers too, all optional | Wish | DONE (D-129), to try on phones | Yes | Large | **Yes** |
+| [PF-35](#pf-34-to-pf-37-fog-and-the-robber) | 2027-01-01 | The map editor can make maps with hidden tiles and numbers | Wish | DONE (D-129), to try on phones | Yes | Medium | **Yes** |
+| [PF-36](#pf-34-to-pf-37-fog-and-the-robber) | 2027-01-01 | Some daily islands in fog, to spice them up slightly | Wish | DONE (D-129), from 2027-01-05 | Yes | Small | No |
+| [PF-37](#pf-34-to-pf-37-fog-and-the-robber) | 2027-01-01 | A small thud when the robber is put down, and the others see where it is being tried | Wish | DONE (D-130), to try on phones | Yes | Small | **Yes** |
 
 **All seven were built on 2026-12-23 (D-090 to D-098).** What to try on phones stands with each item.
 
@@ -370,6 +374,14 @@ The owner asked what makes a day special besides tiles and numbers, and wanted d
 ## PF-33 The Play window scrolls on an iPad
 
 **Cause:** the two groups stood side by side only on phones held sideways (at most 540 px high). A tablet held sideways is higher than that but not high enough for one column, once the browser has taken its share. **Now** every screen that is wider than high has two columns. The browser tests check 1024 x 640 and 820 x 1080 from now on. Not checked on the iPad itself.
+
+## PF-34 to PF-37 Fog and the robber
+
+Ideas the owner brought from playing elsewhere. Built as [D-129 and D-130](decision-log.md); the rule is in [fog](../03-game-engine/fog.md).
+
+Settled while building, for the owner to overrule: a **road** finds tiles as well as a house; the robber may stand on a hidden tile without finding it; fog is for a **whole map**, not painted on single tiles; everything is shown once somebody has won.
+
+**To try on phones:** whether the opening is fun without knowing the land, or too much luck when the numbers are hidden too; whether the thud is right by ear; whether the robber in the other player's hand is easy to follow.
 
 ## Related Documents
 

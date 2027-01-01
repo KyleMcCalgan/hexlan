@@ -24,13 +24,15 @@ import { roadMeant } from './road-tap';
 import { FlatRoute } from './RouteGlow';
 import { nearestSpot, tileAt, type Target } from './targets';
 import { FlatDim, payingTiles } from './TileDim';
-import { usePlaced } from './use-placed';
+import { useFound, useMoved, usePlaced } from './use-placed';
 
 interface BoardProps {
   view: GameView;
   targets: readonly Target[];
   /** The spot whose piece is shown as a preview. */
   chosen: Target | null;
+  /** The tile over which another player holds the robber (D-130). */
+  held?: string | null;
   /** Tiles to outline. */
   lit: readonly LitTile[];
   /** A 7 has been rolled: light runs around the island. */
@@ -102,6 +104,7 @@ export function Board({
   view,
   targets,
   chosen,
+  held = null,
   lit,
   alarm,
   turned = false,
@@ -126,7 +129,11 @@ export function Board({
   // Back to front, so that trees and rocks stand in front of what lies behind them.
   const tiles = [...hexIds].sort((a, b) => centre(a).y - centre(b).y || centre(a).x - centre(b).x);
   const spots = harbourSpots(harbourEdges, land, turned);
-  const robberHex = chosen?.piece === 'robber' ? chosen.id : view.robberHex;
+  // Lifted while somebody is trying tiles, and let fall where it is put down.
+  const lifted = chosen?.piece === 'robber' ? chosen.id : held;
+  const robberHex = lifted ?? view.robberHex;
+  const robberFell = useMoved(view.robberHex) && lifted === null;
+  const found = useFound(view.board);
   const upgraded = chosen?.piece === 'city' ? chosen.id : null;
   const buildings = Object.entries(view.pieces.buildings).sort(
     ([a], [b]) => vertex(a).y - vertex(b).y,
@@ -178,10 +185,19 @@ export function Board({
           </g>
         );
       })}
+      {/* The clouds over land that has just been found, on their way up. */}
+      {tiles
+        .filter((h) => found.has(h))
+        .map((h) => (
+          <g key={`fog ${h}`} className="fog-lift" aria-hidden="true" data-testid="fog-lift">
+            <Picture href={terrainPicture('unknown', turned)} at={centre(h)} box={TERRAIN_BOX} />
+          </g>
+        ))}
 
       <g pointerEvents="none">
         {hexIds.map((h) => {
-          const token = view.board.hexes[h]?.token ?? null;
+          const cell = view.board.hexes[h];
+          const token = cell?.tokenHidden === true ? '?' : (cell?.token ?? null);
           const c = centre(h);
           return token === null ? null : (
             <NumberToken
@@ -262,13 +278,17 @@ export function Board({
         <title>{t('board.robber')}</title>
         {(() => {
           const c = centre(robberHex);
-          const numbered = (view.board.hexes[robberHex]?.token ?? null) !== null;
+          const cell = view.board.hexes[robberHex];
+          const numbered = cell?.tokenHidden === true || (cell?.token ?? null) !== null;
           const foot = { x: c.x, y: numbered ? c.y - ROBBER_BACK : c.y };
           return (
-            <>
+            <g key={robberHex} data-robber={robberHex} data-held={lifted !== null}>
+              {robberFell ? <Dust x={foot.x} y={foot.y} /> : null}
               <ellipse cx={foot.x + 1.5} cy={foot.y + 1} rx="9" ry="4" fillOpacity="0.3" />
-              <Picture href={robberPicture()} at={foot} box={ROBBER_BOX} />
-            </>
+              <g className={lifted !== null ? 'robber-held' : robberFell ? 'plop' : undefined}>
+                <Picture href={robberPicture()} at={foot} box={ROBBER_BOX} />
+              </g>
+            </g>
           );
         })()}
       </g>

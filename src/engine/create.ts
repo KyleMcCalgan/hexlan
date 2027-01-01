@@ -1,11 +1,10 @@
 import { generateBoard } from './board/generate';
-import { topologyOf } from './board/topology';
 import { deckCounts, type GameConfig } from './config';
+import { startHex } from './fog';
 import { emptyHand, handOf } from './hand';
 import { DEV_CARD_TYPES, RESOURCES, type DevCardType, type SeatId } from './ids';
 import { Rng, seedToState } from './rng';
 import type { GameState, SeatSetup, SeatState } from './types';
-import { defined } from './util';
 import { RULES_VERSION } from './version';
 
 /**
@@ -46,9 +45,6 @@ export function createGame(config: GameConfig, seed: string, players: SeatSetup[
     };
     seats[p.id] = seat;
   }
-  const desert =
-    topologyOf(board).hexes.find((h) => board.hexes[h]?.terrain === 'desert') ??
-    defined(Object.keys(board.hexes)[0]);
   return {
     schema: 1,
     rulesVersion: RULES_VERSION,
@@ -57,7 +53,7 @@ export function createGame(config: GameConfig, seed: string, players: SeatSetup[
     rng: { s: rng.state() },
     stateVersion: 0,
     board,
-    robberHex: desert,
+    robberHex: startHex(board),
     seats,
     seatOrder,
     bank,

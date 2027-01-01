@@ -93,6 +93,11 @@ export const RULE_SETS: readonly RuleSet[] = [
   supplies('manySupplies', 'max'),
   onMap('islands', SHAPES.islands, 9),
   onMap('noHarbours', SHAPES.standard, 0),
+  rules('fogTiles', { board: { ...computerGameConfig().board, fog: { tiles: true } } }),
+  rules('fogNumbers', { board: { ...computerGameConfig().board, fog: { numbers: true } } }),
+  rules('fogBoth', {
+    board: { ...computerGameConfig().board, fog: { tiles: true, numbers: true } },
+  }),
   { ...rules('noBrick', {}), prepare: withoutBrick },
 ];
 

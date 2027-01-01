@@ -21,6 +21,7 @@ const WAITS = {
   roll: { normal: 2600, fast: 1600 },
   seven: { normal: 3200, fast: 2400 },
   show: { normal: 2800, fast: 1600 },
+  found: { normal: 1700, fast: 900 },
   build: { normal: 1000, fast: 400 },
   opening: { normal: 1000, fast: 500 },
 } as const;
@@ -36,6 +37,8 @@ function waitFor(event: GameEvent, person: SeatId): keyof typeof WAITS | null {
     case 'DEV_CARD_PLAYED':
     case 'AWARD_CHANGED':
       return 'show';
+    case 'TILES_FOUND':
+      return 'found';
     case 'BUILT':
     case 'DEV_CARD_BOUGHT':
     case 'BANK_TRADED':

@@ -45,6 +45,7 @@ Each event has `{ type, version, ...payload }`, where `version` is the `stateVer
 |---|---|
 | `GAME_STARTED` | seed, order, board hash |
 | `SETUP_PLACED` | piece, seat, location |
+| `TILES_FOUND` | seat, and the tiles that came out of the fog with their terrain and number ([fog](fog.md)); follows the piece that found them |
 | `STARTING_RESOURCES` | per seat gained |
 | `TURN_STARTED` | seat, turn number |
 | `DICE_ROLLED` | dice, total |

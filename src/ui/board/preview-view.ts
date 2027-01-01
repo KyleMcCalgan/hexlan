@@ -1,15 +1,22 @@
-import type { GameView, MapShape } from '@/engine';
+import type { Fog, GameView, MapShape } from '@/engine';
 import { centredShape, createGame, mapIssues, presetConfig, projectFor } from '@/session';
 
 /** Only the land and the harbours count for a preview; these fields a map must have. */
 const NOTE = { id: 'preview000000000000000', name: 'preview', author: '', tags: [] };
 
-/** The board a game with this seed draws on this shape, with nobody on it. Null while the shape cannot be played. */
-export function previewView(shape: MapShape, seed: string): GameView | null {
+/** The board a game with this seed draws on this shape, with nobody on it and under its fog. Null while the shape cannot be played. */
+export function previewView(
+  shape: MapShape,
+  seed: string,
+  fog: Fog | null = null,
+): GameView | null {
   if (mapIssues(shape).length > 0) return null;
   const standard = presetConfig('standard', 2);
   const map = { ...NOTE, ...centredShape(shape) };
-  const config = { ...standard, board: { ...standard.board, layout: 'custom' as const, map } };
+  const config = {
+    ...standard,
+    board: { ...standard.board, layout: 'custom' as const, map, ...(fog === null ? {} : { fog }) },
+  };
   const players = [
     { id: 's0' as const, name: '', colour: 'c1' as const },
     { id: 's1' as const, name: '', colour: 'c2' as const },

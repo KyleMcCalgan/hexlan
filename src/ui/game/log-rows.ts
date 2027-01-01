@@ -68,11 +68,18 @@ function bundleGroup(bundle: Partial<Record<Resource, number>>, way?: Way): LogP
 /** Where the robber went: what the tile gives and its number, both there for everybody to see. */
 function tileParts(view: GameView, hex: string): LogPart[] {
   const cell = view.board.hexes[hex];
-  if (cell === undefined) return [];
-  const resource = CARD_OF[cell.terrain];
-  const what = resource === null ? word(t('log.desert')) : art(resource);
-  const token: LogPart[] = cell.token === null ? [] : [{ kind: 'token', token: cell.token }];
-  return [together(what, ...token)];
+  return cell === undefined ? [] : [landGroup(cell)];
+}
+
+/** What a tile gives, and its number. */
+function landGroup({
+  terrain,
+  token,
+}: Pick<GameView['board']['hexes'][string], 'terrain' | 'token'>): LogPart {
+  const resource = CARD_OF[terrain];
+  const what =
+    resource === null ? word(t(terrain === 'unknown' ? 'log.fog' : 'log.desert')) : art(resource);
+  return token === null ? together(what) : together(what, { kind: 'token', token });
 }
 
 type Draft = Pick<LogRow, 'lead' | 'parts'> & { muted?: boolean; text?: string };
@@ -88,6 +95,8 @@ function drafts(e: GameEvent, view: GameView): Draft[] {
       return quiet(null, art('dice'), word(t('log.began')));
     case 'SETUP_PLACED':
       return row(e.seat, art(e.piece));
+    case 'TILES_FOUND':
+      return row(e.seat, word(t('log.found')), ...e.tiles.map(landGroup));
     case 'STARTING_RESOURCES':
       return row(e.seat, bundleGroup(e.gained, 'gain'));
     // Both are said by a heading: the group's own, and the next one.

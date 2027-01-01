@@ -10,7 +10,7 @@ The application-level protocol that runs over the data channel after pairing. `s
 
 | Constant | Value |
 |---|---|
-| `PROTOCOL_VERSION` | 13 (2: D-073, 3: D-074, 4: D-077, 5: D-080 and D-081, 6: D-084, 7: D-090, 8: D-096, 9: D-110, 10: D-111, 11: D-116, 12: D-117, 13: D-120) |
+| `PROTOCOL_VERSION` | 14 (2: D-073, 3: D-074, 4: D-077, 5: D-080 and D-081, 6: D-084, 7: D-090, 8: D-096, 9: D-110, 10: D-111, 11: D-116, 12: D-117, 13: D-120, 14: D-129 and D-130) |
 | Max message size | 16 KiB (UTF-8 bytes of the JSON text) |
 | Heartbeat | host and client send `PING` every 3 s |
 | Presence | `online` (< 6 s since last message), `unstable` (6 to 15 s), `offline` (> 15 s) |
@@ -48,7 +48,7 @@ Receivers drop (and count) any message that fails: JSON parse, size, envelope sc
 | `SET_PROFILE` | C→H | `{ name?, paint?, badges? }` (`paint` is a free colour, `#rrggbb`; `badges` are the up to three badges a player shows, `{ id, grade, count }`; nobody can set those of somebody else) |
 | `SET_READY` | C→H | `{ ready: boolean, configVersion: number }` (`ready: true` is ignored unless `configVersion` is current; see [lobby-synchronisation](lobby-synchronisation.md)) |
 | `LOBBY_REJECT` | H→C | `{ request: 'SET_PROFILE' \| 'SET_READY', code: 'NOT_OPEN' \| 'NOT_ALLOWED' \| 'BAD_NAME' \| 'COLOUR_TAKEN' \| 'STALE_CONFIG' \| 'NOT_IN_LOBBY' }` sent with a fresh `LOBBY_UPDATE` so the client can show why (added in S1-M1) |
-| `START_GAME` | H→C | `{ config, seed, seatOrder }` followed by `STATE` |
+| `START_GAME` | H→C | `{ config, seed?, seatOrder }` followed by `STATE`. In fog the seed is left out (D-129) |
 | `GOODBYE` | both | `{ reason: 'leave' \| 'kicked' \| 'host_closed' \| 'shutdown' \| 'replaced' }` |
 
 `RejectCode`: `VERSION_MISMATCH`, `RULES_MISMATCH`, `SESSION_MISMATCH`, `SESSION_FULL`, `GAME_IN_PROGRESS`, `BAD_TOKEN`, `SEAT_TAKEN`, `HOST_BUSY`, `MALFORMED`.
@@ -72,6 +72,8 @@ Receivers drop (and count) any message that fails: JSON parse, size, envelope sc
 | `BADGE_NEWS` | H→C | `{ seat, badge }` the same, passed on to everybody else |
 | `EMOTE` | C→H | `{ emote }` shows the others one of our emotes (`{ kind: 'emote', id }`) or a badge (`{ kind: 'badge', badge }`) for a moment (D-117). Taken while the game runs and after its end, not in the lobby or a pause, and once in five seconds per seat; dropped without an answer otherwise ([emotes](../06-application-features/emotes.md)) |
 | `EMOTE_NEWS` | H→C | `{ seat, emote }` the same, passed on to everybody else. Not repeated after a rejoin or a resync |
+| `ROBBER_HOVER` | C→H | `{ hex }` where this player is trying the robber before putting it down, or `null` (D-130). Taken only from the seat that has to move it, and only for a tile it may go to; dropped without an answer otherwise |
+| `ROBBER_HOVER_NEWS` | H→C | `{ seat, hex }` the same, passed on to everybody else. Gone with the next action. Not repeated after a rejoin or a resync |
 
 ### Finished games (D-081)
 
@@ -154,6 +156,8 @@ The game payloads are the engine's Zod schemas now ([D-056](../12-project-manage
 `PROTOCOL_VERSION` became 12 with emotes (D-117): `EMOTE` and `EMOTE_NEWS` are new. **Migration:** none; all players need the same version. `RULES_VERSION`, the save format and the QR format did not change. Tested in memory and between two Chromium windows only.
 
 `PROTOCOL_VERSION` became 13 with the same terrain apart (D-120): the board in `GameConfig` can have the new optional field `terrainApart`, on by default, and an app of version 12 would drop such a lobby as invalid. **Migration:** none; all players need the same version. A missing field means off, so `RULES_VERSION`, the save format and the QR format did not change, and unfinished games and replays from before still open. Tested in memory and in browsers only.
+
+`PROTOCOL_VERSION` became 14 with fog and the robber in the hand (D-129, D-130): the board in `GameConfig` and a map can have the new optional field `fog`, a tile in a view can be `unknown`, `START_GAME.seed` became optional, an update can carry the board, and `TILES_FOUND`, `ROBBER_HOVER` and `ROBBER_HOVER_NEWS` are new. **Migration:** none; all players need the same version. A missing `fog` means off, so `RULES_VERSION`, the save format and the QR format did not change. Tested in memory and between two Chromium windows only.
 
 It became 3 with D-074: points to win may now be 3 to 20 instead of 8 to 15. An older app would drop such a lobby as invalid and show nothing, so it is refused at the start instead.
 

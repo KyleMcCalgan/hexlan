@@ -29,6 +29,8 @@ interface Board3DProps {
   targets: readonly Target[];
   /** The spot whose piece is shown as a preview. */
   chosen: Target | null;
+  /** The tile over which another player holds the robber (D-130). */
+  held?: string | null;
   /** Tiles to outline. */
   lit: readonly LitTile[];
   /** A 7 has been rolled: light runs around the island. */
@@ -61,6 +63,7 @@ export function Board3D({
   view,
   targets,
   chosen,
+  held = null,
   lit,
   alarm,
   room = null,
@@ -193,6 +196,15 @@ export function Board3D({
     () => JSON.stringify(piecesOf(view, paints, upgraded)),
     [view, paints, upgraded],
   );
+  // Only fog changes the land during a game.
+  const ground = useMemo(() => JSON.stringify(boardData(view).tiles), [view]);
+  const shownGround = useRef(ground);
+  useEffect(() => {
+    if (!ready || shownGround.current === ground) return;
+    shownGround.current = ground;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    sceneRef.current?.setTiles(JSON.parse(ground) as ReturnType<typeof boardData>['tiles'], calm);
+  }, [ready, ground]);
   const preview = chosen === null ? 'null' : JSON.stringify(previewPiece(view, paints, chosen));
   const placed = usePlaced(view.pieces);
   const dropped = useRef(placed);
@@ -211,10 +223,17 @@ export function Board3D({
     if (ready) sceneRef.current?.setPreview(JSON.parse(preview) as ReturnType<typeof previewPiece>);
   }, [ready, preview]);
   // A tile that has been tapped for the robber shows it there at once; a cross puts it back.
-  const robberHex = chosen?.piece === 'robber' ? chosen.id : view.robberHex;
+  const lifted = chosen?.piece === 'robber' ? chosen.id : held;
+  const robberHex = lifted ?? view.robberHex;
+  const stood = useRef(view.robberHex);
   useEffect(() => {
-    if (ready) void sceneRef.current?.setRobber(parseHex(robberHex));
-  }, [ready, robberHex]);
+    if (!ready) return;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const put = lifted === null && stood.current !== robberHex;
+    if (lifted === null) stood.current = robberHex;
+    const how = lifted !== null ? 'held' : put && !calm ? 'dropped' : 'stands';
+    void sceneRef.current?.setRobber(parseHex(robberHex), how);
+  }, [ready, robberHex, lifted]);
   useLayoutEffect(() => {
     place.current();
   }, [ready, targets, lit, alarm, route]);
@@ -238,6 +257,8 @@ export function Board3D({
         data-settlements={kinds.filter((k) => k === 'settlement').length}
         data-cities={kinds.filter((k) => k === 'city').length}
         data-robber={view.robberHex}
+        data-held={held}
+        data-fog={Object.values(view.board.hexes).filter((h) => h.terrain === 'unknown').length}
         className="board-surface"
         onPointerDownCapture={(e) => {
           const p = press.current;

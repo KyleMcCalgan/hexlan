@@ -1,5 +1,5 @@
 import { memo, useId } from 'react';
-import type { MapShape } from '@/engine';
+import type { Fog, MapShape } from '@/engine';
 import { hexCorners, toPoints } from '../../board/geometry';
 import { HEX_SIZE, bounds, edgeEnds, hexPoint, hexPolygonCorners } from '../../game/board-geometry';
 import { Art } from '../../art';
@@ -32,6 +32,15 @@ const ICONS = {
       stroke="currentColor"
       strokeWidth="5.500"
       strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  ),
+  fog: (
+    <path
+      d="M14 38a9 9 0 0 1-1-17.900A12 12 0 0 1 35.500 17 10.500 10.500 0 0 1 35 38z"
+      fill="#e8f0f4"
+      stroke="currentColor"
+      strokeWidth="4"
       strokeLinejoin="round"
     />
   ),
@@ -70,7 +79,13 @@ export function Icon({
 const INNER = 0.8;
 
 /** The land with its beach and its harbours, in grid coordinates. It has no terrain: that is drawn for every game. */
-export const Land = memo(function Land({ shape }: { shape: MapShape }) {
+export const Land = memo(function Land({
+  shape,
+  fog = null,
+}: {
+  shape: MapShape;
+  fog?: Fog | null;
+}) {
   const outline = shape.tiles.map((h) => `M${toPoints(hexPolygonCorners(h))}Z`).join('');
   const inner = shape.tiles
     .map((h) => `M${toPoints(hexCorners(hexPoint(h), HEX_SIZE * INNER))}Z`)
@@ -88,7 +103,17 @@ export const Land = memo(function Land({ shape }: { shape: MapShape }) {
       })}
       <path d={outline} className="ed-beach" />
       <path d={outline} className="ed-land" />
-      <path d={inner} className="ed-meadow" />
+      <path d={inner} className="ed-meadow" data-fog={fog?.tiles === true} />
+      {fog?.numbers === true
+        ? shape.tiles.map((h) => {
+            const { x, y } = hexPoint(h);
+            return (
+              <text key={h} x={x} y={y + 9} className="ed-hidden">
+                ?
+              </text>
+            );
+          })
+        : null}
       {shape.ports.map((edge) => {
         const p = portPoint(edge, tiles);
         return (

@@ -1,9 +1,11 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { cornerToWorld, hexToWorld, pieceToWorld } from '../../src/board3d/layout';
+import { HIDDEN_NUMBER, cornerToWorld, hexToWorld, pieceToWorld } from '../../src/board3d/layout';
 import { portPlace } from '../../src/board3d/Ports';
 import { SEAT_COLOUR } from '../../src/board3d/palette';
 import {
+  applyAction,
+  applyConfigPatch,
   createGame,
   hintsFromView,
   presetConfig,
@@ -18,6 +20,7 @@ import { CLASSIC_PAINTS, type Paints } from '../../src/ui/board/seat-paints';
 import { edgeEnds, vertexPoint } from '../../src/ui/game/board-geometry';
 import { harbourName } from '../../src/ui/game/format';
 import { nearestSpot, targetsFor } from '../../src/ui/game/targets';
+import { newlyFound } from '../../src/ui/game/use-placed';
 import { newTable } from '../kit/session-kit';
 
 const t = topology();
@@ -244,5 +247,27 @@ describe('which spot a tap means', () => {
         for (const s of spots.slice(0, 2)) expect(d(hit ?? s)).toBeLessThanOrEqual(d(s));
       }),
     );
+  });
+});
+
+describe('a board in fog (D-129)', () => {
+  it('is handed to the renderer as clouds and question marks, and knows what was just found', () => {
+    const made = applyConfigPatch(presetConfig('standard', 3), {
+      board: { fog: { tiles: true, numbers: true } },
+    });
+    if (!made.ok) throw new Error('refused');
+    const state = createGame(made.config, 'foggy-board-1', players(3));
+    const view = projectFor(state, 's0');
+    const { tiles } = boardData(view);
+    expect(tiles.filter((x) => x.terrain === 'fog' && x.token === HIDDEN_NUMBER)).toHaveLength(18);
+    expect(tiles.filter((x) => x.terrain === 'barren' && x.token === null)).toHaveLength(1);
+    const around = (v: string) => t.vertexHexes[v] ?? [];
+    const vertex =
+      t.vertices.find((v) => around(v).length === 3 && !around(v).includes(state.robberHex)) ?? '';
+    const r = applyAction(state, { type: 'SETUP_PLACE_SETTLEMENT', vertex }, state.turn.activeSeat);
+    if (!r.ok) throw new Error(r.error);
+    const after = projectFor(r.state, 's0');
+    expect(newlyFound(view.board, after.board).sort()).toEqual([...around(vertex)].sort());
+    expect(newlyFound(after.board, after.board)).toEqual([]);
   });
 });

@@ -13,6 +13,7 @@ const TERRAIN: Record<string, string> = {
   fields: 'fill-terrain-grain',
   hills: 'fill-terrain-brick',
   mountains: 'fill-terrain-ore',
+  unknown: 'fill-terrain-fog',
 };
 const HOUSE = {
   settlement: 'm-2.6 2.6v-3.4l2.6-2.4 2.6 2.4v3.4z',

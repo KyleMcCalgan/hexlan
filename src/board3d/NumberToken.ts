@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { enableShadows, loadModel, type ModelUrl } from './assets';
-import { hexToWorld, pipCount, type BoardTile } from './layout';
+import { HIDDEN_NUMBER, hexToWorld, pipCount, type BoardTile } from './layout';
 import { paintCanvas } from './paintCanvas';
 import { BRASS } from './palette';
 
@@ -29,6 +29,8 @@ const ROUND_FACE = {
 } as const;
 /** Tokens float this far above the tile, clear of its sand pad. */
 const LIFT = 0.01;
+
+const faceText = (value: number) => (value === HIDDEN_NUMBER ? '?' : String(value));
 
 /**
  * Paints a round token face. 6 and 8 are red, and also heavier and ringed, so that colour is not the only cue.
@@ -65,15 +67,19 @@ function paintRoundFace(
   ctx.fillStyle = ink;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
-  ctx.font = `900 ${value >= 10 ? 132 : 156}px "Arial Black", system-ui, sans-serif`;
+  ctx.font = `900 ${value >= 10 && value !== HIDDEN_NUMBER ? 132 : 156}px "Arial Black", system-ui, sans-serif`;
   // Centre the digits by their real outline: fonts differ in how they sit on the line.
-  const box = ctx.measureText(String(value));
+  const box = ctx.measureText(faceText(value));
   const digits = box.actualBoundingBoxAscent + box.actualBoundingBoxDescent;
   const squeeze = Math.min(1, (FACE * 0.66) / box.width, (FACE * 0.47) / digits);
   ctx.save();
   ctx.translate(cx, oy + FACE * 0.415);
   ctx.scale(squeeze, squeeze);
-  ctx.fillText(String(value), 0, (box.actualBoundingBoxAscent - box.actualBoundingBoxDescent) / 2);
+  ctx.fillText(
+    faceText(value),
+    0,
+    (box.actualBoundingBoxAscent - box.actualBoundingBoxDescent) / 2,
+  );
   ctx.restore();
 
   const pips = pipCount(value);
@@ -162,8 +168,8 @@ function paintFace(
   ctx.fillStyle = ink;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = `800 ${value >= 10 ? 104 : 120}px system-ui, sans-serif`;
-  ctx.fillText(String(value), ox + FACE / 2, oy + FACE * 0.43);
+  ctx.font = `800 ${value >= 10 && value !== HIDDEN_NUMBER ? 104 : 120}px system-ui, sans-serif`;
+  ctx.fillText(faceText(value), ox + FACE / 2, oy + FACE * 0.43);
 
   // Dots: one row, evenly spaced, clearly below the numeral band.
   const pips = pipCount(value);
@@ -189,7 +195,7 @@ function drawFace(value: number): THREE.CanvasTexture {
   return texture;
 }
 
-// All faces share one atlas, 4 x 3 cells for the numbers 2 to 12, so every token face is one draw call.
+// All faces share one atlas, 4 x 3 cells for the numbers 2 to 12 and the question mark, so every token face is one draw call.
 const ATLAS_COLS = 4;
 const ATLAS_ROWS = 3;
 const atlasCell = (value: number) => ({
@@ -201,7 +207,7 @@ function createAtlas(style: TokenStyle): THREE.CanvasTexture {
   const { canvas, ctx } = paintCanvas(FACE * ATLAS_COLS, FACE * ATLAS_ROWS);
   ctx.fillStyle = style === 'brass' ? '#17323f' : style === 'card' ? '#ffffff' : '#ffc928';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  for (let value = 2; value <= 12; value += 1) {
+  for (let value = 2; value <= HIDDEN_NUMBER; value += 1) {
     const { col, row } = atlasCell(value);
     if (style === 'brass') paintFace(ctx, value, col * FACE, row * FACE, true);
     else paintRoundFace(ctx, value, col * FACE, row * FACE, style);

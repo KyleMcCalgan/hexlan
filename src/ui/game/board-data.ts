@@ -16,6 +16,7 @@ const TERRAIN: Record<HexView['terrain'], Terrain> = {
   hills: 'clay',
   mountains: 'stone',
   desert: 'barren',
+  unknown: 'fog',
 };
 const TRADES: Record<
   Exclude<GameView['board']['harbours'][number]['kind'], 'generic'>,
@@ -28,6 +29,8 @@ const TRADES: Record<
   ore: 'stone',
 };
 const PIECE = { road: 'road', settlement: 'camp', city: 'town' } as const;
+/** `HIDDEN_NUMBER` in board3d/layout.ts; a value of board3d would load the 3D board with this file. */
+const HIDDEN = 13;
 const SPOT = /^[ve](-?\d+),(-?\d+)(NE|SE|E|N|S)$/;
 /** N and S are corners of the named hex; the road directions start at that corner and run clockwise. */
 const CORNER: Record<string, number> = { N: 0, S: 3, NE: 0, E: 1, SE: 2 };
@@ -105,7 +108,8 @@ export function boardData(view: GameView, paints: Paints = CLASSIC_PAINTS): Boar
   return {
     tiles: Object.entries(view.board.hexes).flatMap(([id, cell]) => {
       const at = parseHex(id);
-      return at === null ? [] : [{ ...at, terrain: TERRAIN[cell.terrain], token: cell.token }];
+      const token = cell.tokenHidden === true ? HIDDEN : cell.token;
+      return at === null ? [] : [{ ...at, terrain: TERRAIN[cell.terrain], token }];
     }),
     pieces: piecesOf(view, paints),
     harbours: view.board.harbours.map((h) => harbourOf(view, h)),

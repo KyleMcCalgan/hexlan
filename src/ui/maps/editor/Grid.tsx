@@ -10,7 +10,7 @@ import {
   type PointerEvent,
   type RefObject,
 } from 'react';
-import type { EdgeId, HexId, MapShape } from '@/engine';
+import type { EdgeId, HexId, Fog, MapShape } from '@/engine';
 import { t } from '@/i18n';
 import { freePortPlaces, topology } from '@/session';
 import { hexCorners, toPoints, type Point } from '../../board/geometry';
@@ -51,6 +51,7 @@ export interface Strokes {
 
 interface GridProps {
   shape: MapShape;
+  fog: Fog | null;
   tool: Tool;
   /** Null while the whole map is to be shown. */
   view: FlatView | null;
@@ -65,7 +66,7 @@ interface GridProps {
  * The drawing surface. Land: one finger draws. Harbours and Move: one finger moves the grid. Two fingers always move
  * and zoom it, whatever the tool; a stroke that a second finger interrupts is taken back.
  */
-export function Grid({ shape, tool, view, onView, free, strokes, onPort }: GridProps) {
+export function Grid({ shape, fog, tool, view, onView, free, strokes, onPort }: GridProps) {
   const surface = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<{ size: Box; free: Box } | null>(null);
   const fingers = useRef(new Map<number, Point>());
@@ -269,7 +270,7 @@ export function Grid({ shape, tool, view, onView, free, strokes, onPort }: GridP
             <g transform={`translate(${shown.x} ${shown.y}) scale(${shown.scale})`}>
               <EndlessLines />
               <Cells room={room} />
-              <Land shape={shape} />
+              <Land shape={shape} fog={fog} />
               {places.map((e) => {
                 const p = pointOf(e);
                 return (

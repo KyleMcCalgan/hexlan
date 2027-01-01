@@ -15,6 +15,8 @@ interface Options {
   fixedHand?: number;
   /** Switches the friendly robber off, which with two players keeps off both until one has 3 points. */
   robberAnywhere?: boolean;
+  /** Hides the tiles and the numbers (D-129). */
+  fog?: boolean;
   /** Points to win, when the usual number would take too long. */
   target?: number;
   size?: { width: number; height: number };
@@ -117,6 +119,11 @@ export async function startGame(browser: Browser, options: Options = {}) {
     await inRules(host, 'robber', (d) =>
       d.getByRole('switch', { name: 'Friendly Robber' }).uncheck(),
     );
+  if (options.fog === true)
+    await inRules(host, 'board', async (d) => {
+      await d.getByRole('switch', { name: 'Hidden tiles' }).check();
+      await d.getByRole('switch', { name: 'Hidden numbers' }).check();
+    });
   if (options.target !== undefined) {
     const points = host.getByRole('group', { name: 'Points to win' });
     const now = Number(await points.locator('output').textContent());

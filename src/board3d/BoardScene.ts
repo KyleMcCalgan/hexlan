@@ -3,13 +3,15 @@ import type { ModelUrl } from './assets';
 import { BoardCamera } from './BoardCamera';
 import { extentOf, shadowBox, type Extent } from './extent';
 import type { ScreenPoint, ScreenRect } from './framing';
-import { DROP_MS, dropAt } from './drop';
+import { DROP_HEIGHT, DROP_MS, dropAt } from './drop';
 import { Dust } from './Dust';
+import { FogLift } from './FogTile';
 import {
   cornerToWorld,
   hexToWorld,
   pieceToWorld,
   type BoardData,
+  type BoardTile,
   type HexCoord,
   type Piece,
 } from './layout';
@@ -17,11 +19,13 @@ import { TokenRenderer, type TokenStyle } from './NumberToken';
 import { BACKDROP } from './palette';
 import { PieceFactory } from './Pieces';
 import { DOCK_TOP, portMatrices, portPlace, SIGN_RADIUS } from './Ports';
-import { TILE_HEIGHT, TerrainRenderer } from './TerrainRenderer';
+import { TILE_HEIGHT, TerrainRenderer, tileYaw } from './TerrainRenderer';
 
 /** Height of the ground that pieces and tokens stand on. Tiles have a circumradius of 1. */
 export const TILE_TOP = TILE_HEIGHT;
 const SIZE = 1;
+/** How high the robber is held before it is put down, in tile sizes. */
+const HELD = 0.4;
 /** From the board to the sun. */
 const SUN = new THREE.Vector3(9, 16, 7);
 /** The buried part of the tiles is cut off, which leaves slabs. */
@@ -83,12 +87,16 @@ export class BoardScene {
   /** New pieces on their way down, and all pieces to stand there afterwards. */
   private falling: { pieces: Piece[]; parts: THREE.Group[]; since: number } | null = null;
   private dust: Dust | null = null;
+  private lifting: FogLift | null = null;
+  /** The robber on its way down to its tile, and the height at which it stands there. */
+  private robberFalls: { figure: THREE.Object3D; ground: number; since: number } | null = null;
   private dirty = true;
   /** The side the numbers and signs face, in radians about the board. */
   private facing = 0;
   private standing: Piece[] = [];
   private previewed: Piece | null = null;
   private robberAt: HexCoord | null = null;
+  private robberHeld = false;
   private boardTurn = 0;
   private robberTurn = 0;
   private disposed = false;
@@ -182,6 +190,36 @@ export class BoardScene {
     return { terrain, tokens, pieces };
   }
 
+  /** Other land or numbers on the same tiles: what came out of the fog. The clouds over it lift, unless `calm`. */
+  setTiles(tiles: BoardTile[], calm: boolean): void {
+    const board = this.scene.getObjectByName('board');
+    const before = this.data;
+    if (before === null || board === undefined) return;
+    const old = board.getObjectByName('tiles');
+    if (old !== undefined) {
+      release(old, false);
+      old.removeFromParent();
+    }
+    this.removeSigns(board);
+    this.data = { ...before, tiles };
+    board.add(this.terrain.buildBoard(tiles));
+    this.addSigns(board, this.data);
+    const hidden = new Set(
+      before.tiles.filter((t) => t.terrain === 'fog').map((t) => `${String(t.q)},${String(t.r)}`),
+    );
+    const cleared = tiles.filter(
+      (t) => t.terrain !== 'fog' && hidden.has(`${String(t.q)},${String(t.r)}`),
+    );
+    if (cleared.length > 0 && !calm) {
+      this.lifting?.dispose();
+      const places = cleared.map((t) => ({ ...hexToWorld(t, SIZE), yaw: tileYaw(t) }));
+      this.lifting = new FogLift(places, TILE_HEIGHT, performance.now());
+      this.scene.add(this.lifting.group);
+    }
+    void this.setRobber(this.robberAt, this.robberHeld ? 'held' : 'stands');
+    this.invalidate();
+  }
+
   private removeBoard(): void {
     const old = this.scene.getObjectByName('board');
     if (old === undefined) return;
@@ -219,7 +257,7 @@ export class BoardScene {
     this.addSigns(board, this.data);
     this.setPieces(this.standing);
     this.setPreview(this.previewed);
-    void this.setRobber(this.robberAt);
+    void this.setRobber(this.robberAt, this.robberHeld ? 'held' : 'stands');
   }
 
   /** Puts the sun over the middle of the board and fits its shadows around the outline. */
@@ -277,6 +315,25 @@ export class BoardScene {
     this.invalidate();
   }
 
+  /** One frame of the clouds that lift, and of the robber that is put down. */
+  private lift(): void {
+    if (this.lifting !== null) {
+      if (!this.lifting.update(performance.now())) {
+        this.lifting.dispose();
+        this.lifting = null;
+      }
+      this.dirty = true;
+    }
+    if (this.robberFalls === null) return;
+    const { figure, ground, since } = this.robberFalls;
+    const ms = performance.now() - since;
+    const { lift, tall, wide } = dropAt(ms);
+    figure.position.y = ground + lift * (HELD / DROP_HEIGHT);
+    figure.scale.set(wide, tall, wide);
+    if (ms >= DROP_MS) this.robberFalls = null;
+    this.invalidate();
+  }
+
   /** One frame of the dust around pieces that have landed. */
   private settle(): void {
     if (this.dust === null) return;
@@ -318,9 +375,16 @@ export class BoardScene {
     if (old || piece) this.invalidate();
   }
 
-  /** Puts the robber on a tile, or takes it off the board with null. */
-  async setRobber(hex: HexCoord | null): Promise<void> {
+  /**
+   * Puts the robber on a tile, or takes it off the board with null. `held`: somebody still has it in their hand over
+   * that tile. `dropped`: it has just been let go there.
+   */
+  async setRobber(
+    hex: HexCoord | null,
+    how: 'stands' | 'held' | 'dropped' = 'stands',
+  ): Promise<void> {
     this.robberAt = hex;
+    this.robberHeld = how === 'held';
     const turn = (this.robberTurn += 1);
     const tile = hex && this.data?.tiles.find((t) => t.q === hex.q && t.r === hex.r);
     const token =
@@ -335,7 +399,20 @@ export class BoardScene {
       if (number) release(number, true);
       old.removeFromParent();
     }
-    if (next) this.scene.add(next);
+    this.robberFalls = null;
+    const figure = next?.children[0];
+    if (next && figure !== undefined) {
+      this.scene.add(next);
+      if (how === 'held') figure.position.y += HELD;
+      if (how === 'dropped') {
+        const since = performance.now();
+        this.robberFalls = { figure, ground: figure.position.y, since };
+        this.dust?.dispose();
+        this.dust = new Dust([next.position], TILE_HEIGHT, since);
+        this.scene.add(this.dust.group);
+        this.lift();
+      }
+    }
     this.invalidate();
   }
 
@@ -410,6 +487,7 @@ export class BoardScene {
       const moving = this.cameraRig.update();
       this.fall();
       this.settle();
+      this.lift();
       if (!moving && !this.dirty && !this.continuous) return;
       this.dirty = false;
       this.renderer.render(this.scene, this.cameraRig.camera);

@@ -4,7 +4,7 @@
 
 ## Purpose
 
-How the daily island and the Play window around it work. The decisions are [D-127 and D-128](../12-project-management/decision-log.md). It is a short game against the computer ([playing-against-the-computer](playing-against-the-computer.md)) on an island that is the same for everybody on one day.
+How the daily island and the Play window around it work. The decisions are [D-127, D-128 and D-129](../12-project-management/decision-log.md). It is a short game against the computer ([playing-against-the-computer](playing-against-the-computer.md)) on an island that is the same for everybody on one day.
 
 ## What a day brings
 
@@ -20,7 +20,10 @@ How the daily island and the Play window around it work. The decisions are [D-12
 | Free Robber | It may go to anybody, from the start |
 | Head start | Both begin with 8 cards |
 | Rich and poor | A lot of one resource, only a little of another. The rules are the usual ones: of a hundred islands the date takes the one where the resource it has drawn is scarcest beside another |
+| Fog | Tiles are hidden until somebody builds beside them ([fog](../03-game-engine/fog.md), D-129). From 2027-01-05 |
+| Deep fog | Their numbers are hidden too. From 2027-01-05 |
 
+- **Fog** takes two of six days that had the usual rules, which is about one day in six, and never the tiny or the big island. It starts on **2027-01-05** (`FOG_FROM`), so that no day already played changes; **the release has to be out before that day, or the date has to move**. The picture in the Play window shows the clouds and not what is below.
 - The app does not call a day easy or hard: in simulated games the rules of the day did not make it reliably harder for one side. It names the opponent and the rule.
 - **The dice are part of the day.** The numbers are the same on every try as long as as many random things happen before them, so a second try can profit from the first. This follows from the same island for everybody, and is on purpose.
 
@@ -54,7 +57,7 @@ A shape of its own is drawn in the button of the Play window, and its name stand
 
 ## Stars
 
-One for finishing, two for a win, three for a win within so many own turns: 28 on the usual island, from 25 on the big one to 37 on the tiny one; 7 more with small hands, 2 more with poor harbours, 1 more when rich and poor, 1 less with rich harbours, 6 less with a head start. This is about what Sharp needs in half of its wins (simulated games). The best finished try counts.
+One for finishing, two for a win, three for a win within so many own turns: 28 on the usual island, from 25 on the big one to 37 on the tiny one; 7 more with small hands, 2 more with poor harbours, 1 more when rich and poor, 1 less with rich harbours, 6 less with a head start, 2 more in fog and 6 more in deep fog. This is about what Sharp needs in half of its wins (simulated games). The best finished try counts.
 
 ## Tries and streaks
 

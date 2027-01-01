@@ -56,6 +56,7 @@ export const CARD_OF: Record<Terrain, Resource | null> = {
   hills: 'brick',
   mountains: 'ore',
   desert: null,
+  unknown: null,
 };
 
 type Gains = Partial<Record<SeatId, Partial<Record<Resource, number>>>>;

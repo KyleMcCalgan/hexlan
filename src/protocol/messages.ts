@@ -7,6 +7,7 @@ import {
   gameRecordSchema,
   gameStatsSchema,
   gameViewSchema,
+  hexIdSchema,
   liveStatsSchema,
   moveSchema,
   paintSchema,
@@ -128,7 +129,8 @@ const data = {
   SET_READY: z.strictObject({ ready: z.boolean(), configVersion: z.number().int().min(0) }),
   START_GAME: z.strictObject({
     config: gameConfigSchema,
-    seed: seedSchema,
+    /** Left out of a game with fog (D-129): the whole island can be worked out from it. */
+    seed: seedSchema.optional(),
     /** The seats taking part, in lobby order. The turn order is derived from `config.seatOrderMode` and the seed. */
     seatOrder: z.array(seatIdSchema).min(2).max(4),
   }),
@@ -217,6 +219,10 @@ const data = {
   EMOTE: z.strictObject({ emote: emoteSchema }),
   /** Passes it on to everybody but the player it is from. */
   EMOTE_NEWS: z.strictObject({ seat: seatIdSchema, emote: emoteSchema }),
+  /** The player who has to move the robber tries a tile before putting it down; null: none any more (D-130). */
+  ROBBER_HOVER: z.strictObject({ hex: hexIdSchema.nullable() }),
+  /** Passes that on to everybody else. Only to look at: the robber moves with the action. */
+  ROBBER_HOVER_NEWS: z.strictObject({ seat: seatIdSchema, hex: hexIdSchema.nullable() }),
   /** The turn timer has started, changed or stopped (D-077). Times are durations: the phones' clocks differ. */
   CLOCK: z.strictObject({
     /** Null when no time is running. */
@@ -266,6 +272,8 @@ const DIRECTION: Record<MessageType, 'C' | 'H' | 'CH'> = {
   BADGE_NEWS: 'H',
   EMOTE: 'C',
   EMOTE_NEWS: 'H',
+  ROBBER_HOVER: 'C',
+  ROBBER_HOVER_NEWS: 'H',
   CLOCK: 'H',
   PRESENCE: 'H',
   PING: 'CH',

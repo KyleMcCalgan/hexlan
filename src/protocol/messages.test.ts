@@ -238,6 +238,8 @@ const EXAMPLES: { from: 'client' | 'host'; body: MessageBody }[] = [
       d: { seat: 's1', badge: { id: 'long-way-home', grade: 4, count: 1 } },
     },
   },
+  { from: 'client', body: { t: 'ROBBER_HOVER', d: { hex: 'h1,-1' } } },
+  { from: 'host', body: { t: 'ROBBER_HOVER_NEWS', d: { seat: 's1', hex: null } } },
   { from: 'client', body: { t: 'EMOTE', d: { emote: { kind: 'emote', id: 'goat' } } } },
   {
     from: 'host',

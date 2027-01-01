@@ -16,6 +16,7 @@ const TERRAIN: Record<Terrain, string> = {
   hills: 'clay',
   mountains: 'stone',
   desert: 'barren',
+  unknown: 'fog',
 };
 
 const picture = (name: string) => urls[`./pictures/${name}.webp`] ?? `missing/${name}`;

@@ -1,3 +1,4 @@
+import { seenBoard } from './fog';
 import { hashValue } from './hash';
 import type { DevCardType, SeatId } from './ids';
 import type { GameEvent, GameView, PublicSeat } from './schemas';
@@ -9,6 +10,7 @@ import type { GameState } from './types';
 /**
  * The only way to produce data for a client (docs/03-game-engine/game-state.md). Built field by
  * field from an allow-list: a new state field is invisible until it is added here with a test.
+ * With fog the board is the one the players have found, and the seed is left out: the whole island follows from it.
  * Never included: `rng`, the deck's contents, other seats' hands or unplayed development cards.
  */
 export function projectFor(state: GameState, viewer: SeatId | 'public'): GameView {
@@ -36,8 +38,8 @@ export function projectFor(state: GameState, viewer: SeatId | 'public'): GameVie
     stateVersion: state.stateVersion,
     forSeat: viewer,
     config: state.config,
-    seed: state.seed,
-    board: state.board,
+    seed: state.config.board.fog === undefined ? state.seed : '',
+    board: seenBoard(state),
     robberHex: state.robberHex,
     seatOrder: [...state.seatOrder],
     seats,

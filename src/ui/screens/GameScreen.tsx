@@ -278,6 +278,17 @@ function GameBody({
     [view, hints, mode],
   );
 
+  // Everybody sees on which tile the robber is being tried (D-130).
+  const hover = useObservable(session.robberHover);
+  const held = rolling ? null : (hover?.hex ?? null);
+  const tried = mode === 'robber' && preview?.target.piece === 'robber' ? preview.target.id : null;
+  const told = useRef<string | null>(null);
+  useEffect(() => {
+    if (told.current === tried) return;
+    told.current = tried;
+    session.hoverRobber(tried);
+  }, [session, tried]);
+
   const lit = useMemo((): LitTile[] => {
     if (tapped !== null) return [{ id: tapped, look: 'info' }];
     if (mode === 'robber')
@@ -285,12 +296,13 @@ function GameBody({
         id,
         look: id === preview?.target.id ? 'chosen' : 'choice',
       }));
+    if (held !== null) return [{ id: held, look: 'chosen' }];
     if (!revealed || show === null) return [];
     if (show.kind === 'robber') return show.lit.map((id) => ({ id, look: 'robber' }));
     // A number that brings nobody anything dims nothing, nor may the dark hide a piece that is being placed.
     const pays = show.flights.length > 0 && preview === null;
     return show.lit.map((id) => ({ id, look: 'gain', pays }));
-  }, [mode, targets, preview, revealed, show, tapped]);
+  }, [mode, targets, preview, held, revealed, show, tapped]);
 
   const owed = hints?.discardOwed ?? 0;
   const [owedBefore, setOwedBefore] = useState(owed);
@@ -729,6 +741,7 @@ function GameBody({
             view={view}
             targets={targets}
             chosen={previewed}
+            held={held}
             lit={lit}
             alarm={alarm}
             room={upright ? foot : null}
@@ -742,6 +755,7 @@ function GameBody({
             view={view}
             targets={targets}
             chosen={previewed}
+            held={held}
             lit={lit}
             alarm={alarm}
             room={upright ? foot : null}

@@ -13,7 +13,9 @@ import {
 import { HostSession, dayBefore, dayOf } from '../../src/session';
 import {
   DAILY_TWISTS,
+  FOG_FROM,
   dailyBoard,
+  dailySeen,
   dailyConfig,
   dailyOf,
   fastWin,
@@ -55,17 +57,17 @@ describe('the daily island', () => {
         "daily2-2027-01-11 relaxed triangle busyPorts",
         "daily2-2027-01-12 sharp tiny null",
         "daily2-2027-01-13 sharp twins robberAnywhere",
-        "daily2-2027-01-14 relaxed ring null",
-        "daily2-2027-01-15 sharp ridge null",
+        "daily2-2027-01-14 relaxed ring deepFog",
+        "daily2-2027-01-15 sharp ridge deepFog",
         "daily2-2027-01-16 sharp long smallHand",
-        "daily2-2027-01-17 relaxed lakes null",
+        "daily2-2027-01-17 relaxed lakes fog",
         "daily2-2027-01-18 sharp null poorPorts",
         "daily2-2027-01-19 relaxed hourglass smallHand",
         "daily2-2027-01-20 relaxed triangle busyPorts",
         "daily2-2027-01-21 sharp bay poorPorts",
         "daily2-2027-01-22 relaxed big null",
         "daily2-2027-01-23 relaxed null busyPorts",
-        "daily2-2027-01-24 relaxed star null",
+        "daily2-2027-01-24 relaxed star fog",
         "daily2-2027-01-25-77 relaxed null richPoor",
         "daily2-2027-01-26 relaxed hourglass null",
       ]
@@ -137,6 +139,29 @@ describe('the daily island', () => {
     for (let weekday = 0; weekday < 7; weekday += 1) {
       const list = days.filter((_, i) => i % 7 === weekday);
       expect(Math.abs(sharp(list) / list.length - 0.5), String(weekday)).toBeLessThan(0.12);
+    }
+  });
+
+  it('lies in fog on some days with the usual rules, from a day nobody had played when it came', () => {
+    const before = datesFrom('2026-12-20', 16).map(planOf);
+    expect(before.at(-1)?.date).toBe(dayBefore(FOG_FROM));
+    expect(before.filter((d) => d.twist === 'fog' || d.twist === 'deepFog')).toEqual([]);
+    const misty = datesFrom(FOG_FROM, 1600)
+      .map(planOf)
+      .filter((d) => d.twist === 'fog' || d.twist === 'deepFog');
+    expect(misty.length / 1600).toBeGreaterThan(0.1);
+    expect(misty.length / 1600).toBeLessThan(0.2);
+    for (const { shape } of misty) expect(['tiny', 'big']).not.toContain(shape);
+    for (const date of [misty[0]?.date, misty.find((d) => d.twist === 'deepFog')?.date]) {
+      const { config, seed, twist } = dailyOf(date ?? '');
+      expect(config.board.fog).toEqual(
+        twist === 'fog' ? { tiles: true } : { tiles: true, numbers: true },
+      );
+      // The picture before the game gives nothing away.
+      const open = Object.values(dailySeen(config, seed).hexes).filter(
+        (h) => h.terrain !== 'unknown',
+      );
+      expect(open).toEqual([{ terrain: 'desert', token: null }]);
     }
   });
 

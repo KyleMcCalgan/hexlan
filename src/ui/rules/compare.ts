@@ -12,6 +12,15 @@ const RULES = {
   victoryTarget: { group: null, of: (c: GameConfig) => c.victoryTarget },
   boardLayout: { group: 'board', of: (c: GameConfig) => c.board.layout },
   terrainApart: { group: 'board', of: (c: GameConfig) => c.board.terrainApart === true },
+  // Fog that came with a map belongs to the map.
+  fogTiles: {
+    group: 'board',
+    of: (c: GameConfig) => c.board.fog?.tiles === true,
+  },
+  fogNumbers: {
+    group: 'board',
+    of: (c: GameConfig) => c.board.fog?.numbers === true,
+  },
   boardBalance: { group: 'board', of: (c: GameConfig) => c.board.balance },
   seatOrder: { group: 'start', of: (c: GameConfig) => c.seatOrderMode },
   startingMode: { group: 'start', of: (c: GameConfig) => c.startingMode },

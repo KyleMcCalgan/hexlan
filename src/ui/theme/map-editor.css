@@ -70,6 +70,18 @@
     stroke: var(--color-leaf-300);
     stroke-width: 5px;
   }
+  /* The same land while fog hides what it is, and the mark of a hidden number. */
+  .ed-meadow[data-fog='true'] {
+    fill: #dfe9ef;
+    stroke: #dfe9ef;
+  }
+  .ed-hidden {
+    fill: var(--color-ink-700);
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 900;
+    text-anchor: middle;
+  }
   .ed-dock {
     fill: none;
     stroke: var(--color-gold-700);
@@ -189,6 +201,7 @@
     height: 58px;
     border-radius: var(--radius-2xl);
   }
+  .ed-side .btn-round[aria-pressed='true'],
   .ed-tool[aria-pressed='true'] {
     --btn-top: var(--color-pine-600);
     --btn-base: var(--color-pine-900);
@@ -239,6 +252,15 @@
     font-size: var(--text-sm);
     font-weight: 400;
     white-space: nowrap;
+  }
+  /* Four buttons at the side of the smallest phone, clear of the bars above and below. */
+  @media (orientation: landscape) and (max-height: 379px) {
+    .ed-side {
+      gap: 6px;
+    }
+    .ed-side .btn-round {
+      height: 50px;
+    }
   }
   @media (orientation: portrait) and (max-width: 599px) {
     .ed-controls {
@@ -294,9 +316,13 @@
       gap: 5px;
       font-size: var(--text-sm);
     }
+    .ed-side {
+      gap: 5px;
+    }
     .ed-side .btn-round {
-      width: 68px;
+      width: 56px;
       height: 52px;
+      padding-inline: 2px;
     }
     .ed-foot {
       justify-content: stretch;
@@ -347,6 +373,9 @@
   }
   /* At the left: the preview has a button of its own at the right. */
   .ed-shuffle {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
     position: absolute;
     bottom: 10px;
     left: 8px;

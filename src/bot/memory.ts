@@ -2,7 +2,7 @@
 import {
   COSTS,
   RESOURCES,
-  TERRAIN_RESOURCE,
+  SEEN_RESOURCE,
   emptyHand,
   handTotal,
   topologyOf,
@@ -49,7 +49,7 @@ function likely(view: BotView, seat: SeatId): Hand {
     if (b.seat !== seat) continue;
     for (const h of t.vertexHexes[vertex] ?? []) {
       const cell = view.board.hexes[h];
-      const resource = cell === undefined ? null : TERRAIN_RESOURCE[cell.terrain];
+      const resource = cell === undefined ? null : SEEN_RESOURCE[cell.terrain];
       if (resource !== null) ways[resource] += pips(cell?.token) * (b.kind === 'city' ? 2 : 1);
     }
   }

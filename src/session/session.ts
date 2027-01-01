@@ -7,6 +7,7 @@ import type {
   GameRecord,
   GameStats,
   GameView,
+  HexId,
   LiveStats,
   PresetId,
   RejectReason,
@@ -99,6 +100,12 @@ export interface EmoteNews {
   emote: Emote;
 }
 
+/** The tile on which another player holds the robber before putting it down (D-130). */
+export interface RobberHover {
+  seat: SeatId;
+  hex: HexId;
+}
+
 export interface ProfilePatch {
   name?: string;
   /** `#rrggbb` */
@@ -145,6 +152,11 @@ export interface GameSession {
 
   /** The last emote or badge another player has shown, during the game or after it. */
   readonly emoteNews: Observable<EmoteNews | null>;
+
+  /** Where another player holds the robber right now. Null when nobody does; it ends when the robber is down. */
+  readonly robberHover: Observable<RobberHover | null>;
+  /** Shows the others on which tile this player holds the robber; null for none. Only while they have to move it. */
+  hoverRobber(hex: HexId | null): void;
 
   /**
    * Shows the others an emote, or a badge of one's own. False when it did not go out: outside a game, while the game

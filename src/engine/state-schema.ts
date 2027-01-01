@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { boardSchema } from './board/generate';
 import { gameConfigSchema } from './config';
 import { colourIdSchema, devCardTypeSchema, seatIdSchema } from './ids';
 import { checkInvariants } from './invariants';
@@ -35,7 +36,7 @@ export const gameStateSchema: z.ZodType<GameState> = z
     seed: z.string().max(64),
     rng: z.strictObject({ s: z.tuple([word, word, word, word]) }),
     stateVersion: n,
-    board: view.board,
+    board: boardSchema,
     robberHex: view.robberHex,
     seats: z.partialRecord(seatIdSchema, seatStateSchema),
     seatOrder: view.seatOrder,

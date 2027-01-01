@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
-import { dailyBoard, type Daily } from '@/session';
+import { dailySeen, type Daily } from '@/session';
 import { ReplayPicture } from '../replays/ReplayPicture';
 
-/** The island of the day, as it lies before anybody has built on it. */
+/** The island of the day, as it lies before anybody has built on it: on a day with fog, in fog. */
 export function DailyIsland({ daily }: { daily: Daily }) {
   const game = useMemo(() => {
-    const board = dailyBoard(daily.config, daily.seed);
+    const board = dailySeen(daily.config, daily.seed);
     return {
       players: [],
       picture: {

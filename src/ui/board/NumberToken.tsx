@@ -1,5 +1,6 @@
 interface NumberTokenProps {
-  value: number;
+  /** '?' for a number that nobody has found yet (D-129). */
+  value: number | '?';
   x: number;
   y: number;
   /** Hex size (centre to corner); the token scales with it. */
@@ -11,7 +12,7 @@ interface NumberTokenProps {
 /** A round cream card like the tokens of the 3D board. 6 and 8 are red, heavier and ringed; dots show the chance. */
 export function NumberToken({ value, x, y, size, robbed = false }: NumberTokenProps) {
   const red = value === 6 || value === 8;
-  const pips = 6 - Math.abs(7 - value);
+  const pips = value === '?' ? 0 : 6 - Math.abs(7 - value);
   const r = size * 0.36;
   const gap = r * 0.23;
   const paint = red ? 'fill-berry-500' : 'fill-ink-900';
@@ -30,7 +31,7 @@ export function NumberToken({ value, x, y, size, robbed = false }: NumberTokenPr
         transform={robbed ? `translate(0 ${r * 0.58}) scale(0.56)` : undefined}
       >
         <text
-          y={r * 0.2}
+          y={r * (value === '?' ? 0.38 : 0.2)}
           textAnchor="middle"
           className={`font-display ${paint}`}
           fontWeight="900"

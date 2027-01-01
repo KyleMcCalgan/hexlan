@@ -66,7 +66,7 @@ test('is started from the Play window, left, and gone on with', async ({ page })
   await look(page, '1-play', 'play');
   await banner(page).click();
   await expect(play(page).locator('.btn-primary')).toHaveText('Play');
-  await expect(play(page)).toContainText('First to 10 points');
+  await expect(play(page)).toContainText(/first to 10/i);
   await look(page, '2-day', 'play');
   // Back to the way it was opened from.
   await page.keyboard.press('Escape');
@@ -105,7 +105,15 @@ test('is started from the Play window, left, and gone on with', async ({ page })
 
 test('fits on days with a rule of their own', async ({ page }) => {
   // The longest names, rules and sentences, and the widest and highest shapes.
-  const dates = ['2027-01-02', '2027-01-05', '2027-01-06', '2027-01-16', '2027-01-22'];
+  const dates = [
+    '2027-01-02',
+    '2027-01-05',
+    '2027-01-06',
+    '2027-01-14',
+    '2027-01-16',
+    '2027-01-17',
+    '2027-01-22',
+  ];
   for (const date of dates) {
     await page.clock.setFixedTime(new Date(`${date}T10:00:00`));
     await open(page);

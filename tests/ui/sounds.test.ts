@@ -53,12 +53,13 @@ describe('soundsFor', () => {
     expect(names([{ type: 'DISCARDED', seat: 's0', count: 4 }])).toEqual(['discard']);
     expect(names([{ type: 'DISCARDED', seat: 's1', count: 4 }])).toEqual([]);
     const robber = (hex: string) => names([{ type: 'ROBBER_MOVED', seat: 's1', hex }], near);
-    expect(robber('h0,-1')).toEqual(['robber']);
-    expect(robber('h0,1')).toEqual([]);
+    // Everybody hears it touch the ground; the growl is for who lives there.
+    expect(robber('h0,-1')).toEqual(['thud', 'robber']);
+    expect(robber('h0,1')).toEqual(['thud']);
     // The same tile, but the house is somebody else's.
     expect(
       names([{ type: 'ROBBER_MOVED', seat: 's1', hex: 'h0,-1' }], { ...near, forSeat: 's2' }),
-    ).toEqual([]);
+    ).toEqual(['thud']);
     const offer = { type: 'TRADE_PROPOSED', tradeId: 1, from: 's1', give: {}, want: {} };
     expect(names([{ ...offer, to: ['s0', 's2'] }])).toEqual(['offer']);
     expect(names([{ ...offer, to: ['s2'] }])).toEqual([]);

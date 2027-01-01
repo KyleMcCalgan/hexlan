@@ -63,9 +63,13 @@ export function robberText(view: GameView, hex: string): { title: string; detail
   );
   return {
     title:
-      card === null
+      cell === undefined || (card === null && cell.terrain !== 'unknown')
         ? t('robber.nothing')
-        : t('robber.blocks', { tile: `${t(`resource.${card}`)} ${cell?.token ?? ''}` }),
+        : t('robber.blocks', {
+            tile: `${card === null ? t('robber.unknown') : t(`resource.${card}`)} ${
+              cell.token ?? (cell.tokenHidden === true ? '?' : '')
+            }`.trim(),
+          }),
     detail:
       victims.length === 0
         ? t('robber.noVictims')

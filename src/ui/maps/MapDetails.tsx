@@ -55,6 +55,13 @@ export function MapDetails({
             <MapAuthor entry={entry} />
             <p>{sizeText(entry)}</p>
             <p>{playedText(plays)}</p>
+            {map.fog === undefined ? null : (
+              <p>
+                {t(
+                  `maps.fog.${map.fog.tiles !== true ? 'numbers' : map.fog.numbers === true ? 'both' : 'tiles'}`,
+                )}
+              </p>
+            )}
             {map.supplies === undefined ? null : <p>{t('maps.supplies')}</p>}
           </div>
         </div>

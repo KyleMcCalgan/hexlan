@@ -2,7 +2,6 @@ import {
   factsOfView,
   settlementIssue,
   topologyOf,
-  TERRAIN_RESOURCE,
   type EdgeId,
   type Facts,
   type Hand,
@@ -10,7 +9,8 @@ import {
   type SeatId,
   type VertexId,
 } from '../engine';
-import { best, pips } from './shared';
+import { yieldsAt } from './know/land';
+import { best } from './shared';
 import type { BotView, Random } from './types';
 
 /** What the simple player looks at while it decides. */
@@ -26,13 +26,15 @@ export function positionOf(view: BotView, seat: SeatId, hand: Hand, random: Rand
   return { view, facts: factsOfView(view), seat, hand, random };
 }
 
-function resourcesAt(p: Position, vertex: VertexId): { resource: Resource; pips: number }[] {
-  const { board } = p.view;
-  return (topologyOf(board).vertexHexes[vertex] ?? []).flatMap((h) => {
-    const cell = board.hexes[h];
-    const resource = cell === undefined ? null : TERRAIN_RESOURCE[cell.terrain];
-    return resource === null ? [] : [{ resource, pips: pips(cell?.token) }];
-  });
+function resourcesAt(
+  p: Position,
+  vertex: VertexId,
+): { resource: Resource; pips: number; chance: number }[] {
+  return yieldsAt(p.view.board, vertex).map(({ resource, chance, ways }) => ({
+    resource,
+    pips: chance * ways,
+    chance,
+  }));
 }
 
 /** How much a house here is worth: numbers, resources the seat lacks, a harbour. */
@@ -44,9 +46,13 @@ export function spotValue(p: Position, vertex: VertexId): number {
     ),
   );
   const here = resourcesAt(p, vertex);
-  const fresh = new Set(here.map((r) => r.resource).filter((r) => !owned.has(r)));
+  const fresh = new Map<Resource, number>();
+  for (const { resource, chance } of here)
+    if (!owned.has(resource))
+      fresh.set(resource, 1 - (1 - (fresh.get(resource) ?? 0)) * (1 - chance));
+  const kinds = [...fresh.values()].reduce((n, chance) => n + chance, 0);
   const harbour = p.view.board.harbours.some((h) => t.edgeVertices[h.edge]?.includes(vertex));
-  return here.reduce((n, r) => n + r.pips, 0) + 2 * fresh.size + (harbour ? 1 : 0);
+  return here.reduce((n, r) => n + r.pips, 0) + 2 * kinds + (harbour ? 1 : 0);
 }
 
 /**

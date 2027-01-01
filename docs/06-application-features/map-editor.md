@@ -18,6 +18,7 @@ Players draw their own islands, keep them on the phone and play on them. A map i
 | `tiles` | 10 to 60 hexes, at most 15 rows and 15 columns |
 | `ports` | Up to 30 sides of the coast |
 | `supplies` | Optional: amounts that suit this map ([configurable-rules](../03-game-engine/configurable-rules.md#supplies-d-084)) |
+| `fog` | Optional: tiles, numbers or both are hidden at the start ([fog](../03-game-engine/fog.md), D-129) |
 
 Land in several pieces and lakes are allowed. **Nobody can cross between islands:** a player builds on where their first two houses stand, as in two separate corners of an ordinary game.
 
@@ -27,6 +28,7 @@ Land in several pieces and lakes are allowed. **Nobody can cross between islands
 - **Harbours:** free places show a plus. **Add some for me** fills up evenly, about as many for the coast as on the standard island, never on the shore of a lake. A harbour that no longer fits after a change of the land disappears; undo brings it back.
 - **Moving:** two fingers always move and zoom, and take back a stroke that had begun. One finger does it in Harbours and Move.
 - **Shapes** to start from, among them the empty sea, which is also the way to clear the map. Undo and redo cover everything.
+- **Fog** hides the tiles, the numbers or both, for the whole map. The button is lit while it is on, and the land is drawn in clouds. In the preview, **Look below** lifts them.
 - **The bar** counts tiles and harbours, and says how many tiles of each terrain a game will get ("7–8" when the draw decides). It warns when there is little room for the players; that does not stop anybody.
 - **Preview** shows a possible game in 3D, and **Shuffle** draws another one.
 - **Save** needs two taps: the name is filled in. The shape is moved to the middle before it is stored.
@@ -40,7 +42,7 @@ Opened from Home. Cards with a picture, size, tags, how often the map was played
 
 The lobby has a **Map** row with the picture and name of the map, seen by all players. The host taps it to pick a map or the standard island (D-085); Board layout in the rules does the same. The map and its supplies travel with the rules, so the others need nothing.
 
-**Keeping the map of a game:** every player has **Save this map** in the menu during the game and on the winner screen. It says when the map is there already, which goes by the shape. A copy is the player's own: changing it does not change the other one. When a map with the same id but another shape is there, both stay.
+**Keeping the map of a game:** every player has **Save this map** in the menu during the game and on the winner screen. It says when the map is there already, which goes by the shape and the fog. A copy is the player's own: changing it does not change the other one. When a map with the same id but another shape is there, both stay.
 
 The finished game keeps only the id and name of its map, for counting how often it was played.
 

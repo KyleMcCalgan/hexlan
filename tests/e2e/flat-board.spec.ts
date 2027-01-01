@@ -41,7 +41,7 @@ test('every picture of the flat board is stored for offline play', async ({ page
     for (const name of await caches.keys())
       for (const request of await (await caches.open(name)).keys())
         if (
-          /\/(timber|fleece|grain|clay|stone|barren|harbour|robber|knight|road_building|year_of_plenty|monopoly|victory_point|back|frame)-[^/]*\.webp$/.test(
+          /\/(timber|fleece|grain|clay|stone|barren|fog|harbour|robber|knight|road_building|year_of_plenty|monopoly|victory_point|back|frame)-[^/]*\.webp$/.test(
             request.url,
           )
         )
@@ -53,9 +53,9 @@ test('every picture of the flat board is stored for offline play', async ({ page
       }),
     );
   });
-  // Six terrains both ways round, twelve directions of a dock and the robber; and of the development cards
+  // Six terrains and the fog both ways round, twelve directions of a dock and the robber; and of the development cards
   // five faces, the back and two frames.
-  expect(sizes).toHaveLength(25 + 8);
+  expect(sizes).toHaveLength(27 + 8);
   expect(Math.min(...sizes)).toBeGreaterThan(0);
 });
 

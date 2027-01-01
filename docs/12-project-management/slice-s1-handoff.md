@@ -44,6 +44,8 @@ The daily island and the Play window in two groups (PF-31, D-127, release 0.10.0
 
 Shapes for the daily island (PF-32, PF-33, D-128, release 0.11.0, 2026-12-31): eleven maps dealt like a deck, days rich in one resource and poor in another, and a Play window that does not scroll on a tablet. Neither the protocol nor the saves changed. Checked in tests, simulated games and browsers only.
 
+Fog and the robber in the hand (PF-34 to PF-37, D-129, D-130, release 0.12.0, 2027-01-01): hidden tiles and numbers as an option, in the map editor and on some daily islands from 2027-01-05 ([fog](../03-game-engine/fog.md)); the robber is seen while it is being tried and lands with a thud. **Protocol 14: everybody has to update.** Saves and rules did not change. Checked in tests, simulated games and browsers only.
+
 **When work resumes:** start with the owner's playtest notes in [playtest-feedback](playtest-feedback.md); new notes go there too. Record each round as one decision-log row, as D-074 and D-075 do, and update the "As built" part of the feature's doc. After that, still open: recorded device tests, the Android APK (see "Still to do").
 
 **What the owner has asked for so far, and what should stay true:** few taps and no confirmation questions while playing; things happen by themselves where they can; every screen looks like the rest of the game and is easy on a phone, sideways and upright; thorough statistics at the end.

@@ -11,7 +11,7 @@ import {
 } from '../../engine';
 import { best } from '../shared';
 import type { Random } from '../types';
-import { cornersOf } from './board';
+import { cornersOf, type Corner } from './board';
 import { valueOf } from './value';
 import { after, others, withHand, type World } from './world';
 import type { Weights } from './weights';
@@ -20,10 +20,20 @@ import type { Weights } from './weights';
 const FIRST = 12;
 const SECOND = 24;
 
+/** How many kinds of land to expect: in fog each counts for as much as it is likely. */
+function likelyKinds(hexes: readonly { resource: number; cards: number; chance: number }[]) {
+  const missing = new Map<number, number>();
+  for (const { resource, cards, chance } of hexes)
+    if (cards > 0) missing.set(resource, (missing.get(resource) ?? 1) * (1 - chance));
+  let kinds = 0;
+  for (const none of missing.values()) kinds += 1 - none;
+  return kinds;
+}
+
 function quick(world: World, vertex: VertexId): number {
   const corner = cornersOf(world.view.board).get(vertex);
   if (corner === undefined) return 0;
-  const kinds = corner.income.filter((n) => n > 0).length;
+  const kinds = likelyKinds(corner.hexes);
   return corner.total * 36 + kinds + (corner.harbour === null ? 0 : 1);
 }
 
@@ -36,20 +46,20 @@ const own = (world: World): VertexId[] =>
 function worth(world: World, last: VertexId, w: Weights): number {
   const hand: Hand = { brick: 0, lumber: 0, wool: 0, grain: 0, ore: 0 };
   if (own(world).length > 1 && world.view.config.startingMode === 'standard')
-    for (const { resource } of cornersOf(world.view.board).get(last)?.hexes ?? []) {
+    for (const { resource, chance } of cornersOf(world.view.board).get(last)?.hexes ?? []) {
       const r = RESOURCES[resource];
-      if (r !== undefined) hand[r] += 1;
+      if (r !== undefined) hand[r] += chance;
     }
-  const kinds = new Set<number>();
+  const all: Corner['hexes'] = [];
   let pips = 0;
   for (const v of own(world)) {
-    for (const { resource, cards } of cornersOf(world.view.board).get(v)?.hexes ?? []) {
-      if (cards > 0) kinds.add(resource);
-      pips += cards * 36;
+    for (const hex of cornersOf(world.view.board).get(v)?.hexes ?? []) {
+      all.push(hex);
+      pips += hex.cards * 36;
     }
   }
   const value = valueOf(withHand(world, world.seat, hand), world.seat, w);
-  return w.openValue * value + w.openPips * pips + w.openVariety * kinds.size;
+  return w.openValue * value + w.openPips * pips + w.openVariety * likelyKinds(all);
 }
 
 function place(world: World, vertex: VertexId): World {

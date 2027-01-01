@@ -8,7 +8,7 @@ The single, authoritative statement of the rules the engine implements, written 
 
 ## Scope
 
-Standard 3 to 4 player game. Two-player adaptations are in [two-player-rules](two-player-rules.md). Variants are in [configurable-rules](configurable-rules.md).
+Standard 3 to 4 player game. Two-player adaptations are in [two-player-rules](two-player-rules.md). Variants are in [configurable-rules](configurable-rules.md), and hidden tiles in [fog](fog.md).
 
 ## Status
 

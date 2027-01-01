@@ -130,6 +130,7 @@ export {
   MAP_LIMITS,
   buildingSpots,
   centredShape,
+  fogSchema,
   freePortPlaces,
   gameMapSchema,
   mapIssues,
@@ -137,14 +138,16 @@ export {
   specificPorts,
   terrainRange,
 } from './board/map';
-export type { GameMap, MapIssue, MapShape } from './board/map';
+export { foggedHexes } from './fog';
+export type { Fog, GameMap, MapIssue, MapShape } from './board/map';
 export type { Topology } from './board/topology';
-export { boardSchema, generateBoard, validateBoard } from './board/generate';
-export type { Board } from './board/generate';
+export { boardSchema, generateBoard, seenBoardSchema, validateBoard } from './board/generate';
+export type { Board, SeenBoard } from './board/generate';
 export {
   DEV_CARD_TYPES,
   TERRAINS,
   TERRAIN_RESOURCE,
+  SEEN_RESOURCE,
   hexIdSchema,
   edgeIdSchema,
   vertexIdSchema,

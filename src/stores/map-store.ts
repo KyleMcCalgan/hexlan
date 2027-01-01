@@ -26,7 +26,10 @@ interface MapState {
 }
 
 const sameMap = (a: GameMap, b: GameMap): boolean =>
-  a.tiles.join() === b.tiles.join() && a.ports.join() === b.ports.join();
+  a.tiles.join() === b.tiles.join() &&
+  a.ports.join() === b.ports.join() &&
+  a.fog?.tiles === b.fog?.tiles &&
+  a.fog?.numbers === b.fog?.numbers;
 
 /** The maps on this device (D-084). Works without storage until the app closes. */
 export const useMapStore = create<MapState>((set, get) => {

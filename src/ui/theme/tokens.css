@@ -74,6 +74,7 @@
   --color-accent-600: #a63e20;
 
   /* Terrain fills for the small drawings of maps and replays */
+  --color-terrain-fog: #dfe9ef;
   --color-terrain-lumber: #7c9a6e;
   --color-terrain-wool: #bccb86;
   --color-terrain-grain: #e6c96a;

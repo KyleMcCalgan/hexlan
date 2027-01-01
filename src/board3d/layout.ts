@@ -6,12 +6,15 @@ export interface HexCoord {
   r: number;
 }
 
-export type Terrain = 'timber' | 'fleece' | 'grain' | 'clay' | 'stone' | 'barren';
+export type Terrain = 'timber' | 'fleece' | 'grain' | 'clay' | 'stone' | 'barren' | 'fog';
+
+/** In place of a number that nobody has found yet: a question mark without dots. */
+export const HIDDEN_NUMBER = 13;
 
 /** What the renderer needs to draw one tile. The real game would map engine state to this. */
 export interface BoardTile extends HexCoord {
   terrain: Terrain;
-  /** Dice number, or null for the barren tile. */
+  /** Dice number, `HIDDEN_NUMBER`, or null for the barren tile. */
   token: number | null;
 }
 
@@ -33,7 +36,7 @@ export interface Harbour {
   /** Cards given for one: the number on the sign. */
   ratio: number;
   /** What the harbour trades. Leave it out for one that takes any resource. */
-  resource?: Exclude<Terrain, 'barren'>;
+  resource?: Exclude<Terrain, 'barren' | 'fog'>;
 }
 
 export interface BoardData {

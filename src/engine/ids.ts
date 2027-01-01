@@ -57,6 +57,15 @@ export const TERRAIN_RESOURCE: Record<Terrain, Resource | null> = {
   desert: null,
 };
 
+/** Terrain as a player sees it: `unknown` lies in fog (D-129). */
+export const seenTerrainSchema = z.enum([...TERRAINS, 'unknown']);
+export type SeenTerrain = z.infer<typeof seenTerrainSchema>;
+/** What a tile is seen to produce; nothing is known of one in fog. */
+export const SEEN_RESOURCE: Record<SeenTerrain, Resource | null> = {
+  ...TERRAIN_RESOURCE,
+  unknown: null,
+};
+
 export const DEV_CARD_TYPES = [
   'knight',
   'victory_point',

@@ -2,11 +2,13 @@ import {
   DEFAULT_FIXED_HAND,
   RESOURCES,
   createGame,
+  projectFor,
   waysToRoll,
   type GameConfig,
   type GameConfigPatch,
   type GameState,
   type Resource,
+  type SeenBoard,
 } from '../engine';
 import type { BotLevel } from '../bot';
 import { computerGameConfig, computerRules } from './computer';
@@ -18,6 +20,8 @@ import { DAILY_SHAPES, dailyMap, type DailyShape } from './daily-maps';
  * gives never changes once released: a change is a new edition, from a day that nobody has played yet.
  */
 const SHAPES_FROM = '2027-01-01';
+/** From here some days lie in fog (D-129). Released before that day, or it has to move. */
+export const FOG_FROM = '2027-01-05';
 export const DAILY_POINTS = 10;
 
 /** One rule that is different today. */
@@ -27,6 +31,9 @@ export const DAILY_TWISTS = {
   busyPorts: { portRates: { generic: 2, specific: 1 } },
   robberAnywhere: { friendlyRobber: false },
   headStart: { startingMode: 'fixedHand', fixedHand: DEFAULT_FIXED_HAND },
+  /** The land comes out of the fog as somebody builds beside it; on a deep day the numbers as well. */
+  fog: { board: { fog: { tiles: true } } },
+  deepFog: { board: { fog: { tiles: true, numbers: true } } },
   /** Much of one resource and little of another. The rules are the usual ones: the numbers make it so. */
   richPoor: {},
 } as const satisfies Record<string, GameConfigPatch>;
@@ -89,6 +96,9 @@ const TWISTS = [...RULES, ...times<DailyTwist>(2, 'richPoor')];
 const TWISTS_USUAL = [null, ...TWISTS];
 const TWISTS_SHAPE = [...times(TWISTS.length, null), ...TWISTS];
 
+/** Of six days with the usual rules, two lie in fog. The smallest and the biggest island stay as they are. */
+const FOGS: readonly (DailyTwist | null)[] = [...times(4, null), 'fog', 'deepFog'];
+
 const DAY_MS = 86_400_000;
 
 function shapeFor(date: string): DailyShape | null {
@@ -111,10 +121,12 @@ export function planOf(date: string): DailyPlan {
       twist: pick(`daily1 twist ${date}`, FIRST_TWISTS),
     };
   const shape = shapeFor(date);
+  const rare = shape !== null && RARE.includes(shape);
+  const rule = rare
+    ? null
+    : pick(`daily2 twist ${date}`, shape === null ? TWISTS_USUAL : TWISTS_SHAPE);
   const twist =
-    shape !== null && RARE.includes(shape)
-      ? null
-      : pick(`daily2 twist ${date}`, shape === null ? TWISTS_USUAL : TWISTS_SHAPE);
+    rule === null && !rare && date >= FOG_FROM ? pick(`daily3 fog ${date}`, FOGS) : rule;
   const plan = { ...usual, shape, twist, level: pick(`daily2 level ${date}`, LEVELS) };
   return twist === 'richPoor'
     ? { ...plan, little: pick(`daily2 little ${date}`, RESOURCES) }
@@ -132,11 +144,9 @@ export function dailyOf(date: string): Daily {
 export function dailyConfig(twist: DailyTwist | null, shape: DailyShape | null): GameConfig {
   const base = { ...computerGameConfig(), victoryTarget: DAILY_POINTS };
   const map = shape === null ? null : dailyMap(shape);
+  const rule: GameConfigPatch = twist === null ? {} : DAILY_TWISTS[twist];
   const rules = computerRules(
-    {
-      ...(twist === null ? {} : DAILY_TWISTS[twist]),
-      ...(map === null ? {} : { board: { map }, supplies: map.supplies }),
-    },
+    map === null ? rule : { ...rule, board: { ...rule.board, map }, supplies: map.supplies },
     base,
   );
   // The twists and shapes are fixed, and a test tries each of them.
@@ -144,11 +154,16 @@ export function dailyConfig(twist: DailyTwist | null, shape: DailyShape | null):
 }
 
 /** The two players, as a day's island is worked out and drawn. */
-export const dailyBoard = (config: GameConfig, seed: string): GameState['board'] =>
+const dailyGame = (config: GameConfig, seed: string): GameState =>
   createGame(config, seed, [
     { id: 's0', name: 'A', colour: 'c1' },
     { id: 's1', name: 'B', colour: 'c2' },
-  ]).board;
+  ]);
+export const dailyBoard = (config: GameConfig, seed: string): GameState['board'] =>
+  dailyGame(config, seed).board;
+/** The island as it may be shown before the game: on a day with fog it lies in fog. */
+export const dailySeen = (config: GameConfig, seed: string): SeenBoard =>
+  projectFor(dailyGame(config, seed), 'public').board;
 
 const TERRAIN: Record<Resource, string> = {
   lumber: 'forest',
@@ -213,6 +228,8 @@ const FAST_CHANGE: Record<DailyTwist, number> = {
   robberAnywhere: 0,
   headStart: -6,
   richPoor: 1,
+  fog: 2,
+  deepFog: 6,
 };
 
 export const fastWin = ({ twist, shape }: Pick<DailyPlan, 'twist' | 'shape'>): number =>

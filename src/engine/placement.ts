@@ -1,4 +1,4 @@
-import type { Board } from './board/generate';
+import type { SeenBoard } from './board/generate';
 import { topologyOf } from './board/topology';
 import { baseBankRate, type GameConfig } from './config';
 import { handTotal } from './hand';
@@ -16,7 +16,7 @@ import type { GameState, Remaining } from './types';
  */
 export interface Facts {
   pieces: GameState['pieces'];
-  board: Board;
+  board: SeenBoard;
   config: GameConfig;
   robberHex: HexId;
   seatOrder: readonly SeatId[];

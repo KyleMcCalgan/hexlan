@@ -109,6 +109,30 @@ function BoardRules({ config, normal, changed, locked, update }: GroupProps) {
           }}
         />
       </Rule>
+      <Rule id="fogTiles" changed={changed} normally={onOff(normal.board.fog?.tiles === true)}>
+        <Toggle
+          label={t('rules.fogTiles')}
+          note={t('rules.fogTiles.note')}
+          checked={config.board.fog?.tiles === true}
+          states={[t('common.off'), t('common.on')]}
+          locked={locked}
+          onChange={(on) => {
+            update({ board: { fog: { tiles: on } } });
+          }}
+        />
+      </Rule>
+      <Rule id="fogNumbers" changed={changed} normally={onOff(normal.board.fog?.numbers === true)}>
+        <Toggle
+          label={t('rules.fogNumbers')}
+          note={t('rules.fogNumbers.note')}
+          checked={config.board.fog?.numbers === true}
+          states={[t('common.off'), t('common.on')]}
+          locked={locked}
+          onChange={(on) => {
+            update({ board: { fog: { numbers: on } } });
+          }}
+        />
+      </Rule>
       <Rule
         id="boardBalance"
         changed={changed}

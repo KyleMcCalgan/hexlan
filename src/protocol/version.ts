@@ -12,6 +12,8 @@
  * 11: `times` in GAME_SUMMARY, how long each player took (D-116).
  * 12: EMOTE / EMOTE_NEWS, a picture shown to the others for a moment (D-117).
  * 13: the rules can say that the same terrain stays apart (D-120); an older app would drop such a lobby.
+ * 14: fog in the rules, in drawn maps and in the view, which then has no seed (D-129); ROBBER_HOVER / ROBBER_HOVER_NEWS
+ *     (D-130).
  * See docs/04-networking/message-protocol.md.
  */
-export const PROTOCOL_VERSION = 13;
+export const PROTOCOL_VERSION = 14;

@@ -18,9 +18,11 @@ export const GROUP_ART: Record<Group, ArtName> = {
 export function groupNow(group: Group, config: GameConfig, alone = false): string {
   switch (group) {
     case 'board': {
-      const { map, layout, balance } = config.board;
-      const board =
+      const { map, layout, balance, fog } = config.board;
+      const name =
         map?.name ?? t(layout === 'beginner' ? 'rules.now.beginner' : 'rules.now.random');
+      const hides = fog?.tiles === true ? (fog.numbers === true ? 'fogBoth' : 'fog') : 'fogNumbers';
+      const board = fog === undefined ? name : t(`rules.now.${hides}`, { board: name });
       return balance === 'standard' ? t('rules.now.equalTouch', { board }) : board;
     }
     case 'start':

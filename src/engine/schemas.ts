@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { boardSchema } from './board/generate';
+import { seenBoardSchema } from './board/generate';
 import { SUPPLY_RANGES, gameConfigSchema } from './config';
 import {
   colourIdSchema,
@@ -8,6 +8,7 @@ import {
   hexIdSchema,
   resourceSchema,
   seatIdSchema,
+  terrainSchema,
   vertexIdSchema,
 } from './ids';
 
@@ -147,6 +148,22 @@ export const eventSchema = z.discriminatedUnion('type', [
     free: z.boolean().optional(),
     vp: v,
   }),
+  /** Tiles that came out of the fog because a piece stands beside them now (D-129). */
+  z.strictObject({
+    type: z.literal('TILES_FOUND'),
+    version: v,
+    seat: seatIdSchema,
+    tiles: z
+      .array(
+        z.strictObject({
+          hex: hexIdSchema,
+          terrain: terrainSchema,
+          token: z.number().int().min(2).max(12).nullable(),
+        }),
+      )
+      .min(1)
+      .max(3),
+  }),
   z.strictObject({
     type: z.literal('DEV_CARD_BOUGHT'),
     version: v,
@@ -263,8 +280,9 @@ export const gameViewSchema = z.strictObject({
   stateVersion: v,
   forSeat: z.union([seatIdSchema, z.literal('public')]),
   config: gameConfigSchema,
+  /** Empty in a game with fog. */
   seed: z.string(),
-  board: boardSchema,
+  board: seenBoardSchema,
   robberHex: hexIdSchema,
   seatOrder: z.array(seatIdSchema).min(2).max(4),
   seats: z.partialRecord(seatIdSchema, publicSeatSchema),
@@ -335,14 +353,21 @@ const STATIC_VIEW_KEYS = {
 export const gameStaticsSchema = gameViewSchema.pick(STATIC_VIEW_KEYS);
 export type GameStatics = z.infer<typeof gameStaticsSchema>;
 /** The changing parts, sent with every STATE_UPDATE. */
-export const gameDynSchema = gameViewSchema.omit(STATIC_VIEW_KEYS);
+export const gameDynSchema = gameViewSchema.omit(STATIC_VIEW_KEYS).extend({
+  /** Only with fog, where the board changes as it is found: it takes the place of the one in the statics. */
+  board: seenBoardSchema.optional(),
+});
 export type GameDyn = z.infer<typeof gameDynSchema>;
 
 export function splitView(view: GameView): { statics: GameStatics; dyn: GameDyn } {
   const { schema, rulesVersion, forSeat, config, seed, board, seatOrder, ...dyn } = view;
-  return { statics: { schema, rulesVersion, forSeat, config, seed, board, seatOrder }, dyn };
+  return {
+    statics: { schema, rulesVersion, forSeat, config, seed, board, seatOrder },
+    dyn: config.board.fog === undefined ? dyn : { ...dyn, board },
+  };
 }
 
 export function mergeView(statics: GameStatics, dyn: GameDyn): GameView {
-  return { ...statics, ...dyn };
+  const { board = statics.board, ...rest } = dyn;
+  return { ...statics, ...rest, board };
 }

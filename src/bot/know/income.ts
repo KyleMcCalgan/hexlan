@@ -1,17 +1,15 @@
 // What a seat can expect from the dice: cards per number and resource, and its bank and harbour rates.
 import {
   RESOURCES,
-  TERRAIN_RESOURCE,
   bankRate,
   factsOfView,
-  topologyOf,
   type Hand,
   type Resource,
   type SeatId,
   type VertexId,
 } from '../../engine';
-import { pips } from '../shared';
 import type { BotView } from '../types';
+import { yieldsAt } from './land';
 
 export interface Income {
   /** Cards for dice number n (2..12) and resource i of RESOURCES, at `(n - 2) * 5 + i`. */
@@ -25,16 +23,12 @@ export interface Income {
 export type Rates = Record<Resource, number>;
 
 function addAt(income: Income, view: BotView, vertex: VertexId, cards: number): void {
-  const { board } = view;
-  for (const h of topologyOf(board).vertexHexes[vertex] ?? []) {
-    const cell = board.hexes[h];
-    if (cell === undefined || cell.token === null) continue;
-    if (income.robber === 'counts' && h === view.robberHex) continue;
-    const resource = TERRAIN_RESOURCE[cell.terrain];
-    if (resource === null) continue;
-    const at = (cell.token - 2) * 5 + RESOURCES.indexOf(resource);
+  for (const { hex, resource, chance, ways, token } of yieldsAt(view.board, vertex)) {
+    if (income.robber === 'counts' && hex === view.robberHex) continue;
+    income.perRoll[resource] += (cards * chance * ways) / 36;
+    if (token === null) continue;
+    const at = (token - 2) * 5 + RESOURCES.indexOf(resource);
     income.byRoll[at] = (income.byRoll[at] ?? 0) + cards;
-    income.perRoll[resource] += (cards * pips(cell.token)) / 36;
   }
 }
 

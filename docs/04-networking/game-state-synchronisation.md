@@ -31,6 +31,8 @@ Full view including static parts (board, config, seat list, harbours). Sent at g
 
 Why full dynamic view rather than a diff? It is simpler, robust to a missed message, and small. Diffing is an optimisation only if measurement shows a problem (P5-M2 records sizes and timing).
 
+**In fog** (D-129) the board changes during the game, so it travels in every `dynamic` part and replaces the one of the snapshot ([fog](../03-game-engine/fog.md)). On the biggest map an update stays inside the budget below (tested).
+
 ## Ordering and delivery
 
 ```mermaid

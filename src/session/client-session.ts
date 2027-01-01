@@ -9,6 +9,7 @@ import {
   type GameHints,
   type GameStatics,
   type GameView,
+  type HexId,
   type LiveStats,
   type SecretId,
   type SeatId,
@@ -43,13 +44,14 @@ import {
 } from '../transport';
 import type { SessionDeps } from './deps';
 import { startExchange, type HistoryExchange } from './history-exchange';
-import { inGame } from './in-game';
+import { holdsRobber, inGame } from './in-game';
 import { Store } from './observable';
 import { ReplayInbox } from './replay-exchange';
 import type {
   ActionOutcome,
   BadgeNews,
   EmoteNews,
+  RobberHover,
   CloseReason,
   ConnectionHealth,
   GameSession,
@@ -122,6 +124,7 @@ export class ClientSession implements GameSession {
   readonly badgeNews = new Store<BadgeNews | null>(null);
   readonly emoteNews = new Store<EmoteNews | null>(null);
   private lastEmoteAt = -Infinity;
+  readonly robberHover = new Store<RobberHover | null>(null);
   /** What the connection did, for the screen that says it failed. */
   connectionReport(): string[] {
     return [...this.earlier, ...(this.link.report?.() ?? [])];
@@ -274,6 +277,13 @@ export class ClientSession implements GameSession {
     if (!this.sendBody({ t: 'EMOTE', d: { emote } })) return false;
     this.lastEmoteAt = now;
     return true;
+  }
+
+  hoverRobber(hex: HexId | null): void {
+    const view = this.game.get();
+    if (this.status.get() !== 'playing' || view === null || !holdsRobber(view, this.mySeat.get()))
+      return;
+    this.sendBody({ t: 'ROBBER_HOVER', d: { hex } });
   }
 
   setReady(ready: boolean): Promise<SessionResult> {
@@ -528,7 +538,7 @@ export class ClientSession implements GameSession {
       case 'START_GAME':
         this.startPlan.set({
           config: body.d.config,
-          seed: body.d.seed,
+          seed: body.d.seed ?? '',
           seatOrder: body.d.seatOrder,
         });
         this.status.set('playing');
@@ -553,6 +563,13 @@ export class ClientSession implements GameSession {
         if (inGame(this.status.get()) && body.d.seat !== this.mySeat.get())
           this.emoteNews.set(body.d);
         return;
+      case 'ROBBER_HOVER_NEWS': {
+        const { seat, hex } = body.d;
+        const view = this.game.get();
+        const shown = view !== null && seat !== this.mySeat.get() && holdsRobber(view, seat);
+        this.robberHover.set(shown && hex !== null ? { seat, hex } : null);
+        return;
+      }
       case 'CLOCK': {
         const { leftMs, totalMs } = body.d;
         this.clock.set(leftMs === null ? null : { endsAt: this.deps.now() + leftMs, totalMs });
@@ -625,6 +642,7 @@ export class ClientSession implements GameSession {
   private applySnapshot(view: GameView): void {
     const { statics } = splitView(view);
     this.statics = statics;
+    this.robberHover.set(null);
     this.version = view.stateVersion;
     this.game.set(view);
     this.hints.set(hintsFromView(view));
@@ -648,6 +666,7 @@ export class ClientSession implements GameSession {
       return;
     }
     this.version = d.version;
+    this.robberHover.set(null);
     this.game.set(merged);
     this.hints.set(hintsFromView(merged));
     this.events.set([...this.events.get(), ...d.events].slice(-MAX_EVENT_LOG));

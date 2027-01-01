@@ -176,6 +176,35 @@
       transform: scale(1.03, 0.96);
     }
   }
+  /* The robber while somebody tries tiles with it: lifted off the board, over its own shadow. */
+  .robber-held {
+    animation: robber-held 1.1s ease-in-out infinite alternate;
+    transform: translateY(-11px);
+  }
+  @keyframes robber-held {
+    from {
+      transform: translateY(-10px);
+    }
+    to {
+      transform: translateY(-14px);
+    }
+  }
+  /* The clouds over a tile that has just been found: they wait for the piece to land, then lift and thin away. */
+  .fog-lift {
+    pointer-events: none;
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    animation: fog-lift 900ms 260ms both ease-out;
+  }
+  @keyframes fog-lift {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+      transform: translateY(-14px) scale(1.28);
+    }
+  }
   /* The dust starts when the piece touches the ground, 46% into .plop. */
   .puff {
     fill: var(--color-cream-50);
@@ -448,6 +477,10 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .fog-lift {
+      display: none;
+    }
+    .robber-held,
     .plop,
     .puff,
     .roll-result,

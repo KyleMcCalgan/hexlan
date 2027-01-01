@@ -49,6 +49,11 @@ export function reasonText(reason: string): string {
   return hasString(key) ? t(key) : reason;
 }
 
+type Found = Extract<GameEvent, { type: 'TILES_FOUND' }>;
+/** A tile in words, such as "Forest 8". */
+const tileText = ({ terrain, token }: Found['tiles'][number]): string =>
+  token === null ? t(`terrain.${terrain}`) : `${t(`terrain.${terrain}`)} ${String(token)}`;
+
 /** One sentence for the log, from the events a seat may see. Null for events not worth a line. */
 export function eventText(e: GameEvent, view: GameView): string | null {
   const n = (id: SeatId) => seatName(view, id);
@@ -57,6 +62,11 @@ export function eventText(e: GameEvent, view: GameView): string | null {
       return t('event.GAME_STARTED');
     case 'SETUP_PLACED':
       return t('event.SETUP_PLACED', { name: n(e.seat), piece: t(`piece.${e.piece}`) });
+    case 'TILES_FOUND':
+      return t('event.TILES_FOUND', {
+        name: n(e.seat),
+        tiles: e.tiles.map(tileText).join(', '),
+      });
     case 'STARTING_RESOURCES':
       return t('event.STARTING_RESOURCES', { name: n(e.seat), cards: bundleText(e.gained) });
     case 'TURN_STARTED':

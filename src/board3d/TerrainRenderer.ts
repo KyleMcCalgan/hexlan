@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { enableShadows, loadModel, type ModelUrl } from './assets';
+import { fogTile } from './FogTile';
 import { groundPattern } from './GroundPattern';
 import { hexToWorld, type BoardTile, type Terrain } from './layout';
 import { EARTH, TERRAIN_COLOUR } from './palette';
@@ -104,6 +105,9 @@ export class TerrainRenderer {
   /** Tries to load `terrain/<terrain>.glb` for each terrain. Missing files are fine. */
   async loadModels(url: ModelUrl): Promise<Terrain[]> {
     const loaded: Terrain[] = [];
+    const fog = fogTile(TILE_HEIGHT);
+    enableShadows(fog);
+    this.models.set('fog', fog);
     await Promise.all(
       TERRAINS.map(async (terrain) => {
         const scene = await loadModel(url(`terrain/${terrain}.glb`));
@@ -143,7 +147,7 @@ export class TerrainRenderer {
         }
         continue;
       }
-      const pattern = this.patterns ? groundPattern(terrain) : null;
+      const pattern = this.patterns && terrain !== 'fog' ? groundPattern(terrain) : null;
       const add = (o: THREE.Object3D, cast: boolean) => {
         if (!(o instanceof THREE.Mesh)) return;
         const source = o as THREE.Mesh;

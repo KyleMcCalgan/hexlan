@@ -50,7 +50,9 @@ Implementation uses **Pointer Events** with `touch-action: none` on the board an
 | Dice roll | Dice tumble 600 ms, then settle on values; highlight matching hexes | short tick | clatter |
 | Production | Cards fly from hexes to the hand; hex pulses | light | soft pops |
 | Build | Piece lowers into place | tap | thunk |
-| Robber | Robber piece slides to the hex | medium | low tone |
+| Robber tried out | It is lifted over the tile, for the others too (D-130) | | |
+| Robber put down | It falls onto the tile, with a little dust (D-130) | medium | thud |
+| Tile found | The clouds over it lift and fade in 0.9 s (D-129) | | |
 | Steal | Card slides between panels (card back for others) | light | |
 | Trade complete | Cards swap | light | |
 | Award change | Banner and badge move to the new holder | success | chime |
@@ -69,7 +71,7 @@ Haptics via the platform adapter; unsupported platforms (iOS web) skip silently.
 
 ## Sound (D-077, D-078, D-092, D-093)
 
-Twenty-nine short effects, 169 KB together, no music. Eight belong to the [emotes](../06-application-features/emotes.md) (D-117): one each, and one for all badges that are sent. Five of them belong to the badges (D-111): one for a badge on the winner screen, four for the Starlight scene, whose lanterns play one sound at rising speeds. The budget is 170 KB (D-119) and full. Every phone plays them, except those about one player (`turn`, `discard`, `robber`, `offer`, `tick` and the badges), which only that player hears. A **volume slider** in the menu of the home and game screens sets how loud they are (D-092); it starts at full, the far left is silent, and letting go plays a short sound to judge by. The device remembers the volume, and a phone that had sound off before the slider starts at zero. Browsers allow sound only after the first tap.
+Thirty short effects, 172 KB together, no music. Eight belong to the [emotes](../06-application-features/emotes.md) (D-117): one each, and one for all badges that are sent. Five of them belong to the badges (D-111): one for a badge on the winner screen, four for the Starlight scene, whose lanterns play one sound at rising speeds. The budget is 170 KB (D-119) and full. Every phone plays them, except those about one player (`turn`, `discard`, `robber`, `offer`, `tick` and the badges), which only that player hears. A **volume slider** in the menu of the home and game screens sets how loud they are (D-092); it starts at full, the far left is silent, and letting go plays a short sound to judge by. The device remembers the volume, and a phone that had sound off before the slider starts at zero. Browsers allow sound only after the first tap.
 
 | Sound | When |
 |---|---|
@@ -78,6 +80,7 @@ Twenty-nine short effects, 169 KB together, no music. Eight belong to the [emote
 | `dice`, `seven` | A roll; bells once a 7 lies still |
 | `gain` | The first card of a flight arrives |
 | `discard` | This player has thrown away cards after a 7 |
+| `thud` | The robber touches the ground, heard by everybody (D-130) |
 | `robber` | The robber lands on a tile next to a house or city of this player |
 | `build` | A piece touches the board |
 | `offer` | Somebody offers this player a trade |

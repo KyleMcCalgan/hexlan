@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BoardScene } from '@/board3d';
-import type { MapShape } from '@/engine';
+import type { Fog, MapShape } from '@/engine';
 import { t } from '@/i18n';
 import { Art } from '../art';
 import { Board } from '../game/Board';
@@ -15,16 +15,24 @@ const nothing = () => undefined;
  * An example of the finished board for a drawn shape: another seed, another draw. It fills its parent.
  * For looking only: fingers and mouse move, turn and zoom it as in a game.
  */
-export function MapPreview({ shape, seed }: { shape: MapShape; seed: string }) {
+export function MapPreview({
+  shape,
+  seed,
+  fog = null,
+}: {
+  shape: MapShape;
+  seed: string;
+  fog?: Fog | null;
+}) {
   const surface = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<BoardScene | null>(null);
   const [flat, setFlat] = useState(false);
   const [shown, setShown] = useState<object | null>(null);
   const [moved, setMoved] = useState(false);
-  const land = JSON.stringify([shape.tiles, shape.ports]);
+  const land = JSON.stringify([shape.tiles, shape.ports, fog]);
   const view = useMemo(() => {
-    const [tiles, ports] = JSON.parse(land) as [string[], string[]];
-    return previewView({ tiles, ports }, seed);
+    const [tiles, ports, hides] = JSON.parse(land) as [string[], string[], Fog | null];
+    return previewView({ tiles, ports }, seed, hides);
   }, [land, seed]);
 
   // One scene for as long as the preview is open: phones allow only a few graphics contexts.

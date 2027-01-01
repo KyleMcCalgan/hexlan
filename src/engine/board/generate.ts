@@ -5,6 +5,7 @@ import {
   edgeIdSchema,
   hexIdSchema,
   resourceSchema,
+  seenTerrainSchema,
   terrainSchema,
   type HexId,
   type Resource,
@@ -43,6 +44,23 @@ export const boardSchema = z.strictObject({
     .max(MAP_LIMITS.maxPorts),
 });
 export type Board = z.infer<typeof boardSchema>;
+
+/** The board as the players see it: in fog the land, the number or both are left out (D-129, ../fog.ts). */
+export const seenBoardSchema = z.strictObject({
+  hexes: z
+    .record(
+      hexIdSchema,
+      z.strictObject({
+        terrain: seenTerrainSchema,
+        token: z.number().int().min(2).max(12).nullable(),
+        /** There may be a number here that nobody has found yet. */
+        tokenHidden: z.literal(true).optional(),
+      }),
+    )
+    .refine((h) => Object.keys(h).length <= MAP_LIMITS.maxTiles, { error: 'too many tiles' }),
+  harbours: boardSchema.shape.harbours,
+});
+export type SeenBoard = z.infer<typeof seenBoardSchema>;
 export type HarbourKind = 'generic' | Resource;
 
 export interface BoardOptions {

@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import type { MapShape } from '@/engine';
+import type { Fog, MapShape } from '@/engine';
 import { t } from '@/i18n';
 import { MAP_LIMITS, centredShape, mapIssues } from '@/session';
 import { useMapStore, useScreenStore, useSessionStore, useSoundStore } from '@/stores';
@@ -21,6 +21,7 @@ import {
   type Doc,
 } from '../maps/editor/doc';
 import { NEW_MAP, useDocs } from '../maps/editor/drafts';
+import { FogDialog } from '../maps/editor/FogDialog';
 import { Grid, type Strokes, type Tool } from '../maps/editor/Grid';
 import { Icon } from '../maps/editor/Pictures';
 import { PreviewDialog } from '../maps/editor/PreviewDialog';
@@ -52,6 +53,9 @@ export function MapEditorScreen() {
   const update = useDocs((s) => s.update);
   const drop = useDocs((s) => s.drop);
   const shape = doc?.shape ?? start;
+  const draftFog = useDocs((s) => s.fogs[key]);
+  const setFog = useDocs((s) => s.setFog);
+  const fog: Fog | null = draftFog === undefined ? (old?.fog ?? null) : draftFog;
   const step = (change: (doc: Doc) => Doc) => {
     setSaid(null);
     update(key, start, change);
@@ -59,10 +63,12 @@ export function MapEditorScreen() {
 
   const [tool, setTool] = useState<Tool>('land');
   const [view, setView] = useState<FlatView | null>(null);
-  const [open, setOpen] = useState<'shapes' | 'preview' | 'save' | null>(null);
+  const [open, setOpen] = useState<'shapes' | 'fog' | 'preview' | 'save' | null>(null);
   /** An answer to a button that could not do anything. */
   const [said, setSaid] = useState<string | null>(null);
-  const [returned, setReturned] = useState(() => !sameShape(shape, start));
+  const [returned, setReturned] = useState(
+    () => draftFog !== undefined || !sameShape(shape, start),
+  );
   const free = useRef<HTMLDivElement>(null);
 
   const issues = useMemo(() => mapIssues(shape), [shape]);
@@ -143,6 +149,7 @@ export function MapEditorScreen() {
         tags,
         author: old?.author ?? player.trim().slice(0, 80),
         ...centredShape(shape),
+        ...(fog === null ? {} : { fog }),
         ...(old?.supplies === undefined ? {} : { supplies: old.supplies }),
       },
       old?.id,
@@ -156,6 +163,7 @@ export function MapEditorScreen() {
       <Grid
         shape={shape}
         tool={tool}
+        fog={fog}
         view={view}
         onView={setView}
         free={free}
@@ -254,6 +262,16 @@ export function MapEditorScreen() {
           </Button>
           <Button
             round
+            aria-pressed={fog !== null}
+            onClick={() => {
+              setOpen('fog');
+            }}
+          >
+            <Icon name="fog" size={26} />
+            {t('editor.fog')}
+          </Button>
+          <Button
+            round
             onClick={() => {
               setView(null);
             }}
@@ -283,6 +301,7 @@ export function MapEditorScreen() {
             {returned ? (
               <Button
                 onClick={() => {
+                  setFog(key, old?.fog ?? null);
                   replace(start);
                 }}
               >
@@ -311,8 +330,21 @@ export function MapEditorScreen() {
           }}
         />
       ) : null}
+      {open === 'fog' ? (
+        <FogDialog
+          fog={fog}
+          onChange={(next) => {
+            setReturned(false);
+            setFog(key, next);
+          }}
+          onClose={() => {
+            setOpen(null);
+          }}
+        />
+      ) : null}
       {open === 'preview' ? (
         <PreviewDialog
+          fog={fog}
           shape={centredShape(shape)}
           onClose={() => {
             setOpen(null);
