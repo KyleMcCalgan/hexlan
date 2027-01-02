@@ -23,7 +23,7 @@ export function TileCard({
   const upright = useUpright();
   const info = tileInfo(view, hex);
   if (info === null) return null;
-  const { resource, token, owners, landHidden, tokenHidden } = info;
+  const { resource, gold, token, owners, landHidden, tokenHidden } = info;
   return (
     <Callout find={tappedTile} tile tail docked={upright} onCancel={onClose}>
       <section
@@ -32,11 +32,12 @@ export function TileCard({
         data-testid="tile-info"
       >
         <div className="flex items-center gap-1.5">
+          {gold ? <Art name="gold" size={30} /> : null}
           {resource === null ? null : <Art name={resource} size={30} />}
           <h2 className="min-w-0 grow text-lg">
             {resource !== null
               ? t(`resource.${resource}`)
-              : t(landHidden ? 'terrain.unknown' : 'terrain.desert')}
+              : t(gold ? 'terrain.gold' : landHidden ? 'terrain.unknown' : 'terrain.desert')}
           </h2>
           <Button className="tile-close" aria-label={t('bar.close')} onClick={onClose}>
             <Art name="cross" size={18} />
@@ -57,6 +58,7 @@ export function TileCard({
             </span>
           </p>
         )}
+        {gold ? <p className="text-sm">{t('tile.gold')}</p> : null}
         {info.robber ? (
           <p className="flex items-center gap-1 text-sm font-bold text-bad">
             <Art name="robber" size={20} />
@@ -79,6 +81,7 @@ export function TileCard({
                       ['city', o.cities],
                       ['settlement', o.settlements],
                       ['road', o.roads],
+                      ['ship', o.ships],
                     ] as const
                   ).map(([piece, n]) =>
                     n === 0 ? null : (

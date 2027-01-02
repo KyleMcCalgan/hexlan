@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CONFIG_RANGES,
   applyConfigPatch,
   presetConfig,
+  seasConfig,
   topologyOf,
   type Action,
   type GameConfig,
@@ -11,13 +13,16 @@ import { createLocalTable, type ClientSession, type GameSession } from '../../sr
 import { SessionClock, makeDepsFactory } from '../kit/session-kit';
 
 /** Fog (D-129) and the robber in somebody's hand (D-130), through the real sessions over the in-memory network. */
-async function table(fog: boolean) {
+async function table(fog: boolean, rules = presetConfig('standard', 3)) {
   const base: GameConfig = {
-    ...presetConfig('standard', 3),
+    ...rules,
     seatOrderMode: 'lobby',
     turnTimer: false,
   };
-  const made = applyConfigPatch(base, { board: { fog: { tiles: fog, numbers: fog } } });
+  const made = applyConfigPatch(
+    base,
+    rules.seas === undefined ? { board: { fog: { tiles: fog, numbers: fog } } } : {},
+  );
   if (!made.ok) throw new Error('refused');
   const clock = new SessionClock();
   const t = await createLocalTable({
@@ -130,6 +135,31 @@ describe('the robber before it is put down', () => {
     // Nobody holds it now.
     mover?.hoverRobber(one);
     flush();
+    for (const s of others) expect(s.robberHover.get()).toBeNull();
+  });
+
+  it('shows the pirate in the same way, on the sea and where it may go', async () => {
+    const { toRobber, sessions, flush, act } = await table(false, {
+      ...seasConfig('shores', 3),
+      // Nobody has to give cards back first.
+      discardLimit: CONFIG_RANGES.discardLimit.max,
+    });
+    await toRobber();
+    const mover = sessions.find((s) => s.game.get()?.turn.activeSeat === s.mySeat.get());
+    const others = sessions.filter((s) => s !== mover);
+    const seat = mover?.mySeat.get();
+    const hex = mover?.hints.get()?.pirateHexes.find((h) => h !== null) ?? '';
+    mover?.hoverRobber(hex);
+    flush();
+    for (const s of others) expect(s.robberHover.get()).toEqual({ seat, hex });
+    // It is on this tile already, so it may not go there.
+    mover?.hoverRobber(null);
+    mover?.hoverRobber(mover.game.get()?.pirateHex ?? '');
+    flush();
+    for (const s of others) expect(s.robberHover.get()).toBeNull();
+    mover?.hoverRobber(hex);
+    flush();
+    await act({ type: 'MOVE_PIRATE', hex });
     for (const s of others) expect(s.robberHover.get()).toBeNull();
   });
 

@@ -1,4 +1,6 @@
 import type { GameView, SeatId } from '@/engine';
+import { ownerLook } from '../board/owner-look';
+import { usePaints } from '../board/seat-paints';
 import { SeatBadge } from '../board/SeatMarker';
 import { ComputerSign } from '../opponent/ComputerSign';
 import { colourIndex, neutralNumber, seatName } from './format';
@@ -13,10 +15,15 @@ export function SeatLabel({
   seat: SeatId;
   size?: number;
 }) {
+  const paints = usePaints();
   return (
     <span className="inline-flex max-w-full min-w-0 items-center gap-1 align-middle font-extrabold">
       {view.seats[seat] === undefined ? (
-        <span className="neutral-badge" data-n={neutralNumber(view, seat)} />
+        <span
+          className="neutral-badge"
+          data-n={neutralNumber(view, seat)}
+          style={{ backgroundColor: ownerLook(view, paints, seat).paint }}
+        />
       ) : (
         <SeatBadge seat={colourIndex(view.seats[seat].colour)} size={size} />
       )}

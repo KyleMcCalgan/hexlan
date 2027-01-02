@@ -62,6 +62,33 @@ const BAND = {
   look: new THREE.MeshStandardMaterial({ color: HULL.band, roughness: 0.7 }),
 };
 
+/** Along which axis of its model the ridge of a roof runs, and half its length there. */
+const RIDGE = { camp: ['x', 0.91], town: ['z', 0.6] } as const;
+interface Roof {
+  kind: keyof typeof RIDGE;
+  mark: 1 | 2;
+}
+
+/** The light bands over the roof of a neutral building, drawn by its material: one across the middle, or two. */
+function addBands(look: THREE.MeshStandardMaterial, { kind, mark }: Roof): void {
+  const [axis, half] = RIDGE[kind];
+  const near = mark === 1 ? 'abs(vRidge)' : `abs(abs(vRidge) - ${(half * 0.42).toFixed(3)})`;
+  const wide = (half * (mark === 1 ? 0.2 : 0.16)).toFixed(3);
+  const { r, g, b } = new THREE.Color(HULL.band);
+  const light = [r, g, b].map((x) => x.toFixed(4)).join(', ');
+  look.onBeforeCompile = (shader) => {
+    shader.vertexShader = `varying float vRidge;\n${shader.vertexShader}`.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>\nvRidge = position.${axis};`,
+    );
+    shader.fragmentShader = `varying float vRidge;\n${shader.fragmentShader}`.replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>\nif (${near} < ${wide}) diffuseColor.rgb = vec3(${light});`,
+    );
+  };
+  look.customProgramCacheKey = () => `bands-${kind}-${String(mark)}`;
+}
+
 /**
  * Builds pieces and harbours from the `pieces` and `harbour` models, falling back to greybox
  * shapes for any that are missing. Everything of one kind and player is one InstancedMesh per model mesh, so a
@@ -90,8 +117,9 @@ export class PieceFactory {
     return [...this.models.keys()];
   }
 
-  private seatMaterial(colour: string): THREE.MeshStandardMaterial {
-    let m = this.seatMaterials.get(colour);
+  private seatMaterial(colour: string, roof?: Roof): THREE.MeshStandardMaterial {
+    const key = roof === undefined ? colour : `${colour}:${roof.kind}:${String(roof.mark)}`;
+    let m = this.seatMaterials.get(key);
     if (!m) {
       m = new THREE.MeshStandardMaterial({
         color: colour,
@@ -99,7 +127,8 @@ export class PieceFactory {
         vertexColors: true,
       });
       m.name = `Seat_${colour}`;
-      this.seatMaterials.set(colour, m);
+      if (roof !== undefined) addBands(m, roof);
+      this.seatMaterials.set(key, m);
     }
     return m;
   }
@@ -112,6 +141,7 @@ export class PieceFactory {
     seat = 0,
     colour = '',
     sails = matrices,
+    mark?: 1 | 2,
   ): boolean {
     const model = name === 'ship' ? shipModel() : this.models.get(name);
     if (!model || matrices.length === 0) return model !== undefined;
@@ -121,7 +151,12 @@ export class PieceFactory {
       if (source.name.startsWith('Finial_') && source.name !== `Finial_${String(seat)}`) return;
       const material =
         !Array.isArray(source.material) && source.material.name === 'Seat_Colour'
-          ? this.seatMaterial(colour)
+          ? this.seatMaterial(
+              colour,
+              mark !== undefined && (name === 'camp' || name === 'town')
+                ? { kind: name, mark }
+                : undefined,
+            )
           : source.material;
       const instanced = new THREE.InstancedMesh(source.geometry, material, matrices.length);
       instanced.name = `${name}-${String(seat)}/${source.name}`;
@@ -194,14 +229,22 @@ export class PieceFactory {
         colour: string;
         matrices: THREE.Matrix4[];
         sails: THREE.Matrix4[];
+        mark: 1 | 2 | undefined;
       }
     >();
     for (const piece of pieces) {
       const colour = colourOf(piece);
-      const key = `${piece.kind}:${String(piece.seat)}:${colour}`;
+      const key = `${piece.kind}:${String(piece.seat)}:${colour}:${String(piece.mark)}`;
       let entry = groups.get(key);
       if (!entry) {
-        entry = { kind: piece.kind, seat: piece.seat, colour, matrices: [], sails: [] };
+        entry = {
+          kind: piece.kind,
+          seat: piece.seat,
+          colour,
+          matrices: [],
+          sails: [],
+          mark: piece.mark,
+        };
         groups.set(key, entry);
       }
       const matrix = new THREE.Matrix4();
@@ -230,7 +273,7 @@ export class PieceFactory {
       }
       entry.matrices.push(matrix);
     }
-    // The light bands of neutral roads: one in the middle, or two. Ships have theirs on the sail.
+    // The light bands of neutral roads: one in the middle, or two. Ships have theirs on the sail, buildings on the roof.
     const bands = pieces.flatMap((piece) => {
       if (piece.kind !== 'road' || piece.mark === undefined) return [];
       const road = roadMatrix(piece, size);
@@ -246,13 +289,21 @@ export class PieceFactory {
       mesh.castShadow = mesh.receiveShadow = true;
       group.add(mesh);
     }
-    for (const { kind, seat, colour, matrices, sails } of groups.values()) {
+    for (const { kind, seat, colour, matrices, sails, mark } of groups.values()) {
       if (
-        !this.addInstanced(group, kind, matrices, seat, colour, kind === 'ship' ? sails : undefined)
+        !this.addInstanced(
+          group,
+          kind,
+          matrices,
+          seat,
+          colour,
+          kind === 'ship' ? sails : undefined,
+          mark,
+        )
       ) {
         // No model for this kind: draw the greybox shapes instead.
         for (const piece of pieces.filter(
-          (p) => p.kind === kind && p.seat === seat && colourOf(p) === colour,
+          (p) => p.kind === kind && p.seat === seat && p.mark === mark && colourOf(p) === colour,
         ))
           group.add(this.greybox(piece, size));
       }
@@ -271,8 +322,14 @@ export class PieceFactory {
     ghost.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
       const mesh = o as THREE.Mesh;
-      const look = [mesh.material].flat()[0]?.clone();
-      if (look === undefined) return;
+      const [placed] = [mesh.material].flat();
+      if (placed === undefined) return;
+      const look = placed.clone();
+      // A copy does not take these along: the bands of neutral roofs.
+      look.onBeforeCompile = (shader, renderer) => {
+        placed.onBeforeCompile(shader, renderer);
+      };
+      look.customProgramCacheKey = () => placed.customProgramCacheKey();
       look.transparent = true;
       look.opacity = Math.min(look.opacity, opacity);
       if (look instanceof THREE.MeshStandardMaterial) {

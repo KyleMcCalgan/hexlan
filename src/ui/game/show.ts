@@ -86,6 +86,27 @@ function flightsFrom(view: GameView, hexes: readonly string[], gains: Gains): Fl
   return flights;
 }
 
+/** The gold fields that have just paid this player: those with the number of the last roll beside their buildings. */
+function goldOf(view: GameView, seat: SeatId): string[] {
+  const roll = view.turn.lastRoll;
+  if (roll === null) return [];
+  const beside = new Set(
+    Object.entries(view.pieces.buildings)
+      .filter(([, b]) => b.seat === seat)
+      .flatMap(([vertex]) => vertexHexIds(vertex)),
+  );
+  return Object.entries(view.board.hexes)
+    .filter(
+      ([hex, cell]) =>
+        cell.terrain === 'gold' &&
+        cell.token === roll[0] + roll[1] &&
+        hex !== view.robberHex &&
+        beside.has(hex),
+    )
+    .map(([hex]) => hex)
+    .sort();
+}
+
 /** What to play for these new events, or null. `view` is the game after them. */
 export function showFrom(events: readonly GameEvent[], view: GameView): Show | null {
   let show = null as Show | null;
@@ -130,6 +151,17 @@ export function showFrom(events: readonly GameEvent[], view: GameView): Show | n
           return cell !== undefined && CARD_OF[cell.terrain] !== null;
         });
         const flights = flightsFrom(view, lit, { [e.seat]: e.gained });
+        show = { ...blank, kind: 'start', seat: e.seat, lit, flights };
+        break;
+      }
+      case 'GOLD_CHOSEN': {
+        const lit = goldOf(view, e.seat);
+        if (lit.length === 0) break;
+        const flights = (Object.keys(e.cards) as Resource[])
+          .flatMap((resource) =>
+            Array.from({ length: e.cards[resource] ?? 0 }, () => ({ seat: e.seat, resource })),
+          )
+          .map((card, i) => ({ ...card, hex: lit[i % lit.length] ?? null }));
         show = { ...blank, kind: 'start', seat: e.seat, lit, flights };
         break;
       }

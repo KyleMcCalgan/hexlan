@@ -303,10 +303,14 @@ function GameBody({
     [view, hints, mode, seas, kit, carried, shut],
   );
 
-  // Everybody sees on which tile the robber is being tried (D-130).
+  // Everybody sees on which tile the robber or the pirate is being tried (D-130). Tiles of the sea are the pirate's.
   const hover = useObservable(session.robberHover);
-  const held = rolling ? null : (hover?.hex ?? null);
-  const tried = mode === 'robber' && preview?.target.piece === 'robber' ? preview.target.id : null;
+  const hovered = rolling ? null : (hover?.hex ?? null);
+  const atSea = hovered !== null && view?.board.sea?.includes(hovered) === true;
+  const held = atSea ? null : hovered;
+  const heldPirate = atSea ? hovered : null;
+  const trying = preview?.target.piece === 'robber' || preview?.target.piece === 'pirate';
+  const tried = mode === 'robber' && trying ? preview.target.id : null;
   const told = useRef<string | null>(null);
   useEffect(() => {
     if (told.current === tried) return;
@@ -321,13 +325,13 @@ function GameBody({
         id,
         look: id === preview?.target.id ? 'chosen' : 'choice',
       }));
-    if (held !== null) return [{ id: held, look: 'chosen' }];
+    if (hovered !== null) return [{ id: hovered, look: 'chosen' }];
     if (!revealed || show === null) return [];
     if (show.kind === 'robber') return show.lit.map((id) => ({ id, look: 'robber' }));
     // A number that brings nobody anything dims nothing, nor may the dark hide a piece that is being placed.
     const pays = show.flights.length > 0 && preview === null;
     return show.lit.map((id) => ({ id, look: 'gain', pays }));
-  }, [mode, targets, preview, held, revealed, show, tapped]);
+  }, [mode, targets, preview, hovered, revealed, show, tapped]);
 
   // What was chosen belongs to one question: cards to discard, or to take or give with Seas.
   const cardsAsked = hints === null ? undefined : kit?.cardQuestion(hints);
@@ -892,6 +896,7 @@ function GameBody({
             targets={targets}
             chosen={previewed}
             held={held}
+            heldPirate={heldPirate}
             carried={carried}
             lit={lit}
             alarm={alarm}
@@ -907,6 +912,7 @@ function GameBody({
             targets={targets}
             chosen={previewed}
             held={held}
+            heldPirate={heldPirate}
             carried={carried}
             lit={lit}
             alarm={alarm}

@@ -176,6 +176,7 @@ export { legalPirateHexes, legalShipEdges, movableShips, shipTargets } from './s
 // What the computer opponent (src/bot, ADR-012) and its simulation judge a position with.
 export {
   bankRate,
+  factsOf,
   legalCityVertices,
   legalRoadEdges,
   legalRobberHexes,

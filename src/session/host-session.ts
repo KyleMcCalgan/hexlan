@@ -17,6 +17,8 @@ import {
   withPreset,
   projectEventFor,
   projectFor,
+  factsOf,
+  legalPirateHexes,
   legalRobberHexes,
   type HexId,
   recordBadges,
@@ -1368,11 +1370,14 @@ export class HostSession implements GameSession, HostControls {
     this.passOnHover(this.host.lobby.hostSeat, hex);
   }
 
-  /** Shows the others where a player holds the robber (D-130): only who has to move it, and only where it may go. */
+  /** Shows the others where a player holds the robber or the pirate (D-130): only who has to move it, and only where it may go. */
   private passOnHover(seat: SeatId, hex: HexId | null): void {
     const state = this.engine;
     if (state === null || this.status.get() !== 'playing' || !holdsRobber(state, seat)) return;
-    if (hex !== null && !legalRobberHexes(state, seat).includes(hex)) return;
+    if (hex !== null && !legalRobberHexes(state, seat).includes(hex)) {
+      // A tile of the sea is the pirate's.
+      if (!legalPirateHexes(factsOf(state), seat).includes(hex)) return;
+    }
     if (seat !== this.host.lobby.hostSeat)
       this.robberHover.set(hex === null ? null : { seat, hex });
     for (const c of this.conns)

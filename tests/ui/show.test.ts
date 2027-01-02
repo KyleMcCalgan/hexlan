@@ -7,6 +7,7 @@ import {
   presetConfig,
   projectEventFor,
   projectFor,
+  seasConfig,
   type GameEvent,
   type GameView,
   type SeatId,
@@ -298,5 +299,33 @@ describe('news about the others', () => {
     expect(newsFrom([built('s1')], last.view)).toHaveLength(1);
     expect(newsFrom([moved], last.view)).toEqual([moved]);
     expect(newsFrom([moved, stolen], last.view)).toEqual([]);
+  });
+});
+
+describe('gold', () => {
+  it('sends the chosen cards from the gold field that paid', () => {
+    const view = projectFor(createGame(seasConfig('shores', 3), 'gold', players(3)), 's0');
+    const [hex = '', cell] =
+      Object.entries(view.board.hexes).find(([, c]) => c.terrain === 'gold') ?? [];
+    const token = cell?.token ?? 0;
+    const after: GameView = {
+      ...view,
+      turn: { ...view.turn, lastRoll: [token - 1, 1] },
+      pieces: {
+        ...view.pieces,
+        buildings: { [hex.replace('h', 'v') + 'N']: { seat: 's1', kind: 'city' } },
+      },
+    };
+    const chosen = (seat: SeatId): GameEvent[] => [
+      { type: 'GOLD_CHOSEN', version: 7, seat, cards: { wool: 1, ore: 1 } },
+    ];
+    const show = showFrom(chosen('s1'), after);
+    expect(show?.lit).toEqual([hex]);
+    expect(show?.flights).toEqual([
+      { hex, seat: 's1', resource: 'wool' },
+      { hex, seat: 's1', resource: 'ore' },
+    ]);
+    expect(showFrom(chosen('s0'), after)).toBeNull();
+    expect(showFrom(chosen('s1'), { ...after, robberHex: hex })).toBeNull();
   });
 });

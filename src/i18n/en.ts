@@ -456,6 +456,7 @@ export const en = {
   'tile.title': 'This tile',
   'tile.chance': '{ways} in 36 rolls ({percent}%)',
   'tile.nothing': 'Gives nothing',
+  'tile.gold': 'You choose which cards it gives.',
   'tile.hidden': 'Its number is still hidden. Build beside it to find out.',
   'tile.landHidden': 'Build beside it to see what it gives.',
   'tile.desertInFog': 'It has no number, so it gives nothing.',

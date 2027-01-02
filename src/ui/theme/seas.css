@@ -117,6 +117,27 @@
     }
   }
 
+  /* One more piece and one more column: a low window still shows everything without scrolling. */
+  @media (orientation: landscape) and (max-height: 400px) {
+    .seas-costs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .score-table[data-columns='5'] .score-name {
+      min-height: 40px;
+    }
+    .score-table[data-columns='5'] ~ div {
+      flex-wrap: nowrap;
+    }
+    .score-table[data-columns='5'] ~ div > section {
+      padding: 4px 8px;
+    }
+    .score-table[data-columns='5'] ~ div .chip {
+      padding-inline: 4px;
+      font-size: var(--text-sm);
+    }
+  }
+
   /* Trade tokens */
   .token-rim {
     fill: var(--color-pine-900);
@@ -146,6 +167,15 @@
   .up-players[data-n='1'] .quick-stats:has(.token-dot) {
     width: 160px;
     padding: 0 5px;
+  }
+  @media (max-width: 380px) {
+    .up-players[data-n='1']:has(.token-dot) .up-gap {
+      width: 152px;
+    }
+    .up-players[data-n='1'] .quick-stats:has(.token-dot) {
+      width: 148px;
+      padding: 0 3px;
+    }
   }
   .token-button {
     position: relative;
@@ -267,13 +297,13 @@
     justify-content: space-evenly;
     border: 2px solid var(--color-ink-900);
     border-radius: 4px;
-    background: var(--color-slate-300);
+    background: var(--color-slate-300); /* until the colour is known (SeatLabel) */
   }
   .neutral-badge::before,
   .neutral-badge[data-n='2']::after {
-    width: 2px;
+    width: 3px;
     height: 100%;
-    background: var(--color-ink-900);
+    background: var(--color-cream-50);
     content: '';
   }
 

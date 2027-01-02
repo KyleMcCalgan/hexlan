@@ -157,6 +157,7 @@ export interface GameSession {
   /** Where another player holds the robber right now. Null when nobody does; it ends when the robber is down. */
   readonly robberHover: Observable<RobberHover | null>;
   /** Shows the others on which tile this player holds the robber; null for none. Only while they have to move it. */
+  /** The same for the pirate: a tile of the sea is its. */
   hoverRobber(hex: HexId | null): void;
 
   /**

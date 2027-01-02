@@ -15,6 +15,16 @@ export const aboutEn = {
     'Phones with an older version cannot join. Update them all before you play together.',
   together: 'Plays together with version {version}, so nobody has to update first.',
 
+  '0.14.0.title': 'Seas: ships and new islands',
+  '0.14.0.seas':
+    'A new way to play, for 2 to 4. Build ships, settle the small islands and choose your own cards at the gold fields. Classic stays as it was.',
+  '0.14.0.pirate': 'A 7 or a Knight can move the Pirate now, which blocks ships and takes cards.',
+  '0.14.0.two':
+    'Seas for two comes with two neutral colours, two rolls in every turn and trade tokens.',
+  '0.14.0.alone':
+    'Try it against the computer: tap Play, Against the computer, then Seas. The opponent there is a simple one for now.',
+  '0.14.0.book': 'The rulebook has four new chapters on Seas.',
+
   '0.13.0.title': 'Fog where you want it',
   '0.13.0.draw':
     'The map editor has a new tool, Fog. Drag over the tiles that should be hidden when a game begins.',

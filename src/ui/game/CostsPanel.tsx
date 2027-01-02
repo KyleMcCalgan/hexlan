@@ -51,39 +51,38 @@ function left(view: GameView, item: Item): number {
 /** What everything costs, how many are left and, on the player's own turn, why it is unavailable. For reading only. */
 export function CostsPanel({ view, hints }: { view: GameView; hints: GameHints }) {
   const asking = hints.myTurn && view.turn.phase === 'MAIN';
+  const seas = view.config.seas !== undefined;
   return (
-    <ul className="flex flex-col gap-1.5" data-testid="costs">
-      {ITEMS.filter(({ id }) => id !== 'ship' || view.config.seas !== undefined).map(
-        ({ id, art }) => {
-          const reason = asking ? whyNot(view, hints, id) : undefined;
-          const cost: Partial<Record<Resource, number>> = COSTS[id];
-          return (
-            <li key={id} className="card-row flex items-center gap-2 px-2 py-1.5">
-              <Art name={art} size={36} />
-              <div className="min-w-0 grow">
-                <div className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="font-extrabold">{t(`build.${id}`)}</span>
-                  <span className="text-xs text-ink-700">
-                    {t(id === 'devCard' ? 'build.inDeck' : 'build.left', { n: left(view, id) })}
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center gap-x-2 text-sm font-bold">
-                  <span className="sr-only">{bundleText(cost)}</span>
-                  {RESOURCE_LIST.filter((r) => cost[r] !== undefined).map((r) => (
-                    <span key={r} className="inline-flex items-center" aria-hidden="true">
-                      <Art name={r} size={20} />
-                      {`×${String(cost[r])}`}
-                    </span>
-                  ))}
-                  {reason === undefined ? null : (
-                    <span className="text-xs font-extrabold text-bad">{reason}</span>
-                  )}
-                </div>
+    <ul className={`flex flex-col gap-1.5 ${seas ? 'seas-costs' : ''}`} data-testid="costs">
+      {ITEMS.filter(({ id }) => id !== 'ship' || seas).map(({ id, art }) => {
+        const reason = asking ? whyNot(view, hints, id) : undefined;
+        const cost: Partial<Record<Resource, number>> = COSTS[id];
+        return (
+          <li key={id} className="card-row flex items-center gap-2 px-2 py-1.5">
+            <Art name={art} size={36} />
+            <div className="min-w-0 grow">
+              <div className="flex flex-wrap items-baseline gap-x-2">
+                <span className="font-extrabold">{t(`build.${id}`)}</span>
+                <span className="text-xs text-ink-700">
+                  {t(id === 'devCard' ? 'build.inDeck' : 'build.left', { n: left(view, id) })}
+                </span>
               </div>
-            </li>
-          );
-        },
-      )}
+              <div className="flex flex-wrap items-center gap-x-2 text-sm font-bold">
+                <span className="sr-only">{bundleText(cost)}</span>
+                {RESOURCE_LIST.filter((r) => cost[r] !== undefined).map((r) => (
+                  <span key={r} className="inline-flex items-center" aria-hidden="true">
+                    <Art name={r} size={20} />
+                    {`×${String(cost[r])}`}
+                  </span>
+                ))}
+                {reason === undefined ? null : (
+                  <span className="text-xs font-extrabold text-bad">{reason}</span>
+                )}
+              </div>
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }
