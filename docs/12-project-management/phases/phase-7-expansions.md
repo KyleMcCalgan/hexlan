@@ -4,6 +4,8 @@
 
 ## Purpose
 
+**To go on with the work, read [expansions-handoff](../expansions-handoff.md) first:** branches, next steps and what to know.
+
 The plan for the two expansions and how far it is. A fresh session starts here, then reads [ADR-016](../../02-architecture/architecture-decisions/adr-016-expansions-as-rule-modules.md) and [expansion-rulings](../../03-game-engine/expansion-rulings.md).
 
 ## What the owner decided (D-132, 2027-01-02)

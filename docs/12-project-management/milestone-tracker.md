@@ -146,6 +146,18 @@ The plan and the criteria are in [playing-online](../06-application-features/pla
 | ON-M4 | Online, and a game on two networks | IN PROGRESS | 2026-12-27: the relay is online and answers over the internet, tested from one computer; released with 0.8.0. A game on two phones on different networks is outstanding |
 | ON-M5 | Copy to another device (Q-37) | DEFERRED | The owner, 2026-12-27: not needed now |
 
+## Expansions (D-132)
+
+Criteria and contents are in [phase-7](phases/phase-7-expansions.md), the exact state in [expansions-handoff](expansions-handoff.md).
+
+| Step | Title | Status | Evidence / report |
+|---|---|---|---|
+| 7.1 | Foundations | BUILT, not released | 2027-01-02: recorded Classic games replay the same; ADR-016 |
+| 7.2 | Seas core | IN PROGRESS | 2027-01-02: engine, rules for two and a simple opponent on `main`; board and screens in branches |
+| 7.3 | More seas | IN PROGRESS | 2027-01-02: rules of scenarios 2, 3, 4, 5 and 9 on the branch `seas-scenarios` |
+| 7.4 | Castles | NOT STARTED | Design decided (`castles-rules.md` on that branch) |
+| 7.5, 7.6 | Both together; big scenarios | NOT STARTED | |
+
 ## Feature trailer
 
 Stages, results and next steps are in [trailer-production](../13-assets-and-branding/trailer-production.md). **Paused by the owner on 2026-12-24.**
