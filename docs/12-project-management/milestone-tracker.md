@@ -153,7 +153,7 @@ Criteria and contents are in [phase-7](phases/phase-7-expansions.md), the exact 
 | Step | Title | Status | Evidence / report |
 |---|---|---|---|
 | 7.1 | Foundations | BUILT, not released | 2027-01-02: recorded Classic games replay the same; ADR-016 |
-| 7.2 | Seas core | IN PROGRESS | 2027-01-02: engine, rules for two and a simple opponent on `main`; board and screens in branches |
+| 7.2 | Seas core | BUILT, waits for the owner to play it | 2027-01-02, release 0.14.0 (D-133): First Voyage, rules for two, board and screens, simple opponent, four chapters in the rulebook. Unit tests, random games and Chromium; no phone was used |
 | 7.3 | More seas | IN PROGRESS | 2027-01-02: rules of scenarios 2, 3, 4, 5 and 9 on the branch `seas-scenarios` |
 | 7.4 | Castles | NOT STARTED | Design decided (`castles-rules.md` on that branch) |
 | 7.5, 7.6 | Both together; big scenarios | NOT STARTED | |

@@ -1,6 +1,6 @@
 # Actions, Events and Errors
 
-> **Maturity:** Planning baseline v0.1 · **Area:** Engine · **Phases:** 3, 5 · **Last reviewed:** 2026-12-20
+> **Maturity:** Planning baseline v0.1 · **Area:** Engine · **Phases:** 3, 5 · **Last reviewed:** 2027-01-02
 
 ## Purpose
 
@@ -33,9 +33,25 @@ An `Action` is a plain object `{ type, ...payload }`. The envelope (`actionId`, 
 | `CANCEL_TRADE` | `tradeId` | MAIN, trade pending | active seat |
 | `END_TURN` | none | MAIN | active seat |
 
+With the Seas rules ([seas-rules](seas-rules.md)) and the published rules for two ([two-players-official](two-players-official.md)) there are more:
+
+| Type | Payload | Legal phase | Who |
+|---|---|---|---|
+| `SETUP_PLACE_SHIP` | `edge` | SETUP, expecting road | active seat |
+| `BUILD_SHIP` | `edge` | MAIN | active seat |
+| `MOVE_SHIP` | `from`, `to` | MAIN, once in a turn | active seat |
+| `MOVE_PIRATE` | `hex`, or null for the edge of the map | ROBBER_MOVE, in place of `MOVE_ROBBER` | active seat |
+| `CHOOSE_GOLD` | `cards` | DECIDE, question `gold` | every seat that is asked |
+| `PLACE_NEUTRAL` | `owner`, `at` | DECIDE, question `neutral` | active seat |
+| `TOKEN_TRADE`, then `GIVE_BACK` | none, then `cards` | PRE_ROLL or MAIN, then DECIDE, question `giveBack` | active seat |
+| `TOKEN_ROBBER` | `hex` of a desert, or null when there is none | PRE_ROLL or MAIN | active seat |
+| `RETIRE_KNIGHT` | none | PRE_ROLL or MAIN | active seat |
+
+The phase `DECIDE` waits for the answers to the questions in `turn.flow` ([ADR-016](../02-architecture/architecture-decisions/adr-016-expansions-as-rule-modules.md)).
+
 Not engine actions (handled by the session layer): join, leave, ready, pause, resume, rename, config edits in lobby. A seat that has won cannot act.
 
-`DISCARD` is the only action accepted from seats other than the active one during a turn (plus `RESPOND_TRADE`).
+Seats other than the active one can only `DISCARD`, `RESPOND_TRADE` and, when they are asked, `CHOOSE_GOLD`.
 
 ## Events
 
@@ -63,6 +79,20 @@ Each event has `{ type, version, ...payload }`, where `version` is the `stateVer
 | `AWARD_CHANGED` | which award, old holder, new holder, size |
 | `TURN_ENDED` | seat |
 | `GAME_WON` | winner, final scores, revealed hidden VP |
+
+With the Seas rules and the published rules for two:
+
+| Event | Notes |
+|---|---|
+| `SHIP_MOVED` | seat, from, to. A new ship is `BUILT` or `SETUP_PLACED` |
+| `PIRATE_MOVED` | seat, hex or null. A card it takes is `STOLEN` |
+| `GOLD_FOUND` / `GOLD_CHOSEN` | how many cards each seat may choose; seat, cards (public) |
+| `BONUS_POINTS` | seat, source, points, place, all visible points |
+| `NEUTRAL_PLACED` | who placed it, owner, piece, place |
+| `TOKENS_GAINED` / `TOKENS_SPENT` | seat, count, where from or what for |
+| `CARDS_MOVED` | from, to, count, (cards for the two players) |
+| `ROBBER_SENT_HOME` | seat, hex or null |
+| `KNIGHT_RETIRED` | seat |
 
 Events are emitted in order of consequence within one action (for example `BUILT`, then `AWARD_CHANGED`, then `GAME_WON`).
 

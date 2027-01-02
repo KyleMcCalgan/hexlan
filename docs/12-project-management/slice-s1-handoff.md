@@ -48,6 +48,8 @@ Fog and the robber in the hand (PF-34 to PF-37, D-129, D-130, release 0.12.0, 20
 
 Fog on single tiles of a map (PF-38, D-131, release 0.13.0, 2027-01-02): a tool in the map editor; the switches in the rules are for the whole board. **Protocol 15: everybody has to update.** Saves and rules did not change. Checked in tests and browsers only.
 
+Seas (D-132, D-133, release 0.14.0, 2027-01-02): ships, the pirate, gold and a first scenario, with the published rules for two and a simple opponent ([playing-seas](../06-application-features/playing-seas.md)). **Protocol 16: everybody has to update.** Saves and Classic did not change. Checked in tests, random games and browsers only.
+
 **Since 2027-01-02 the work is on the two expansions: read [expansions-handoff](expansions-handoff.md).**
 
 **When work on the ordinary game resumes:** start with the owner's playtest notes in [playtest-feedback](playtest-feedback.md); new notes go there too. Record each round as one decision-log row, as D-074 and D-075 do, and update the "As built" part of the feature's doc. After that, still open: recorded device tests, the Android APK (see "Still to do").

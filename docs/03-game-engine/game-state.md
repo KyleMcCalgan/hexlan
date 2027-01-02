@@ -1,6 +1,6 @@
 # Game State and Projections
 
-> **Maturity:** Planning baseline v0.1 · **Area:** Engine · **Phases:** 3, 5 · **Last reviewed:** 2026-12-20
+> **Maturity:** Planning baseline v0.1 · **Area:** Engine · **Phases:** 3, 5 · **Last reviewed:** 2027-01-02
 
 ## Purpose
 
@@ -65,6 +65,20 @@ interface TurnState {
 ```
 
 IDs are small strings: `SeatId` = `"s0"..`, `HexId`/`VertexId`/`EdgeId` per [board-representation](board-representation.md). All values are plain JSON (no `Map`, `Set`, `Date`, `undefined`-meaningful fields, class instances) so that saves, hashing and projections are trivial.
+
+**Fields of the Seas rules and the published rules for two** ([ADR-016](../02-architecture/architecture-decisions/adr-016-expansions-as-rule-modules.md)). All are optional and missing in a Classic game, so its states and hashes are the same as before:
+
+| Where | Field | Meaning |
+|---|---|---|
+| `config` | `seas`, `twoPlayer.neutralSeats` | The scenario and the ships of each player; the published rules for two |
+| `board` | `sea` | The hexes of water |
+| state | `pirateHex` | Null: at the edge of the map. `robberHex` can be null too, while the robber is off the board |
+| `pieces` | `ships` | Owner by edge. Pieces may belong to a seat id where nobody sits: a neutral colour |
+| seat | `remaining.ships`, `bonusVp`, `tokens` | Public |
+| `turn` | `flow` | The steps still to be done, with open questions |
+| `turn` | `shipsBuilt`, `shipMoved`, `firstRoll`, `tokenUsed`, `knightRetired` | What was done in this turn |
+
+All of them are public and copied into the view field by field.
 
 ## View (what a seat may know)
 

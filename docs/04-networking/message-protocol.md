@@ -72,7 +72,7 @@ Receivers drop (and count) any message that fails: JSON parse, size, envelope sc
 | `BADGE_NEWS` | H→C | `{ seat, badge }` the same, passed on to everybody else |
 | `EMOTE` | C→H | `{ emote }` shows the others one of our emotes (`{ kind: 'emote', id }`) or a badge (`{ kind: 'badge', badge }`) for a moment (D-117). Taken while the game runs and after its end, not in the lobby or a pause, and once in five seconds per seat; dropped without an answer otherwise ([emotes](../06-application-features/emotes.md)) |
 | `EMOTE_NEWS` | H→C | `{ seat, emote }` the same, passed on to everybody else. Not repeated after a rejoin or a resync |
-| `ROBBER_HOVER` | C→H | `{ hex }` where this player is trying the robber before putting it down, or `null` (D-130). Taken only from the seat that has to move it, and only for a tile it may go to; dropped without an answer otherwise |
+| `ROBBER_HOVER` | C→H | `{ hex }` where this player is trying the robber, or with Seas the pirate (a tile of the sea), before putting it down, or `null` (D-130). Taken only from the seat that has to move it, and only for a tile it may go to; dropped without an answer otherwise |
 | `ROBBER_HOVER_NEWS` | H→C | `{ seat, hex }` the same, passed on to everybody else. Gone with the next action. Not repeated after a rejoin or a resync |
 
 ### Finished games (D-081)

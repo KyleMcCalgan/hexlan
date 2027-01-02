@@ -392,6 +392,18 @@ Settled while building, for the owner to overrule: all fogged tiles of one map h
 
 **To try on phones:** whether painting fog is easy with a finger, and whether the four tools fit well on the smallest phone.
 
+## Seas, first release
+
+Not a note of the owner's but the list of what to try (D-133, release 0.14.0). New notes get their own PF number.
+
+- **Ships:** is it clear how to start, where to tap, and how to move one? Is "Road or ship?" on a coast in the way?
+- **Seven and Knight:** is it clear that the robber or the pirate can be moved, and is "Pirate off the map" of use?
+- **Neutral colours:** is placing a piece for them after one's own fun, or too much tapping?
+- **Two rolls and trade tokens:** are they understood without the rulebook?
+- **Board:** can ships, harbour signs and pirate be told apart on the smallest phone, flat and in 3D?
+- **The opponent:** is it good enough for trying things? A strong one comes later.
+- **Length:** how long does a game to 14 points take?
+
 ## Related Documents
 
 [slice-s1-handoff](slice-s1-handoff.md) · [open-questions](open-questions.md) · [decision-log](decision-log.md) · [future-enhancements](future-enhancements.md)

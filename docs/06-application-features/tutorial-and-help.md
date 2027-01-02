@@ -33,7 +33,7 @@ All help text lives in the i18n catalogue; images are SVG in the app bundle (off
 
 `HelpScreen` (screen id `help`), with its parts in `src/ui/help/` and its style in `src/ui/theme/help.css`. Built are the quick rules, the full rules, connecting phones with troubleshooting, hosting tips and installing. Tooltips, hints and the tutorial are not part of it.
 
-- **Contents:** 19 chapters in three groups: Quick rules; chapters 1 to 14 with numbered parts; four chapters of help without numbers. A narrow screen shows the contents or one chapter, from 760 px both stand side by side.
+- **Contents:** 24 chapters in four groups: Quick rules; chapters 1 to 14 with numbered parts; chapters 15 to 18 on Seas (new rules, ships, the Pirate, Seas for two); five chapters of help without numbers. A narrow screen shows the contents or one chapter, from 760 px both stand side by side.
 - **Text:** `src/i18n/help-en.ts`, a catalogue of its own that is loaded with the page and is not in the start bundle. The page is precached, so it works offline.
 - **Numbers and diagrams:** costs, supplies, limits, presets and dice chances come from the engine through `src/ui/help/facts.ts`. Diagrams are positions as data (`diagrams.ts`) drawn with the pieces of the flat board. `tests/ui/help.test.ts` checks both against the engine.
 - **The rules described are those the engine applies**, also where a rules doc still says [CONFIRM]. Whoever changes a rule changes its chapter too.
