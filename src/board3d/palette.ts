@@ -37,3 +37,31 @@ export const BRASS = 0xc9a24a;
 export const SEA_LEVEL = -0.95;
 /** Water level used with the greybox island. */
 export const GREYBOX_SEA_LEVEL = -0.25;
+
+/** What of a ship is not in its player's colour. */
+export const HULL = { deck: 0xd9a566, mast: 0x7a4a26, band: 0xfff3da } as const;
+/** The pirate. */
+export const PIRATE = {
+  hull: 0x35303f,
+  rail: 0x4a4357,
+  deck: 0x6b5443,
+  mast: 0x2a2530,
+  sail: 0x2b2733,
+  bone: 0xf3e9d2,
+  flag: 0xb8323a,
+  lamp: 0xffc44a,
+} as const;
+/** The gold tile: dark plum rock, and gold that seems to shine. */
+export const LODE = {
+  ground: 0x4a3a55,
+  rock: 0x6d5a7b,
+  rockDark: 0x54445f,
+  cave: 0x1f1626,
+  wood: 0xb06a30,
+  gold: 0xffc42e,
+  light: 0xffe27a,
+} as const;
+/** The frame that every tile has, as in scripts/blender/timber_pilot.py. */
+export const FRAME = { wall: 0xe2b784, rim: 0xdac668, rimLow: 0xd09e3e, pad: 0xf4cc97 } as const;
+/** The water of a board with sea spaces. */
+export const SPACE = { fill: 0x9fe4f5, line: 0xd9f6ff, shallow: 0x62cdd0, foam: 0xf4fdff } as const;

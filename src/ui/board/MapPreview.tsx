@@ -81,7 +81,8 @@ export function MapPreview({
       if (stopped()) return;
       await scene.setBoard(boardData(view), bundledModel);
       if (stopped()) return;
-      await scene.setRobber(parseHex(view.robberHex));
+      await scene.setRobber(parseHex(view.robberHex ?? ''));
+      await scene.setPirate(parseHex(view.pirateHex ?? ''));
       if (!stopped()) {
         setMoved(scene.cameraRig.moved);
         setShown(view);

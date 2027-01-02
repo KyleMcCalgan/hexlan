@@ -229,6 +229,14 @@ export const PATTERNS: Partial<Record<Terrain, Pattern>> = {
       plates(ctx, rng, ['#565960', '#5b5e66'], 0.34, 0.008, 0.05);
     },
   },
+  // plum rock: large plates, with a little gold in the cracks between some of them
+  gold: {
+    base: '#3f3149',
+    paint: (ctx, rng) => {
+      patches(ctx, rng, '#a9782a', 7, 0.1);
+      plates(ctx, rng, ['#4f3f5b', '#554563', '#4a3a56'], 0.32, 0.009, 0.12);
+    },
+  },
 };
 
 /** The flat hexagon between the pad and the rim. */

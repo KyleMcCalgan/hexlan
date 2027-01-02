@@ -28,3 +28,4 @@ export const terrainPicture = (terrain: Terrain, turned: boolean) =>
 /** A dock with its blank sign, pointing this way (degrees clockwise from east, a multiple of 30). */
 export const harbourPicture = (angle: number) => picture(`harbour-${angle}`);
 export const robberPicture = () => picture('robber');
+export const piratePicture = () => picture('pirate');

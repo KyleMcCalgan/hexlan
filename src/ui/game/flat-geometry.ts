@@ -83,6 +83,7 @@ export function outline(
   hexIds: readonly string[],
   harbourEdges: readonly string[],
   turned: boolean,
+  sea: readonly string[] = [],
 ): Point[] {
   const land = new Set(hexIds);
   const tiles = hexIds.flatMap((id) => {
@@ -99,7 +100,14 @@ export function outline(
       y: sign.y + Math.sin((k * Math.PI) / 4) * HEX_SIZE * 0.48,
     })),
   );
-  return [...tiles, ...signs];
+  const water = sea.flatMap((id) => {
+    const corners = hexPolygonCorners(id).map((p) => turn(p, turned));
+    return corners.flatMap((a, i) => {
+      const b = corners[(i + 1) % corners.length] ?? a;
+      return [a, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }];
+    });
+  });
+  return [...tiles, ...signs, ...water];
 }
 
 /** The part of the drawing that is the board: what the SVG shows. */

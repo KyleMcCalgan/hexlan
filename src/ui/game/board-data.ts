@@ -1,9 +1,11 @@
 import type { GameView } from '@/engine';
 import type { BoardData, Harbour, HexCoord, Piece, Terrain } from '@/board3d';
+import { ownerLook } from '../board/owner-look';
+import { seaOf, shipSide } from '../board/sea';
 import { CLASSIC_PAINTS, type Paints } from '../board/seat-paints';
 import { edgeHexIds, parseHex } from './board-geometry';
-import { colourIndex, harbourRate } from './format';
-import type { Target } from './targets';
+import { harbourRate } from './format';
+import type { AnyTarget } from './targets';
 
 // Translates the game's view into the plain data the 3D renderer draws. Ids are read as text (the UI imports no
 // engine code); `tests/ui/board-data.test.ts` checks the positions against the engine's own topology.
@@ -29,7 +31,7 @@ const TRADES: Record<
   brick: 'clay',
   ore: 'stone',
 };
-const PIECE = { road: 'road', settlement: 'camp', city: 'town' } as const;
+const PIECE = { road: 'road', settlement: 'camp', city: 'town', ship: 'ship' } as const;
 /** `HIDDEN_NUMBER` in board3d/layout.ts; a value of board3d would load the 3D board with this file. */
 const HIDDEN = 13;
 const SPOT = /^[ve](-?\d+),(-?\d+)(NE|SE|E|N|S)$/;
@@ -49,7 +51,7 @@ export function spotOf(id: string): { hex: HexCoord; corner: number } {
 export function standsOn(piece: Piece, id: string): boolean {
   const { hex, corner } = spotOf(id);
   return (
-    (piece.kind === 'road') === id.startsWith('e') &&
+    (piece.kind === 'road' || piece.kind === 'ship') === id.startsWith('e') &&
     piece.corner === corner &&
     piece.hex.q === hex.q &&
     piece.hex.r === hex.r
@@ -72,12 +74,25 @@ function harbourOf(view: GameView, harbour: GameView['board']['harbours'][number
 
 /** What a player's pieces look like. */
 function player(view: GameView, paints: Paints, id: keyof GameView['seats']) {
-  const shape = colourIndex(view.seats[id]?.colour ?? 'c1');
-  return { seat: shape - 1, colour: paints[shape - 1] ?? CLASSIC_PAINTS[0] };
+  const { seat, paint, mark } = ownerLook(view, paints, id);
+  return { seat: seat - 1, colour: paint, ...(mark === null ? {} : { mark }) };
 }
 
-/** Everything that stands on the board. `except` leaves out the settlement that a previewed city stands on. */
-export function piecesOf(view: GameView, paints: Paints, except: string | null = null): Piece[] {
+/** A ship on its edge, or beside it where there is land. */
+function shipOn(view: GameView, edge: string): Pick<Piece, 'hex' | 'corner' | 'off'> {
+  const side = shipSide(view, edge);
+  return { ...spotOf(edge), ...(side === 0 ? {} : { off: side }) };
+}
+
+/**
+ * Everything that stands on the board but the robber and the pirate. `except` leaves out the settlement that a
+ * previewed city stands on, and the ship that has been picked up.
+ */
+export function piecesOf(
+  view: GameView,
+  paints: Paints,
+  ...except: readonly (string | null)[]
+): Piece[] {
   const of = (id: keyof GameView['seats']) => player(view, paints, id);
   return [
     ...Object.entries(view.pieces.roads).map(([edge, owner]): Piece => ({
@@ -85,8 +100,11 @@ export function piecesOf(view: GameView, paints: Paints, except: string | null =
       ...of(owner),
       ...spotOf(edge),
     })),
+    ...Object.entries(view.pieces.ships ?? {})
+      .filter(([edge]) => !except.includes(edge))
+      .map(([edge, owner]): Piece => ({ kind: 'ship', ...of(owner), ...shipOn(view, edge) })),
     ...Object.entries(view.pieces.buildings)
-      .filter(([vertex]) => vertex !== except)
+      .filter(([vertex]) => !except.includes(vertex))
       .map(([vertex, b]): Piece => ({
         kind: b.kind === 'city' ? 'town' : 'camp',
         ...of(b.seat),
@@ -96,13 +114,21 @@ export function piecesOf(view: GameView, paints: Paints, except: string | null =
 }
 
 /** The piece a player is about to place on a spot. */
-export function previewPiece(view: GameView, paints: Paints, target: Target): Piece | null {
-  if (target.piece === 'robber' || view.forSeat === 'public') return null;
+export function previewPiece(view: GameView, paints: Paints, target: AnyTarget): Piece | null {
+  const { piece, id, take, seat = view.forSeat } = target;
+  if (piece === 'robber' || piece === 'pirate' || take === true || seat === 'public') return null;
   return {
-    kind: PIECE[target.piece],
-    ...player(view, paints, view.forSeat),
-    ...spotOf(target.id),
+    kind: PIECE[piece],
+    ...player(view, paints, seat),
+    ...(piece === 'ship' ? shipOn(view, id) : spotOf(id)),
   };
+}
+
+/** The ship on this edge, as a piece; null without one. */
+export function shipAt(view: GameView, paints: Paints, edge: string | null): Piece | null {
+  const owner = edge === null ? undefined : view.pieces.ships?.[edge];
+  if (edge === null || owner === undefined) return null;
+  return { kind: 'ship', ...player(view, paints, owner), ...shipOn(view, edge) };
 }
 
 export function boardData(view: GameView, paints: Paints = CLASSIC_PAINTS): BoardData {
@@ -114,5 +140,8 @@ export function boardData(view: GameView, paints: Paints = CLASSIC_PAINTS): Boar
     }),
     pieces: piecesOf(view, paints),
     harbours: view.board.harbours.map((h) => harbourOf(view, h)),
+    ...(view.board.sea === undefined
+      ? {}
+      : { sea: seaOf(view).flatMap((id) => parseHex(id) ?? []) }),
   };
 }

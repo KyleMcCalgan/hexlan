@@ -13,14 +13,14 @@ export class Dust {
   });
 
   constructor(
-    places: readonly { x: number; z: number }[],
+    places: readonly { x: number; z: number; y?: number }[],
     ground: number,
     private readonly since: number,
   ) {
     this.group.name = 'dust';
-    for (const { x, z } of places) {
+    for (const { x, z, y = ground } of places) {
       const ring = new THREE.Group();
-      ring.position.set(x, ground, z);
+      ring.position.set(x, y, z);
       for (let i = 0; i < PUFFS; i += 1) ring.add(new THREE.Mesh(this.shape, this.material));
       this.group.add(ring);
     }

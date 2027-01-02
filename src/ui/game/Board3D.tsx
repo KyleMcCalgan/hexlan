@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { BoardScene } from '@/board3d';
-import type { GameView } from '@/engine';
 import { t } from '@/i18n';
+import type { BoardProps } from '../board/board-props';
+import { isMap, seaOf, spacesOf, useNewShips } from '../board/sea';
 import { usePaints } from '../board/seat-paints';
 import {
   closedPath,
@@ -12,36 +13,28 @@ import {
   vertexPoint,
 } from './board-geometry';
 import { controls, buyCorner } from './board-controls';
-import { boardData, piecesOf, previewPiece, standsOn } from './board-data';
-import { LitHex, type LitTile } from './LitHex';
+import { boardData, piecesOf, previewPiece, shipAt, standsOn } from './board-data';
+import { LitHex } from './LitHex';
 import { ResetView } from './ResetView';
 import { CoastLight } from './SevenAlarm';
 import { roadMeant } from './road-tap';
-import { RouteOver, moveRoute } from './RouteGlow';
-import { nearestSpot, tileAt, type Target } from './targets';
+import { RouteOver, moveRoute, shipBends } from './RouteGlow';
+import {
+  nearestSpot,
+  sameSpot,
+  tileAt,
+  type AnyTarget,
+  type ClassicPiece,
+  type TargetPiece,
+} from './targets';
 import { SceneDim, moveDim, payingTiles } from './TileDim';
 import { CLOSE, TINY } from './tiny-tiles';
 import { usePlaced } from './use-placed';
 import { watchContext } from './watch-context';
 
-interface Board3DProps {
-  view: GameView;
-  targets: readonly Target[];
-  /** The spot whose piece is shown as a preview. */
-  chosen: Target | null;
-  /** The tile over which another player holds the robber (D-130). */
-  held?: string | null;
-  /** Tiles to outline. */
-  lit: readonly LitTile[];
-  /** A 7 has been rolled: light runs around the island. */
-  alarm: boolean;
+interface Board3DProps<P extends TargetPiece> extends BoardProps<P> {
   /** Height taken at the bottom of an upright screen: the board is framed anew when it changes. Null sideways. */
   room?: number | null;
-  /** The spot that was tapped, or else the tile. Both are null for a tap on the sea. */
-  onPick: (target: Target | null, tile: string | null) => void;
-  /** The route to light up, and what a tap on a road piece does. Left out where roads cannot be asked about. */
-  route?: readonly string[];
-  onRoad?: (edge: string) => void;
   /** The picture cannot be drawn here: no WebGL, a failed download or a lost graphics context. */
   onFail: () => void;
 }
@@ -54,16 +47,24 @@ const REACH = 44;
 /** Moving further than this turns a tap into a drag. */
 const SLIP = 10;
 
+/** Where the ends of a spot are on the screen. Those of ships and the pirate lie on the water. */
+const endsOn = (scene: BoardScene, { piece, ends }: AnyTarget) =>
+  ends.map((p) =>
+    piece === 'ship' || piece === 'pirate' ? scene.projectSea(p.x, p.y) : scene.project(p.x, p.y),
+  );
+
 /**
  * The 3D board. three.js draws the island; the spots that can be tapped are ordinary buttons kept in place over
  * it, so they work with a keyboard and a screen reader. A tap anywhere goes to the nearest spot, and a drag or a
  * pinch moves the camera instead.
  */
-export function Board3D({
+export function Board3D<P extends TargetPiece = ClassicPiece>({
   view,
   targets,
   chosen,
   held = null,
+  heldPirate = null,
+  carried = null,
   lit,
   alarm,
   room = null,
@@ -71,7 +72,7 @@ export function Board3D({
   route = NO_ROUTE,
   onRoad,
   onFail,
-}: Board3DProps) {
+}: Board3DProps<P>) {
   const surface = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
   const tiles = useRef<SVGGElement>(null);
@@ -83,12 +84,13 @@ export function Board3D({
   const [ready, setReady] = useState(false);
   const [moved, setMoved] = useState(false);
   const land = Object.keys(view.board.hexes).join(' ');
-  const drawn = view.config.board.map !== undefined;
+  const drawn = isMap(view);
   const shores = useMemo(() => coastlines(land.split(' '), 1), [land]);
   const paints = usePaints();
-  const latest = useRef({ view, paints, targets, shores, route, onFail });
+  const bends = useMemo(() => shipBends(view, route), [view, route]);
+  const latest = useRef({ view, paints, targets, shores, route, bends, onFail });
   useLayoutEffect(() => {
-    latest.current = { view, paints, targets, shores, route, onFail };
+    latest.current = { view, paints, targets, shores, route, bends, onFail };
   });
 
   /** Moves the buttons and the outlines to where their spots are on the screen now. */
@@ -100,7 +102,7 @@ export function Board3D({
     latest.current.targets.forEach((target, i) => {
       const el = buttons[i];
       if (!(el instanceof HTMLElement)) return;
-      const [a, b] = target.ends.map((p) => scene.project(p.x, p.y));
+      const [a, b] = endsOn(scene, target);
       if (a === undefined) return;
       const at = b === undefined ? a : { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       const turn = b === undefined ? 0 : Math.atan2(b.y - a.y, b.x - a.x);
@@ -116,8 +118,10 @@ export function Board3D({
       el.style.transform = `translate(${at.x - w / 2}px, ${at.y - h / 2}px) rotate(${turn}rad)`;
     });
     for (const tile of tiles.current?.children ?? []) {
-      const points = hexPolygonCorners(tile.getAttribute('data-lit') ?? '', 1)
-        .map((p) => scene.project(p.x, p.y))
+      const id = tile.getAttribute('data-lit') ?? '';
+      const dry = latest.current.view.board.hexes[id] !== undefined;
+      const points = hexPolygonCorners(id, 1)
+        .map((p) => (dry ? scene.project(p.x, p.y) : scene.projectSea(p.x, p.y)))
         .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`)
         .join(' ');
       for (const shape of tile.children) shape.setAttribute('points', points);
@@ -126,7 +130,13 @@ export function Board3D({
       const line = closedPath((latest.current.shores[i] ?? []).map((p) => scene.project(p.x, p.y)));
       for (const path of island.children) path.setAttribute('d', line);
     });
-    moveRoute(glow.current, latest.current.route, unit, (p) => scene.project(p.x, p.y));
+    moveRoute(
+      glow.current,
+      latest.current.route,
+      unit,
+      (p) => (p.sea === true ? scene.projectSea(p.x, p.y) : scene.project(p.x, p.y)),
+      latest.current.bends,
+    );
     if (dim.current !== null) moveDim(dim.current, (x, y) => scene.project(x, y));
     const atBuildings = [holes, dim, glow].flatMap((layer) => [
       ...(layer.current?.querySelectorAll('circle') ?? []),
@@ -159,8 +169,8 @@ export function Board3D({
       if (stopped()) return;
       scene = new BoardScene(canvas, { background: null, surface: host });
       const made = scene;
-      made.cameraRig.mayTurn = latest.current.view.config.board.map !== undefined;
-      const big = Object.keys(latest.current.view.board.hexes).length > STANDARD_TILES;
+      made.cameraRig.mayTurn = isMap(latest.current.view);
+      const big = spacesOf(latest.current.view).length > STANDARD_TILES;
       made.obstacles = () => [...controls(host), ...(big ? buyCorner(host) : [])];
       made.onDraw = () => {
         place.current();
@@ -193,8 +203,8 @@ export function Board3D({
   // Every update carries a new object; redraw only when something on the board changed.
   const upgraded = chosen?.piece === 'city' ? chosen.id : null;
   const pieces = useMemo(
-    () => JSON.stringify(piecesOf(view, paints, upgraded)),
-    [view, paints, upgraded],
+    () => JSON.stringify(piecesOf(view, paints, upgraded, carried)),
+    [view, paints, upgraded, carried],
   );
   // Only fog changes the land during a game.
   const ground = useMemo(() => JSON.stringify(boardData(view).tiles), [view]);
@@ -207,18 +217,28 @@ export function Board3D({
   }, [ready, ground]);
   const preview = chosen === null ? 'null' : JSON.stringify(previewPiece(view, paints, chosen));
   const placed = usePlaced(view.pieces);
-  const dropped = useRef(placed);
+  const launched = useNewShips(view.pieces.ships);
+  const dropped = useRef({ placed, launched });
   useEffect(() => {
     if (!ready) return;
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const fresh = placed === dropped.current || calm ? [] : [...placed];
-    dropped.current = placed;
+    const last = dropped.current;
+    const houses = placed === last.placed || calm ? [] : [...placed];
+    const ships = launched === last.launched || calm ? [] : [...launched];
+    dropped.current = { placed, launched };
     const all = JSON.parse(pieces) as ReturnType<typeof piecesOf>;
     sceneRef.current?.setPieces(
       all,
-      all.filter((p) => fresh.some((id) => standsOn(p, id))),
+      all.filter((p) => (p.kind === 'ship' ? ships : houses).some((id) => standsOn(p, id))),
     );
-  }, [ready, pieces, placed]);
+  }, [ready, pieces, placed, launched]);
+  // The ship in the hand: lifted where it lay, and faint there once another place has been chosen for it.
+  const moving = chosen?.piece === 'ship' && chosen.take !== true;
+  const inHand = JSON.stringify(shipAt(view, paints, carried));
+  useEffect(() => {
+    if (ready)
+      sceneRef.current?.setCarried(JSON.parse(inHand) as ReturnType<typeof shipAt>, moving);
+  }, [ready, inHand, moving]);
   useEffect(() => {
     if (ready) sceneRef.current?.setPreview(JSON.parse(preview) as ReturnType<typeof previewPiece>);
   }, [ready, preview]);
@@ -232,8 +252,19 @@ export function Board3D({
     const put = lifted === null && stood.current !== robberHex;
     if (lifted === null) stood.current = robberHex;
     const how = lifted !== null ? 'held' : put && !calm ? 'dropped' : 'stands';
-    void sceneRef.current?.setRobber(parseHex(robberHex), how);
+    void sceneRef.current?.setRobber(parseHex(robberHex ?? ''), how);
   }, [ready, robberHex, lifted]);
+  const liftedPirate = chosen?.piece === 'pirate' ? chosen.id : heldPirate;
+  const pirateHex = liftedPirate ?? view.pirateHex ?? null;
+  const sailed = useRef(view.pirateHex ?? null);
+  useEffect(() => {
+    if (!ready) return;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const put = liftedPirate === null && sailed.current !== pirateHex;
+    if (liftedPirate === null) sailed.current = pirateHex;
+    const how = liftedPirate !== null ? 'held' : put && !calm ? 'dropped' : 'stands';
+    void sceneRef.current?.setPirate(parseHex(pirateHex ?? ''), how);
+  }, [ready, pirateHex, liftedPirate]);
   useLayoutEffect(() => {
     place.current();
   }, [ready, targets, lit, alarm, route]);
@@ -243,6 +274,7 @@ export function Board3D({
   }, [ready, room]);
 
   const press = useRef({ x: 0, y: 0, fingers: 0, dragged: false });
+  const ways = [...Object.keys(view.pieces.roads), ...Object.keys(view.pieces.ships ?? {})];
   const kinds = Object.values(view.pieces.buildings).map((b) => b.kind);
   return (
     <>
@@ -257,6 +289,9 @@ export function Board3D({
         data-settlements={kinds.filter((k) => k === 'settlement').length}
         data-cities={kinds.filter((k) => k === 'city').length}
         data-robber={view.robberHex}
+        data-ships={view.pieces.ships && Object.keys(view.pieces.ships).length}
+        data-pirate={view.pirateHex}
+        data-carried={carried}
         data-held={held}
         data-fog={Object.values(view.board.hexes).filter((h) => h.terrain === 'unknown').length}
         className="board-surface"
@@ -275,8 +310,12 @@ export function Board3D({
           if (scene === null) return;
           if (e.detail === 0) {
             // Keyboard or screen reader: the button itself was chosen.
-            const id = (e.target as Element).closest('[data-id]')?.getAttribute('data-id');
-            const pressed = targets.find((target) => target.id === id);
+            const button = (e.target as Element).closest('[data-id]');
+            const pressed = targets.find(
+              ({ id, piece }) =>
+                id === button?.getAttribute('data-id') &&
+                piece === button.getAttribute('data-piece'),
+            );
             if (pressed !== undefined) onPick(pressed, null);
             return;
           }
@@ -284,7 +323,7 @@ export function Board3D({
           const box = e.currentTarget.getBoundingClientRect();
           const spots = targets.map((target) => ({
             target,
-            ends: target.ends.map((p) => scene.project(p.x, p.y)),
+            ends: endsOn(scene, target),
           }));
           const tap = { x: e.clientX - box.left, y: e.clientY - box.top };
           const tiles = Object.keys(view.board.hexes).map((id) => {
@@ -292,18 +331,21 @@ export function Board3D({
             return { id, at: scene.project(p.x, p.y) };
           });
           const tile = tileAt(tap, tiles, scene.tileSize());
+          const water = seaOf(view).map((id) => {
+            const p = hexPoint(id, 1);
+            return { id, at: scene.projectSea(p.x, p.y) };
+          });
           if (room !== null && drawn && scene.tileSize() < TINY) {
             const near = nearestSpot(tap, spots, REACH)?.target.ends[0];
-            const centre = tile === null ? near : hexPoint(tile.id, 1);
+            const space = tile ?? tileAt(tap, water, scene.tileSize());
+            const centre = space === null ? near : hexPoint(space.id, 1);
             if (centre !== undefined) scene.flyTo({ x: centre.x, z: centre.y }, CLOSE);
             return;
           }
           // On the number itself a tap asks about the tile, unless the tiles are what can be chosen.
           const aboutTile = tile?.onNumber === true && !targets.some((x) => x.kind === 'hex');
           const roads =
-            onRoad === undefined || aboutTile || targets.some((x) => x.kind === 'hex')
-              ? []
-              : Object.keys(view.pieces.roads);
+            onRoad === undefined || aboutTile || targets.some((x) => x.kind === 'hex') ? [] : ways;
           const road = roadMeant(tap, roads, targets, {
             unit: scene.tileSize(),
             pixels: scene.tileSize(),
@@ -343,12 +385,12 @@ export function Board3D({
         <div ref={layer} hidden={!ready}>
           {targets.map((target) => (
             <button
-              key={target.id}
+              key={`${target.piece} ${target.id}`}
               type="button"
               data-id={target.id}
               data-testid={`target-${target.kind}`}
               data-piece={target.piece}
-              data-chosen={target.id === chosen?.id}
+              data-chosen={sameSpot(target, chosen)}
               aria-label={target.label}
               className={`target target-${target.kind}`}
             />

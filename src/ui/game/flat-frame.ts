@@ -10,7 +10,8 @@ import {
   type Box,
 } from './flat-geometry';
 import { HEX_SIZE, hexPoint } from './board-geometry';
-import { nearestSpot, tileAt, type Target } from './targets';
+import { isMap, seaOf, spacesOf } from '../board/sea';
+import { nearestSpot, tileAt, type AnyTarget } from './targets';
 import type { FlatView, Size } from './flat-view';
 import type { Point } from '../board/geometry';
 
@@ -42,6 +43,7 @@ export function frameFor(
     hexes,
     view.board.harbours.map((h) => h.edge),
     turned,
+    seaOf(view),
   );
   const box = boxOf(points);
   const { unit, left, top } = place(points, box, surface.width, surface.height, obstacles);
@@ -57,9 +59,9 @@ export function frameFor(
   };
 }
 
-/** Whether this board is better shown turned on this upright surface; only a drawn map ever is. */
+/** Whether this board is better shown turned on this upright surface; only a map ever is, never the standard island. */
 export function wantsTurn(view: GameView, surface: Size, obstacles: readonly Area[]): boolean {
-  if (view.config.board.map === undefined) return false;
+  if (!isMap(view)) return false;
   return betterTurned(
     frameFor(view, false, surface, obstacles),
     frameFor(view, true, surface, obstacles),
@@ -98,12 +100,12 @@ const NEAR = 44;
  */
 export function placeMeant(
   view: GameView,
-  targets: readonly Target[],
+  targets: readonly AnyTarget[],
   board: Point,
   tile: number,
 ): Point | null {
   const tap = { x: board.x / HEX_SIZE, y: board.y / HEX_SIZE };
-  const tiles = Object.keys(view.board.hexes).map((id) => ({ id, at: hexPoint(id, 1) }));
+  const tiles = spacesOf(view).map((id) => ({ id, at: hexPoint(id, 1) }));
   const under = tileAt(tap, tiles, 1);
   if (under !== null) return hexPoint(under.id);
   const spot = nearestSpot(tap, targets, NEAR / tile)?.ends[0];

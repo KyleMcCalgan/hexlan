@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { enableShadows, loadModel, type ModelUrl } from './assets';
 import { fogTile } from './FogTile';
+import { goldTile } from './GoldTile';
 import { groundPattern } from './GroundPattern';
 import { hexToWorld, type BoardTile, type Terrain } from './layout';
 import { EARTH, TERRAIN_COLOUR } from './palette';
@@ -9,6 +10,8 @@ export const TILE_BASE_HEIGHT = 0.5;
 export const TILE_TOP_HEIGHT = 0.16;
 /** Height of a tile's flat centre; the number token sits on it. Matches PLATEAU in scripts/blender/lib.py. */
 export const TILE_HEIGHT = TILE_BASE_HEIGHT + TILE_TOP_HEIGHT;
+/** Height of the water: what of a tile lies below is cut off, which leaves slabs. Ships float here. */
+export const WATER = TILE_HEIGHT - 0.27;
 
 const TERRAINS: Terrain[] = ['timber', 'fleece', 'grain', 'clay', 'stone', 'barren'];
 
@@ -137,7 +140,7 @@ export class TerrainRenderer {
     const at = new THREE.Vector3();
     const one = new THREE.Vector3(1, 1, 1);
     for (const [terrain, list] of byTerrain) {
-      const model = this.models.get(terrain);
+      const model = terrain === 'gold' ? goldTile() : this.models.get(terrain);
       if (!model) {
         for (const tile of list) {
           const p = hexToWorld(tile, this.size);
