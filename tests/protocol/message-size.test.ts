@@ -14,6 +14,7 @@ import {
   projectEventFor,
   projectFor,
   recordStats,
+  seasConfig,
   splitView,
   startStats,
   type GameConfig,
@@ -64,17 +65,20 @@ function bigMapConfig(fog: boolean): GameConfig {
 }
 
 describe('encoded game messages stay inside the size budget', () => {
-  it.each([
+  it.each<[string, 2 | 3 | 4, boolean, boolean, boolean?]>([
     ['size-seed-a', 4, false, false],
     ['size-seed-b', 3, false, false],
     ['size-seed-c', 2, false, false],
     ['size-seed-d', 4, true, false],
     // In fog the whole board goes with every update.
     ['size-seed-e', 4, true, true],
-  ] as const)('%s with %i players, on the biggest map: %s', (seed, n, big, fog) => {
+    // With the Seas rules.
+    ['size-seed-f', 4, false, false, true],
+    ['size-seed-g', 2, false, false, true],
+  ])('%s with %i players, on the biggest map: %s', (seed, n, big, fog, seas = false) => {
     const config = {
-      ...(big ? bigMapConfig(fog) : presetConfig('standard', n)),
-      victoryTarget: big ? 30 : 8,
+      ...(seas ? seasConfig('shores', n) : big ? bigMapConfig(fog) : presetConfig('standard', n)),
+      victoryTarget: big ? 30 : seas ? 14 : 8,
       seatOrderMode: 'random' as const,
     };
     let state: GameState = createGame(config, seed, players(n));

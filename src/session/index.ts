@@ -33,6 +33,15 @@ export {
   topology,
   turnStarts,
   waysToRoll,
+  SCENARIO_IDS,
+  SCENARIOS,
+  isDuel,
+  mapFor,
+  neutralsOf,
+  pirateVictimsAt,
+  placeMap,
+  seasConfig,
+  shipTargetsIn,
 } from '../engine';
 // The formula that judges players' colours is the host's; the picker shows the same answer beforehand.
 export {
