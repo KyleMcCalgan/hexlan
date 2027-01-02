@@ -59,6 +59,7 @@ Sizes compare the items with each other. "Same app needed" means every phone mus
 | [PF-38](#pf-38-fog-on-single-tiles-of-a-map) | 2027-01-02 | Own maps should have fog on chosen tiles; the switches in the rules are for the whole board | Wish | DONE (D-131), to try on phones | Yes | Medium | **Yes** |
 | [PF-39](#pf-39-and-pf-40-two-statistics-about-bad-luck) | 2027-01-02 | Statistic "doomed": how often a 7 came right after the roll that took you over the card limit | Wish | NEW | Yes | Small to medium | Probably **yes** |
 | [PF-40](#pf-39-and-pf-40-two-statistics-about-bad-luck) | 2027-01-02 | Statistic: how often a number was rolled right after the robber was put on it | Wish | NEW | Yes | Small to medium | Probably **yes** |
+| [PF-41](#pf-41-pieces-left-for-everybody-at-a-glance) | 2027-01-02 | A menu or a part of the game screen that shows which pieces you have left to build with, next to those of your opponents | Wish | NEW | Yes | Small to medium | No |
 
 **All seven were built on 2026-12-23 (D-090 to D-098).** What to try on phones stands with each item.
 
@@ -408,6 +409,16 @@ To settle when it is built:
 - Where they go: the page of best moments in the summary (D-115) fits both.
 
 `recordStats` in `src/engine/stats.ts` sees every roll, payout and move of the robber, so both can be counted there. The log of a running game and the summary get new fields, which probably means a new protocol and save version: best done together with another change that needs everybody to update.
+
+## PF-41 Pieces left, for everybody at a glance
+
+The owner's idea, for later, not started: see how many roads, settlements and cities (and ships in Seas) you can still build, compared with your opponents.
+
+**What there is already:** the window with the costs says how many of each piece you have left, and a tap on a player shows theirs (`PiecesLeft` in `PlayerDetails.tsx`), one player at a time. Nothing puts them side by side, and that the owner asks suggests that the present place is hard to find.
+
+**Possible:** every phone already knows the pieces left of every player (`remaining` in `project.ts`), so it is a matter of the screen only: no new message, no new save format.
+
+To settle when it is built: a small table of all players in a window (in the costs window or the statistics during the game), or always on the screen. The screen has little room on a small phone; working default: a table one tap away, and on the screen itself only a hint when you are nearly out of a piece.
 
 ## Seas, first release
 
