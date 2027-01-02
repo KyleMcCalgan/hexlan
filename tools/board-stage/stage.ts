@@ -88,7 +88,23 @@ function sessionOf(view: GameView): ActiveSession {
 
 const NO_ROUTE: string[] = [];
 
-function Own({ view, order }: { view: GameView; order: Order }) {
+/** `stage.change({...})` alters the game on the board of `board` and `bare`, which shows how pieces arrive and move. */
+const CHANGE = 'stage-change';
+const change = (patch: Order['patch']) =>
+  void window.dispatchEvent(new CustomEvent(CHANGE, { detail: patch }));
+
+function Own({ view: first, order }: { view: GameView; order: Order }) {
+  const [view, setView] = useState(first);
+  useEffect(() => {
+    const listen = (e: Event) => {
+      const patch = (e as CustomEvent<Order['patch']>).detail;
+      setView((now) => ({ ...now, ...patch }));
+    };
+    window.addEventListener(CHANGE, listen);
+    return () => {
+      window.removeEventListener(CHANGE, listen);
+    };
+  }, []);
   const upright = useUpright();
   const targets = useMemo((): AnyTarget[] => {
     const hints = hintsFromView(view);
@@ -135,7 +151,7 @@ function Own({ view, order }: { view: GameView; order: Order }) {
     : h(Board3D<TargetPiece>, {
         ...board,
         onFail: () => {
-          console.error('no 3D');
+          throw new Error('no 3D');
         },
       });
 }
@@ -191,5 +207,7 @@ function show(order: Order): GameView {
   return view;
 }
 
-Object.assign(window, { stage: { show, pieces: () => (state === null ? 0 : piecesIn(state)) } });
+Object.assign(window, {
+  stage: { show, change, pieces: () => (state === null ? 0 : piecesIn(state)) },
+});
 document.title = 'ready';

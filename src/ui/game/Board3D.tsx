@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { BoardScene } from '@/board3d';
 import { t } from '@/i18n';
 import type { BoardProps } from '../board/board-props';
-import { isMap, seaOf, spacesOf, useNewShips } from '../board/sea';
+import { besideSigns, isMap, robberAt, seaOf, spacesOf, useNewShips } from '../board/sea';
 import { usePaints } from '../board/seat-paints';
 import {
   closedPath,
@@ -78,6 +78,7 @@ export function Board3D<P extends TargetPiece = ClassicPiece>({
   const tiles = useRef<SVGGElement>(null);
   const holes = useRef<SVGGElement>(null);
   const coast = useRef<SVGGElement>(null);
+  const pirateHole = useRef<SVGCircleElement>(null);
   const glow = useRef<SVGGElement>(null);
   const dim = useRef<SVGGElement>(null);
   const sceneRef = useRef<BoardScene | null>(null);
@@ -88,9 +89,12 @@ export function Board3D<P extends TargetPiece = ClassicPiece>({
   const shores = useMemo(() => coastlines(land.split(' '), 1), [land]);
   const paints = usePaints();
   const bends = useMemo(() => shipBends(view, route), [view, route]);
-  const latest = useRef({ view, paints, targets, shores, route, bends, onFail });
+  const liftedPirate = chosen?.piece === 'pirate' ? chosen.id : heldPirate;
+  const pirateHex = liftedPirate ?? view.pirateHex ?? null;
+  const pirate = pirateHex === null ? null : { hex: pirateHex, held: liftedPirate !== null };
+  const latest = useRef({ view, paints, targets, shores, route, bends, pirate, onFail });
   useLayoutEffect(() => {
-    latest.current = { view, paints, targets, shores, route, bends, onFail };
+    latest.current = { view, paints, targets, shores, route, bends, pirate, onFail };
   });
 
   /** Moves the buttons and the outlines to where their spots are on the screen now. */
@@ -138,6 +142,18 @@ export function Board3D<P extends TargetPiece = ClassicPiece>({
       latest.current.bends,
     );
     if (dim.current !== null) moveDim(dim.current, (x, y) => scene.project(x, y));
+    const { pirate } = latest.current;
+    if (pirate !== null && pirateHole.current !== null) {
+      const [middle, aside] = [
+        hexPoint(pirate.hex, 1),
+        besideSigns(latest.current.view, pirate.hex),
+      ];
+      const at = scene.projectSea(middle.x + aside.x, middle.y + aside.y);
+      const up = pirate.held ? 0.55 : 0.28;
+      pirateHole.current.setAttribute('cx', at.x.toFixed(1));
+      pirateHole.current.setAttribute('cy', (at.y - unit * up).toFixed(1));
+    }
+    pirateHole.current?.setAttribute('r', pirate === null ? '0' : (unit * 0.5).toFixed(1));
     const atBuildings = [holes, dim, glow].flatMap((layer) => [
       ...(layer.current?.querySelectorAll('circle') ?? []),
     ]);
@@ -244,8 +260,8 @@ export function Board3D<P extends TargetPiece = ClassicPiece>({
   }, [ready, preview]);
   // A tile that has been tapped for the robber shows it there at once; a cross puts it back.
   const lifted = chosen?.piece === 'robber' ? chosen.id : held;
-  const robberHex = lifted ?? view.robberHex;
-  const stood = useRef(view.robberHex);
+  const robberHex = lifted ?? robberAt(view);
+  const stood = useRef(robberAt(view));
   useEffect(() => {
     if (!ready) return;
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -254,8 +270,6 @@ export function Board3D<P extends TargetPiece = ClassicPiece>({
     const how = lifted !== null ? 'held' : put && !calm ? 'dropped' : 'stands';
     void sceneRef.current?.setRobber(parseHex(robberHex ?? ''), how);
   }, [ready, robberHex, lifted]);
-  const liftedPirate = chosen?.piece === 'pirate' ? chosen.id : heldPirate;
-  const pirateHex = liftedPirate ?? view.pirateHex ?? null;
   const sailed = useRef(view.pirateHex ?? null);
   useEffect(() => {
     if (!ready) return;
@@ -267,7 +281,7 @@ export function Board3D<P extends TargetPiece = ClassicPiece>({
   }, [ready, pirateHex, liftedPirate]);
   useLayoutEffect(() => {
     place.current();
-  }, [ready, targets, lit, alarm, route]);
+  }, [ready, targets, lit, alarm, route, pirateHex]);
 
   useEffect(() => {
     if (ready && room !== null) sceneRef.current?.reframe();
@@ -368,6 +382,7 @@ export function Board3D<P extends TargetPiece = ClassicPiece>({
                 ? null
                 : Object.keys(view.pieces.buildings).map((id) => <circle key={id} data-at={id} />)}
             </g>
+            <circle ref={pirateHole} r="0" fill="black" />
           </mask>
           <g ref={dim}>
             {ready ? (

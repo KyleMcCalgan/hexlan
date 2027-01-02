@@ -45,9 +45,11 @@ try {
         await page.mouse.move(args[0], args[1]);
         await page.mouse.wheel(0, args[2]);
       }
+      if (what === 'run') await page.evaluate(args[0]);
+      if (what === 'shot') await page.screenshot({ path: `${out}/${name}-${args[0]}.png` });
       if (what === 'wait') await page.waitForTimeout(args[0]);
       if (what === 'log') console.log(name, JSON.stringify(await page.evaluate(args[0])));
-      await page.waitForTimeout(300);
+      if (what !== 'run') await page.waitForTimeout(what === 'shot' ? 0 : 300);
     }
     await page.screenshot({ path: `${out}/${name}.png` });
     console.log(name);

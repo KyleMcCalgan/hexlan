@@ -1,4 +1,5 @@
 import type { DevCardType, GameEvent, GameView, Resource, SeatId } from '@/engine';
+import { robberAt } from '../board/sea';
 import { vertexHexIds } from './board-geometry';
 
 // What the screen plays when something happens: a roll, the starting resources, or the robber's move. Worked out from
@@ -90,7 +91,7 @@ export function showFrom(events: readonly GameEvent[], view: GameView): Show | n
   let show = null as Show | null;
   let placedAt: string | null = null;
   // The robber took something if it was the last of the two to move: a Knight or a 7 moves only one of them.
-  let thief = view.robberHex as string | null;
+  let thief = robberAt(view);
   for (const e of events) {
     const blank = {
       id: e.version,

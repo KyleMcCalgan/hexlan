@@ -14,7 +14,7 @@ import {
   type PictureBox,
 } from '../board/picture-boxes';
 import { harbourPicture, piratePicture, robberPicture, terrainPicture } from '../board/pictures';
-import { besideSigns, seaOf, shipEnds, useNewShips } from '../board/sea';
+import { besideSigns, robberAt, seaOf, shipEnds, useNewShips } from '../board/sea';
 import { SeaSpaces } from '../board/SeaSpaces';
 import { usePaints } from '../board/seat-paints';
 import { toPoints, type Point } from '../board/geometry';
@@ -159,8 +159,8 @@ export function Board<P extends TargetPiece = ClassicPiece>({
   const spots = harbourSpots(harbourEdges, land, turned);
   // Lifted while somebody is trying tiles, and let fall where it is put down.
   const lifted = chosen?.piece === 'robber' ? chosen.id : held;
-  const robberHex = lifted ?? view.robberHex;
-  const robberFell = useMoved(view.robberHex ?? '') && lifted === null;
+  const robberHex = lifted ?? robberAt(view);
+  const robberFell = useMoved(robberAt(view) ?? '') && lifted === null;
   const liftedPirate = chosen?.piece === 'pirate' ? chosen.id : heldPirate;
   const pirateHex = liftedPirate ?? view.pirateHex ?? null;
   const pirateFell = useMoved(view.pirateHex ?? '') && liftedPirate === null;

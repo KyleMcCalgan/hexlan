@@ -27,6 +27,8 @@ export const TILE_TOP = TILE_HEIGHT;
 const SIZE = 1;
 /** How high the robber is held before it is put down, in tile sizes. */
 const HELD = 0.4;
+/** How far ships reach out from the middle of a tile, where its edge is 1. */
+const SHIPS_OUT = 1.35;
 /** From the board to the sun. */
 const SUN = new THREE.Vector3(9, 16, 7);
 /** How far a picked-up ship is lifted out of the water, and how far the pirate moves aside for a harbour sign. */
@@ -617,6 +619,20 @@ export class BoardScene {
         add((a.x + b.x) / 2, TILE_HEIGHT, (a.z + b.z) / 2);
       }
     }
+    // Ships on the shore at the edge of the map lie a little outside it.
+    for (const tile of data.sea === undefined ? [] : data.tiles)
+      for (let k = 0; k < 6; k += 1) {
+        const [at, a, b] = [
+          hexToWorld(tile, SIZE),
+          cornerToWorld(tile, k, SIZE),
+          cornerToWorld(tile, k + 1, SIZE),
+        ];
+        add(
+          at.x + ((a.x + b.x) / 2 - at.x) * SHIPS_OUT,
+          WATER,
+          at.z + ((a.z + b.z) / 2 - at.z) * SHIPS_OUT,
+        );
+      }
     for (const space of data.sea ?? [])
       for (let k = 0; k < 6; k += 1) {
         const a = cornerToWorld(space, k, SIZE);

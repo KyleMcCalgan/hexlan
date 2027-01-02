@@ -3,7 +3,7 @@ import { enableShadows, loadModel, type ModelUrl } from './assets';
 import type { Harbour, HexCoord, Piece } from './layout';
 import { cornerToWorld, hexToWorld, pieceToWorld } from './layout';
 import { createRobberFace, robberSpot, type TokenStyle } from './NumberToken';
-import { SEAT_COLOUR } from './palette';
+import { HULL, SEAT_COLOUR } from './palette';
 import { portMatrices, portPlace, signFaces, type PortPlace } from './Ports';
 import { pirateModel, shipModel } from './Ships';
 import { TILE_HEIGHT, WATER } from './TerrainRenderer';
@@ -44,6 +44,23 @@ function bowOf(piece: Piece, size: number, yaw: number): number {
   const forwards = Math.abs(right) > 0.01 * size ? right > 0 : away > 0;
   return -Math.atan2(dz, dx) + (forwards ? 0 : Math.PI);
 }
+
+/** Where a road lies. Its model is about as long as a tile size along x. */
+function roadMatrix(piece: Piece, size: number): THREE.Matrix4 {
+  const a = cornerToWorld(piece.hex, piece.corner, size);
+  const b = cornerToWorld(piece.hex, (piece.corner + 1) % 6, size);
+  const length = Math.hypot(b.x - a.x, b.z - a.z) * 0.62;
+  return new THREE.Matrix4().compose(
+    new THREE.Vector3((a.x + b.x) / 2, TILE_HEIGHT, (a.z + b.z) / 2),
+    new THREE.Quaternion().setFromAxisAngle(UP, -Math.atan2(b.z - a.z, b.x - a.x)),
+    new THREE.Vector3(length, 1, 1.25),
+  );
+}
+const UP = new THREE.Vector3(0, 1, 0);
+const BAND = {
+  shape: new THREE.BoxGeometry(0.13, 0.095, 0.132),
+  look: new THREE.MeshStandardMaterial({ color: HULL.band, roughness: 0.7 }),
+};
 
 /**
  * Builds pieces and harbours from the `pieces` and `harbour` models, falling back to greybox
@@ -166,7 +183,7 @@ export class PieceFactory {
   build(pieces: Piece[], harbours: Harbour[], size: number, yaw = 0): THREE.Group {
     const group = new THREE.Group();
     group.name = 'pieces';
-    const up = new THREE.Vector3(0, 1, 0);
+    const up = UP;
 
     // Group camps, towns and roads by kind and seat.
     const groups = new Map<
@@ -199,14 +216,7 @@ export class PieceFactory {
         const sail = yaw + 0.3 * Math.cos(bow - yaw);
         entry.sails.push(new THREE.Matrix4().compose(place, turned(sail), scale));
       } else if (piece.kind === 'road') {
-        const a = cornerToWorld(piece.hex, piece.corner, size);
-        const b = cornerToWorld(piece.hex, (piece.corner + 1) % 6, size);
-        const length = Math.hypot(b.x - a.x, b.z - a.z) * 0.62;
-        matrix.compose(
-          new THREE.Vector3((a.x + b.x) / 2, TILE_HEIGHT, (a.z + b.z) / 2),
-          new THREE.Quaternion().setFromAxisAngle(up, -Math.atan2(b.z - a.z, b.x - a.x)),
-          new THREE.Vector3(length, 1, 1.25),
-        );
+        matrix.copy(roadMatrix(piece, size));
       } else {
         const at = cornerToWorld(piece.hex, piece.corner, size);
         const jitter = (hash(piece.hex.q, piece.hex.r, piece.corner, piece.seat) - 0.5) * 0.5;
@@ -219,6 +229,22 @@ export class PieceFactory {
         );
       }
       entry.matrices.push(matrix);
+    }
+    // The light bands of neutral roads: one in the middle, or two. Ships have theirs on the sail.
+    const bands = pieces.flatMap((piece) => {
+      if (piece.kind !== 'road' || piece.mark === undefined) return [];
+      const road = roadMatrix(piece, size);
+      return (piece.mark === 1 ? [0] : [-0.2, 0.2]).map((x) =>
+        road.clone().multiply(new THREE.Matrix4().makeTranslation(x, 0.04, 0)),
+      );
+    });
+    if (bands.length > 0) {
+      const mesh = new THREE.InstancedMesh(BAND.shape, BAND.look, bands.length);
+      bands.forEach((m, i) => {
+        mesh.setMatrixAt(i, m);
+      });
+      mesh.castShadow = mesh.receiveShadow = true;
+      group.add(mesh);
     }
     for (const { kind, seat, colour, matrices, sails } of groups.values()) {
       if (

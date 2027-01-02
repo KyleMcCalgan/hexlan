@@ -14,9 +14,10 @@ List every asset the app needs, how each is made and tracked, and the technical 
 | Splash | The app's own splash screen (D-095); Android splash, iOS start images (optional, not made) | SVG in code; PNG generated | Original | 6 |
 | Terrain patterns | 6 SVG patterns | SVG | Original | 4 |
 | Board elements | Number tokens and harbour signs | SVG | Original | 4 |
-| Flat board pictures | 6 tiles in two sets, 12 docks, the robber (D-094) | WebP | Taken from our own 3D models by `tools/make-tile-pictures.mjs` | 4 |
+| Ships, pirate and gold tile (3D) | Models made in code at run time: no model files | TypeScript | Original; `src/board3d/Ships.ts`, `GoldTile.ts`, with the kit in `Shaper.ts` | Seas |
+| Flat board pictures | 7 tiles and the fog in two sets, 12 docks, the robber and the pirate (D-094). After a change to the code models: `node tools/make-tile-pictures.mjs gold gold-turned pirate` | WebP | Taken from our own 3D models by `tools/make-tile-pictures.mjs` | 4 |
 | Home screen pictures | 3 islands and a floating tile (D-100) | WebP | Taken from our own 3D models by `tools/make-home-pictures.mjs` | 4 |
-| Pieces | Road, settlement, city, in any colour | SVG | Original | 4 |
+| Pieces | Road, settlement, city, ship, in any colour | SVG | Original | 4 |
 | Resource icons | 5 + back-of-card | SVG | Original | 4 |
 | Development card art | 5 scenes, the back and two frames (D-101) | WebP | Rendered in Blender from our own models by `tools/make-card-pictures.mjs` | 4 |
 | README pictures | 8 pictures of the app in `docs/images/readme/`, not shipped (D-114) | WebP | Taken from the running app by `npm run readme:pictures` | S1 |

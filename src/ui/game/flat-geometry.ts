@@ -13,6 +13,8 @@ export const unturn = (p: Point, turned: boolean): Point => (turned ? { x: p.y, 
 /** How far out to sea a harbour sign stands, its radius on the drawing and the gap kept between two, in tile sizes. */
 export const SIGN_OUT = 0.74;
 export const SIGN_DRAWN = 0.36;
+/** How far ships reach out from the middle of a tile, where its edge is 1. The same as in board3d/BoardScene.ts. */
+const SHIPS_OUT = 1.35;
 const SIGN_GAP = 0.04;
 
 export interface HarbourSpot {
@@ -107,7 +109,19 @@ export function outline(
       return [a, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }];
     });
   });
-  return [...tiles, ...signs, ...water];
+  // Ships on the shore at the edge of the map lie a little outside it.
+  const ships = (sea.length === 0 ? [] : hexIds).flatMap((id) => {
+    const centre = turn(hexPoint(id), turned);
+    const corners = hexPolygonCorners(id).map((p) => turn(p, turned));
+    return corners.map((a, i) => {
+      const b = corners[(i + 1) % corners.length] ?? a;
+      return {
+        x: centre.x + ((a.x + b.x) / 2 - centre.x) * SHIPS_OUT,
+        y: centre.y + ((a.y + b.y) / 2 - centre.y) * SHIPS_OUT,
+      };
+    });
+  });
+  return [...tiles, ...signs, ...water, ...ships];
 }
 
 /** The part of the drawing that is the board: what the SVG shows. */

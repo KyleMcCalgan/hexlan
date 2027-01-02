@@ -68,3 +68,6 @@ export function besideSigns(view: Pick<GameView, 'board'>, hex: string): Point {
   return aside;
 }
 const ASIDE = 0.4;
+
+/** The tile of the robber, or null while it is off the board: with the Seas rules it can leave, as the pirate can. */
+export const robberAt = (view: { robberHex: string | null }): string | null => view.robberHex;

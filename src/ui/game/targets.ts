@@ -29,7 +29,7 @@ export type AnyTarget = Target<TargetPiece>;
 
 /** Whether two spots are one and the same. */
 export const sameSpot = (a: AnyTarget | null, b: AnyTarget | null): boolean =>
-  a !== null && b !== null && a.id === b.id && a.piece === b.piece;
+  a !== null && a.id === b?.id && a.piece === b.piece;
 
 export function terrainLabel(view: GameView, id: string): string {
   const cell = view.board.hexes[id];

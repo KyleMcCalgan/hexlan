@@ -324,26 +324,52 @@ const PICTURES = {
       <path d="M24 15l8 4.500v9L24 33l-8-4.500v-9z" strokeLinejoin="round" />
     </g>
   ),
-  // Plain shapes until the pictures of the Seas rules are made.
   ship: (
-    <>
-      <path d="M7 31h34l-6 9H13z" fill="var(--art-wood, #8a5a34)" />
-      <path d="M23 6v23H11z" fill="var(--art-sail, #f6ecd6)" />
-      <path d="M26 12v17h11z" fill="var(--art-sail, #f6ecd6)" />
-    </>
+    <g strokeLinejoin="round">
+      <path d="M24 3v33" stroke="#6b3d17" strokeWidth="3" strokeLinecap="round" />
+      <path d="M25.500 2.500l9 3-9 3z" fill="#e0532f" />
+      <path d="M10 9q15 4 28 0 5 11 1 21-15 4-30 0 4-10 1-21z" fill="#fff6df" />
+      <path d="M12 16q13 3 28 0l.6 7q-15 3-29 0z" fill="#2f9fb3" />
+      <path
+        d="M10 9q15 4 28 0 5 11 1 21-15 4-30 0 4-10 1-21z"
+        fill="none"
+        stroke="#00000055"
+        strokeWidth="1.2"
+      />
+      <path d="M4 31q20 6 41-1-2 13-10 15H15Q6 43 4 31z" fill="#8a4f22" />
+      <path d="M4 31q20 6 41-1l-1 4q-20 6-39 1z" fill="#c98a4b" />
+    </g>
   ),
   pirate: (
-    <>
-      <path d="M7 31h34l-6 9H13z" fill="#4a4550" />
-      <path d="M23 6v23H11z" fill="#2f2b36" />
-      <path d="M26 12v17h11z" fill="#2f2b36" />
-    </>
+    <g strokeLinejoin="round">
+      <path d="M24 2v34" stroke="#17141c" strokeWidth="3" strokeLinecap="round" />
+      <path d="M23 2L12 5l11 4z" fill="#d8322c" />
+      <path
+        d="M9 9q15 4 30 0 5 12 2 23l-5-3-5 4-6-4-6 4-5-4-6 3q3-12 1-23z"
+        fill="#37313f"
+        stroke="#17141c"
+        strokeWidth="1.4"
+      />
+      <path d="M13 14l9 6-7 1zM35 14l-9 6 7 1z" fill="#ffe9c0" />
+      <path d="M14 24h20l-3 5-3-4-4 5-4-5-3 4z" fill="#ffe9c0" />
+      <path d="M3 32q21 7 43-2-2 14-10 16H14Q5 43 3 32z" fill="#241f2b" />
+      <path d="M3 32q21 7 43-2l-1 4Q24 42 4 36z" fill="#5b5168" />
+    </g>
   ),
   gold: (
-    <>
-      <circle cx="18" cy="29" r="11" fill="#e0a92e" />
-      <circle cx="31" cy="20" r="11" fill="#f4cb55" />
-    </>
+    <g stroke="#8a5606" strokeWidth="1.4" strokeLinejoin="round">
+      <path d="M4 34l6-10 11 1 5 9-4 9H9z" fill="#eda51f" />
+      <path d="M4 34l6-10 11 1-5 8z" fill="#ffdf6e" stroke="none" />
+      <path d="M23 35l7-9 11 2 4 9-6 7H27z" fill="#e39a16" />
+      <path d="M23 35l7-9 11 2-7 7z" fill="#ffd452" stroke="none" />
+      <path d="M14 19l6-11 12-1 5 10-6 9H19z" fill="#f4b52c" />
+      <path d="M14 19l6-11 12-1-5 9z" fill="#fff0a0" stroke="none" />
+      <path
+        d="M41 6l1.500 4 4 1.500-4 1.500L41 17l-1.500-4-4-1.500 4-1.500z"
+        fill="#fff"
+        stroke="none"
+      />
+    </g>
   ),
   road: (
     <g transform="rotate(-24 24 24)">
