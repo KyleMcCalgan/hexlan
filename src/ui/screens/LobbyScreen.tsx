@@ -29,6 +29,7 @@ import { LobbyMap } from '../maps/LobbyMap';
 import { OpponentDialog } from '../opponent/on-demand';
 import { Portrait } from '../opponent/Portrait';
 import { LobbyGame } from '../seas/on-demand';
+import { prepareGame } from './game-page';
 import { PairingSheet } from './PairingSheet';
 
 export function LobbyScreen() {
@@ -88,6 +89,7 @@ function LobbyView({ session }: { session: ActiveSession }) {
   const plan = useObservable(session.startPlan);
   const screenSleeps = useCapabilitiesStore((s) => s.screenSleeps);
   const pairing = usePairing();
+  useEffect(prepareGame, []);
   useEffect(() => {
     if (status === 'playing' || status === 'paused' || status === 'ended') navigate('game');
   }, [status, navigate]);

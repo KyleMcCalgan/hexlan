@@ -10,6 +10,7 @@ import { DailyButton } from '../daily/DailyButton';
 import { DailyStep, OpponentStep } from '../opponent/on-demand';
 import { Portrait } from '../opponent/Portrait';
 import { useHasUnfinished } from '../components/ResumeCard';
+import { prepareGame } from '../screens/game-page';
 
 /** Behind the Play card: the name of this player, and the ways to play, alone or together (D-127). */
 export function PlayDialog({ onClose }: { onClose: () => void }) {
@@ -19,6 +20,7 @@ export function PlayDialog({ onClose }: { onClose: () => void }) {
   const createHost = useSessionStore((s) => s.createHost);
   const setRejoining = useSessionStore((s) => s.setRejoining);
   const unfinished = useHasUnfinished();
+  useEffect(prepareGame, []);
   const [error, setError] = useState<string | null>(null);
   const [opener] = useState(() => document.activeElement);
   const field = useRef<HTMLInputElement>(null);

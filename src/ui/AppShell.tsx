@@ -3,7 +3,7 @@ import { useScreenStore, useSessionStore } from '@/stores';
 import { useTapSounds } from './hooks/use-tap-sounds';
 import { HomeScreen } from './screens/HomeScreen';
 import { JoinScreen } from './screens/JoinScreen';
-import { GameScreen } from './screens/GameScreen';
+import { GamePage } from './screens/game-page';
 import { LobbyScreen } from './screens/LobbyScreen';
 import {
   BadgesPage,
@@ -85,7 +85,7 @@ function Game({ over }: { over?: ReactNode }) {
   return (
     <>
       <div className={over === undefined ? 'contents' : 'invisible fixed inset-0 overflow-hidden'}>
-        <GameScreen />
+        <GamePage />
       </div>
       {over}
     </>

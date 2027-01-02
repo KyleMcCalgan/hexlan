@@ -13,6 +13,7 @@ import { PasteBox } from '../components/PasteBox';
 import { QrDisplay } from '../components/QrDisplay';
 import { QrScanPanel } from '../components/QrScanPanel';
 import { TextCode } from '../components/TextCode';
+import { prepareGame } from './game-page';
 
 /** Connecting takes a moment, and showing the code to the host a little longer. */
 const REPORT_AFTER_MS = 20_000;
@@ -31,6 +32,7 @@ export function JoinScreen() {
   const [busy, setBusy] = useState(false);
   const scanner = useCapabilitiesStore((s) => s.scanner);
 
+  useEffect(prepareGame, []);
   const gone = useRef(false);
   useEffect(() => {
     gone.current = false;

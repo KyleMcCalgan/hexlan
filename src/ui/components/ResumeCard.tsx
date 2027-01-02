@@ -1,10 +1,11 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { t } from '@/i18n';
 import type { SavedGameInfo } from '@/session';
 import { rejoinGame, useResumeStore, useScreenStore, useSessionStore } from '@/stores';
 import { SeatBadge } from '../board/SeatMarker';
 import { colourIndex } from '../game/format';
 import { Portrait } from '../opponent/Portrait';
+import { prepareGame } from '../screens/game-page';
 import { agoText } from '../when';
 import { Button } from './Button';
 import { Fold } from './Options';
@@ -88,6 +89,10 @@ export function ResumeCard() {
     });
   rows.sort((a, b) => b.at - a.at);
   const [newest, ...older] = rows;
+  const waiting = rows.length > 0;
+  useEffect(() => {
+    if (waiting) prepareGame();
+  }, [waiting]);
   if (newest === undefined && undo === null) return null;
 
   return (
