@@ -112,7 +112,7 @@
   }
 
   @media (max-width: 380px) {
-    .score-table[data-columns='5'] th {
+    .score-table[data-columns='5'] thead th {
       font-size: 10px;
     }
   }
@@ -141,10 +141,11 @@
     background: var(--color-pine-500);
   }
   .up-players[data-n='1']:has(.token-dot) .up-gap {
-    width: 180px;
+    width: 164px;
   }
   .up-players[data-n='1'] .quick-stats:has(.token-dot) {
-    width: 176px;
+    width: 160px;
+    padding: 0 5px;
   }
   .token-button {
     position: relative;
