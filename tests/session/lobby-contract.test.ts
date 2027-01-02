@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { presetConfig } from '../../src/engine';
+import { presetConfig, seasConfig } from '../../src/engine';
 import { CLASSIC_PAINT, type GameSession } from '../../src/session';
 import { newTable, type Table } from '../kit/session-kit';
 
@@ -121,6 +121,19 @@ describe('lobby contract for both session roles', () => {
       expect(t.host.lobby.get()?.config).toEqual(presetConfig(id, 2));
     }
     expect(t.host.lobby.get()?.config).toMatchObject({ turnTimer: true, turnSeconds: 60 });
+  });
+
+  it('a scenario brings its published rules, and leaving it the ordinary ones', async () => {
+    const t = await newTable({ config: presetConfig('standard', 3) });
+    const config = () => t.host.lobby.get()?.config;
+    await t.host.updateConfig({ turnSeconds: 90 });
+    expect(await t.host.applyScenario('shores')).toEqual({ ok: true });
+    const timer = { turnTimer: true, turnSeconds: 90 };
+    expect(config()).toEqual(seasConfig('shores', 3, timer));
+    await t.host.setPlayerCount(2);
+    expect(config()).toEqual(seasConfig('shores', 2, timer));
+    expect(await t.host.applyScenario(null)).toEqual({ ok: true });
+    expect(config()).toEqual(presetConfig('twoPlayer', 2));
   });
 
   it('another number of players brings its own rules, unless the host has changed some', async () => {

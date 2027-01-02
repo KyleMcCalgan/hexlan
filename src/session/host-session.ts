@@ -13,6 +13,7 @@ import {
   moveSchema,
   noteTimeout,
   presetConfig,
+  seasConfig,
   withPreset,
   projectEventFor,
   projectFor,
@@ -35,6 +36,7 @@ import {
   type LiveStats,
   type Move,
   type PresetId,
+  type ScenarioId,
   type SeatId,
   type SecretId,
   type SeatSetup,
@@ -467,11 +469,23 @@ export class HostSession implements GameSession, HostControls {
     return this.replaceConfig(withPreset(this.host.lobby.config, id));
   }
 
+  /**
+   * Plays a scenario of the Seas rules by its published rules; null goes back to the game without them. Only the
+   * turn timer stays as it was.
+   */
+  applyScenario(id: ScenarioId | null): Promise<SessionResult> {
+    const { config } = this.host.lobby;
+    if (id !== null) return this.replaceConfig(seasConfig(id, config.playerCount, config));
+    return this.applyPreset(config.playerCount === 2 ? 'twoPlayer' : 'standard');
+  }
+
   private replaceConfig(c: GameConfig): Promise<SessionResult> {
     // A preset brings trading between players and the timer, which a computer game does not offer.
     const alone = computerSeat(this.host.lobby) !== null;
     return this.updateConfig({
       playerCount: c.playerCount,
+      // Left out it would stay as it was.
+      seas: c.seas ?? null,
       seatOrderMode: c.seatOrderMode,
       board: {
         balance: c.board.balance,

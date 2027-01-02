@@ -10,6 +10,7 @@ import type {
   HexId,
   LiveStats,
   PresetId,
+  ScenarioId,
   RejectReason,
   SeatId,
   SecretId,
@@ -184,6 +185,8 @@ export interface HostControls {
   setPlayerCount(playerCount: GameConfig['playerCount']): Promise<SessionResult>;
   /** Replaces every rule option, the turn timer too, with a preset. */
   applyPreset(id: PresetId): Promise<SessionResult>;
+  /** Plays a scenario of the Seas rules, or with null the game without them. */
+  applyScenario(id: ScenarioId | null): Promise<SessionResult>;
   kick(seat: SeatId): Promise<SessionResult>;
   /** Why Start is disabled right now. Empty means it can start. */
   startBlockers(): StartBlocker[];
