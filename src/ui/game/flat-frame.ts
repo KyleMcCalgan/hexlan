@@ -10,7 +10,7 @@ import {
   type Box,
 } from './flat-geometry';
 import { HEX_SIZE, hexPoint } from './board-geometry';
-import { nearestSpot, tileAt, type Target } from './targets';
+import { nearestSpot, tileAt, type AnyTarget } from './targets';
 import type { FlatView, Size } from './flat-view';
 import type { Point } from '../board/geometry';
 
@@ -98,7 +98,7 @@ const NEAR = 44;
  */
 export function placeMeant(
   view: GameView,
-  targets: readonly Target[],
+  targets: readonly AnyTarget[],
   board: Point,
   tile: number,
 ): Point | null {

@@ -1,4 +1,4 @@
-import type { GameHints, GameView } from '@/engine';
+import type { GameHints, GameView, SeatId } from '@/engine';
 import { t } from '@/i18n';
 import { edgeEnds, edgeHexIds, hexPoint, vertexHexIds, vertexPoint } from './board-geometry';
 import type { Point } from '../board/geometry';
@@ -7,15 +7,24 @@ export type Placeable = 'road' | 'settlement' | 'city';
 /** What the board is waiting for. 'any' is everything the player can pay for on their own turn. */
 export type PlaceMode = Placeable | 'robber' | 'any' | null;
 
+/** What a tap can be about in an ordinary game, and with the sea as well. */
+export type ClassicPiece = Placeable | 'robber';
+export type TargetPiece = ClassicPiece | 'ship' | 'pirate';
+
 /** A spot the player may tap now. `ends` are board positions with a tile size of 1: one point, or a road's two. */
-export interface Target {
+export interface Target<P extends TargetPiece = ClassicPiece> {
   kind: 'vertex' | 'edge' | 'hex';
   /** What a tap here is about. */
-  piece: Placeable | 'robber';
+  piece: P;
   id: string;
   label: string;
   ends: [Point] | [Point, Point];
+  /** Whose piece would stand here, when it is not the viewer's: a neutral colour. */
+  seat?: SeatId;
+  /** The piece stands here already, and a tap picks it up. */
+  take?: true;
 }
+export type AnyTarget = Target<TargetPiece>;
 
 export function terrainLabel(view: GameView, id: string): string {
   const cell = view.board.hexes[id];
@@ -70,6 +79,47 @@ export function targetsFor(view: GameView, hints: GameHints, mode: PlaceMode): T
       return [];
   }
 }
+
+const beside = (view: GameView, edge: string) =>
+  edgeHexIds(edge)
+    .map((h) => terrainLabel(view, h))
+    .join(', ');
+
+/** Spots for ships; with `take` ships that can be picked up. */
+export const shipSpots = (
+  view: GameView,
+  edges: readonly string[],
+  label: (places: string) => string,
+  options: { seat?: SeatId; take?: true } = {},
+): Target<'ship'>[] =>
+  edges.map((id) => ({
+    kind: 'edge',
+    piece: 'ship',
+    id,
+    label: label(beside(view, id)),
+    ends: edgeEnds(id, 1),
+    ...options,
+  }));
+
+/** Sea spaces for the pirate. Null there is the edge of the map: no spot on the board. */
+export const pirateSpots = (
+  view: GameView,
+  hexes: readonly (string | null)[],
+  label: (place: string) => string,
+): Target<'pirate'>[] =>
+  hexes.flatMap((id) =>
+    id === null
+      ? []
+      : [
+          {
+            kind: 'hex',
+            piece: 'pirate',
+            id,
+            label: label(terrainLabel(view, id)),
+            ends: [hexPoint(id, 1)],
+          },
+        ],
+  );
 
 /** Only this middle part of a road spot counts, so that a tap near its end means the corner there. */
 const ROAD_PART = 0.35;

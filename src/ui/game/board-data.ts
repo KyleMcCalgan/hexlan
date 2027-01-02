@@ -3,7 +3,7 @@ import type { BoardData, Harbour, HexCoord, Piece, Terrain } from '@/board3d';
 import { CLASSIC_PAINTS, type Paints } from '../board/seat-paints';
 import { edgeHexIds, parseHex } from './board-geometry';
 import { colourIndex, harbourRate } from './format';
-import type { Target } from './targets';
+import type { AnyTarget } from './targets';
 
 // Translates the game's view into the plain data the 3D renderer draws. Ids are read as text (the UI imports no
 // engine code); `tests/ui/board-data.test.ts` checks the positions against the engine's own topology.
@@ -96,10 +96,12 @@ export function piecesOf(view: GameView, paints: Paints, except: string | null =
 }
 
 /** The piece a player is about to place on a spot. */
-export function previewPiece(view: GameView, paints: Paints, target: Target): Piece | null {
-  if (target.piece === 'robber' || view.forSeat === 'public') return null;
+export function previewPiece(view: GameView, paints: Paints, target: AnyTarget): Piece | null {
+  const { piece } = target;
+  if (piece === 'robber' || piece === 'pirate' || target.take === true || view.forSeat === 'public')
+    return null;
   return {
-    kind: PIECE[target.piece],
+    kind: PIECE[piece === 'ship' ? 'road' : piece],
     ...player(view, paints, view.forSeat),
     ...spotOf(target.id),
   };

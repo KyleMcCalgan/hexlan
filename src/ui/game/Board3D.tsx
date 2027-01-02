@@ -18,7 +18,7 @@ import { ResetView } from './ResetView';
 import { CoastLight } from './SevenAlarm';
 import { roadMeant } from './road-tap';
 import { RouteOver, moveRoute } from './RouteGlow';
-import { nearestSpot, tileAt, type Target } from './targets';
+import { nearestSpot, tileAt, type AnyTarget } from './targets';
 import { SceneDim, moveDim, payingTiles } from './TileDim';
 import { CLOSE, TINY } from './tiny-tiles';
 import { usePlaced } from './use-placed';
@@ -26,11 +26,13 @@ import { watchContext } from './watch-context';
 
 interface Board3DProps {
   view: GameView;
-  targets: readonly Target[];
+  targets: readonly AnyTarget[];
   /** The spot whose piece is shown as a preview. */
-  chosen: Target | null;
+  chosen: AnyTarget | null;
   /** The tile over which another player holds the robber (D-130). */
   held?: string | null;
+  /** The edge of the ship that has been picked up to be moved. */
+  carried?: string | null;
   /** Tiles to outline. */
   lit: readonly LitTile[];
   /** A 7 has been rolled: light runs around the island. */
@@ -38,7 +40,7 @@ interface Board3DProps {
   /** Height taken at the bottom of an upright screen: the board is framed anew when it changes. Null sideways. */
   room?: number | null;
   /** The spot that was tapped, or else the tile. Both are null for a tap on the sea. */
-  onPick: (target: Target | null, tile: string | null) => void;
+  onPick: (target: AnyTarget | null, tile: string | null) => void;
   /** The route to light up, and what a tap on a road piece does. Left out where roads cannot be asked about. */
   route?: readonly string[];
   onRoad?: (edge: string) => void;
@@ -303,7 +305,7 @@ export function Board3D({
           const roads =
             onRoad === undefined || aboutTile || targets.some((x) => x.kind === 'hex')
               ? []
-              : Object.keys(view.pieces.roads);
+              : Object.keys({ ...view.pieces.roads, ...view.pieces.ships });
           const road = roadMeant(tap, roads, targets, {
             unit: scene.tileSize(),
             pixels: scene.tileSize(),

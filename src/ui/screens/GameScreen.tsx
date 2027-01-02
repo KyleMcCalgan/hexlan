@@ -61,7 +61,7 @@ import { useSounds } from '../game/use-sounds';
 import { useTicking } from '../game/use-ticking';
 import { bundleText, reasonText, seatName } from '../game/format';
 import { arrived, inTheAir, underway, sevenPending } from '../game/show';
-import { targetsFor, type PlaceMode, type Target } from '../game/targets';
+import { targetsFor, type AnyTarget, type PlaceMode, type Target } from '../game/targets';
 import { robberText, rolledText } from '../game/turn-text';
 import { NO_CARDS, type CardsForm } from '../game/dev-cards';
 import {
@@ -435,7 +435,9 @@ function GameBody({
   // A preview lasts only as long as its spot is legal: another turn or a lost card takes it away.
   const previewed =
     targets.find((x) => x.id === preview?.target.id && x.piece === preview.target.piece) ?? null;
-  const pick = (target: Target | null, tile: string | null) => {
+  const pick = (spot: AnyTarget | null, tile: string | null) => {
+    // TODO-SEAS
+    const target = spot as Target | null;
     clearRoute();
     if (preview?.sent === true || covered) return;
     // While the computer is waited for, a tap only ends the wait: it places and selects nothing.

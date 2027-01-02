@@ -20,7 +20,7 @@ import {
 } from './flat-frame';
 import { REST, follow, mostZoom, zoomAt, type FlatView, type Size } from './flat-view';
 import { ResetView } from './ResetView';
-import type { Target } from './targets';
+import type { AnyTarget } from './targets';
 import { CLOSE, TINY } from './tiny-tiles';
 
 /** Moving further than this turns a tap into a drag. The same as on the 3D board. */
@@ -36,7 +36,7 @@ function mostOf(box: HTMLElement | null, room: Size): number | undefined {
 
 interface FlatSurfaceProps {
   view: GameView;
-  targets: readonly Target[];
+  targets: readonly AnyTarget[];
   /** Height taken at the bottom of an upright screen. Null sideways. The board is framed again when it changes. */
   room: number | null;
   children: (turned: boolean) => ReactNode;
