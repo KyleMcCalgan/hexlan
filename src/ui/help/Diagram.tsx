@@ -1,9 +1,17 @@
 import { HarbourSign } from '../board/HarbourSign';
 import { NumberToken } from '../board/NumberToken';
-import { CityShape, HouseShape, RoadShape } from '../board/PieceShapes';
+import { CityShape, HouseShape, RoadShape, ShipShape } from '../board/PieceShapes';
+import { SeaSpaces } from '../board/SeaSpaces';
 import { toPoints, type Point } from '../board/geometry';
-import { HARBOUR_BOX, ROBBER_BOX, TERRAIN_BOX, type PictureBox } from '../board/picture-boxes';
-import { harbourPicture, robberPicture, terrainPicture } from '../board/pictures';
+import {
+  HARBOUR_BOX,
+  PIRATE_BOX,
+  ROBBER_BOX,
+  TERRAIN_BOX,
+  type PictureBox,
+} from '../board/picture-boxes';
+import { harbourPicture, piratePicture, robberPicture, terrainPicture } from '../board/pictures';
+import { shipEnds } from '../board/sea';
 import {
   HEX_SIZE,
   edgeEnds,
@@ -78,6 +86,17 @@ function Tag({ at, text, small = false }: { at: Point; text: string; small?: boo
   );
 }
 
+const large = (p: Point): Point => ({ x: p.x * HEX_SIZE, y: p.y * HEX_SIZE });
+/** What is needed of a board to lay a ship beside its edge. */
+const asBoard = ({ hexes, harbours = [] }: Position) => ({
+  board: {
+    hexes: Object.fromEntries(
+      Object.entries(hexes).map(([id, [terrain, token]]) => [id, { terrain, token }]),
+    ),
+    harbours: [...harbours],
+  },
+});
+
 /**
  * A piece of the board as it looks in the flat view. The picture as a whole has one description; `label` says what a
  * reader who cannot see it has to know.
@@ -91,11 +110,11 @@ export function Diagram({
   label: string;
   className?: string;
 }) {
-  const { harbours = [], robber } = position;
+  const { harbours = [], robber, sea = [], pirate } = position;
   const ids = Object.keys(position.hexes);
   const edges = harbours.map((hb) => hb.edge);
   const spots = harbourSpots(edges, new Set(ids), false);
-  const box = boxOf(outline(ids, edges, false), HEX_SIZE * 0.42);
+  const box = boxOf(outline([...ids, ...sea], edges, false), HEX_SIZE * 0.42);
   const place = (id: string): Point => {
     if (id.startsWith('v')) return vertexPoint(id);
     const [a, b] = edgeEnds(id);
@@ -114,6 +133,7 @@ export function Diagram({
       aria-label={label}
       className={`help-diagram ${className}`}
     >
+      <SeaSpaces spaces={sea.map((id) => hexPolygonCorners(id))} />
       <g className="shallows">
         {tiles.map((id) => (
           <polygon key={id} points={toPoints(hexPolygonCorners(id))} />
@@ -168,6 +188,10 @@ export function Diagram({
         const [from, to] = edgeEnds(id);
         return <RoadShape key={id} from={from} to={to} seat={seat} />;
       })}
+      {Object.entries(position.ships ?? {}).map(([id, seat]) => {
+        const [from, to] = shipEnds(asBoard(position), id).map(large) as [Point, Point];
+        return <ShipShape key={id} from={from} to={to} seat={seat} />;
+      })}
       {buildings.map(([id, [seat, kind]]) => {
         const Shape = kind === 'city' ? CityShape : HouseShape;
         return <Shape key={id} at={vertexPoint(id)} seat={seat} />;
@@ -181,6 +205,9 @@ export function Diagram({
           }}
           box={ROBBER_BOX}
         />
+      )}
+      {pirate === undefined ? null : (
+        <Picture href={piratePicture()} at={hexPoint(pirate)} box={PIRATE_BOX} />
       )}
       {(position.count ?? []).map((id, i) => {
         const { x, y } = place(id);

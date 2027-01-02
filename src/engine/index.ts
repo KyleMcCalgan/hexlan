@@ -167,6 +167,7 @@ export { answersTo } from './legal';
 export { isDuel, neutralsOf } from './duel/seats';
 export type { NeutralPlace } from './duel/places';
 export type { Question, QuestionKind } from './flow';
+export { ALL_TOKENS, START_TOKENS } from './duel/actions';
 export { SCENARIO_IDS, SCENARIOS, mapFor, placeMap, scenarioIdSchema } from './seas/scenarios';
 export type { Scenario, ScenarioId } from './seas/scenarios';
 export { regionOf } from './seas/board';

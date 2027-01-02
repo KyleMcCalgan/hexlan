@@ -35,6 +35,10 @@ export const CHAPTERS = [
   'winning',
   'two',
   'options',
+  'seas',
+  'ships',
+  'pirate',
+  'seasTwo',
   'computer',
   'connect',
   'trouble',
@@ -44,14 +48,16 @@ export const CHAPTERS = [
 export type ChapterId = (typeof CHAPTERS)[number];
 
 /** The rules are numbered, as in any rulebook; the rest is not. */
+const RULES = CHAPTERS.slice(1, 19);
 export const PARTS = [
   { id: 'start', chapters: CHAPTERS.slice(0, 1) },
-  { id: 'rules', chapters: CHAPTERS.slice(1, 15) },
-  { id: 'help', chapters: CHAPTERS.slice(15) },
+  { id: 'rules', chapters: RULES.slice(0, 14) },
+  { id: 'seas', chapters: RULES.slice(14) },
+  { id: 'help', chapters: CHAPTERS.slice(19) },
 ] as const;
 
 export function chapterNumber(id: ChapterId): number | null {
-  const at = PARTS[1].chapters.indexOf(id);
+  const at = RULES.indexOf(id);
   return at < 0 ? null : at + 1;
 }
 
@@ -71,6 +77,10 @@ export const CHAPTER_ART: Record<ChapterId, ArtName | null> = {
   winning: 'trophy',
   two: 'hand',
   options: 'list',
+  seas: 'gold',
+  ships: 'ship',
+  pirate: 'pirate',
+  seasTwo: 'hand',
   computer: null,
   connect: null,
   trouble: null,
@@ -363,11 +373,87 @@ const PAGES: Record<ChapterId, () => ReactNode> = {
       </Part>
     </>
   ),
+  seas: () => (
+    <>
+      <Lead k="seas.lead" />
+      <Part title="seas.start">
+        <P k="seas.start1" />
+      </Part>
+      <Part title="seas.islands">
+        <P k="seas.islands1" />
+        <P k="seas.islands2" />
+      </Part>
+      <Part title="seas.gold">
+        <P k="seas.gold1" />
+        <P k="seas.gold2" />
+      </Part>
+      <Part title="seas.more">
+        <Items keys={['seas.more1', 'seas.more2', 'seas.more3']} />
+      </Part>
+    </>
+  ),
+  ships: () => (
+    <>
+      <Lead k="ships.lead" />
+      <Part title="ships.build">
+        <Items
+          keys={['ships.build1', 'ships.build2', 'ships.build3', 'ships.build4', 'ships.build5']}
+        />
+        <Example position={POSITIONS.ships} text={h('ships.picture')} />
+      </Part>
+      <Part title="ships.land">
+        <P k="ships.land1" />
+      </Part>
+      <Part title="ships.move">
+        <P k="ships.move1" />
+        <Items keys={['ships.move2', 'ships.move3']} />
+      </Part>
+      <Part title="ships.route">
+        <P k="ships.route1" />
+      </Part>
+    </>
+  ),
+  pirate: () => (
+    <>
+      <Lead k="pirate.lead" />
+      <Part title="pirate.where">
+        <P k="pirate.where1" />
+      </Part>
+      <Part title="pirate.steal">
+        <P k="pirate.steal1" />
+      </Part>
+      <Part title="pirate.block">
+        <P k="pirate.block1" />
+        <Example position={POSITIONS.pirate} text={h('pirate.picture')} />
+      </Part>
+    </>
+  ),
+  seasTwo: () => (
+    <>
+      <Lead k="seasTwo.lead" />
+      <Part title="seasTwo.neutral">
+        <P k="seasTwo.neutral1" />
+        <Items keys={['seasTwo.neutral2', 'seasTwo.neutral3']} />
+        <P k="seasTwo.neutral4" />
+      </Part>
+      <Part title="seasTwo.rolls">
+        <P k="seasTwo.rolls1" />
+      </Part>
+      <Part title="seasTwo.tokens">
+        <Items keys={['seasTwo.tokens1', 'seasTwo.tokens2', 'seasTwo.tokens3']} />
+      </Part>
+      <Part title="seasTwo.spend">
+        <P k="seasTwo.spend1" />
+        <Items keys={['seasTwo.spend2', 'seasTwo.spend3']} />
+        <P k="seasTwo.spend4" />
+      </Part>
+    </>
+  ),
   computer: () => (
     <>
       <Lead k="computer.lead" />
       <Part title="computer.who">
-        <Items keys={['computer.relaxed', 'computer.sharp']} />
+        <Items keys={['computer.relaxed', 'computer.sharp', 'computer.simple']} />
       </Part>
       <Part title="computer.differs">
         <Items keys={['computer.differs1', 'computer.differs2', 'computer.differs3']} />

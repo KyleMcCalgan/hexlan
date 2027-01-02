@@ -13,6 +13,7 @@ export const helpEn = {
   next: 'Next: {title}',
   'part.start': 'Start here',
   'part.rules': 'The rules',
+  'part.seas': 'Seas',
   'part.help': 'Phones and app',
 
   // Quick rules
@@ -342,16 +343,113 @@ export const helpEn = {
   'options.trade': '**Player trading:** on, or only with the bank.',
   'options.friendly': '**Friendly Robber:** on or off. It starts on for two players.',
 
+  // 15 Seas
+  'seas.title': 'Seas: the new rules',
+  'seas.lead':
+    'Seas adds water, ships and more islands. All the rules before this part still apply; here is only what is new.',
+  'seas.start': 'How to play it',
+  'seas.start1':
+    'The host picks Seas in the lobby. Alone, tap "{uiPlay}", "{uiComputer}" and then Seas. The land and the numbers are dealt anew for every game.',
+  'seas.islands': 'New islands',
+  'seas.islands1':
+    'In **First Voyage**, everybody begins on the big island. Your first settlement on each small island brings **{islandBonus} extra points**, also when somebody else lives there already. You keep them until the end.',
+  'seas.islands2': 'You need **{targetSeas} points** to win, also with two players.',
+  'seas.gold': 'Gold fields',
+  'seas.gold1':
+    'When the number of a gold field is rolled, you choose the cards yourself: 1 for each settlement beside it, 2 for each city. You may mix them, as long as the bank has them.',
+  'seas.gold2': 'The Robber blocks a gold field like any other tile.',
+  'seas.more': 'Also in this part',
+  'seas.more1': '**Ships** carry you over the water.',
+  'seas.more2': '**The Pirate** does at sea what the Robber does on land.',
+  'seas.more3': '**Two players** share the islands with two colours that nobody plays.',
+
+  // 16 Ships
+  'ships.title': 'Ships',
+  'ships.lead':
+    'A ship is a road on the water. It costs **1 lumber and 1 wool**, and every player has {ships}.',
+  'ships.build': 'Building a ship',
+  'ships.build1': 'A ship lies on an edge with water on one side or on both.',
+  'ships.build2':
+    'It continues from your own settlement or city, or from your own ship. You cannot sail on past a building of another player.',
+  'ships.build3':
+    'On a coast there is room for one road or one ship, not for both. The app asks which one you want.',
+  'ships.build4': 'A road and a ship only join where you have a settlement or a city between them.',
+  'ships.build5':
+    'In the opening, you may place a ship instead of a road. With Road Building, each of the two pieces can be a road or a ship.',
+  'ships.picture':
+    'Two blue ships lead away from a blue settlement. The next one can go to either place with a tick. The crossed edge has land on both sides: no ship fits there.',
+  'ships.land': 'Reaching land',
+  'ships.land1':
+    'Where your ships touch a coast, you may build a settlement, and the distance rule applies as always. From there, go on by road or by ship.',
+  'ships.move': 'Moving a ship',
+  'ships.move1':
+    'Once in your turn, after the roll, you may move one ship to any place where you could build it. Tap the ship, then the new place.',
+  'ships.move2':
+    'It has to lie at the open end of a line. Ships between two of your buildings stay.',
+  'ships.move3': 'A ship that you built in this turn stays, and so does one beside the Pirate.',
+  'ships.route': 'The longest route',
+  'ships.route1':
+    'Longest Road counts ships as well: the longest line of roads and ships together, joined at your settlements and cities.',
+
+  // 17 The Pirate
+  'pirate.title': 'The Pirate',
+  'pirate.lead':
+    'After a 7 or with a Knight, you move **either the Robber or the Pirate**, never both.',
+  'pirate.where': 'Where it goes',
+  'pirate.where1': 'To any other tile of water, or off the map, where it bothers nobody.',
+  'pirate.steal': 'Taking a card',
+  'pirate.steal1':
+    'You take one card at random from a player with a ship beside the Pirate. If there are several, you choose the player.',
+  'pirate.block': 'Blocking ships',
+  'pirate.block1':
+    'While it lies there, nobody can build a ship on the edges of its tile, move one there, or move one away.',
+  'pirate.picture':
+    'The Pirate lies beside both red ships, so the red player can lose a card. No ship can go to the crossed edge. The edge with the tick does not touch the Pirate and is free.',
+
+  // 18 Seas for two
+  'seasTwo.title': 'Seas for two',
+  'seasTwo.lead':
+    'With two players, Seas has rules of its own: two more colours on the board, two rolls in every turn, and trade tokens. They take the place of chapter 13, "Rules for two".',
+  'seasTwo.neutral': 'The neutral colours',
+  'seasTwo.neutral1':
+    'Two colours belong to nobody. Each begins with one settlement on the big island.',
+  'seasTwo.neutral2':
+    '**When you build a road,** you then place a road for one of them. It is free, and you choose where.',
+  'seasTwo.neutral3':
+    '**When you build a settlement,** you place a settlement for one of them, or a road if no settlement fits.',
+  'seasTwo.neutral4':
+    'Ships, cities and the opening place nothing for them. They receive no cards, cannot be robbed and cannot win. If one of them has the longest road, nobody gets those points.',
+  'seasTwo.rolls': 'Two rolls',
+  'seasTwo.rolls1':
+    'Roll twice at the start of your turn. Both rolls count in full, also a 7. The second number is always different from the first.',
+  'seasTwo.tokens': 'Trade tokens',
+  'seasTwo.tokens1': 'You begin with **{tokensStart}**. There are {tokensAll} in all.',
+  'seasTwo.tokens2':
+    'A settlement beside a desert brings **{tokensDesert}**, one on a coast **{tokensCoast}**, and one at both brings both.',
+  'seasTwo.tokens3':
+    'Once in a turn, you may give up a Knight you have played for **{tokensKnight}**. This can cost you Largest Army.',
+  'seasTwo.spend': 'Using tokens',
+  'seasTwo.spend1': 'Once in your turn, before or after a roll, tokens pay for one of these:',
+  'seasTwo.spend2':
+    '**Swap 2 cards:** take two cards at random from the other player, then give back two of your choice.',
+  'seasTwo.spend3':
+    '**Robber away:** send the Robber to the desert, or off the board if there is none. You take no card.',
+  'seasTwo.spend4':
+    'Either costs 1 token, or 2 if you have more points than the other player. Hidden cards do not count for this.',
+
   // Against the computer
   'computer.title': 'Against the computer',
   'computer.lead':
     'You can play alone, one against one, at any time and without a connection. Tap "{uiPlay}" and then "{uiComputer}".',
-  'computer.who': 'The two opponents',
+  'computer.who': 'The opponents',
   'computer.relaxed': '**Relaxed** builds and expands, and mostly leaves you in peace.',
   'computer.sharp':
     '**Sharp** plans ahead, races you to good places and sends the Robber where it hurts.',
+  'computer.simple':
+    '**Simple** is the opponent for Seas. It knows all the rules and can sail, but it does not plan far ahead.',
   'computer.differs': 'What is different',
-  'computer.differs1': 'The rules for two apply, with **{targetTwo} points** to win.',
+  'computer.differs1':
+    'The rules for two apply, with **{targetTwo} points** to win. In Seas, it is **{targetSeas}**.',
   'computer.differs2': 'You both trade with the bank and at harbours, not with each other.',
   'computer.differs3':
     'There is no turn timer, and the game waits for you. Leave whenever you like and go on later.',
@@ -459,6 +557,9 @@ export const helpEn = {
   // What this game uses
   'now.target': '{n} points to win',
   'now.pieces': '{roads} roads, {settlements} settlements and {cities} cities for each player',
+  'now.ships': '{n} ships for each player',
+  'now.seasOff': 'Seas is not used in this game',
+  'now.seasTwo': 'This is a game of Seas, with the rules of the chapter "{seasTwo}"',
   'now.bank': '{n} cards of each resource in the bank',
   'now.deck': '{n} development cards',
   'now.safe': '{n} cards are safe on a 7',

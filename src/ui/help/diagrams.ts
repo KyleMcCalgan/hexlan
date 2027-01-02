@@ -11,6 +11,10 @@ export interface Position {
   hexes: Record<string, readonly [Terrain, number | null]>;
   roads?: Record<string, SeatNumber>;
   buildings?: Record<string, readonly [SeatNumber, 'settlement' | 'city']>;
+  /** Tiles of water, with ships on their edges and the pirate. */
+  sea?: readonly string[];
+  ships?: Record<string, SeatNumber>;
+  pirate?: string;
   harbours?: Harbours;
   robber?: string;
   /** Corners and edges with a tick or a cross. */
@@ -40,6 +44,12 @@ const SEVEN = {
   'h-1,1': ['fields', 5],
   'h0,1': ['forest', 10],
 } satisfies Position['hexes'];
+
+/** A strait between the big island and a small one with gold. */
+const STRAIT = {
+  hexes: { 'h0,0': ['forest', 9], 'h-1,1': ['pasture', 4], 'h2,0': ['gold', 5] },
+  sea: ['h1,0', 'h0,1', 'h1,1'],
+} satisfies Pick<Position, 'hexes' | 'sea'>;
 
 const CHAIN = ['e0,0NE', 'e0,0E', 'e0,0SE', 'e-1,1NE', 'e-1,0E'] as const;
 const LONG = {
@@ -105,5 +115,20 @@ export const POSITIONS = {
     },
     buildings: { 'v0,0N': [2, 'settlement'], 'v0,0S': [3, 'city'] },
     robber: 'h0,0',
+  },
+  ships: {
+    ...STRAIT,
+    buildings: { 'v0,1N': [1, 'settlement'] },
+    ships: { 'e0,1NE': 1, 'e1,0SE': 1 },
+    yes: ['e1,0E', 'e1,1NE'],
+    no: ['e-1,1NE'],
+  },
+  pirate: {
+    ...STRAIT,
+    buildings: { 'v0,1N': [2, 'settlement'] },
+    ships: { 'e0,1NE': 2, 'e1,0SE': 2 },
+    pirate: 'h1,0',
+    no: ['e1,0E'],
+    yes: ['e1,1NE'],
   },
 } satisfies Record<string, Position>;

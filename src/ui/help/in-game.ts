@@ -1,5 +1,5 @@
 import type { GameConfig } from '@/engine';
-import { baseBankRate } from '@/session';
+import { baseBankRate, isDuel } from '@/session';
 import type { ChapterId } from './chapters';
 import { h } from './text';
 
@@ -13,7 +13,12 @@ export function inYourGame(chapter: ChapterId, config: GameConfig): string[] {
   const safe = h('now.safe', { n: config.discardLimit });
   const road = h('now.roadMin', { n: config.longestRoadMin });
   const army = h('now.armyMin', { n: config.largestArmyMin });
-  const pieces = h('now.pieces', supplies);
+  const { seas } = config;
+  const pieces = [
+    h('now.pieces', supplies),
+    ...(seas === undefined ? [] : [h('now.ships', { n: seas.ships })]),
+  ];
+  const seasTwo = h('now.seasTwo', { seasTwo: h('seasTwo.title') });
   const deck = h('now.deck', { n: supplies.deck });
   const bank = h('now.bank', { n: supplies.bank });
   const timer = config.turnTimer
@@ -30,7 +35,7 @@ export function inYourGame(chapter: ChapterId, config: GameConfig): string[] {
     case 'quick':
       return [target, safe];
     case 'goal':
-      return [target, pieces, bank, deck];
+      return [target, ...pieces, bank, deck];
     case 'setup':
       return [h(config.startingMode === 'fixedHand' ? 'now.fixed' : 'now.standard')];
     case 'turn':
@@ -38,7 +43,7 @@ export function inYourGame(chapter: ChapterId, config: GameConfig): string[] {
     case 'production':
       return [bank];
     case 'building':
-      return [pieces];
+      return pieces;
     case 'road':
       return [road];
     case 'trade':
@@ -51,7 +56,16 @@ export function inYourGame(chapter: ChapterId, config: GameConfig): string[] {
       return [army];
     case 'winning':
       return [target];
+    case 'seas':
+      return [seas === undefined ? h('now.seasOff') : target];
+    case 'ships':
+      return seas === undefined ? [h('now.seasOff')] : [h('now.ships', { n: seas.ships }), road];
+    case 'pirate':
+      return seas === undefined ? [h('now.seasOff')] : [safe, robber];
+    case 'seasTwo':
+      return isDuel({ config }) ? [target, safe] : [];
     case 'two':
+      if (isDuel({ config })) return [seasTwo];
       return config.playerCount === 2 ? [target, safe, timer, ...trade] : [];
     case 'options':
       return [target, safe, timer, ...trade, road, army, robber];

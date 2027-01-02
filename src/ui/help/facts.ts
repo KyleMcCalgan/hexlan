@@ -6,9 +6,13 @@ import {
   DEFAULT_SUPPLIES,
   STANDARD_HEXES,
   DAILY_POINTS,
+  SCENARIOS,
+  START_TOKENS,
+  ALL_TOKENS,
   baseBankRate,
   maxVictoryTarget,
   presetConfig,
+  seasConfig,
 } from '@/session';
 
 /**
@@ -17,6 +21,8 @@ import {
  */
 export const STANDARD: GameConfig = presetConfig('standard', 4);
 export const TWO: GameConfig = presetConfig('twoPlayer', 2);
+
+export const SEAS: GameConfig = seasConfig('shores', 4);
 
 export const DECK: Record<DevCardType, number> = {
   knight: 14,
@@ -44,6 +50,14 @@ export const FACTS = {
   dailyPoints: DAILY_POINTS,
   targetMax: maxVictoryTarget(DEFAULT_SUPPLIES),
   targetTop: CONFIG_RANGES.victoryTarget.max,
+  targetSeas: SEAS.victoryTarget,
+  islandBonus: SCENARIOS.shores.islandBonus,
+  ships: SEAS.seas?.ships ?? 0,
+  tokensStart: START_TOKENS,
+  tokensAll: ALL_TOKENS,
+  tokensDesert: 2,
+  tokensCoast: 1,
+  tokensKnight: 2,
   safe: STANDARD.discardLimit,
   safeTwo: TWO.discardLimit,
   roadMin: STANDARD.longestRoadMin,
