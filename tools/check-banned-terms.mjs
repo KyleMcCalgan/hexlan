@@ -19,7 +19,11 @@ const SKIP_DIRS = new Set([
   // Builds for the browser tests, and what the relay's tool writes: both name this folder's path.
   '.e2e',
   '.wrangler',
+  // Local reference material, ignored by git.
+  'references',
 ]);
+// Skipped by their path from the root: other sessions' worktrees, ignored by git.
+const SKIP_PATHS = new Set(['.claude/worktrees']);
 const SKIP_FILES = new Set(['package-lock.json']);
 const TEXT_EXT = new Set([
   '.md',
@@ -53,7 +57,8 @@ function walk(dir, out) {
   for (const name of readdirSync(dir)) {
     const full = join(dir, name);
     if (statSync(full).isDirectory()) {
-      if (!SKIP_DIRS.has(name)) walk(full, out);
+      const rel = relative(ROOT, full).split('\\').join('/');
+      if (!SKIP_DIRS.has(name) && !SKIP_PATHS.has(rel)) walk(full, out);
     } else if (!SKIP_FILES.has(name)) {
       out.push(full);
     }

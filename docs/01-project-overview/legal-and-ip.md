@@ -37,7 +37,7 @@ Names, art, text, icons, store metadata, repo contents, third-party licences. No
 The repository is public (Q-11), so the reference game's real name, and any earlier title it was sold under, must not appear in any file, filename, URL, commit message or issue. In every doc, code comment and message the reference game is called **"voldemort"**. Owner and agents know what it means; a casual reader does not learn it from the repo.
 
 - Never write the real name. Do not put it in a link slug either; describe the source instead (see the Techdirt entry in [evidence-log](../00-review/evidence-log.md)).
-- The banned-terms check (P1-M1-T5) must not contain the banned words in plain text, or the repository would contain them. It stores **SHA-256 hashes of the lower-case banned words** and hashes each word it scans.
+- The banned-terms check (P1-M1-T5) must not contain the banned words in plain text, or the repository would contain them. It stores **SHA-256 hashes of the lower-case banned words** and hashes each word it scans. It also knows the names of the reference game's expansions, including a name of several words however its words are joined (spaces, hyphens, "&", "and", camel case); a name split over two lines is not found.
 - This lowers discoverability only. It does not change the IP analysis above and is not a defence against a claim.
 ## Release checklist
 
