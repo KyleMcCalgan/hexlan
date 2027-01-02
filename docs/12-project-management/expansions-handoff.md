@@ -25,7 +25,7 @@ No agent is running. The branch `trial-seas` is a throwaway merge and can be del
 
 - Ships behind a city are partly hidden, ships and the pirate crowd harbour signs, and a neutral colour can be close to a grey that a player chose.
 - Not checked: any phone; WebKit for the flows of Seas; a game of Seas with several real devices.
-- The chunk of the 3D board is at its budget: whatever comes next there has to make room first. The first download has about 19 KB left ([performance-budgets](../09-testing-and-quality/performance-budgets.md)); nothing in CI checks it.
+- **Size is no longer a concern** (D-134): the limits were raised well above what Seas and Castles need ([performance-budgets](../09-testing-and-quality/performance-budgets.md)). Nothing in CI checks them.
 
 ## After that
 

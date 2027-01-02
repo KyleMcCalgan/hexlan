@@ -30,7 +30,9 @@ With emotes (D-117, 2026-12-27, `build:web`): first-load JS 248.0 KB gzip of 250
 
 With the hidden game (D-123, 2026-12-28, `build:web`): first-load JS 246.7 KB gzip of 250 (246.3 before), CSS 26 KB of 30, precache 4,055 KiB of 10,240, no new sounds. Only the dice of the home screen load first; the game is a chunk of 11 KB with 1 KB of CSS, fetched with the first roll. In Chromium with a graphics card and a processor slowed down four times it drew 60 pictures a second. In WebKit on a computer without one it drew about 20; nothing is measured on a phone.
 
-With Seas (step 7.2, 2027-01-02, `build:web`): **first-load JS 231 KB gzip of 250**, CSS 28 KB of 30, 3D board 200 KB of 200 (full), precache 4,284 KiB of 10,240. Before the change it was 281 KB with Seas, and the live 0.13.0 already had 264: over budget, which nobody had noticed because nothing checks it. The game screen (`src/ui/screens/game-page.tsx`, about 50 KB) is now fetched apart: when the Play window, the lobby or the join screen opens, or when there is a game to go on with. So it is there before the board is needed, and it is stored for offline use like the rest.
+With Seas (step 7.2, 2027-01-02, `build:web`): **first-load JS 231 KB gzip of 250**, CSS 28 KB of 30, 3D board 200 KB of 200 (full), precache 4,296 KiB of 10,240. Before the change it was 281 KB with Seas, and the live 0.13.0 already had 264: over budget, which nobody had noticed because nothing checks it. The game screen (`src/ui/screens/game-page.tsx`, about 50 KB) is now fetched apart: when the Play window, the lobby or the join screen opens, or when there is a game to go on with. So it is there before the board is needed, and it is stored for offline use like the rest.
+
+**Size limits raised on 2027-01-02 (D-134):** the owner does not mind an app that is some 5 MB bigger. The limits "of 250", "of 200" and so on above are the old ones. Size should no longer shape a feature; the new limits only catch a mistake, such as a library pulled in twice. Screens that are opened rarely are still best fetched on demand, because what loads first decides how fast the very first visit is.
 
 ## Budgets
 
@@ -38,13 +40,13 @@ With Seas (step 7.2, 2027-01-02, `build:web`): **first-load JS 231 KB gzip of 25
 
 | Metric | Budget | Notes |
 |---|---|---|
-| JS (gzip), initial route | ≤ 250 KB | React, state, engine, UI; split the QR decoder and rarely used screens |
-| 3D board chunk (gzip, lazy) | ≤ 200 KB | three.js and our renderer; loaded when a game starts, precached |
-| 3D models | ≤ 300 KB total | Separate files, precached |
+| JS (gzip), initial route | ≤ 500 KB (250 until D-134) | React, state, engine, UI; split the QR decoder and rarely used screens |
+| 3D board chunk (gzip, lazy) | ≤ 400 KB (200 until D-134) | three.js and our renderer; loaded when a game starts, precached |
+| 3D models | ≤ 1 MB total | Separate files, precached |
 | QR decoder WASM | ≤ 450 KB (lazy, cached) | Loaded when pairing starts; precached |
-| CSS (gzip) | ≤ 30 KB | |
+| CSS (gzip) | ≤ 60 KB | |
 | Fonts | ≤ 150 KB total (subsetted, woff2) | |
-| Total precache | ≤ 10 MB (10,240 KiB) | Was 3 MB until D-102. Includes icons, sounds (≤ 170 KB, D-119), flat board pictures (≤ 150 KB), help images; not the 512 px icons |
+| Total precache | ≤ 15 MB (15,360 KiB) | Was 3 MB until D-102 and 10 MB until D-134. Includes icons, sounds (≤ 1 MB), flat board pictures (≤ 1 MB), help images; not the 512 px icons |
 | APK size | ≤ 20 MB | |
 | Cold start to interactive (installed, mid-range Android) | ≤ 2.5 s | |
 | Cold start (older iPhone) | ≤ 3.5 s | |
