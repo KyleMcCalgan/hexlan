@@ -16,6 +16,9 @@ export type { EmoteKey } from './emotes-en';
 // And for the hidden game (D-123).
 export { flightEn } from './flight-en';
 export type { FlightKey } from './flight-en';
+// And for the Seas rules.
+export { seasEn } from './seas-en';
+export type { SeasKey } from './seas-en';
 // And for the pages of the summary after a game.
 export { summaryEn } from './summary-en';
 export type { SummaryKey } from './summary-en';

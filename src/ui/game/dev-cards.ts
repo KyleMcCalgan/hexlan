@@ -91,7 +91,10 @@ export function plentyTake(
 /** What a card does, with the numbers of this moment where they matter. */
 export function ruleText(type: DevCardType, view: GameView): string {
   if (type !== 'road_building') return t(`dev.rule.${type}`);
-  const left = view.forSeat === 'public' ? 2 : (view.seats[view.forSeat]?.remaining.roads ?? 2);
+  const mine = view.forSeat === 'public' ? undefined : view.seats[view.forSeat]?.remaining;
+  const ships = mine?.ships ?? 0;
+  const left = (mine?.roads ?? 2) + ships;
+  if (left > 1 && view.config.seas !== undefined) return t('dev.rule.ways');
   if (left === 0) return t('dev.rule.noRoads');
   return t(left === 1 ? 'dev.rule.oneRoad' : 'dev.rule.road_building');
 }

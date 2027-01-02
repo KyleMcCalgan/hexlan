@@ -11,9 +11,11 @@ const JUST_NOW_MS = 50;
 /** Whether the game is waiting for the player of this phone (PF-03). */
 export function isWaitedFor(
   phase: TurnPhase,
-  hints: Pick<GameHints, 'myTurn' | 'discardOwed'>,
+  hints: Pick<GameHints, 'myTurn' | 'discardOwed'> & Partial<Pick<GameHints, 'questions'>>,
 ): boolean {
   if (phase === 'GAME_OVER') return false;
+  // Gold is chosen by everybody who has some, whosever turn it is.
+  if (phase === 'DECIDE') return (hints.questions?.length ?? 0) > 0;
   // After a 7 it is whoever still owes cards, whosever turn it is.
   return phase === 'DISCARD' ? hints.discardOwed > 0 : hints.myTurn;
 }

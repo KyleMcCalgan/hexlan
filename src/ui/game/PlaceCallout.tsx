@@ -15,12 +15,14 @@ interface PlaceCalloutProps {
   about?: { title: string; detail: string } | undefined;
   /** Shown above the buttons when the piece has to be paid for. */
   cost: Partial<Record<Resource, number>> | null;
+  /** In place of the tick: buttons for what has to be chosen first, such as road or ship. */
+  either?: ReactNode;
   onConfirm: () => void;
   onCancel: () => void;
 }
 
 /** The question itself: what it does, what it costs, a tick and a cross. */
-function AskCard({ label, about, cost, onConfirm, onCancel }: PlaceCalloutProps) {
+function AskCard({ label, about, cost, either, onConfirm, onCancel }: PlaceCalloutProps) {
   return (
     <div role="group" aria-label={label} className="callout ui-scale" data-testid="callout">
       {about === undefined ? null : (
@@ -29,7 +31,7 @@ function AskCard({ label, about, cost, onConfirm, onCancel }: PlaceCalloutProps)
           <p className="text-sm">{about.detail}</p>
         </div>
       )}
-      {cost === null ? null : (
+      {cost === null || either !== undefined ? null : (
         <>
           <p className="text-center text-base font-extrabold">{label}</p>
           <p className="flex justify-center gap-2.5 text-sm font-extrabold">
@@ -44,9 +46,11 @@ function AskCard({ label, about, cost, onConfirm, onCancel }: PlaceCalloutProps)
         </>
       )}
       <div className="flex justify-center gap-2">
-        <Button variant="confirm" className="w-16" aria-label={label} onClick={onConfirm}>
-          <Art name="check" size={26} />
-        </Button>
+        {either ?? (
+          <Button variant="confirm" className="w-16" aria-label={label} onClick={onConfirm}>
+            <Art name="check" size={26} />
+          </Button>
+        )}
         <Button variant="danger" className="w-16" aria-label={t('place.cancel')} onClick={onCancel}>
           <Art name="cross" size={24} />
         </Button>

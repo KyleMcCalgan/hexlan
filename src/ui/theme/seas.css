@@ -1,0 +1,289 @@
+/* Seas: choosing it, and what its rules add to the game screen. Loaded together with them. */
+@layer components {
+  .game-choice {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .game-card {
+    flex-direction: row;
+    gap: 8px;
+    min-height: 62px;
+    padding: 6px 8px;
+    text-align: left;
+  }
+  .game-card > .thumb {
+    width: 64px;
+  }
+  .game-card .opponent-name {
+    font-size: var(--text-lg);
+    line-height: 1.15;
+  }
+  .game-about {
+    display: none;
+    font-size: var(--text-sm);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  @media (min-width: 560px) {
+    .game-about {
+      display: block;
+    }
+  }
+  .thumb-away {
+    fill: var(--color-gold-500);
+    stroke: var(--color-gold-700);
+    stroke-width: 1px;
+  }
+  .scenario {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    text-align: left;
+  }
+  .scenario[aria-current] {
+    border-color: var(--color-gold-700);
+    background: linear-gradient(var(--color-cream-50), var(--color-gold-300));
+  }
+  .scenario-map {
+    width: 128px;
+    flex: none;
+  }
+  .scenario-text {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .scenario-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 8px;
+  }
+  .seas-opponent {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+  }
+  .seas-step .scenario-players {
+    display: none;
+  }
+  .seas-step {
+    display: grid;
+    gap: 8px;
+  }
+  @media (orientation: landscape) and (max-height: 540px) {
+    .seas-step {
+      grid-template-columns: minmax(0, 1fr) 128px;
+    }
+    .seas-step .seas-opponent {
+      flex-direction: column;
+      justify-content: center;
+      gap: 0;
+      padding: 4px 6px;
+      text-align: center;
+    }
+    .seas-step .seas-opponent .text-sm {
+      font-size: var(--text-xs);
+    }
+    .seas-step .scenario-map {
+      width: 104px;
+    }
+  }
+  @media (max-width: 380px) {
+    .game-card > .thumb {
+      width: 52px;
+    }
+    .scenario-map {
+      width: 104px;
+    }
+  }
+
+  /* The scoreboard upright, with a column for islands */
+  @media (orientation: portrait) and (max-width: 599px) {
+    .upright .score-table[data-columns='5'] tr {
+      grid-template-columns: minmax(0, 1.4fr) repeat(5, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 380px) {
+    .score-table[data-columns='5'] thead th {
+      font-size: 10px;
+    }
+  }
+
+  /* Trade tokens */
+  .token-rim {
+    fill: var(--color-pine-900);
+  }
+  .token-face {
+    fill: var(--color-pine-500);
+    stroke: var(--color-gold-500);
+    stroke-width: 3px;
+  }
+  .token-ring {
+    fill: var(--color-pine-600);
+  }
+  .token-mark {
+    fill: var(--color-cream-50);
+  }
+  .token-dot {
+    width: 13px;
+    height: 13px;
+    margin-right: 1px;
+    border: 2px solid var(--color-gold-700);
+    border-radius: 50%;
+    background: var(--color-pine-500);
+  }
+  .up-players[data-n='1']:has(.token-dot) .up-gap {
+    width: 164px;
+  }
+  .up-players[data-n='1'] .quick-stats:has(.token-dot) {
+    width: 160px;
+    padding: 0 5px;
+  }
+  .token-button {
+    position: relative;
+    height: 40px;
+    gap: 3px;
+    padding: 0 9px 0 5px;
+  }
+  .token-button::after {
+    position: absolute;
+    inset: -6px;
+    content: '';
+  }
+  .upright .token-button {
+    position: absolute;
+    z-index: 1;
+    bottom: calc(var(--foot) + 12px);
+    left: var(--safe-l);
+    pointer-events: auto;
+  }
+  .upright:has(.emote-spot) .token-button {
+    left: calc(var(--safe-l) + 58px);
+  }
+  .token-seats {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+  .token-seats > .chip {
+    padding-block: 3px;
+  }
+  .token-action {
+    display: flex;
+    width: 100%;
+    min-height: 62px;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    text-align: left;
+  }
+  .token-action:active:not([aria-disabled]) {
+    background: var(--color-gold-300);
+  }
+  .token-action[aria-disabled] > svg,
+  .token-action[aria-disabled] > .token-price {
+    opacity: 0.45;
+  }
+  .token-price {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+    font-size: var(--text-lg);
+    font-weight: 900;
+  }
+  .token-price[data-gain='true'] {
+    color: var(--color-leaf-500);
+  }
+
+  /* Road or ship, in place of the tick */
+  .btn.choice {
+    min-width: 84px;
+    gap: 4px;
+    padding: 2px 10px 2px 6px;
+  }
+  .choice-cost {
+    display: flex;
+    justify-content: center;
+  }
+  .choice-owner {
+    padding-inline: 10px;
+    font-family: var(--font-body);
+  }
+  .up-ask .choice {
+    height: 54px;
+    flex: 1;
+  }
+  .up-ask:has(.choice) > span {
+    flex: none;
+  }
+
+  /* A hint with a button: a ship in the hand, the pirate off the map */
+  .seas-prompt {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    pointer-events: auto;
+  }
+  .up-actions > .seas-prompt {
+    width: 100%;
+    justify-content: center;
+  }
+  .seas-prompt > .up-hint {
+    margin: 0;
+  }
+  .seas-prompt > .btn {
+    flex: none;
+  }
+  .pirate-off {
+    padding: 4px 12px 4px 8px;
+    font-size: var(--text-sm);
+  }
+  .pirate-off > svg {
+    border-radius: 50%;
+    background: var(--color-cream-50);
+  }
+  .seas-tip {
+    max-width: 280px;
+    text-wrap: balance;
+  }
+
+  .neutral-badge {
+    display: inline-flex;
+    width: 16px;
+    height: 16px;
+    flex: none;
+    align-items: center;
+    justify-content: space-evenly;
+    border: 2px solid var(--color-ink-900);
+    border-radius: 4px;
+    background: var(--color-slate-300);
+  }
+  .neutral-badge::before,
+  .neutral-badge[data-n='2']::after {
+    width: 2px;
+    height: 100%;
+    background: var(--color-ink-900);
+    content: '';
+  }
+
+  /* What the bank has, under each kind */
+  .bank-left {
+    margin-top: 3px;
+    justify-items: center;
+  }
+  .bank-left > .chip {
+    padding: 0 8px;
+    font-size: var(--text-xs);
+  }
+}

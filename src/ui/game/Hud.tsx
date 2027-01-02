@@ -27,6 +27,8 @@ export function TurnRibbon({
   const { lastRoll, phase, setupStep } = view.turn;
   const waiting = phase === 'PRE_ROLL' || rolling;
   const roll = waiting ? null : lastRoll;
+  // With the published rules for two a turn has two rolls: the first stays in sight until the second.
+  const first = waiting && !rolling ? view.turn.firstRoll : undefined;
   return (
     <div className="turn-ribbon" data-board-avoid="" data-testid="turn-ribbon">
       {phase === 'SETUP' ? null : (
@@ -34,6 +36,11 @@ export function TurnRibbon({
           key={roll === null ? 'open' : 'rolled'}
           className={`flex shrink-0 items-center gap-1 ${justRolled ? 'pop' : ''}`}
         >
+          {first === undefined ? null : (
+            <span className="count" data-testid="first-roll">
+              {first[0] + first[1]}
+            </span>
+          )}
           <Die value={roll?.[0] ?? null} size={34} turn={-6} />
           <Die value={roll?.[1] ?? null} size={34} turn={6} />
           {roll === null ? null : (
@@ -121,6 +128,13 @@ export function QuickStats({
           <span aria-hidden="true">{n}</span>
         </li>
       ))}
+      {own || seat.tokens === undefined ? null : (
+        <li>
+          <i className="token-dot" />
+          <span className="sr-only">{t('players.tokens', { n: seat.tokens })}</span>
+          <span aria-hidden="true">{seat.tokens}</span>
+        </li>
+      )}
     </ul>
   );
 }

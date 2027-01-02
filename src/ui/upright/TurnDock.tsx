@@ -19,6 +19,8 @@ export interface TurnDockProps {
   notNow: string | undefined;
   /** What stands in for the buttons: the question about a piece, or the way back to the results. */
   instead: ReactNode;
+  /** Instead of the hint what to tap now: a hint of its own, with a button. */
+  prompt?: ReactNode;
   /** Something above the dice, such as who still has to discard. */
   extra: ReactNode;
   /** How many players have accepted the offer that is out; null without an offer. */
@@ -58,6 +60,7 @@ function Actions(props: TurnDockProps) {
   const { view, hints, rolling, notNow, accepted, instead, onUnavailable } = props;
   const { phase } = view.turn;
   if (instead !== null) return instead;
+  if (props.prompt != null) return props.prompt;
   const noCard = whyNot(view, hints, 'devCard');
   if (hints.myTurn && phase === 'SETUP')
     return <p className="bubble up-hint">{t('upright.tapSpot')}</p>;

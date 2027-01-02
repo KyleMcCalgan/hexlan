@@ -145,9 +145,12 @@ const EVERY: Record<GameEvent['type'], [GameEvent, string[]]> = {
   ],
   SHIP_MOVED: [
     { type: 'SHIP_MOVED', version: v, seat: 's1', from: 'e0,0E', to: 'e1,0E' },
-    ['s1 ship arrow'],
+    ['s1 ship moved'],
   ],
-  PIRATE_MOVED: [{ type: 'PIRATE_MOVED', version: v, seat: 's1', hex: null }, ['s1 pirate arrow']],
+  PIRATE_MOVED: [
+    { type: 'PIRATE_MOVED', version: v, seat: 's1', hex: null },
+    ['s1 pirate off the map'],
+  ],
   GOLD_FOUND: [{ type: 'GOLD_FOUND', version: v, owed: { s1: 2 } }, []],
   GOLD_CHOSEN: [
     { type: 'GOLD_CHOSEN', version: v, seat: 's1', cards: { ore: 2 } },
@@ -163,11 +166,11 @@ const EVERY: Record<GameEvent['type'], [GameEvent, string[]]> = {
   ],
   TOKENS_GAINED: [
     { type: 'TOKENS_GAINED', version: v, seat: 's1', count: 2, from: 'settlement' },
-    ['s1 +2 token'],
+    ['s1 +2 tokens'],
   ],
   TOKENS_SPENT: [
     { type: 'TOKENS_SPENT', version: v, seat: 's1', count: 1, on: 'trade' },
-    ['s1 -1 token'],
+    ['s1 −1 token'],
   ],
   CARDS_MOVED: [
     { type: 'CARDS_MOVED', version: v, from: 's1', to: 's0', count: 2 },
@@ -175,9 +178,9 @@ const EVERY: Record<GameEvent['type'], [GameEvent, string[]]> = {
   ],
   ROBBER_SENT_HOME: [
     { type: 'ROBBER_SENT_HOME', version: v, seat: 's1', hex: null },
-    ['s1 robber arrow'],
+    ['s1 robber arrow off the map'],
   ],
-  KNIGHT_RETIRED: [{ type: 'KNIGHT_RETIRED', version: v, seat: 's1' }, ['s1 card:knight arrow']],
+  KNIGHT_RETIRED: [{ type: 'KNIGHT_RETIRED', version: v, seat: 's1' }, ['s1 Gave up card:knight']],
 };
 
 function partText(p: LogPart): string {

@@ -120,15 +120,16 @@ export function boughtBy(
   return [...groups.values()].sort((a, b) => order.indexOf(a.fate) - order.indexOf(b.fate));
 }
 
-export type PointSource = 'settlements' | 'cities' | 'road' | 'army' | 'cards';
+export type PointSource = 'settlements' | 'cities' | 'islands' | 'road' | 'army' | 'cards';
 
 /** What a player's points are made of, in points. What gave none is left out. */
 export function pointSources(s: SeatStats | undefined): { from: PointSource; points: number }[] {
   if (s === undefined) return [];
-  const { settlements, cities, longestRoad, largestArmy, hiddenCards } = s.points;
+  const { settlements, cities, longestRoad, largestArmy, hiddenCards, bonus = 0 } = s.points;
   const all: { from: PointSource; points: number }[] = [
     { from: 'settlements', points: settlements },
     { from: 'cities', points: 2 * cities },
+    { from: 'islands', points: bonus },
     { from: 'road', points: longestRoad ? 2 : 0 },
     { from: 'army', points: largestArmy ? 2 : 0 },
     { from: 'cards', points: hiddenCards },

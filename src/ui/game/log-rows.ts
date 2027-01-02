@@ -82,6 +82,8 @@ function landGroup({
   return token === null ? together(what) : together(what, { kind: 'token', token });
 }
 
+const tokensText = (n: number) => `${String(n)} ${t(n === 1 ? 'log.token' : 'log.tokens')}`;
+
 type Draft = Pick<LogRow, 'lead' | 'parts'> & { muted?: boolean; text?: string };
 
 /** The rows of one event; none for events that only repeat a heading or say nothing new. */
@@ -219,9 +221,9 @@ function drafts(e: GameEvent, view: GameView): Draft[] {
         : row(e.to, art('laurel'), award, word(String(e.size)));
     }
     case 'SHIP_MOVED':
-      return row(e.seat, art('ship'), art('arrow'));
+      return row(e.seat, art('ship'), word(t('log.moved')));
     case 'PIRATE_MOVED':
-      return row(e.seat, art('pirate'), art('arrow'));
+      return row(e.seat, art('pirate'), word(t(e.hex === null ? 'log.offMap' : 'log.moved')));
     case 'GOLD_FOUND':
       return [];
     case 'GOLD_CHOSEN':
@@ -231,9 +233,9 @@ function drafts(e: GameEvent, view: GameView): Draft[] {
     case 'NEUTRAL_PLACED':
       return quiet(e.seat, seatPart(e.owner), art(e.piece));
     case 'TOKENS_GAINED':
-      return row(e.seat, word(`+${e.count} ${t('log.token')}`));
+      return row(e.seat, word(`+${tokensText(e.count)}`));
     case 'TOKENS_SPENT':
-      return row(e.seat, word(`-${e.count} ${t('log.token')}`));
+      return row(e.seat, word(`−${tokensText(e.count)}`));
     case 'CARDS_MOVED':
       return row(
         e.from,
@@ -246,10 +248,10 @@ function drafts(e: GameEvent, view: GameView): Draft[] {
         e.seat,
         art('robber'),
         art('arrow'),
-        ...(e.hex === null ? [] : tileParts(view, e.hex)),
+        ...(e.hex === null ? [word(t('log.offMap'))] : tileParts(view, e.hex)),
       );
     case 'KNIGHT_RETIRED':
-      return row(e.seat, { kind: 'devcard', card: 'knight' }, art('arrow'));
+      return row(e.seat, word(t('log.gaveUp')), { kind: 'devcard', card: 'knight' });
     case 'GAME_WON': {
       const score = e.scores[e.winner];
       return row(

@@ -1,5 +1,5 @@
 import type { GameConfig, PresetId } from '@/engine';
-import { PRESET_IDS, withPreset } from '@/session';
+import { PRESET_IDS, seasConfig, withPreset } from '@/session';
 
 // What the host has changed in the rules, without React. A map and the supplies belong to the board and not to the
 // game style (D-084), so they never count.
@@ -61,9 +61,12 @@ const RULE_IDS = Object.keys(RULES) as RuleId[];
 const hand = (h: NonNullable<GameConfig['fixedHand']>): string =>
   [h.brick, h.lumber, h.wool, h.grain, h.ore].join();
 
-/** What a game style sets; against the computer (`alone`) without trading between players and without the timer. */
+/** What a game style sets, or with Seas the scenario; against the computer (`alone`) without trading between players and without the timer. */
 export function normalRules(config: GameConfig, style: PresetId, alone = false): GameConfig {
-  const normal = withPreset(config, style);
+  const normal =
+    config.seas === undefined
+      ? withPreset(config, style)
+      : seasConfig(config.seas.scenario, config.playerCount, config);
   return alone ? { ...normal, tradeMode: 'bankOnly', turnTimer: false } : normal;
 }
 
