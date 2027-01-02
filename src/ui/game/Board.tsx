@@ -1,11 +1,22 @@
 import type { KeyboardEvent, MouseEvent } from 'react';
-import type { GameView } from '@/engine';
+import type { SeatId } from '@/engine';
 import { t } from '@/i18n';
+import type { BoardProps } from '../board/board-props';
 import { HarbourSign } from '../board/HarbourSign';
 import { NumberToken } from '../board/NumberToken';
-import { CityShape, HouseShape, RoadShape } from '../board/PieceShapes';
-import { HARBOUR_BOX, ROBBER_BOX, TERRAIN_BOX, type PictureBox } from '../board/picture-boxes';
-import { harbourPicture, robberPicture, terrainPicture } from '../board/pictures';
+import { ownerLook } from '../board/owner-look';
+import { CityShape, HouseShape, RoadShape, ShipShape, type Look } from '../board/PieceShapes';
+import {
+  HARBOUR_BOX,
+  PIRATE_BOX,
+  ROBBER_BOX,
+  TERRAIN_BOX,
+  type PictureBox,
+} from '../board/picture-boxes';
+import { harbourPicture, piratePicture, robberPicture, terrainPicture } from '../board/pictures';
+import { besideSigns, robberAt, seaOf, shipEnds, useNewShips } from '../board/sea';
+import { SeaSpaces } from '../board/SeaSpaces';
+import { usePaints } from '../board/seat-paints';
 import { toPoints, type Point } from '../board/geometry';
 import {
   HEX_SIZE,
@@ -17,33 +28,25 @@ import {
   vertexPoint,
 } from './board-geometry';
 import { boxOf, harbourSpots, outline, turn, unturn } from './flat-geometry';
-import { colourIndex, harbourName, harbourRate } from './format';
-import { LitHex, type LitTile } from './LitHex';
+import { harbourName, harbourRate } from './format';
+import { LitHex } from './LitHex';
 import { CoastLight } from './SevenAlarm';
 import { roadMeant } from './road-tap';
-import { FlatRoute } from './RouteGlow';
-import { nearestSpot, tileAt, type Target } from './targets';
+import { FlatRoute, shipBends } from './RouteGlow';
+import {
+  nearestSpot,
+  sameSpot,
+  tileAt,
+  type ClassicPiece,
+  type Target,
+  type TargetPiece,
+} from './targets';
 import { FlatDim, payingTiles } from './TileDim';
 import { useFound, useMoved, usePlaced } from './use-placed';
 
-interface BoardProps {
-  view: GameView;
-  targets: readonly Target[];
-  /** The spot whose piece is shown as a preview. */
-  chosen: Target | null;
-  /** The tile over which another player holds the robber (D-130). */
-  held?: string | null;
-  /** Tiles to outline. */
-  lit: readonly LitTile[];
-  /** A 7 has been rolled: light runs around the island. */
-  alarm: boolean;
+interface Props<P extends TargetPiece> extends BoardProps<P> {
   /** Shown a quarter turned, for a long map on an upright screen. */
   turned?: boolean;
-  /** The spot that was tapped, or else the tile. Both are null for a tap on the sea. */
-  onPick: (target: Target | null, tile: string | null) => void;
-  /** The route to light up, and what a tap on a road piece does. Left out where roads cannot be asked about. */
-  route?: readonly string[];
-  onRoad?: (edge: string) => void;
 }
 
 /** A tap this close to a spot is meant for it, in CSS pixels. */
@@ -53,13 +56,13 @@ const PUFFS = 11;
 const ROBBER_BACK = HEX_SIZE * 0.2;
 
 /** What a tap beside the spots themselves is about: a spot, a road piece, or neither. */
-function meantBy(
+function meantBy<P extends TargetPiece>(
   e: MouseEvent<SVGSVGElement>,
-  targets: readonly Target[],
+  targets: readonly Target<P>[],
   roads: readonly string[],
   tile: string | null,
   turned: boolean,
-): { spot: Target | null; road: string | null } {
+): { spot: Target<P> | null; road: string | null } {
   const screen = e.currentTarget.getScreenCTM();
   if (screen === null) return { spot: null, road: null };
   const drawn = new DOMPoint(e.clientX, e.clientY).matrixTransform(screen.inverse());
@@ -85,6 +88,9 @@ function Dust({ x, y }: Point) {
   );
 }
 
+const middle = ([a, b]: [Point, Point]): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+const add = (a: Point, b: Point): Point => ({ x: a.x + b.x, y: a.y + b.y });
+
 /** A picture taken from the 3D models, around the point of the drawing it belongs to. */
 function Picture({ href, at, box }: { href: string; at: Point; box: PictureBox }) {
   return (
@@ -99,45 +105,75 @@ function Picture({ href, at, box }: { href: string; at: Point; box: PictureBox }
   );
 }
 
+/** The pirate, on its space of the sea. It is lifted and put down like the robber. */
+function Pirate({ hex, at, held, fell }: { hex: string; at: Point; held: boolean; fell: boolean }) {
+  return (
+    <g data-testid="pirate" data-pirate={hex} data-held={held} pointerEvents="none">
+      {fell ? <Dust {...at} /> : null}
+      {held ? <ellipse cx={at.x} cy={at.y} rx="19" ry="8" fillOpacity="0.25" /> : null}
+      <g className={held ? 'robber-held' : fell ? 'plop' : undefined}>
+        <Picture href={piratePicture()} at={at} box={PIRATE_BOX} />
+      </g>
+    </g>
+  );
+}
+
 /** The flat board: used when the 3D one cannot be drawn, or when the player prefers it. */
-export function Board({
+export function Board<P extends TargetPiece = ClassicPiece>({
   view,
   targets,
   chosen,
   held = null,
+  heldPirate = null,
+  carried = null,
   lit,
   alarm,
   turned = false,
   onPick,
   route = [],
   onRoad,
-}: BoardProps) {
+}: Props<P>) {
+  const paints = usePaints();
   const placed = usePlaced(view.pieces);
+  const launched = useNewShips(view.pieces.ships);
   const hexIds = Object.keys(view.board.hexes).sort();
   const land = new Set(hexIds);
   const harbourEdges = view.board.harbours.map((h) => h.edge);
-  const box = boxOf(outline(hexIds, harbourEdges, turned));
-  const mine = colourIndex(
-    view.forSeat === 'public' ? 'c1' : (view.seats[view.forSeat]?.colour ?? 'c1'),
-  );
-  const seatOf = (id: string) =>
-    colourIndex(view.seats[id as keyof typeof view.seats]?.colour ?? 'c1');
+  const sea = seaOf(view);
+  const box = boxOf(outline(hexIds, harbourEdges, turned, sea));
+  /** A player's own colour comes from the style sheet; a neutral one is given along. */
+  const lookOf = (id: SeatId): Look => {
+    const { seat, paint, mark } = ownerLook(view, paints, id);
+    return mark === null ? { seat } : { seat, paint, mark };
+  };
+  const mine = (target: Target<P>): Look =>
+    lookOf(target.seat ?? (view.forSeat === 'public' ? view.turn.activeSeat : view.forSeat));
   const centre = (id: string) => turn(hexPoint(id), turned);
   const corners = (id: string) => hexPolygonCorners(id).map((p) => turn(p, turned));
   const vertex = (id: string) => turn(vertexPoint(id), turned);
   const ends = (id: string) => edgeEnds(id).map((p) => turn(p, turned)) as [Point, Point];
+  const drawn = (p: Point): Point => turn({ x: p.x * HEX_SIZE, y: p.y * HEX_SIZE }, turned);
+  const berth = (id: string) => shipEnds(view, id).map(drawn) as [Point, Point];
   // Back to front, so that trees and rocks stand in front of what lies behind them.
   const tiles = [...hexIds].sort((a, b) => centre(a).y - centre(b).y || centre(a).x - centre(b).x);
   const spots = harbourSpots(harbourEdges, land, turned);
   // Lifted while somebody is trying tiles, and let fall where it is put down.
   const lifted = chosen?.piece === 'robber' ? chosen.id : held;
-  const robberHex = lifted ?? view.robberHex;
-  const robberFell = useMoved(view.robberHex ?? '') && lifted === null;
+  const robberHex = lifted ?? robberAt(view);
+  const robberFell = useMoved(robberAt(view) ?? '') && lifted === null;
+  const liftedPirate = chosen?.piece === 'pirate' ? chosen.id : heldPirate;
+  const pirateHex = liftedPirate ?? view.pirateHex ?? null;
+  const pirateFell = useMoved(view.pirateHex ?? '') && liftedPirate === null;
   const found = useFound(view.board);
   const upgraded = chosen?.piece === 'city' ? chosen.id : null;
+  const ways = [...Object.keys(view.pieces.roads), ...Object.keys(view.pieces.ships ?? {})];
   const buildings = Object.entries(view.pieces.buildings).sort(
     ([a], [b]) => vertex(a).y - vertex(b).y,
   );
+  const ships = Object.entries(view.pieces.ships ?? {}).sort(
+    ([a], [b]) => middle(berth(a)).y - middle(berth(b)).y,
+  );
+  const moving = chosen?.piece === 'ship' && chosen.take !== true;
 
   return (
     <svg
@@ -154,12 +190,13 @@ export function Board({
         const tile = at.closest('[data-hex]')?.getAttribute('data-hex') ?? null;
         // The spots are small on a big board: a tap close to one means it, unless it is on the number of a tile.
         const aboutTile = targets.some((x) => x.kind === 'hex');
-        const roads = onRoad === undefined || aboutTile ? [] : Object.keys(view.pieces.roads);
+        const roads = onRoad === undefined || aboutTile ? [] : ways;
         const { spot, road } = meantBy(e, targets, roads, aboutTile ? null : tile, turned);
         if (road !== null) onRoad?.(road);
         else onPick(spot, spot === null ? tile : null);
       }}
     >
+      <SeaSpaces spaces={sea.map(corners)} />
       <g className="shallows" aria-hidden="true">
         {hexIds.map((h) => (
           <polygon key={h} points={toPoints(corners(h))} />
@@ -235,11 +272,32 @@ export function Board({
         <LitHex key={tile.id} tile={tile} points={toPoints(corners(tile.id))} />
       ))}
 
-      <FlatRoute
-        route={route}
-        unit={HEX_SIZE}
-        at={(p) => turn({ x: p.x * HEX_SIZE, y: p.y * HEX_SIZE }, turned)}
-      />
+      <FlatRoute route={route} unit={HEX_SIZE} at={drawn} bends={shipBends(view, route)} />
+
+      {ships.map(([edge, seat]) => {
+        const [a, b] = berth(edge);
+        const isNew = launched.has(edge) && edge !== carried;
+        const look = lookOf(seat);
+        return (
+          <g
+            key={edge}
+            pointerEvents="none"
+            opacity={edge === carried && moving ? 0.4 : undefined}
+            data-carried={edge === carried}
+          >
+            {isNew ? <Dust {...middle([a, b])} /> : null}
+            <g
+              data-testid="ship"
+              data-seat={look.seat}
+              className={
+                edge === carried ? (moving ? undefined : 'robber-held') : isNew ? 'plop' : undefined
+              }
+            >
+              <ShipShape from={a} to={b} {...look} />
+            </g>
+          </g>
+        );
+      })}
 
       {Object.entries(view.pieces.roads).map(([edge, seat]) => {
         const [a, b] = ends(edge);
@@ -247,8 +305,12 @@ export function Board({
         return (
           <g key={edge} pointerEvents="none">
             {isNew ? <Dust x={(a.x + b.x) / 2} y={(a.y + b.y) / 2} /> : null}
-            <g data-testid="road" data-seat={seatOf(seat)} className={isNew ? 'plop' : undefined}>
-              <RoadShape from={a} to={b} seat={seatOf(seat)} />
+            <g
+              data-testid="road"
+              data-seat={lookOf(seat).seat}
+              className={isNew ? 'plop' : undefined}
+            >
+              <RoadShape from={a} to={b} {...lookOf(seat)} />
             </g>
           </g>
         );
@@ -263,42 +325,54 @@ export function Board({
             {isNew ? <Dust x={p.x} y={p.y} /> : null}
             <g
               data-testid={b.kind}
-              data-seat={seatOf(b.seat)}
+              data-seat={lookOf(b.seat).seat}
               className={isNew ? 'plop' : undefined}
               // The city that is being looked at takes the place of the house under it.
               visibility={id === upgraded ? 'hidden' : undefined}
             >
-              <Shape at={p} seat={seatOf(b.seat)} />
+              <Shape at={p} {...lookOf(b.seat)} />
             </g>
           </g>
         );
       })}
 
-      <g data-testid="robber" pointerEvents="none">
-        <title>{t('board.robber')}</title>
-        {(() => {
-          if (robberHex === null) return null;
-          const c = centre(robberHex);
-          const cell = view.board.hexes[robberHex];
-          const numbered = cell?.tokenHidden === true || (cell?.token ?? null) !== null;
-          const foot = { x: c.x, y: numbered ? c.y - ROBBER_BACK : c.y };
-          return (
-            <g key={robberHex} data-robber={robberHex} data-held={lifted !== null}>
-              {robberFell ? <Dust x={foot.x} y={foot.y} /> : null}
-              <ellipse cx={foot.x + 1.5} cy={foot.y + 1} rx="9" ry="4" fillOpacity="0.3" />
-              <g className={lifted !== null ? 'robber-held' : robberFell ? 'plop' : undefined}>
-                <Picture href={robberPicture()} at={foot} box={ROBBER_BOX} />
+      {robberHex === null ? null : (
+        <g data-testid="robber" pointerEvents="none">
+          <title>{t('board.robber')}</title>
+          {(() => {
+            const c = centre(robberHex);
+            const cell = view.board.hexes[robberHex];
+            const numbered = cell?.tokenHidden === true || (cell?.token ?? null) !== null;
+            const foot = { x: c.x, y: numbered ? c.y - ROBBER_BACK : c.y };
+            return (
+              <g key={robberHex} data-robber={robberHex} data-held={lifted !== null}>
+                {robberFell ? <Dust x={foot.x} y={foot.y} /> : null}
+                <ellipse cx={foot.x + 1.5} cy={foot.y + 1} rx="9" ry="4" fillOpacity="0.3" />
+                <g className={lifted !== null ? 'robber-held' : robberFell ? 'plop' : undefined}>
+                  <Picture href={robberPicture()} at={foot} box={ROBBER_BOX} />
+                </g>
               </g>
-            </g>
-          );
-        })()}
-      </g>
+            );
+          })()}
+        </g>
+      )}
+
+      {pirateHex === null ? null : (
+        <Pirate
+          key={pirateHex}
+          hex={pirateHex}
+          at={drawn(add(hexPoint(pirateHex, 1), besideSigns(view, pirateHex)))}
+          held={liftedPirate !== null}
+          fell={pirateFell}
+        />
+      )}
 
       {targets.map((target) => {
         const pick = () => {
           onPick(target, null);
         };
-        const picked = target.id === chosen?.id;
+        const picked = sameSpot(target, chosen);
+        const key = `${target.piece} ${target.id}`;
         const common = {
           role: 'button',
           tabIndex: 0,
@@ -317,7 +391,7 @@ export function Board({
           const c = centre(target.id);
           return (
             <polygon
-              key={target.id}
+              key={key}
               {...common}
               points={toPoints(
                 corners(target.id).map((p) => ({
@@ -332,15 +406,16 @@ export function Board({
           const p = vertex(target.id);
           const city = target.piece === 'city';
           const r = city ? 11 : 7;
+          const Shape = city ? CityShape : HouseShape;
           return (
-            <g key={target.id} {...common}>
+            <g key={key} {...common}>
               <circle cx={p.x} cy={p.y} r="11" fill="transparent" />
               {picked ? (
                 <>
                   <circle cx={p.x} cy={p.y - 6} r={city ? 27 : 21} fill="url(#spot-glow)" />
                   <ellipse cx={p.x} cy={p.y + 2} rx={city ? 17 : 12} ry="8" className="spot-ring" />
                   <g className="spot-ghost">
-                    {city ? <CityShape at={p} seat={mine} /> : <HouseShape at={p} seat={mine} />}
+                    <Shape at={p} {...mine(target)} />
                   </g>
                 </>
               ) : (
@@ -357,20 +432,27 @@ export function Board({
             </g>
           );
         }
-        const [a, b] = ends(target.id);
+        const ship = target.piece === 'ship';
+        const [a, b] = ship ? berth(target.id) : ends(target.id);
         // Short of the corners, which may be spots of their own.
         const part = (k: number) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
         const [from, to] = [part(0.24), part(0.76)];
         const line = { x1: from.x, y1: from.y, x2: to.x, y2: to.y };
         return (
-          <g key={target.id} {...common}>
+          <g key={key} {...common}>
             <line {...line} stroke="transparent" strokeWidth="14" />
             {picked ? (
               <>
                 <line {...line} className="spot-halo" />
-                <g className="spot-ghost">
-                  <RoadShape from={a} to={b} seat={mine} />
-                </g>
+                {target.take === true ? null : (
+                  <g className="spot-ghost">
+                    {ship ? (
+                      <ShipShape from={a} to={b} {...mine(target)} />
+                    ) : (
+                      <RoadShape from={a} to={b} {...mine(target)} />
+                    )}
+                  </g>
+                )}
               </>
             ) : (
               <>

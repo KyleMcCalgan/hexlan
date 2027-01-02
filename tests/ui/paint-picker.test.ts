@@ -29,7 +29,10 @@ describe('ready-made colours', () => {
 
 describe('ground colours', () => {
   it('match the board', () => {
-    const painted = Object.entries(PATTERNS).map(([terrain, pattern]) => [terrain, pattern.base]);
+    // Gold is left out: only games with the sea have it, and the warning is about every game.
+    const painted = Object.entries(PATTERNS)
+      .filter(([terrain]) => terrain !== 'gold')
+      .map(([terrain, pattern]) => [terrain, pattern.base]);
     expect(LAND).toMatchObject(Object.fromEntries(painted));
   });
 

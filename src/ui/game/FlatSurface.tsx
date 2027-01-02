@@ -20,7 +20,8 @@ import {
 } from './flat-frame';
 import { REST, follow, mostZoom, zoomAt, type FlatView, type Size } from './flat-view';
 import { ResetView } from './ResetView';
-import type { Target } from './targets';
+import type { AnyTarget } from './targets';
+import { isMap, spacesOf } from '../board/sea';
 import { CLOSE, TINY } from './tiny-tiles';
 
 /** Moving further than this turns a tap into a drag. The same as on the 3D board. */
@@ -36,7 +37,7 @@ function mostOf(box: HTMLElement | null, room: Size): number | undefined {
 
 interface FlatSurfaceProps {
   view: GameView;
-  targets: readonly Target[];
+  targets: readonly AnyTarget[];
   /** Height taken at the bottom of an upright screen. Null sideways. The board is framed again when it changes. */
   room: number | null;
   children: (turned: boolean) => ReactNode;
@@ -55,7 +56,7 @@ export function FlatSurface({ view: game, targets, room, children }: FlatSurface
   const [screen, setScreen] = useState('');
   const fingers = useRef(new Map<number, Point>());
   const press = useRef({ x: 0, y: 0, dragged: false });
-  const land = Object.keys(game.board.hexes).join(' ');
+  const land = spacesOf(game).join(' ');
   /** Decided once for each board, so that opening a sheet cannot turn it. */
   const quarter = useRef<{ land: string; value: boolean } | null>(null);
   const latest = useRef({ game, view, frame, room });
@@ -78,9 +79,9 @@ export function FlatSurface({ view: game, targets, room, children }: FlatSurface
     if (host === null) return null;
     const { game: now, room: taken } = latest.current;
     const space = { width: host.clientWidth, height: host.clientHeight };
-    const big = Object.keys(now.board.hexes).length > STANDARD_TILES;
+    const big = spacesOf(now).length > STANDARD_TILES;
     const obstacles = [...controls(host), ...(big ? buyCorner(host) : [])];
-    const key = Object.keys(now.board.hexes).join(' ');
+    const key = spacesOf(now).join(' ');
     if (taken !== null && quarter.current?.land !== key)
       quarter.current = { land: key, value: wantsTurn(now, space, obstacles) };
     return frameFor(now, taken !== null && quarter.current?.value === true, space, obstacles);
@@ -149,7 +150,7 @@ export function FlatSurface({ view: game, targets, room, children }: FlatSurface
   const cameCloser = (e: { clientX: number; clientY: number }): boolean => {
     const host = surface.current;
     if (host === null || frame === null || room === null) return false;
-    if (game.config.board.map === undefined || tilePixels(frame, view) >= TINY) return false;
+    if (!isMap(game) || tilePixels(frame, view) >= TINY) return false;
     const origin = host.getBoundingClientRect();
     const tap = { x: e.clientX - origin.left, y: e.clientY - origin.top };
     const meant = placeMeant(game, targets, boardAt(frame, view, tap), tilePixels(frame, view));

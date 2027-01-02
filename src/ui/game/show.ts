@@ -1,4 +1,5 @@
 import type { DevCardType, GameEvent, GameView, Resource, SeatId } from '@/engine';
+import { robberAt } from '../board/sea';
 import { vertexHexIds } from './board-geometry';
 
 // What the screen plays when something happens: a roll, the starting resources, or the robber's move. Worked out from
@@ -89,6 +90,8 @@ function flightsFrom(view: GameView, hexes: readonly string[], gains: Gains): Fl
 export function showFrom(events: readonly GameEvent[], view: GameView): Show | null {
   let show = null as Show | null;
   let placedAt: string | null = null;
+  // The robber took something if it was the last of the two to move: a Knight or a 7 moves only one of them.
+  let thief = robberAt(view);
   for (const e of events) {
     const blank = {
       id: e.version,
@@ -160,7 +163,10 @@ export function showFrom(events: readonly GameEvent[], view: GameView): Show | n
         break;
       }
       case 'ROBBER_MOVED':
-        show = { ...blank, kind: 'robber', seat: e.seat, lit: [e.hex] };
+      case 'PIRATE_MOVED':
+        // Null: it has sailed off the board.
+        thief = e.hex;
+        show = { ...blank, kind: 'robber', seat: e.seat, lit: thief === null ? [] : [thief] };
         break;
       case 'STOLEN': {
         const card = e.card ?? null;
@@ -168,7 +174,7 @@ export function showFrom(events: readonly GameEvent[], view: GameView): Show | n
           ...blank,
           kind: 'robber',
           seat: e.to,
-          lit: view.robberHex === null ? [] : [view.robberHex],
+          lit: thief === null ? [] : [thief],
           steal: { from: e.from, to: e.to, card },
           flights: [{ hex: null, seat: e.to, resource: card }],
         };
@@ -285,12 +291,15 @@ export const underway = (show: Show | null, landed: number): PerSeat =>
 const isSeven = (dice: readonly [number, number] | null) =>
   dice !== null && dice[0] + dice[1] === 7;
 
+const isMove = (e: GameEvent | undefined) =>
+  e?.type === 'ROBBER_MOVED' || e?.type === 'PIRATE_MOVED';
+
 /** A 7 has been rolled and its robber has not moved yet. A Knight moves the robber too, but is no reason for alarm. */
 export function sevenPending(events: readonly GameEvent[]): boolean {
   for (let i = events.length - 1; i >= 0; i -= 1) {
     const e = events[i];
     if (e?.type === 'DICE_ROLLED') return isSeven(e.dice);
-    if (e?.type === 'ROBBER_MOVED' || e?.type === 'TURN_ENDED') return false;
+    if (isMove(e) || e?.type === 'TURN_ENDED') return false;
   }
   return false;
 }

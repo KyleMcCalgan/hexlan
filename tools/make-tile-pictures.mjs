@@ -1,6 +1,6 @@
 // Takes the pictures of the flat board (src/ui/board/pictures/) from the 3D board's models.
 //
-// Run by hand, only when a model in src/board3d/models changes: `node tools/make-tile-pictures.mjs`. It is never part
+// Run by hand, only when a model of src/board3d changes: `node tools/make-tile-pictures.mjs`. It is never part
 // of a build, so building needs no graphics. It draws in software (SwiftShader), so the same models give the same
 // pictures on every machine. With names after it, it redraws only those: `... make-tile-pictures.mjs fog fog-turned`.
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -10,7 +10,7 @@ import { createServer } from 'vite';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const out = fileURLToPath(new URL('../src/ui/board/pictures/', import.meta.url));
-const TERRAINS = ['timber', 'fleece', 'grain', 'clay', 'stone', 'barren', 'fog'];
+const TERRAINS = ['timber', 'fleece', 'grain', 'clay', 'stone', 'barren', 'gold', 'fog'];
 const ANGLES = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
 /** A quarter turn the way the 3D board turns a long map on an upright screen: north comes to lie on the right. */
 const QUARTER = -Math.PI / 2;
@@ -31,6 +31,7 @@ const orders = [
     order: { what: 'harbour', angle, scale: 90, quality: 0.75 },
   })),
   { name: 'robber', order: { what: 'robber', scale: 150, quality: 0.85 } },
+  { name: 'pirate', order: { what: 'pirate', scale: 150, quality: 0.85 } },
 ].filter(({ name }) => only.length === 0 || only.includes(name));
 
 const server = await createServer({

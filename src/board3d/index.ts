@@ -6,4 +6,4 @@ export { HIDDEN_NUMBER } from './layout';
 export { bundledModel } from './models';
 export type { ModelUrl } from './assets';
 export type { ScreenPoint, ScreenRect } from './framing';
-export type { BoardData, BoardTile, Harbour, HexCoord, Piece, Terrain } from './layout';
+export type { BoardData, BoardTile, Harbour, HexCoord, Piece, SeaSpace, Terrain } from './layout';

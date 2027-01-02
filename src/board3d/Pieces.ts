@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { enableShadows, loadModel, type ModelUrl } from './assets';
 import type { Harbour, HexCoord, Piece } from './layout';
-import { cornerToWorld, hexToWorld } from './layout';
+import { cornerToWorld, hexToWorld, pieceToWorld } from './layout';
 import { createRobberFace, robberSpot, type TokenStyle } from './NumberToken';
-import { SEAT_COLOUR } from './palette';
+import { HULL, SEAT_COLOUR } from './palette';
 import { portMatrices, portPlace, signFaces, type PortPlace } from './Ports';
-import { TILE_HEIGHT } from './TerrainRenderer';
+import { pirateModel, shipModel } from './Ships';
+import { TILE_HEIGHT, WATER } from './TerrainRenderer';
 
 /** Camps and towns are modelled at a natural size and drawn a little larger so they read on a phone. */
 const PIECE_SCALE = 1.4;
@@ -17,8 +18,9 @@ const mat = (c: THREE.ColorRepresentation) =>
 const colourOf = ({ seat, colour }: Piece): string =>
   colour ?? `#${(SEAT_COLOUR[seat] ?? 0x888888).toString(16).padStart(6, '0')}`;
 
-type ModelName = 'camp' | 'town' | 'road' | 'port' | 'sign';
-const FILES: Record<ModelName, string> = {
+type FileName = 'camp' | 'town' | 'road' | 'port' | 'sign';
+type ModelName = FileName | 'ship';
+const FILES: Record<FileName, string> = {
   camp: 'pieces/camp.glb',
   town: 'pieces/town.glb',
   road: 'pieces/road.glb',
@@ -31,6 +33,34 @@ function hash(...v: number[]): number {
   const x = Math.sin(v.reduce((a, n, i) => a + n * (12.9898 + i * 7.233), 0)) * 43758.5453;
   return x - Math.floor(x);
 }
+
+/** How a ship is turned: its bow points to the right as the board is seen, or away where its edge runs straight up. */
+function bowOf(piece: Piece, size: number, yaw: number): number {
+  const a = cornerToWorld(piece.hex, piece.corner, size);
+  const b = cornerToWorld(piece.hex, (piece.corner + 1) % 6, size);
+  const [dx, dz] = [b.x - a.x, b.z - a.z];
+  const right = dx * Math.cos(yaw) - dz * Math.sin(yaw);
+  const away = -dx * Math.sin(yaw) - dz * Math.cos(yaw);
+  const forwards = Math.abs(right) > 0.01 * size ? right > 0 : away > 0;
+  return -Math.atan2(dz, dx) + (forwards ? 0 : Math.PI);
+}
+
+/** Where a road lies. Its model is about as long as a tile size along x. */
+function roadMatrix(piece: Piece, size: number): THREE.Matrix4 {
+  const a = cornerToWorld(piece.hex, piece.corner, size);
+  const b = cornerToWorld(piece.hex, (piece.corner + 1) % 6, size);
+  const length = Math.hypot(b.x - a.x, b.z - a.z) * 0.62;
+  return new THREE.Matrix4().compose(
+    new THREE.Vector3((a.x + b.x) / 2, TILE_HEIGHT, (a.z + b.z) / 2),
+    new THREE.Quaternion().setFromAxisAngle(UP, -Math.atan2(b.z - a.z, b.x - a.x)),
+    new THREE.Vector3(length, 1, 1.25),
+  );
+}
+const UP = new THREE.Vector3(0, 1, 0);
+const BAND = {
+  shape: new THREE.BoxGeometry(0.13, 0.095, 0.132),
+  look: new THREE.MeshStandardMaterial({ color: HULL.band, roughness: 0.7 }),
+};
 
 /**
  * Builds pieces and harbours from the `pieces` and `harbour` models, falling back to greybox
@@ -46,7 +76,7 @@ export class PieceFactory {
   private readonly scratch = new THREE.Matrix4();
 
   async load(url: ModelUrl): Promise<ModelName[]> {
-    const names = Object.keys(FILES) as ModelName[];
+    const names = Object.keys(FILES) as FileName[];
     await Promise.all(
       names.map(async (name) => {
         const scene = await loadModel(url(FILES[name]));
@@ -81,8 +111,9 @@ export class PieceFactory {
     matrices: THREE.Matrix4[],
     seat = 0,
     colour = '',
+    sails = matrices,
   ): boolean {
-    const model = this.models.get(name);
+    const model = name === 'ship' ? shipModel() : this.models.get(name);
     if (!model || matrices.length === 0) return model !== undefined;
     model.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
@@ -94,11 +125,13 @@ export class PieceFactory {
           : source.material;
       const instanced = new THREE.InstancedMesh(source.geometry, material, matrices.length);
       instanced.name = `${name}-${String(seat)}/${source.name}`;
-      matrices.forEach((m, i) =>
+      (source.name.startsWith('Sail_') ? sails : matrices).forEach((m, i) =>
         instanced.setMatrixAt(i, this.scratch.copy(m).multiply(source.matrixWorld)),
       );
       instanced.instanceMatrix.needsUpdate = true;
-      instanced.castShadow = instanced.receiveShadow = true;
+      instanced.castShadow = source.castShadow;
+      instanced.receiveShadow = true;
+      instanced.renderOrder = source.renderOrder;
       parent.add(instanced);
     });
     return true;
@@ -133,35 +166,57 @@ export class PieceFactory {
     return robber;
   }
 
+  /** The pirate, in the middle of a sea space or, where a harbour sign lies there, beside it. */
+  buildPirate(hex: HexCoord, size: number, aside: { x: number; z: number }, yaw = 0): THREE.Group {
+    const pirate = new THREE.Group();
+    pirate.name = 'pirate';
+    const figure = pirateModel().clone(true);
+    figure.rotation.y = 0.3;
+    pirate.add(figure);
+    const p = hexToWorld(hex, size);
+    pirate.position.set(p.x + aside.x * size, WATER, p.z + aside.z * size);
+    pirate.rotation.y = yaw;
+    return pirate;
+  }
+
   /** `yaw`: from which side the board is seen, so doors and signs face the camera. */
   build(pieces: Piece[], harbours: Harbour[], size: number, yaw = 0): THREE.Group {
     const group = new THREE.Group();
     group.name = 'pieces';
-    const up = new THREE.Vector3(0, 1, 0);
+    const up = UP;
 
     // Group camps, towns and roads by kind and seat.
     const groups = new Map<
       string,
-      { kind: Piece['kind']; seat: number; colour: string; matrices: THREE.Matrix4[] }
+      {
+        kind: Piece['kind'];
+        seat: number;
+        colour: string;
+        matrices: THREE.Matrix4[];
+        sails: THREE.Matrix4[];
+      }
     >();
     for (const piece of pieces) {
       const colour = colourOf(piece);
       const key = `${piece.kind}:${String(piece.seat)}:${colour}`;
       let entry = groups.get(key);
       if (!entry) {
-        entry = { kind: piece.kind, seat: piece.seat, colour, matrices: [] };
+        entry = { kind: piece.kind, seat: piece.seat, colour, matrices: [], sails: [] };
         groups.set(key, entry);
       }
       const matrix = new THREE.Matrix4();
-      if (piece.kind === 'road') {
-        const a = cornerToWorld(piece.hex, piece.corner, size);
-        const b = cornerToWorld(piece.hex, (piece.corner + 1) % 6, size);
-        const length = Math.hypot(b.x - a.x, b.z - a.z) * 0.62;
-        matrix.compose(
-          new THREE.Vector3((a.x + b.x) / 2, TILE_HEIGHT, (a.z + b.z) / 2),
-          new THREE.Quaternion().setFromAxisAngle(up, -Math.atan2(b.z - a.z, b.x - a.x)),
-          new THREE.Vector3(length, 1, 1.25),
-        );
+      if (piece.kind === 'ship') {
+        const at = pieceToWorld(piece, size);
+        const place = new THREE.Vector3(at.x, WATER, at.z);
+        const scale = new THREE.Vector3(size, size, size);
+        const bow = bowOf(piece, size, yaw);
+        const turned = (angle: number) => new THREE.Quaternion().setFromAxisAngle(up, angle);
+        matrix.compose(place, turned(bow), scale);
+        // Towards the reader, and a little the way the ship goes.
+        const sail = yaw + 0.3 * Math.cos(bow - yaw);
+        entry.sails.push(new THREE.Matrix4().compose(place, turned(sail), scale));
+      } else if (piece.kind === 'road') {
+        matrix.copy(roadMatrix(piece, size));
       } else {
         const at = cornerToWorld(piece.hex, piece.corner, size);
         const jitter = (hash(piece.hex.q, piece.hex.r, piece.corner, piece.seat) - 0.5) * 0.5;
@@ -175,8 +230,26 @@ export class PieceFactory {
       }
       entry.matrices.push(matrix);
     }
-    for (const { kind, seat, colour, matrices } of groups.values()) {
-      if (!this.addInstanced(group, kind, matrices, seat, colour)) {
+    // The light bands of neutral roads: one in the middle, or two. Ships have theirs on the sail.
+    const bands = pieces.flatMap((piece) => {
+      if (piece.kind !== 'road' || piece.mark === undefined) return [];
+      const road = roadMatrix(piece, size);
+      return (piece.mark === 1 ? [0] : [-0.2, 0.2]).map((x) =>
+        road.clone().multiply(new THREE.Matrix4().makeTranslation(x, 0.04, 0)),
+      );
+    });
+    if (bands.length > 0) {
+      const mesh = new THREE.InstancedMesh(BAND.shape, BAND.look, bands.length);
+      bands.forEach((m, i) => {
+        mesh.setMatrixAt(i, m);
+      });
+      mesh.castShadow = mesh.receiveShadow = true;
+      group.add(mesh);
+    }
+    for (const { kind, seat, colour, matrices, sails } of groups.values()) {
+      if (
+        !this.addInstanced(group, kind, matrices, seat, colour, kind === 'ship' ? sails : undefined)
+      ) {
         // No model for this kind: draw the greybox shapes instead.
         for (const piece of pieces.filter(
           (p) => p.kind === kind && p.seat === seat && colourOf(p) === colour,
@@ -191,8 +264,8 @@ export class PieceFactory {
     return group;
   }
 
-  /** One piece in its seat's colour, glowing and see-through: a preview. */
-  buildGhost(piece: Piece, size: number, yaw = 0): THREE.Group {
+  /** One piece in its seat's colour, glowing and see-through: a preview, or a ship that has been picked up. */
+  buildGhost(piece: Piece, size: number, yaw = 0, opacity = 0.9): THREE.Group {
     const ghost = this.build([piece], [], size, yaw);
     ghost.name = 'preview';
     ghost.traverse((o) => {
@@ -201,7 +274,7 @@ export class PieceFactory {
       const look = [mesh.material].flat()[0]?.clone();
       if (look === undefined) return;
       look.transparent = true;
-      look.opacity = 0.9;
+      look.opacity = Math.min(look.opacity, opacity);
       if (look instanceof THREE.MeshStandardMaterial) {
         look.emissive.set(colourOf(piece));
         look.emissiveIntensity = 0.3;

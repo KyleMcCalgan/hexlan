@@ -35,6 +35,23 @@ The 3D board ([ADR-011](../02-architecture/architecture-decisions/adr-011-3d-boa
 | Painted textures (D-091) | Ground, harbour signs and numbers are painted on canvases that are kept for later boards. **Make every such canvas with `src/board3d/paintCanvas.ts`**: it keeps the picture in ordinary memory. Kept on the graphics card, it is lost when the browser's graphics process dies, and the tiles turn black. `tests/e2e/graphics-loss.spec.ts` crashes that process on purpose; it needs a real graphics card and skips without one |
 | Fallback | No WebGL, a failed load, or a lost graphics context that does not return within 4 s |
 
+## The sea, ships and the pirate (IMPLEMENTED, [ADR-016](../02-architecture/architecture-decisions/adr-016-expansions-as-rule-modules.md))
+
+Only games with the Seas rules have any of this. Without `view.board.sea` neither board draws water, and both look exactly as before. Not tested on a phone yet.
+
+| Topic | How it works |
+|---|---|
+| Sea spaces | `view.board.sea`. A light panel with a thin rim for each (`SeaSpaces.tsx`; `Sea.ts` in 3D, which also paints shallows and foam round every island). They count for the frame, the camera limits, the quarter turn and the first tap that comes closer, as land does |
+| Ships | On an open edge they lie on it. Beside land they lie 0.2 of a tile out to sea (`SHIP_OFF`, the same number in `src/ui/board/sea.ts` and `src/board3d/layout.ts`; a test compares the two), so a road and a ship can be offered on the same coast and the nearer one counts. The bow points to the right of the screen, or up; the sail always faces the reader |
+| Moving a ship | `carried` is the edge of the ship in the hand: it is lifted there, and becomes faint once another place is chosen, where the preview stands |
+| Pirate | `view.pirateHex`, `heldPirate` and a chosen `pirate` spot work as for the robber. It moves aside for a harbour sign. The robber and the pirate may both be off the board (null) |
+| Spots | `shipSpots` and `pirateSpots` in `targets.ts` turn the hints into spots; the screen passes the text of their labels. `Board`, `FlatBoard` and `Board3D` take the kinds of pieces as a type (`BoardProps<P>` in `board-props.ts`), so a screen without the sea need not know of them. Tiles for the robber and spaces for the pirate can be offered together |
+| Colours of owners | `ownerLook` in `owner-look.ts` is the one place that says what an owner's pieces look like. A seat where nobody sits is a neutral colour: one of two muted paints, as far as possible from the players' own, with one light band or two |
+| Gold tile | Dark plum rock with a bright stream of gold: told from grain by its darkness, also without colours |
+| Route | The glow bends out to the ships of the route |
+
+**The stage** (`tools/board-stage/`) shows the real game screen, or a board with chosen spots, over a prepared game: start the development server and open `/tools/board-stage/index.html`, or take pictures with `node tools/board-stage/shoot.mjs orders.json folder`. It is in no build.
+
 ## SVG board (the default, D-113)
 
 The board has 19 hexes, 54 vertex spots, 72 edge spots and a few dozen pieces. That is a few hundred SVG elements, well within what mobile browsers handle at 60 fps when only transforms are animated.
@@ -64,16 +81,16 @@ The view box is the bounding box of the land and the harbours; one element aroun
 
 ## Layers (back to front, D-094)
 
-1. Shallow water and a strip of sand around the land.
+1. The sea spaces, then shallow water and a strip of sand around the land.
 2. Tiles: pictures of our own 3D tiles, back to front, so that trees stand in front of what lies behind them.
 3. Number tokens, drawn as cream cards with dots.
 4. Harbours: a picture of the dock for each of the twelve directions, with the sign drawn on it.
-5. Lit tiles, the route through a tapped road, then roads, houses and cities, then the robber.
+5. Lit tiles, the route through a tapped road, then ships, roads, houses and cities, then the robber and the pirate.
 6. The spots that can be tapped, and the preview.
 
-**The pictures** are 25 small WebP files, about 122 KB, in `src/ui/board/pictures/`: six tiles in two sets (as they stand, and for a board shown a quarter turned), twelve docks and the robber. They are taken from the models by `node tools/make-tile-pictures.mjs`. **Run it by hand whenever a model in `src/board3d/models` or a painted ground changes**; a build never does. It draws in software, so it gives the same files again.
+**The pictures** are small WebP files in `src/ui/board/pictures/`: seven tiles and the fog in two sets (as they stand, and for a board shown a quarter turned), twelve docks, the robber and the pirate. They are taken from the models by `node tools/make-tile-pictures.mjs`. **Run it by hand whenever a model in `src/board3d/models` or a painted ground changes**; a build never does. It draws in software, so it gives the same files again.
 
-**Houses, cities and roads** are SVG (`src/ui/board/PieceShapes.tsx`), shaded from one colour, so they take any player's colour (D-090). The colour picker shows them too.
+**Houses, cities, roads and ships** are SVG (`src/ui/board/PieceShapes.tsx`), shaded from one colour, so they take any player's colour (D-090). The colour picker shows them too.
 
 **Framing** follows the 3D board: as large as fits between the elements marked `data-board-avoid` (`flat-geometry.ts`), a long drawn map a quarter turned when the phone is upright, and a first tap that comes closer when tiles are tiny (`tiny-tiles.ts` holds the limits for both boards). Where two harbours face the same small water, their docks move towards their own shore until the signs are apart.
 

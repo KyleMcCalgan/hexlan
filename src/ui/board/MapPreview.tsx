@@ -8,6 +8,7 @@ import { boardData } from '../game/board-data';
 import { parseHex } from '../game/board-geometry';
 import { watchContext } from '../game/watch-context';
 import { previewView } from './preview-view';
+import { robberAt } from './sea';
 
 const nothing = () => undefined;
 
@@ -81,7 +82,8 @@ export function MapPreview({
       if (stopped()) return;
       await scene.setBoard(boardData(view), bundledModel);
       if (stopped()) return;
-      if (view.robberHex !== null) await scene.setRobber(parseHex(view.robberHex));
+      await scene.setRobber(parseHex(robberAt(view) ?? ''));
+      await scene.setPirate(parseHex(view.pirateHex ?? ''));
       if (!stopped()) {
         setMoved(scene.cameraRig.moved);
         setShown(view);

@@ -2,11 +2,13 @@ import * as THREE from 'three';
 import { loadModel } from '../../src/board3d/assets';
 import { bundledModel } from '../../src/board3d/models';
 import { hexToWorld, type Terrain } from '../../src/board3d/layout';
+import { PieceFactory } from '../../src/board3d/Pieces';
 import { portMatrices } from '../../src/board3d/Ports';
-import { TILE_HEIGHT, TerrainRenderer, tileYaw } from '../../src/board3d/TerrainRenderer';
+import { TILE_HEIGHT, TerrainRenderer, tileYaw, WATER } from '../../src/board3d/TerrainRenderer';
 import {
   HARBOUR_BOX,
   LEAN,
+  PIRATE_BOX,
   ROBBER_BOX,
   TERRAIN_BOX,
   type PictureBox,
@@ -25,6 +27,7 @@ export type Order = {
   | { what: 'terrain'; terrain: Terrain; turn: number }
   | { what: 'harbour'; angle: number }
   | { what: 'robber' }
+  | { what: 'pirate' }
 );
 
 /** A tile that the board does not turn by itself, moved so that its middle is at the origin, then turned. */
@@ -81,9 +84,22 @@ async function robber(): Promise<THREE.Object3D> {
   return group;
 }
 
+/** The pirate, with the water it lies on at the height where the ground of the tiles is in the other pictures. */
+function pirate(): THREE.Object3D {
+  return new PieceFactory().buildPirate({ q: 0, r: 0 }, 1, { x: 0, z: 0 });
+}
+
+const BOXES: Record<Order['what'], PictureBox> = {
+  terrain: TERRAIN_BOX,
+  harbour: HARBOUR_BOX,
+  robber: ROBBER_BOX,
+  pirate: PIRATE_BOX,
+};
+
 async function shoot(order: Order): Promise<string> {
-  const box: PictureBox =
-    order.what === 'terrain' ? TERRAIN_BOX : order.what === 'harbour' ? HARBOUR_BOX : ROBBER_BOX;
+  const box = BOXES[order.what];
+  /** The height of the point that the picture belongs to. */
+  const ground = order.what === 'pirate' ? WATER : TILE_HEIGHT;
   const [width, height] = [box.right - box.left, box.bottom - box.top];
   const canvas = document.createElement('canvas');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -110,7 +126,9 @@ async function shoot(order: Order): Promise<string> {
       ? await tileOf(order.terrain, order.turn)
       : order.what === 'harbour'
         ? await harbour(order.angle)
-        : await robber(),
+        : order.what === 'robber'
+          ? await robber()
+          : pirate(),
   );
 
   const camera = new THREE.OrthographicCamera(box.left, box.right, -box.top, -box.bottom, 1, 30);
@@ -121,7 +139,7 @@ async function shoot(order: Order): Promise<string> {
   // Everything keeps its place on the ground; only its height leans up the picture.
   const slant = new THREE.Matrix4();
   slant.elements[9] = LEAN;
-  slant.elements[13] = LEAN * (20 - TILE_HEIGHT);
+  slant.elements[13] = LEAN * (20 - ground);
   camera.projectionMatrix.multiply(slant);
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   renderer.render(scene, camera);

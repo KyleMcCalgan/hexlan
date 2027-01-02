@@ -19,17 +19,21 @@ import { TokenRenderer, type TokenStyle } from './NumberToken';
 import { BACKDROP } from './palette';
 import { PieceFactory } from './Pieces';
 import { DOCK_TOP, portMatrices, portPlace, SIGN_RADIUS } from './Ports';
-import { TILE_HEIGHT, TerrainRenderer, tileYaw } from './TerrainRenderer';
+import { seaSurface } from './Sea';
+import { TILE_HEIGHT, TerrainRenderer, tileYaw, WATER } from './TerrainRenderer';
 
 /** Height of the ground that pieces and tokens stand on. Tiles have a circumradius of 1. */
 export const TILE_TOP = TILE_HEIGHT;
 const SIZE = 1;
 /** How high the robber is held before it is put down, in tile sizes. */
 const HELD = 0.4;
+/** How far ships reach out from the middle of a tile, where its edge is 1. */
+const SHIPS_OUT = 1.35;
 /** From the board to the sun. */
 const SUN = new THREE.Vector3(9, 16, 7);
-/** The buried part of the tiles is cut off, which leaves slabs. */
-const CUT = TILE_HEIGHT - 0.27;
+/** How far a picked-up ship is lifted out of the water, and how far the pirate moves aside for a harbour sign. */
+const LIFTED = 0.34;
+const ASIDE = 0.4;
 
 /** 'high' has shadows and full sharpness; 'low' drops the shadows and draws fewer pixels, for slower phones. */
 export type Quality = 'high' | 'low';
@@ -44,6 +48,18 @@ export interface BoardSceneOptions {
   tokenStyle?: TokenStyle;
   /** Paint patterns on the ground of the tiles (default: yes). */
   groundPatterns?: boolean;
+}
+
+type FigureName = 'robber' | 'pirate';
+/** `held`: somebody has the figure in their hand. `dropped`: it has just been let go. */
+type How = 'stands' | 'held' | 'dropped';
+interface Figure {
+  at: HexCoord | null;
+  held: boolean;
+  /** Counts the moves: only the last one is shown. */
+  turn: number;
+  /** On its way down, and the height at which it stands. */
+  falls: { figure: THREE.Object3D; ground: number; since: number } | null;
 }
 
 /** Which parts of the board came from models (as opposed to greybox fallbacks). */
@@ -88,17 +104,18 @@ export class BoardScene {
   private falling: { pieces: Piece[]; parts: THREE.Group[]; since: number } | null = null;
   private dust: Dust | null = null;
   private lifting: FogLift | null = null;
-  /** The robber on its way down to its tile, and the height at which it stands there. */
-  private robberFalls: { figure: THREE.Object3D; ground: number; since: number } | null = null;
   private dirty = true;
   /** The side the numbers and signs face, in radians about the board. */
   private facing = 0;
   private standing: Piece[] = [];
   private previewed: Piece | null = null;
-  private robberAt: HexCoord | null = null;
-  private robberHeld = false;
+  private carried: { piece: Piece; faint: boolean } | null = null;
+  /** The robber and the pirate. Either may be off the board. */
+  private readonly figures: Record<FigureName, Figure> = {
+    robber: { at: null, held: false, turn: 0, falls: null },
+    pirate: { at: null, held: false, turn: 0, falls: null },
+  };
   private boardTurn = 0;
-  private robberTurn = 0;
   private disposed = false;
   private width = 1;
   private height = 1;
@@ -133,7 +150,7 @@ export class BoardScene {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.shadowMap.autoUpdate = false; // the board stands still: see invalidate()
-    this.renderer.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -CUT)];
+    this.renderer.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -WATER)];
     canvas.addEventListener('webglcontextrestored', () => {
       this.invalidate();
     });
@@ -173,14 +190,18 @@ export class BoardScene {
       const board = new THREE.Group();
       board.name = 'board';
       board.add(this.terrain.buildBoard(data.tiles));
+      board.add(seaSurface(data.sea ?? [], data.tiles, SIZE, WATER));
       this.scene.add(board);
       this.addSigns(board, data);
       this.outline = this.outlineOf(data);
-      const extent = extentOf(data.tiles, SIZE);
+      const extent = extentOf([...data.tiles, ...(data.sea ?? [])], SIZE);
       this.placeSun(extent);
       this.setPieces(data.pieces);
-      const shapeOf = ({ tiles, harbours }: BoardData) =>
-        JSON.stringify([tiles.map((t) => [t.q, t.r]), harbours.map((h) => [h.hex, h.edge])]);
+      const shapeOf = ({ tiles, harbours, sea = [] }: BoardData) =>
+        JSON.stringify([
+          [tiles, sea].map((all) => all.map((t) => [t.q, t.r])),
+          harbours.map((h) => [h.hex, h.edge]),
+        ]);
       if (before === null || shapeOf(before) !== shapeOf(data)) {
         this.cameraRig.setExtent(extent);
         this.resize();
@@ -216,7 +237,7 @@ export class BoardScene {
       this.lifting = new FogLift(places, TILE_HEIGHT, performance.now());
       this.scene.add(this.lifting.group);
     }
-    void this.setRobber(this.robberAt, this.robberHeld ? 'held' : 'stands');
+    this.standAgain();
     this.invalidate();
   }
 
@@ -224,6 +245,8 @@ export class BoardScene {
     const old = this.scene.getObjectByName('board');
     if (old === undefined) return;
     this.removeSigns(old);
+    const sea = old.getObjectByName('sea');
+    if (sea !== undefined) release(sea, true); // made for this board alone
     release(old, false);
     old.removeFromParent();
   }
@@ -257,7 +280,8 @@ export class BoardScene {
     this.addSigns(board, this.data);
     this.setPieces(this.standing);
     this.setPreview(this.previewed);
-    void this.setRobber(this.robberAt, this.robberHeld ? 'held' : 'stands');
+    this.setCarried(this.carried?.piece ?? null, this.carried?.faint);
+    this.standAgain();
   }
 
   /** Puts the sun over the middle of the board and fits its shadows around the outline. */
@@ -298,7 +322,7 @@ export class BoardScene {
     const parts = dropped.map((piece) => {
       const part = this.pieces.build([piece], [], SIZE, this.facing);
       const at = pieceToWorld(piece, SIZE);
-      part.userData = { x: at.x, z: at.z };
+      part.userData = { x: at.x, z: at.z, y: piece.kind === 'ship' ? WATER : TILE_HEIGHT };
       group.add(part);
       return part;
     });
@@ -307,7 +331,7 @@ export class BoardScene {
     this.falling = parts.length === 0 ? null : { pieces, parts, since };
     if (parts.length > 0) {
       this.dust?.dispose();
-      const places = parts.map((part) => part.userData as { x: number; z: number });
+      const places = parts.map((part) => part.userData as { x: number; y: number; z: number });
       this.dust = new Dust(places, TILE_HEIGHT, since);
       this.scene.add(this.dust.group);
     }
@@ -324,14 +348,16 @@ export class BoardScene {
       }
       this.dirty = true;
     }
-    if (this.robberFalls === null) return;
-    const { figure, ground, since } = this.robberFalls;
-    const ms = performance.now() - since;
-    const { lift, tall, wide } = dropAt(ms);
-    figure.position.y = ground + lift * (HELD / DROP_HEIGHT);
-    figure.scale.set(wide, tall, wide);
-    if (ms >= DROP_MS) this.robberFalls = null;
-    this.invalidate();
+    for (const moving of Object.values(this.figures)) {
+      if (moving.falls === null) continue;
+      const { figure, ground, since } = moving.falls;
+      const ms = performance.now() - since;
+      const { lift, tall, wide } = dropAt(ms);
+      figure.position.y = ground + lift * (HELD / DROP_HEIGHT);
+      figure.scale.set(wide, tall, wide);
+      if (ms >= DROP_MS) moving.falls = null;
+      this.invalidate();
+    }
   }
 
   /** One frame of the dust around pieces that have landed. */
@@ -356,9 +382,9 @@ export class BoardScene {
     const { lift, tall, wide } = dropAt(ms);
     for (const part of parts) {
       // Stretched about the foot of the piece, not about the middle of the board.
-      const { x, z } = part.userData as { x: number; z: number };
+      const { x, y, z } = part.userData as { x: number; y: number; z: number };
       part.scale.set(wide, tall, wide);
-      part.position.set(x * (1 - wide), TILE_HEIGHT * (1 - tall) + lift, z * (1 - wide));
+      part.position.set(x * (1 - wide), y * (1 - tall) + lift, z * (1 - wide));
     }
     this.invalidate();
   }
@@ -375,40 +401,96 @@ export class BoardScene {
     if (old || piece) this.invalidate();
   }
 
+  /** Lifts a ship out of the water: it is being moved. `faint` once it is shown in another place. Null puts it back. */
+  setCarried(piece: Piece | null, faint = false): void {
+    this.carried = piece === null ? null : { piece, faint };
+    const old = this.scene.getObjectByName('carried');
+    if (old) {
+      this.pieces.disposeGhost(old);
+      old.removeFromParent();
+    }
+    if (piece) {
+      const ship = this.pieces.buildGhost(piece, SIZE, this.facing, faint ? 0.4 : 1);
+      ship.name = 'carried';
+      if (!faint) ship.position.y = LIFTED;
+      this.scene.add(ship);
+    }
+    if (old || piece) this.invalidate();
+  }
+
+  /** The robber and the pirate anew where they are, because the board or the side it is seen from has changed. */
+  private standAgain(): void {
+    const { robber, pirate } = this.figures;
+    void this.setRobber(robber.at, robber.held ? 'held' : 'stands');
+    void this.setPirate(pirate.at, pirate.held ? 'held' : 'stands');
+  }
+
   /**
    * Puts the robber on a tile, or takes it off the board with null. `held`: somebody still has it in their hand over
    * that tile. `dropped`: it has just been let go there.
    */
-  async setRobber(
+  setRobber(hex: HexCoord | null, how: How = 'stands'): Promise<void> {
+    return this.stand('robber', hex, how, TILE_HEIGHT, () => {
+      const tile = hex && this.data?.tiles.find((t) => t.q === hex.q && t.r === hex.r);
+      if (!tile) return Promise.resolve(null);
+      const token = tile.token === null ? null : { value: tile.token, style: this.tokenStyle };
+      return this.pieces.buildRobber(this.modelUrl, tile, SIZE, token, this.facing);
+    });
+  }
+
+  /** The same for the pirate, on a space of the sea. */
+  setPirate(hex: HexCoord | null, how: How = 'stands'): Promise<void> {
+    return this.stand('pirate', hex, how, WATER, () =>
+      Promise.resolve(
+        hex && this.pieces.buildPirate(hex, SIZE, this.besideSigns(hex), this.facing),
+      ),
+    );
+  }
+
+  /** Which way, and how far, the pirate has to go so that it does not stand on a harbour sign. */
+  private besideSigns({ q, r }: HexCoord): { x: number; z: number } {
+    const aside = { x: 0, z: 0 };
+    const centre = hexToWorld({ q, r }, SIZE);
+    for (const harbour of this.data?.harbours ?? []) {
+      const { x, z, angle } = portPlace(harbour, hexToWorld(harbour.hex, SIZE), SIZE);
+      const [dx, dz] = [Math.cos(angle), Math.sin(angle)];
+      const reach = (SIZE * Math.sqrt(3)) / 2;
+      if (Math.hypot(x + dx * reach - centre.x, z + dz * reach - centre.z) > 0.01) continue;
+      aside.x += dx * ASIDE;
+      aside.z += dz * ASIDE;
+    }
+    return aside;
+  }
+
+  private async stand(
+    name: FigureName,
     hex: HexCoord | null,
-    how: 'stands' | 'held' | 'dropped' = 'stands',
+    how: How,
+    ground: number,
+    build: () => Promise<THREE.Group | null>,
   ): Promise<void> {
-    this.robberAt = hex;
-    this.robberHeld = how === 'held';
-    const turn = (this.robberTurn += 1);
-    const tile = hex && this.data?.tiles.find((t) => t.q === hex.q && t.r === hex.r);
-    const token =
-      tile && tile.token !== null ? { value: tile.token, style: this.tokenStyle } : null;
-    const next = tile
-      ? await this.pieces.buildRobber(this.modelUrl, tile, SIZE, token, this.facing)
-      : null;
-    if (turn !== this.robberTurn || this.disposed) return; // it moved again while the model loaded
-    const old = this.scene.getObjectByName('robber');
+    const state = this.figures[name];
+    state.at = hex;
+    state.held = how === 'held';
+    const turn = (state.turn += 1);
+    const next = await build();
+    if (turn !== state.turn || this.disposed) return; // it moved again while the model loaded
+    const old = this.scene.getObjectByName(name);
     if (old) {
       const number = old.getObjectByName('robber-number');
       if (number) release(number, true);
       old.removeFromParent();
     }
-    this.robberFalls = null;
+    state.falls = null;
     const figure = next?.children[0];
     if (next && figure !== undefined) {
       this.scene.add(next);
       if (how === 'held') figure.position.y += HELD;
       if (how === 'dropped') {
         const since = performance.now();
-        this.robberFalls = { figure, ground: figure.position.y, since };
+        state.falls = { figure, ground: figure.position.y, since };
         this.dust?.dispose();
-        this.dust = new Dust([next.position], TILE_HEIGHT, since);
+        this.dust = new Dust([next.position], ground, since);
         this.scene.add(this.dust.group);
         this.lift();
       }
@@ -419,6 +501,11 @@ export class BoardScene {
   /** Where a point of the board is on the screen, in CSS pixels from the top left of the canvas. */
   project(x: number, z: number, y = TILE_HEIGHT): ScreenPoint {
     return this.cameraRig.project(x, y, z, this.width, this.height);
+  }
+
+  /** The same for a point on the water, where ships, the pirate and the sea spaces are. */
+  projectSea(x: number, z: number): ScreenPoint {
+    return this.project(x, z, WATER);
   }
 
   /** The size of a tile on the screen, in CSS pixels, in the middle of the view. */
@@ -528,10 +615,31 @@ export class BoardScene {
         const a = cornerToWorld(tile, k, SIZE);
         const b = cornerToWorld(tile, (k + 1) % 6, SIZE);
         add(a.x, TILE_HEIGHT, a.z);
-        add(a.x, CUT, a.z);
+        add(a.x, WATER, a.z);
         add((a.x + b.x) / 2, TILE_HEIGHT, (a.z + b.z) / 2);
       }
     }
+    // Ships on the shore at the edge of the map lie a little outside it.
+    for (const tile of data.sea === undefined ? [] : data.tiles)
+      for (let k = 0; k < 6; k += 1) {
+        const [at, a, b] = [
+          hexToWorld(tile, SIZE),
+          cornerToWorld(tile, k, SIZE),
+          cornerToWorld(tile, k + 1, SIZE),
+        ];
+        add(
+          at.x + ((a.x + b.x) / 2 - at.x) * SHIPS_OUT,
+          WATER,
+          at.z + ((a.z + b.z) / 2 - at.z) * SHIPS_OUT,
+        );
+      }
+    for (const space of data.sea ?? [])
+      for (let k = 0; k < 6; k += 1) {
+        const a = cornerToWorld(space, k, SIZE);
+        const b = cornerToWorld(space, k + 1, SIZE);
+        add(a.x, WATER, a.z);
+        add((a.x + b.x) / 2, WATER, (a.z + b.z) / 2);
+      }
     for (const harbour of data.harbours) {
       const at = new THREE.Vector3().setFromMatrixPosition(
         portMatrices(portPlace(harbour, hexToWorld(harbour.hex, SIZE), SIZE)).sign,
