@@ -25,6 +25,7 @@ An ADR records one significant, hard-to-reverse decision, its context and its co
 | [ADR-013](adr-013-badges.md) | Badges are counted from finished games by a pure module of their own | DECIDED | D-111 |
 | [ADR-014](adr-014-online-play-through-a-relay.md) | Online play is an optional extra, through a free relay | DECIDED | D-121; test on two networks outstanding |
 | [ADR-015](adr-015-a-badge-from-the-hidden-game.md) | One badge comes from the hidden game, not from finished games | DECIDED | D-123; test on phones outstanding |
+| [ADR-016](adr-016-expansions-as-rule-modules.md) | Expansions are rule modules of the one engine, scenarios are data | DECIDED | D-132 |
 
 Statuses use the shared labels in the [docs index](../../README.md#status-labels). An accepted ADR is not edited in substance; a new ADR supersedes it and the old one is marked `SUPERSEDED by ADR-nnn`.
 

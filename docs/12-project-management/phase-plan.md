@@ -17,6 +17,7 @@ One page showing how the seven phases fit together, what each phase depends on, 
 | 4 | Complete interface over `LocalSession` | 9 (P4-M1..M9) | G2 decided; engine progress (G3 for later milestones) | G4 | [phase-4](phases/phase-4-game-interface.md) |
 | 5 | Multiplayer integration, rejoin, hardening, resume | 6 (P5-M1..M6) | G2 passed, G3, G4 | G5 | [phase-5](phases/phase-5-multiplayer-integration.md) |
 | 6 | Brand, release engineering, polish, beta, release | 6 (P6-M1..M6) | G5 | G6 | [phase-6](phases/phase-6-polish-and-release.md) |
+| 7 | Two expansions: Seas and Castles (D-132) | 7.1 to 7.6 | started beside the open work of S1 | the owner plays each step | [phase-7](phases/phase-7-expansions.md) |
 
 ## Dependency graph
 

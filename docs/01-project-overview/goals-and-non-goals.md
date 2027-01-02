@@ -34,7 +34,7 @@ DECIDED from handoff section 16 unless noted.
 - Native iOS app or App Store / Play Store distribution (RECOMMENDED: not planned; direct APK only).
 - Host migration (DEFERRED; see [architecture-review F-12](../00-review/architecture-review.md)).
 - Computer players in a game with other people (DEFERRED). A game of one person against the computer **is planned** since D-104 ([playing-against-the-computer](../06-application-features/playing-against-the-computer.md)).
-- Expansion rules, 5 to 6 players, scenarios (DEFERRED).
+- 5 to 6 players (DEFERRED). Two expansions with scenarios **are being built** since D-132 ([phase 7](../12-project-management/phases/phase-7-expansions.md)).
 - Spectators (DEFERRED).
 - Voice or text chat. Players are in the same room.
 

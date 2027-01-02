@@ -82,7 +82,7 @@ How much of everything there is, for trying out what suits a map. Code: `src/eng
 
 ## Extension policy
 
-New variants go behind config keys with defaults that preserve current behaviour, never as forks of rule code. Boards of another shape are drawn maps (D-084, [board-generation](board-generation.md#drawn-maps-d-084)). Expansions require a separate decision (DEFERRED).
+New variants go behind config keys with defaults that preserve current behaviour, never as forks of rule code. Boards of another shape are drawn maps (D-084, [board-generation](board-generation.md#drawn-maps-d-084)). The two expansions are parts of the config of their own, `seas` and `castles` ([ADR-016](../02-architecture/architecture-decisions/adr-016-expansions-as-rule-modules.md)).
 
 ## Implementation (S1-M1)
 
