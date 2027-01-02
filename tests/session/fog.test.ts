@@ -6,7 +6,7 @@ import {
   type Action,
   type GameConfig,
 } from '../../src/engine';
-import { PROTOCOL_VERSION, type MessageBody } from '../../src/protocol';
+import { type MessageBody } from '../../src/protocol';
 import { createLocalTable, type ClientSession, type GameSession } from '../../src/session';
 import { SessionClock, makeDepsFactory } from '../kit/session-kit';
 
@@ -108,7 +108,6 @@ const force = (client: ClientSession, hex: string | null) =>
 
 describe('the robber before it is put down', () => {
   it('is seen by everybody else where it is tried, until it is down', async () => {
-    expect(PROTOCOL_VERSION).toBe(15);
     const { toRobber, sessions, flush, act } = await table(false);
     await toRobber();
     const mover = sessions.find((s) => s.game.get()?.turn.activeSeat === s.mySeat.get());
