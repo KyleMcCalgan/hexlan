@@ -13,7 +13,7 @@ Where the work on Seas and Castles stands, so that a fresh session can go on wit
 | Branch | Worktree under `.claude/worktrees/` | Contents | State |
 |---|---|---|---|
 | `main` | none (the project folder) | Engine of Seas with scenario 1, published rules for two, results kept apart, simple opponent, protocol 16 | Committed, not pushed |
-| `worktree-agent-a0688c9920cf52262` | `agent-a0688c9920cf52262` | Board and art: sea, islands, gold, ships, pirate, neutral colours, 3D and flat | Everything committed (`5cf4063`); based on an older `main` (`09e8e8e`); not reviewed or merged |
+| `worktree-agent-a0688c9920cf52262` | `agent-a0688c9920cf52262` | Board and art: sea, islands, gold, ships, pirate, neutral colours, 3D and flat | Finished and committed (`5cf4063`), report below; based on an older `main` (`09e8e8e`); not reviewed or merged |
 | `worktree-agent-aee318ddbddfc4563` | `agent-aee318ddbddfc4563` | Screens: choosing Seas, playing it, gold, neutral pieces, tokens | Everything committed (`d0d3b62`); `tests/e2e/seas.spec.ts` is unfinished and has not passed yet; not reviewed or merged |
 | `seas-scenarios` | `lead-scenarios` | Step 7.3: rules of scenarios 2, 3, 4, 5 and 9, protocol 17; and the design of Castles (`docs/03-game-engine/castles-rules.md`, only there so far) | Rules built and tested by random games; no screens yet |
 | `worktree-agent-a3a520c5c84fdea0f` | `agent-a3a520c5c84fdea0f` | Independent tests: the rules for two, and the scenarios of step 7.3 | Rules for two: committed (`771966a`). Scenarios: in progress |
@@ -21,13 +21,24 @@ Where the work on Seas and Castles stands, so that a fresh session can go on wit
 
 ## Next: finish and release step 7.2
 
-1. Merge the board branch into `main`, then the screens branch. Where both changed `Board.tsx`, `Board3D.tsx` or `MapPreview.tsx`, the board branch is right: the screens branch has a stand-in for it.
+1. Merge the board branch into `main`, then the screens branch. Against `main` there are conflicts in `MapPreview.tsx`, `Board.tsx` and `show.ts`: take the board branch's side, then type-check (the merged result was never compiled). Where the screens branch changed the same board files, the board branch is right too: the screens have a stand-in for it.
 2. Take the commit `771966a` (published rules for two, tests only) from the test branch into `main`: `git cherry-pick 771966a`.
 3. **Make the first download smaller.** First-load JS was 274.7 KB gzip on 2027-01-02 before the screens were in; the budget is 250, and the live 0.13.0 has about 264 already, which nobody had noticed. Plan: fetch the game screen (`src/ui/game`, the upright layout, `GameScreen`, about 45 KB) on demand and ahead of time in the lobby, as `src/ui/screens/on-demand.tsx` does for others. Measure with `references/expansions/tools/size.mjs`. Write the result into [performance-budgets](../09-testing-and-quality/performance-budgets.md) and tell the owner.
 4. Rulebook pages for Seas and the rules for two. Text of our own, never copied.
 5. All checks: every test, `lint`, `typecheck`, `format:check` (code only), `check:docs`, `check:banned`, `build:web`, e2e, random games for every mode, a look at 360 x 640, 390 x 844, 640 x 360 and 844 x 390. The full test suite was last run before the two latest commits with rules; since then only what was touched.
 6. Docs still to bring up to date: actions-and-events and game-state (new actions, events and fields), milestone-tracker, AGENTS.md section 1, slice-s1-handoff.
 7. Version 0.14.0 with release notes (`src/ui/about/releases.ts`; `tests/ui/releases.test.ts` fails until the newest entry has the current protocol number). Pictures for the owner in `previews/`. Push. Report.
+
+## The board branch in detail
+
+- **How the screens use it:** `BoardProps<P>` in `src/ui/board/board-props.ts`; for the sea `Target<TargetPiece>` and the optional `carried` (edge of the ship) and `heldPirate`. `shipSpots` and `pirateSpots` are in `targets.ts`, `ownerLook` in `owner-look.ts`, `robberAt()` in `sea.ts` for a robber that is off the board. A road and a ship can have the same edge id: compare with `sameSpot`. Sending the pirate off the map (null) needs a control of the screen's own.
+- **Checked by its author:** typecheck, 432 unit tests, 45 Chromium e2e. Not checked: WebKit, phones, the result of a merge.
+- **Missing:** rows in `asset-register.csv` for ships, pirate, gold tile and icons; `TileCard` still calls gold "Desert"; no card flights for gold.
+- **Not good yet, in its author's view:** ships behind cities are hidden; ships and the pirate crowd harbour signs; neutral houses in 3D have no band; neutral paints can be close to a grey that a player chose.
+- **Classic:** seven of eight pictures before and after are identical; `flat-side` differs by 8 pixels, cause unknown: look at it before the release.
+- **Size:** adds 3.9 KB to the first load and 15 KB to the 3D chunk.
+- **Lint** reported errors outside its files (`src/engine/seas/ships.ts`) and Prettier one in `maps/editor/Contents.tsx`, both on its older base: check again after the merge.
+- Pictures: `previews/2027-01-02-seas-board/`.
 
 ## After that
 
