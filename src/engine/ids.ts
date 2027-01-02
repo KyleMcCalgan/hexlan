@@ -43,11 +43,15 @@ export type HexId = string;
 export type VertexId = string;
 export type EdgeId = string;
 
+/** The terrain of Classic, which drawn maps and the standard island are made of. */
 export const TERRAINS = ['forest', 'pasture', 'fields', 'hills', 'mountains', 'desert'] as const;
-export type Terrain = (typeof TERRAINS)[number];
-export const terrainSchema = z.enum(TERRAINS);
+export type OrdinaryTerrain = (typeof TERRAINS)[number];
+/** With the gold of the Seas rules (ADR-016). The sea is not terrain: `Board.sea`. */
+export const LAND_TERRAINS = [...TERRAINS, 'gold'] as const;
+export type Terrain = (typeof LAND_TERRAINS)[number];
+export const terrainSchema = z.enum(LAND_TERRAINS);
 
-/** The resource each terrain produces (desert: none). */
+/** The resource each terrain produces. Desert: none; gold: none of its own, whoever builds there chooses. */
 export const TERRAIN_RESOURCE: Record<Terrain, Resource | null> = {
   forest: 'lumber',
   pasture: 'wool',
@@ -55,10 +59,11 @@ export const TERRAIN_RESOURCE: Record<Terrain, Resource | null> = {
   hills: 'brick',
   mountains: 'ore',
   desert: null,
+  gold: null,
 };
 
 /** Terrain as a player sees it: `unknown` lies in fog (D-129). */
-export const seenTerrainSchema = z.enum([...TERRAINS, 'unknown']);
+export const seenTerrainSchema = z.enum([...LAND_TERRAINS, 'unknown']);
 export type SeenTerrain = z.infer<typeof seenTerrainSchema>;
 /** What a tile is seen to produce; nothing is known of one in fog. */
 export const SEEN_RESOURCE: Record<SeenTerrain, Resource | null> = {

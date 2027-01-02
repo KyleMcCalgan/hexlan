@@ -1,8 +1,10 @@
 import {
   getLegalActions,
+  openQuestions,
   type Action,
   type GameEvent,
   type GameState,
+  type Question,
   type Resource,
   type SeatId,
 } from '../engine';
@@ -16,12 +18,35 @@ export interface HostClock {
   key: string;
   totalMs: number;
   endsAt: number;
+  /** What was left of the time that a question has interrupted: it goes on after the answer. */
+  rest?: { key: string; leftMs: number };
 }
 
 /** What a player gets back for each piece built, never more than the full time. */
 export const BUILD_BONUS_MS = 15_000;
 /** After a pause nobody should lose their turn before they have looked at the screen. */
 export const RESUME_MIN_MS = 5_000;
+/** The longest time for one question in between (ADR-016). Everybody waits for it. */
+export const QUESTION_MS = 30_000;
+
+/** One time for each step of questions, however many answer. */
+function questionKey({ turn }: GameState): string {
+  const step = turn.flow?.[0];
+  return `ask-${turn.turnNumber}-${step?.do === 'ask' ? step.since : 0}-${turn.flow?.length ?? 0}`;
+}
+
+/** An answer the rules allow, by chance. */
+function randomAnswer(state: GameState, question: Question, random: () => number): Action {
+  const left = Object.entries(state.bank).flatMap(([r, n]) =>
+    Array<Resource>(n).fill(r as Resource),
+  );
+  const cards: Partial<Record<Resource, number>> = {};
+  for (let n = question.count; n > 0 && left.length > 0; n -= 1) {
+    const [card] = left.splice(random() % left.length, 1);
+    if (card !== undefined) cards[card] = (cards[card] ?? 0) + 1;
+  }
+  return { type: 'CHOOSE_GOLD', cards };
+}
 
 function windowOf(state: GameState): { key: string; totalMs: number } | null {
   const { turnTimer, rollSeconds, turnSeconds } = state.config;
@@ -29,6 +54,8 @@ function windowOf(state: GameState): { key: string; totalMs: number } | null {
   if (!turnTimer || phase === 'GAME_OVER') return null;
   const totalMs = turnSeconds * 1000;
   switch (phase) {
+    case 'DECIDE':
+      return { key: questionKey(state), totalMs: Math.min(QUESTION_MS, totalMs) };
     case 'SETUP':
       return { key: `setup-${setupStep?.round ?? 0}-${setupStep?.index ?? 0}`, totalMs };
     case 'PRE_ROLL':
@@ -52,7 +79,16 @@ export function clockAfter(
 ): HostClock | null {
   const next = windowOf(state);
   if (next === null) return null;
-  if (previous?.key !== next.key) return { ...next, endsAt: now + next.totalMs };
+  if (previous?.key !== next.key) {
+    const left = (of: HostClock) => ({ key: of.key, leftMs: Math.max(0, of.endsAt - now) });
+    if (state.turn.phase === 'DECIDE') {
+      const rest = previous?.rest ?? (previous === null ? undefined : left(previous));
+      return { ...next, endsAt: now + next.totalMs, ...(rest === undefined ? {} : { rest }) };
+    }
+    const rest = previous?.rest;
+    const own = rest?.key === next.key ? Math.max(RESUME_MIN_MS, rest.leftMs) : next.totalMs;
+    return { ...next, endsAt: now + Math.min(next.totalMs, own) };
+  }
   const built = events.filter((e) => e.type === 'BUILT' || e.type === 'SETUP_PLACED').length;
   if (built === 0) return previous;
   const left = Math.max(0, previous.endsAt - now) + built * BUILD_BONUS_MS;
@@ -61,16 +97,19 @@ export function clockAfter(
 
 /**
  * One thing to do for a player whose time is up; null when there is nothing. Where a choice is needed it is random.
- * `random` gives 32 random bits.
+ * `random` gives 32 random bits. With `only` nothing is chosen for anybody else where several have to act at once.
  */
 export function forcedAction(
   state: GameState,
   random: () => number,
+  only?: SeatId,
 ): { seat: SeatId; action: Action } | null {
   const pick = <T>(list: readonly T[]): T | undefined => list[random() % list.length];
   const { phase, activeSeat, discardsOwed, freeRoadsLeft, setupStep } = state.turn;
   if (phase === 'DISCARD') {
-    const seat = state.seatOrder.find((id) => (discardsOwed[id] ?? 0) > 0);
+    const seat = state.seatOrder.find(
+      (id) => (discardsOwed[id] ?? 0) > 0 && (only === undefined || id === only),
+    );
     const hand = seat === undefined ? undefined : state.seats[seat]?.hand;
     if (seat === undefined || hand === undefined) return null;
     const left = Object.entries(hand).flatMap(([r, n]) => Array<Resource>(n).fill(r as Resource));
@@ -81,6 +120,10 @@ export function forcedAction(
     }
     return { seat, action: { type: 'DISCARD', cards } };
   }
+  const question = openQuestions(state).find((q) => only === undefined || q.seat === only);
+  if (question !== undefined)
+    return { seat: question.seat, action: randomAnswer(state, question, random) };
+  if (phase === 'DECIDE') return null;
   const by = (action: Action | null) => (action === null ? null : { seat: activeSeat, action });
   if (phase === 'PRE_ROLL') return by({ type: 'ROLL_DICE' });
   if (phase === 'MAIN' && freeRoadsLeft === 0) return by({ type: 'END_TURN' });

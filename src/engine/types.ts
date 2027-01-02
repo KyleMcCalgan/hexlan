@@ -1,10 +1,18 @@
 import type { GameConfig } from './config';
 import type { Board } from './board/generate';
+import type { FlowStep } from './flow';
 import type { ColourId, DevCardType, EdgeId, Hand, HexId, SeatId, VertexId } from './ids';
 
 /** The authoritative game state: host only (docs/03-game-engine/game-state.md). Plain JSON. */
 export type TurnPhase =
-  'SETUP' | 'PRE_ROLL' | 'DISCARD' | 'ROBBER_MOVE' | 'ROBBER_STEAL' | 'MAIN' | 'GAME_OVER';
+  | 'SETUP'
+  | 'PRE_ROLL'
+  | 'DISCARD'
+  | 'ROBBER_MOVE'
+  | 'ROBBER_STEAL'
+  | 'MAIN'
+  | 'DECIDE'
+  | 'GAME_OVER';
 
 export interface SeatSetup {
   id: SeatId;
@@ -22,7 +30,13 @@ export interface Remaining {
   roads: number;
   settlements: number;
   cities: number;
+  /** With the Seas rules. */
+  ships?: number | undefined;
 }
+
+/** Points that do not follow from the pieces on the board, by where they come from (ADR-016). */
+export type BonusSource = 'islands';
+export type BonusVp = Partial<Record<BonusSource, number>>;
 
 export interface SeatState {
   id: SeatId;
@@ -33,6 +47,9 @@ export interface SeatState {
   playedKnights: number;
   remaining: Remaining;
   longestRoadLength: number;
+  bonusVp?: BonusVp | undefined;
+  /** Islands this player has had points for, by their letter on the scenario's map. */
+  islands?: string[] | undefined;
 }
 
 export interface SetupStep {
@@ -57,6 +74,11 @@ export interface TurnState {
   discardsOwed: Partial<Record<SeatId, number>>;
   stealTargets: SeatId[];
   setupStep: SetupStep | null;
+  /** What is still to be done before the turn goes on. */
+  flow?: FlowStep[] | undefined;
+  /** Ships that came into the game this turn: they stay where they are until the next. */
+  shipsBuilt?: EdgeId[] | undefined;
+  shipMoved?: true | undefined;
 }
 
 export interface TradeOffer {
@@ -88,6 +110,8 @@ export interface GameState {
   stateVersion: number;
   board: Board;
   robberHex: HexId;
+  /** With the Seas rules: where the pirate is, or null at the edge of the map. */
+  pirateHex?: HexId | null | undefined;
   seats: Partial<Record<SeatId, SeatState>>;
   seatOrder: SeatId[];
   bank: Hand;
@@ -99,6 +123,7 @@ export interface GameState {
   pieces: {
     roads: Record<EdgeId, SeatId>;
     buildings: Record<VertexId, Building>;
+    ships?: Record<EdgeId, SeatId> | undefined;
   };
   awards: Awards;
   pendingTrade: TradeOffer | null;

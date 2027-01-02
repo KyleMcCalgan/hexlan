@@ -16,6 +16,7 @@ const TERRAIN: Record<HexView['terrain'], Terrain> = {
   hills: 'clay',
   mountains: 'stone',
   desert: 'barren',
+  gold: 'gold',
   unknown: 'fog',
 };
 const TRADES: Record<

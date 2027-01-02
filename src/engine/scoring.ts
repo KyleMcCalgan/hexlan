@@ -1,5 +1,5 @@
-import { topologyOf } from './board/topology';
-import type { EdgeId, HexId, SeatId } from './ids';
+import { topologyOf, type Ground } from './board/topology';
+import type { EdgeId, SeatId } from './ids';
 import type { GameState, SeatState } from './types';
 
 /** Victory points and awards (docs/03-game-engine/scoring-and-victory.md). */
@@ -15,7 +15,8 @@ export function publicVp(state: GameState, seat: SeatState): number {
   const { supplies } = state.config;
   const settlements = supplies.settlements - seat.remaining.settlements;
   const cities = supplies.cities - seat.remaining.cities;
-  return settlements + 2 * cities + awardPoints(state, seat.id);
+  const bonus = Object.values(seat.bonusVp ?? {}).reduce((sum, n) => sum + n, 0);
+  return settlements + 2 * cities + awardPoints(state, seat.id) + bonus;
 }
 
 export function hiddenVpCards(seat: SeatState): number {
@@ -35,10 +36,22 @@ export interface RoadNetwork {
 
 /** What the length of a road depends on; a view has it too. */
 export type RoadFacts = Pick<GameState, 'pieces'> & {
-  board: { hexes: Readonly<Record<HexId, unknown>> };
+  board: Ground;
 };
 
-/** How these roads of a seat hang together. Roads that meet at an opponent's building do not. */
+/** The roads and ships of a seat. */
+export function waysOf({ pieces }: RoadFacts, seat: SeatId): EdgeId[] {
+  const own = (ways: Readonly<Record<EdgeId, SeatId>>) =>
+    Object.keys(ways).filter((e) => ways[e] === seat);
+  return pieces.ships === undefined
+    ? own(pieces.roads)
+    : [...own(pieces.roads), ...own(pieces.ships)];
+}
+
+/**
+ * How these roads and ships of a seat hang together. Roads that meet at an opponent's building do not, and a road and a
+ * ship only do at a building of their owner.
+ */
 export function roadNetwork(state: RoadFacts, seat: SeatId, mine: readonly EdgeId[]): RoadNetwork {
   const t = topologyOf(state.board);
   const corners = new Map<string, number>();
@@ -47,7 +60,12 @@ export function roadNetwork(state: RoadFacts, seat: SeatId, mine: readonly EdgeI
     const [a, b] = (t.edgeVertices[e] ?? []).map((v) => {
       const building = state.pieces.buildings[v];
       // There each road gets a corner of its own.
-      const name = building !== undefined && building.seat !== seat ? `${v} ${road}` : v;
+      const name =
+        building !== undefined && building.seat !== seat
+          ? `${v} ${road}`
+          : building === undefined && state.pieces.ships?.[e] !== undefined
+            ? `${v} ship`
+            : v;
       const corner = corners.get(name) ?? at.length;
       if (corner === at.length) {
         corners.set(name, corner);
@@ -70,7 +88,7 @@ export function roadNetwork(state: RoadFacts, seat: SeatId, mine: readonly EdgeI
  * each player (D-084) that matters.
  */
 export function longestRoadLength(state: RoadFacts, seat: SeatId): number {
-  const mine = Object.keys(state.pieces.roads).filter((e) => state.pieces.roads[e] === seat);
+  const mine = waysOf(state, seat);
   const { at, ends } = roadNetwork(state, seat, mine);
   const odd = at.filter((roads) => roads.length % 2 === 1).length;
   const most = mine.length - Math.max(0, (odd - 2) / 2);

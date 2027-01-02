@@ -18,6 +18,8 @@ export function ribbonText(view: GameView, hints: GameHints): string {
       if (road) return t('hud.setup.road');
       return t(setupStep?.round === 2 ? 'hud.setup.second' : 'hud.setup.first');
     }
+    case 'DECIDE':
+      return t(hints.questions.length > 0 ? 'hud.gold' : 'hud.goldOther');
     case 'DISCARD':
       return t('hud.discard');
     case 'ROBBER_MOVE':

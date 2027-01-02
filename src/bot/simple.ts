@@ -36,6 +36,9 @@ function decide(view: BotView, seat: SeatId, random: Random): Action | null {
   if (turn.activeSeat !== seat) return null;
   const p = positionOf(view, seat, me.hand, random);
   switch (turn.phase) {
+    // Only the expansions ask anything, and this player does not know them.
+    case 'DECIDE':
+      return null;
     case 'SETUP':
       return opening(p);
     case 'PRE_ROLL':

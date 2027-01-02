@@ -1,5 +1,7 @@
 import { produce, type Draft } from 'immer';
 import { topologyOf } from './board/topology';
+import { bundleOf, handFrom, pay, requireActive, requireMain, type Ctx } from './context';
+import { insertSteps, runFlow } from './flow';
 import { foggedHexes } from './fog';
 import { COSTS, addHand, canPay, emptyHand, handCards, handTotal, subHand } from './hand';
 import {
@@ -13,6 +15,7 @@ import {
 import {
   bankRate,
   cityIssue,
+  factsOf,
   legalRobberHexes,
   legalRoadEdges,
   roadIssue,
@@ -24,28 +27,22 @@ import { defined } from './util';
 import { Rng } from './rng';
 import { actionSchema, type Action, type Bundle, type GameEvent } from './schemas';
 import { hiddenVpCards, publicVp, resolveLongestRoad, totalVp } from './scoring';
+import {
+  buildShip,
+  chooseGold,
+  endShips,
+  goldSteps,
+  landed,
+  launchShip,
+  moveShip,
+  requirePirate,
+} from './seas/actions';
+import { legalPirateHexes, legalShipEdges, pirateVictims } from './seas/ships';
 import { seatOf } from './seats';
 import type { DevCardEntry, GameState, TradeOffer } from './types';
 
 export type ApplyResult =
   { ok: true; state: GameState; events: GameEvent[] } | { ok: false; error: RejectReason };
-
-type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
-type EventBody = DistributiveOmit<GameEvent, 'version'>;
-
-interface Ctx {
-  s: Draft<GameState>;
-  actor: SeatId;
-  rng: Rng;
-  emit: (event: EventBody) => void;
-}
-
-const hand = (bundle: Bundle): Hand => ({ ...emptyHand(), ...bundle });
-const bundleOf = (h: Hand): Bundle => {
-  const out: Bundle = {};
-  for (const r of RESOURCES) if (h[r] > 0) out[r] = h[r];
-  return out;
-};
 
 /**
  * The only way state changes. Pure and deterministic: the same (state, action, actor) always gives
@@ -65,6 +62,9 @@ export function applyAction(state: GameState, action: unknown, actor: SeatId): A
         emit: (event) => {
           events.push({ ...event, version });
         },
+        goOn: () => {
+          runFlow(ctx);
+        },
       };
       dispatch(ctx, parsed.data);
       s.rng.s = ctx.rng.state();
@@ -75,29 +75,6 @@ export function applyAction(state: GameState, action: unknown, actor: SeatId): A
     if (error instanceof Rejection) return { ok: false, error: error.reason };
     throw error;
   }
-}
-
-// --- guards -----------------------------------------------------------------------------------
-
-function requireActive(ctx: Ctx): void {
-  if (ctx.actor !== ctx.s.turn.activeSeat) fail('NOT_YOUR_TURN');
-}
-
-/** The active seat, in the MAIN phase, with no free roads owed (unless `freeRoad`). */
-function requireMain(ctx: Ctx, freeRoad = false): void {
-  requireActive(ctx);
-  const t = ctx.s.turn;
-  if (t.phase === 'PRE_ROLL') fail('MUST_ROLL_FIRST');
-  if (t.phase === 'DISCARD') fail('MUST_DISCARD');
-  if (t.phase !== 'MAIN') fail('WRONG_PHASE');
-  if (!freeRoad && t.freeRoadsLeft > 0) fail('FREE_ROADS_PENDING');
-}
-
-function pay(ctx: Ctx, cost: Partial<Hand>): void {
-  const seat = seatOf(ctx.s, ctx.actor);
-  if (!canPay(seat.hand, cost)) fail('INSUFFICIENT_RESOURCES');
-  seat.hand = subHand(seat.hand, cost);
-  ctx.s.bank = addHand(ctx.s.bank, cost);
 }
 
 // --- dispatch ---------------------------------------------------------------------------------
@@ -115,13 +92,13 @@ function dispatch(ctx: Ctx, action: Action): void {
       setupSettlement(ctx, action.vertex);
       return;
     case 'SETUP_PLACE_ROAD':
-      setupRoad(ctx, action.edge);
+      setupWay(ctx, action.edge, 'road');
       return;
     case 'ROLL_DICE':
       rollDice(ctx);
       return;
     case 'DISCARD':
-      discard(ctx, hand(action.cards));
+      discard(ctx, handFrom(action.cards));
       return;
     case 'MOVE_ROBBER':
       moveRobber(ctx, action.hex);
@@ -157,7 +134,7 @@ function dispatch(ctx: Ctx, action: Action): void {
       bankTrade(ctx, action.give, action.giveCount, action.take);
       return;
     case 'PROPOSE_TRADE':
-      proposeTrade(ctx, hand(action.give), hand(action.want), action.to);
+      proposeTrade(ctx, handFrom(action.give), handFrom(action.want), action.to);
       return;
     case 'RESPOND_TRADE':
       respondTrade(ctx, action.tradeId, action.accept);
@@ -170,6 +147,26 @@ function dispatch(ctx: Ctx, action: Action): void {
       return;
     case 'END_TURN':
       endTurn(ctx);
+      return;
+    case 'SETUP_PLACE_SHIP':
+      setupWay(ctx, action.edge, 'ship');
+      return;
+    case 'BUILD_SHIP':
+      buildShip(ctx, action.edge);
+      if (s.turn.freeRoadsLeft > 0 && !canLayWay(ctx)) s.turn.freeRoadsLeft = 0;
+      updateLongestRoad(ctx);
+      finishAction(ctx);
+      return;
+    case 'MOVE_SHIP':
+      moveShip(ctx, action.from, action.to);
+      updateLongestRoad(ctx);
+      finishAction(ctx);
+      return;
+    case 'MOVE_PIRATE':
+      movePirate(ctx, action.hex);
+      return;
+    case 'CHOOSE_GOLD':
+      chooseGold(ctx, action.cards);
       return;
   }
 }
@@ -215,8 +212,11 @@ function setupSettlement(ctx: Ctx, vertex: string): void {
   });
   if (step.round === 2 && s.config.startingMode === 'standard') {
     const gained = emptyHand();
+    let gold = 0;
     for (const h of topologyOf(s.board).vertexHexes[vertex] ?? []) {
-      const res = TERRAIN_RESOURCE[s.board.hexes[h]?.terrain ?? 'desert'];
+      const terrain = s.board.hexes[h]?.terrain ?? 'desert';
+      if (terrain === 'gold') gold += 1;
+      const res = TERRAIN_RESOURCE[terrain];
       if (res !== null && s.bank[res] > 0) {
         gained[res] += 1;
         s.bank[res] -= 1;
@@ -224,20 +224,25 @@ function setupSettlement(ctx: Ctx, vertex: string): void {
     }
     seat.hand = addHand(seat.hand, gained);
     ctx.emit({ type: 'STARTING_RESOURCES', seat: ctx.actor, gained: bundleOf(gained) });
+    payGold(ctx, { [ctx.actor]: gold }, 'SETUP');
   }
 }
 
-function setupRoad(ctx: Ctx, edge: string): void {
+/** The road or, with the Seas rules, the ship that goes with a settlement of the opening. */
+function setupWay(ctx: Ctx, edge: string, piece: 'road' | 'ship'): void {
   const { s } = ctx;
   const step = s.turn.setupStep;
   if (s.turn.phase !== 'SETUP' || step?.expecting !== 'road') fail('WRONG_PHASE');
   requireActive(ctx);
-  const issue = roadIssue(s, ctx.actor, edge, step.lastSettlement);
+  const issue = piece === 'road' ? roadIssue(s, ctx.actor, edge, step.lastSettlement) : null;
   if (issue !== null) fail(issue);
   found(ctx, () => {
-    s.pieces.roads[edge] = ctx.actor;
-    seatOf(s, ctx.actor).remaining.roads -= 1;
-    ctx.emit({ type: 'SETUP_PLACED', seat: ctx.actor, piece: 'road', at: edge });
+    if (piece === 'ship') launchShip(ctx, edge, step.lastSettlement);
+    else {
+      s.pieces.roads[edge] = ctx.actor;
+      seatOf(s, ctx.actor).remaining.roads -= 1;
+    }
+    ctx.emit({ type: 'SETUP_PLACED', seat: ctx.actor, piece, at: edge });
   });
   updateLongestRoad(ctx);
 
@@ -288,11 +293,22 @@ function rollDice(ctx: Ctx): void {
     }
     return;
   }
-  produce_(ctx, total);
   s.turn.phase = 'MAIN';
+  payGold(ctx, produce_(ctx, total), 'MAIN');
 }
 
-function produce_(ctx: Ctx, total: number): void {
+/** Whoever has cards to choose for gold does so before the turn goes on. */
+function payGold(ctx: Ctx, gold: Partial<Record<SeatId, number>>, then: 'SETUP' | 'MAIN'): void {
+  const owed = Object.fromEntries(Object.entries(gold).filter(([, n]) => n > 0));
+  const steps = goldSteps(ctx, owed);
+  if (steps.length === 0) return;
+  ctx.emit({ type: 'GOLD_FOUND', owed });
+  insertSteps(ctx, ...steps, { do: 'phase', phase: then });
+  ctx.goOn();
+}
+
+/** Pays out what a roll brings. Gives back how many cards players may choose for their gold fields. */
+function produce_(ctx: Ctx, total: number): Partial<Record<SeatId, number>> {
   const { s } = ctx;
   const t = topologyOf(s.board);
   const demand: Record<Resource, Partial<Record<SeatId, number>>> = {
@@ -302,15 +318,17 @@ function produce_(ctx: Ctx, total: number): void {
     grain: {},
     ore: {},
   };
+  const gold: Partial<Record<SeatId, number>> = {};
   for (const h of t.hexes) {
     const cell = s.board.hexes[h];
     if (cell?.token !== total || h === s.robberHex) continue;
     const res = TERRAIN_RESOURCE[cell.terrain];
-    if (res === null) continue;
+    const to = cell.terrain === 'gold' ? gold : res === null ? null : demand[res];
+    if (to === null) continue;
     for (const v of t.hexVertices[h] ?? []) {
       const b = s.pieces.buildings[v];
       if (b === undefined) continue;
-      demand[res][b.seat] = (demand[res][b.seat] ?? 0) + (b.kind === 'city' ? 2 : 1);
+      to[b.seat] = (to[b.seat] ?? 0) + (b.kind === 'city' ? 2 : 1);
     }
   }
   const gains: Partial<Record<SeatId, Hand>> = {};
@@ -342,6 +360,7 @@ function produce_(ctx: Ctx, total: number): void {
     if (g !== undefined) out[id] = bundleOf(g);
   }
   if (Object.keys(out).length > 0) ctx.emit({ type: 'RESOURCES_PRODUCED', gains: out });
+  return gold;
 }
 
 function discard(ctx: Ctx, cards: Hand): void {
@@ -366,6 +385,7 @@ function resumeAfterRobber(ctx: Ctx): void {
   s.turn.phase = s.turn.resumePhase ?? 'MAIN';
   s.turn.resumePhase = null;
   s.turn.stealTargets = [];
+  if (s.turn.flow !== undefined) ctx.goOn();
 }
 
 function moveRobber(ctx: Ctx, hex: string): void {
@@ -377,7 +397,24 @@ function moveRobber(ctx: Ctx, hex: string): void {
   if (!legalRobberHexes(s, ctx.actor).includes(hex)) fail('FRIENDLY_ROBBER');
   s.robberHex = hex;
   ctx.emit({ type: 'ROBBER_MOVED', seat: ctx.actor, hex });
-  const victims = stealVictims(s, hex, ctx.actor);
+  robFrom(ctx, stealVictims(s, hex, ctx.actor));
+}
+
+function movePirate(ctx: Ctx, hex: string | null): void {
+  const { s } = ctx;
+  requirePirate(ctx);
+  if (hex !== null && s.board.sea?.includes(hex) !== true) fail('INVALID_LOCATION');
+  if (hex === s.pirateHex) fail('ROBBER_SAME_HEX');
+  const facts = factsOf(s);
+  if (!legalPirateHexes(facts, ctx.actor).includes(hex)) fail('FRIENDLY_ROBBER');
+  const victims = pirateVictims(facts, hex, ctx.actor);
+  s.pirateHex = hex;
+  ctx.emit({ type: 'PIRATE_MOVED', seat: ctx.actor, hex });
+  robFrom(ctx, victims);
+}
+
+function robFrom(ctx: Ctx, victims: SeatId[]): void {
+  const { s } = ctx;
   const only = victims[0];
   if (victims.length === 0) {
     resumeAfterRobber(ctx);
@@ -411,6 +448,11 @@ function stealFrom(ctx: Ctx, target: SeatId): void {
 
 // --- building ---------------------------------------------------------------------------------
 
+/** Whether there is a place for one more road or ship. */
+const canLayWay = (ctx: Ctx): boolean =>
+  legalRoadEdges(ctx.s, ctx.actor).length > 0 ||
+  legalShipEdges(factsOf(ctx.s), ctx.actor).length > 0;
+
 function buildRoad(ctx: Ctx, edge: string): void {
   const { s } = ctx;
   requireMain(ctx, true);
@@ -423,8 +465,7 @@ function buildRoad(ctx: Ctx, edge: string): void {
     seatOf(s, ctx.actor).remaining.roads -= 1;
     if (free) {
       s.turn.freeRoadsLeft -= 1;
-      if (s.turn.freeRoadsLeft > 0 && legalRoadEdges(s, ctx.actor).length === 0)
-        s.turn.freeRoadsLeft = 0;
+      if (s.turn.freeRoadsLeft > 0 && !canLayWay(ctx)) s.turn.freeRoadsLeft = 0;
     }
     ctx.emit({
       type: 'BUILT',
@@ -456,6 +497,7 @@ function buildSettlement(ctx: Ctx, vertex: string): void {
       vp: publicVp(s, seatOf(s, ctx.actor)),
     });
   });
+  landed(ctx, vertex);
   updateLongestRoad(ctx); // a settlement can cut an opponent's chain
   finishAction(ctx);
 }
@@ -577,9 +619,8 @@ function playRoadBuilding(ctx: Ctx): void {
   requireMain(ctx);
   const entry = takePlayable(ctx, 'road_building');
   markPlayed(ctx, entry);
-  const left = seatOf(s, ctx.actor).remaining.roads;
-  const any = legalRoadEdges(s, ctx.actor).length > 0;
-  s.turn.freeRoadsLeft = any ? Math.min(2, left) : 0;
+  const { roads, ships = 0 } = seatOf(s, ctx.actor).remaining;
+  s.turn.freeRoadsLeft = canLayWay(ctx) ? Math.min(2, roads + ships) : 0;
   ctx.emit({ type: 'DEV_CARD_PLAYED', seat: ctx.actor, card: 'road_building' });
   finishAction(ctx);
 }
@@ -747,6 +788,7 @@ function endTurn(ctx: Ctx): void {
   s.turn.lastRoll = null;
   s.turn.devCardPlayedThisTurn = false;
   s.turn.freeRoadsLeft = 0;
+  endShips(ctx);
   ctx.emit({ type: 'TURN_STARTED', seat: next, turn: s.turn.turnNumber });
   // Points can change on another seat's turn (an award passing), so the new active seat is checked.
   checkVictory({ ...ctx, actor: next });
@@ -768,6 +810,7 @@ function checkVictory(ctx: Ctx): void {
   s.turn.phase = 'GAME_OVER';
   s.turn.resumePhase = null;
   s.turn.stealTargets = [];
+  delete s.turn.flow;
   s.pendingTrade = null;
   s.winner = active.id;
   const scores: Partial<Record<SeatId, number>> = {};

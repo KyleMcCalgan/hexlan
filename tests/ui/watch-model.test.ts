@@ -126,6 +126,23 @@ const EVENTS: { [K in GameEvent['type']]: [Extract<GameEvent, { type: K }>, stri
     { type: 'GAME_WON', version, winner: b, scores: { s1: 10 }, hiddenVp: {} },
     'Ben won the game.',
   ],
+  SHIP_MOVED: [
+    { type: 'SHIP_MOVED', version, seat: a, from: 'e0,0E', to: 'e1,0E' },
+    'Ana moved a ship.',
+  ],
+  PIRATE_MOVED: [{ type: 'PIRATE_MOVED', version, seat: a, hex: 'h0,0' }, 'Ana moved the pirate.'],
+  GOLD_FOUND: [
+    { type: 'GOLD_FOUND', version, owed: { s1: 2 } },
+    'Cards to choose for gold: Ben 2.',
+  ],
+  GOLD_CHOSEN: [
+    { type: 'GOLD_CHOSEN', version, seat: a, cards: { ore: 2 } },
+    'Ana took 2 ore for gold.',
+  ],
+  BONUS_POINTS: [
+    { type: 'BONUS_POINTS', version, seat: a, source: 'islands', points: 2, at: 'v', vp: 5 },
+    'Ana gets 2 points for a new island.',
+  ],
 };
 
 describe('the caption of a step', () => {

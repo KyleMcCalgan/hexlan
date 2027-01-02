@@ -56,6 +56,7 @@ export const CARD_OF: Record<Terrain, Resource | null> = {
   hills: 'brick',
   mountains: 'ore',
   desert: null,
+  gold: null,
   unknown: null,
 };
 

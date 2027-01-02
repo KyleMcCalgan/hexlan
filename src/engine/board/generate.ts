@@ -42,6 +42,8 @@ export const boardSchema = z.strictObject({
       }),
     )
     .max(MAP_LIMITS.maxPorts),
+  /** Hexes of water, with the Seas rules only (ADR-016). */
+  sea: z.array(hexIdSchema).min(1).max(MAP_LIMITS.maxTiles).optional(),
 });
 export type Board = z.infer<typeof boardSchema>;
 
@@ -59,6 +61,7 @@ export const seenBoardSchema = z.strictObject({
     )
     .refine((h) => Object.keys(h).length <= MAP_LIMITS.maxTiles, { error: 'too many tiles' }),
   harbours: boardSchema.shape.harbours,
+  sea: boardSchema.shape.sea,
 });
 export type SeenBoard = z.infer<typeof seenBoardSchema>;
 export type HarbourKind = 'generic' | Resource;
@@ -322,6 +325,18 @@ function generateOnMap(
   const harbours = [...map.ports].sort().map((edge, i) => ({ edge, kind: defined(shuffled[i]) }));
   return { hexes, harbours };
 }
+
+/** Terrain dealt over these tiles, any way it falls. */
+export const dealTerrain = (rng: Rng, tiles: readonly HexId[], bag: readonly Terrain[]) =>
+  placeTerrain(rng, tiles, bag, false);
+
+/** These numbers dealt over these tiles, with red ones apart, and equal ones too if the rules say so. */
+export const dealTokens = (
+  rng: Rng,
+  land: readonly HexId[],
+  bag: readonly number[],
+  balance: 'standard' | 'strict',
+): Record<HexId, number> => shuffleApart(rng, land, bag, (a, b) => clash(a, b, balance));
 
 export function generateBoard(rng: Rng, options: BoardOptions): Board {
   const apart = options.terrainApart === true;

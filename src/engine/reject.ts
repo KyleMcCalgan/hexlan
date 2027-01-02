@@ -35,6 +35,14 @@ export const REJECT_REASONS = [
   'BANK_RATE_UNAVAILABLE',
   'FREE_ROADS_PENDING',
   'MALFORMED',
+  // With the expansions (ADR-016).
+  'WRONG_MODE',
+  'NOT_ASKED',
+  'WRONG_COUNT',
+  'PIRATE_NEAR',
+  'SHIP_NOT_OPEN',
+  'SHIP_BUILT_THIS_TURN',
+  'SHIP_ALREADY_MOVED',
 ] as const;
 export type RejectReason = (typeof REJECT_REASONS)[number];
 export const rejectReasonSchema = z.enum(REJECT_REASONS);

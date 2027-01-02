@@ -1,10 +1,10 @@
-import type { Terrain } from '@/engine';
+import type { OrdinaryTerrain } from '@/engine';
 import { t } from '@/i18n';
 import { terrainRange } from '@/session';
 import { Art } from '../../art';
 import { CARD_OF } from '../../game/show';
 
-const ORDER: readonly Terrain[] = ['forest', 'pasture', 'fields', 'hills', 'mountains', 'desert'];
+const ORDER: readonly OrdinaryTerrain[] = ['forest', 'pasture', 'fields', 'hills', 'mountains', 'desert'];
 
 /** How many tiles of every kind a game on this many tiles gets: one number, or two when the draw decides. */
 export function Contents({ tiles }: { tiles: number }) {

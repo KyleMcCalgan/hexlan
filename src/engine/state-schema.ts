@@ -2,8 +2,9 @@ import { z } from 'zod';
 import { boardSchema } from './board/generate';
 import { gameConfigSchema } from './config';
 import { colourIdSchema, devCardTypeSchema, seatIdSchema } from './ids';
+import { flowSchema } from './flow';
 import { checkInvariants } from './invariants';
-import { gameViewSchema } from './schemas';
+import { gameViewSchema, publicSeatSchema } from './schemas';
 import type { GameState } from './types';
 
 /**
@@ -13,6 +14,7 @@ import type { GameState } from './types';
 const n = z.number().int().min(0).max(100_000);
 const word = z.number().int().min(0).max(0xffffffff);
 const view = gameViewSchema.shape;
+const seatView = publicSeatSchema.shape;
 const devCards = z.array(devCardTypeSchema).max(75);
 
 const seatStateSchema = z.strictObject({
@@ -24,8 +26,10 @@ const seatStateSchema = z.strictObject({
     .array(z.strictObject({ type: devCardTypeSchema, boughtOnTurn: n, played: z.boolean() }))
     .max(75),
   playedKnights: n,
-  remaining: z.strictObject({ roads: n, settlements: n, cities: n }),
+  remaining: z.strictObject({ roads: n, settlements: n, cities: n, ships: n.optional() }),
   longestRoadLength: n,
+  bonusVp: seatView.bonusVp,
+  islands: seatView.islands,
 });
 
 export const gameStateSchema: z.ZodType<GameState> = z
@@ -38,12 +42,13 @@ export const gameStateSchema: z.ZodType<GameState> = z
     stateVersion: n,
     board: boardSchema,
     robberHex: view.robberHex,
+    pirateHex: view.pirateHex,
     seats: z.partialRecord(seatIdSchema, seatStateSchema),
     seatOrder: view.seatOrder,
     bank: view.bankCounts,
     devDeck: devCards,
     devDiscard: devCards,
-    turn: view.turn,
+    turn: view.turn.omit({ questions: true }).extend({ flow: flowSchema.optional() }),
     pieces: view.pieces,
     awards: view.awards,
     pendingTrade: view.pendingTrade,

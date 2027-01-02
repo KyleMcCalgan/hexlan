@@ -1,5 +1,5 @@
 import type { EdgeId, SeatId } from './ids';
-import { roadNetwork, type RoadFacts } from './scoring';
+import { roadNetwork, waysOf, type RoadFacts } from './scoring';
 
 /**
  * The bound on the work, in steps of the search: it runs on a phone while somebody waits for a tap. With up to 40 roads
@@ -13,13 +13,11 @@ const MOST_STEPS = 20_000;
  * are those of `longestRoadLength`. The same roads and buildings always give the same route. Empty without a road here.
  */
 export function longestRouteThrough(state: RoadFacts, edge: EdgeId): EdgeId[] {
-  const { roads } = state.pieces;
-  const seat: SeatId | undefined = roads[edge];
+  const { roads, ships } = state.pieces;
+  const seat: SeatId | undefined = roads[edge] ?? ships?.[edge];
   if (seat === undefined) return [];
   // Sorted, so that it does not matter in which order they were built or sent.
-  const mine = Object.keys(roads)
-    .filter((e) => roads[e] === seat)
-    .sort();
+  const mine = waysOf(state, seat).sort();
   const { at, ends } = roadNetwork(state, seat, mine);
   const first = mine.indexOf(edge);
   const [back, front] = ends[first] ?? [0, 0];

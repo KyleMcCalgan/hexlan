@@ -158,5 +158,19 @@ export function eventText(e: GameEvent, view: GameView): string | null {
       return t('event.TURN_ENDED', { name: n(e.seat) });
     case 'GAME_WON':
       return t('event.GAME_WON', { name: n(e.winner) });
+    case 'SHIP_MOVED':
+      return t('event.SHIP_MOVED', { name: n(e.seat) });
+    case 'PIRATE_MOVED':
+      return t('event.PIRATE_MOVED', { name: n(e.seat) });
+    case 'GOLD_FOUND':
+      return t('event.GOLD_FOUND', {
+        list: Object.entries(e.owed)
+          .map(([id, c]) => `${n(id as SeatId)} ${String(c)}`)
+          .join(', '),
+      });
+    case 'GOLD_CHOSEN':
+      return t('event.GOLD_CHOSEN', { name: n(e.seat), cards: bundleText(e.cards) });
+    case 'BONUS_POINTS':
+      return t('event.BONUS_POINTS', { name: n(e.seat), points: e.points });
   }
 }

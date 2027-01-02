@@ -2,15 +2,18 @@ import type { EdgeId, HexId, VertexId } from '../ids';
 import { defined } from '../util';
 
 /**
- * Board topology (docs/03-game-engine/board-representation.md): how the corners and edges of a set of land hexes hang
+ * Board topology (docs/03-game-engine/board-representation.md): how the corners and edges of a set of hexes hang
  * together. Computed from the hexes and cached; never stored in state or saves. All lists are sorted, so iteration
- * order is deterministic everywhere. The land may be in several pieces and have lakes.
+ * order is deterministic everywhere. The land may be in several pieces and have lakes. With the Seas rules the map has
+ * sea hexes too (ADR-016): they are hexes like the others here, and `isLand` tells them apart. Without them every hex is land.
  */
 /** The standard island: every hex within this distance of the middle. */
 const RADIUS = 2;
 
 export interface Topology {
-  hexes: HexId[]; // sorted by (r, q)
+  hexes: HexId[]; // sorted by (r, q); land and sea
+  landHexes: HexId[]; // the same without the sea
+  isLand: Record<HexId, boolean>;
   hexCoord: Record<HexId, { q: number; r: number }>;
   vertices: VertexId[];
   edges: EdgeId[];
@@ -24,6 +27,10 @@ export interface Topology {
   edgeHexes: Record<EdgeId, HexId[]>;
   /** Every edge with land on one side only: the outer coast and the shores of lakes. */
   coast: EdgeId[];
+  /** Every edge with land on at least one side: where a road can lie. */
+  landEdges: ReadonlySet<EdgeId>;
+  /** Every edge with water on at least one side, beyond the edge of the map too: where a ship can lie. */
+  seaEdges: ReadonlySet<EdgeId>;
   /** The coastal edges connected to the smallest one, as a walk along the shore: on the standard island the 30 of its ring. */
   coastRing: EdgeId[];
 }
@@ -81,12 +88,18 @@ export const STANDARD_HEXES: readonly HexId[] = standardHexes();
 const cache = new Map<string, Topology>();
 const CACHED = 24;
 
-/** The topology of these land hexes; of the standard island without any. */
-export function topology(hexes: readonly HexId[] = STANDARD_HEXES): Topology {
-  const key = [...new Set(hexes)].sort().join(' ');
+const keyOf = (hexes: readonly HexId[]) => [...new Set(hexes)].sort().join(' ');
+
+/** The topology of these land hexes, and of these hexes of sea; of the standard island without any. */
+export function topology(
+  hexes: readonly HexId[] = STANDARD_HEXES,
+  sea: readonly HexId[] = [],
+): Topology {
+  const land = keyOf(hexes);
+  const key = sea.length === 0 ? land : `${land} ~ ${keyOf(sea)}`;
   const known = cache.get(key);
   if (known !== undefined) return known;
-  const made = build(key === '' ? [] : key.split(' '));
+  const made = build(land === '' ? [] : land.split(' '), sea);
   const oldest = cache.size >= CACHED ? cache.keys().next().value : undefined;
   if (oldest !== undefined) cache.delete(oldest);
   cache.set(key, made);
@@ -95,18 +108,24 @@ export function topology(hexes: readonly HexId[] = STANDARD_HEXES): Topology {
 
 const ofBoard = new WeakMap<object, Topology>();
 
-/** The topology of a board that is being played. The land never changes during a game. */
-export function topologyOf(board: { hexes: Readonly<Record<HexId, unknown>> }): Topology {
+/** What of a board its topology depends on. */
+export interface Ground {
+  hexes: Readonly<Record<HexId, unknown>>;
+  sea?: readonly HexId[] | undefined;
+}
+
+/** The topology of a board that is being played. Where land and sea change, both are new objects. */
+export function topologyOf(board: Ground): Topology {
   let t = ofBoard.get(board.hexes);
   if (t === undefined) {
-    t = topology(Object.keys(board.hexes));
+    t = topology(Object.keys(board.hexes), board.sea);
     ofBoard.set(board.hexes, t);
   }
   return t;
 }
 
-function build(ids: readonly HexId[]): Topology {
-  const coords = ids
+function build(land: readonly HexId[], sea: readonly HexId[]): Topology {
+  const coords = [...new Set([...land, ...sea])]
     .map((id) => {
       const [q = 0, r = 0] = id.slice(1).split(',').map(Number);
       return { q, r };
@@ -121,6 +140,9 @@ function build(ids: readonly HexId[]): Topology {
   const edgeHexes: Record<EdgeId, HexId[]> = {};
   const edgeVertices: Topology['edgeVertices'] = {};
   const hexSet = new Set(hexes);
+  const isLand: Topology['isLand'] = {};
+  for (const h of sea) isLand[h] = false;
+  for (const h of land) isLand[h] = true;
 
   for (const { q, r } of coords) {
     const h = hexId(q, r);
@@ -162,7 +184,8 @@ function build(ids: readonly HexId[]): Topology {
   for (const e of edges) edgeHexes[e] = sorted(edgeHexes[e] ?? []);
 
   // On the standard island the coastal edges form one cycle: walk it from the smallest id, always taking the smaller unused neighbour.
-  const coast = new Set(edges.filter((e) => (edgeHexes[e]?.length ?? 0) === 1));
+  const landSides = (e: EdgeId) => (edgeHexes[e] ?? []).filter((h) => isLand[h] === true).length;
+  const coast = new Set(edges.filter((e) => landSides(e) === 1));
   const ring: EdgeId[] = [];
   const first = sorted(coast)[0];
   if (first !== undefined) {
@@ -184,6 +207,8 @@ function build(ids: readonly HexId[]): Topology {
 
   return {
     hexes,
+    landHexes: hexes.filter((h) => isLand[h] === true),
+    isLand,
     hexCoord,
     vertices,
     edges,
@@ -196,6 +221,8 @@ function build(ids: readonly HexId[]): Topology {
     edgeVertices,
     edgeHexes,
     coast: sorted(coast),
+    landEdges: new Set(edges.filter((e) => landSides(e) > 0)),
+    seaEdges: new Set(edges.filter((e) => landSides(e) < 2)),
     coastRing: ring,
   };
 }

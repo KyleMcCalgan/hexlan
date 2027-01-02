@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { fogSchema, gameMapSchema } from '../board/map';
 import { RESOURCES, type Resource } from '../ids';
 import { RULES_VERSION } from '../version';
+import { scenarioIdSchema } from '../seas/scenarios';
 import { DEFAULT_SUPPLIES, SUPPLY_RANGES, maxVictoryTarget, suppliesSchema } from './supplies';
 
 /**
@@ -25,6 +26,7 @@ export const CONFIG_RANGES = {
   /** Cards to give for one at a harbour (D-080): any resource, and one resource only. */
   genericPortRate: { min: 1, max: 4, default: 3 },
   specificPortRate: { min: 1, max: 4, default: 2 },
+  ships: { min: 10, max: 30, default: 15 },
 } as const;
 
 /** Cards the bank wants for one without a harbour. */
@@ -51,6 +53,13 @@ const twoPlayerSchema = z.strictObject({
 const portRatesSchema = z.strictObject({
   generic: intInRange(CONFIG_RANGES.genericPortRate),
   specific: intInRange(CONFIG_RANGES.specificPortRate),
+});
+
+/** The Seas rules (ADR-016). Left out: the game is played without them. */
+const seasSchema = z.strictObject({
+  scenario: scenarioIdSchema,
+  /** Ships of each player. */
+  ships: intInRange(CONFIG_RANGES.ships),
 });
 
 const boardSchema = z.strictObject({
@@ -87,11 +96,15 @@ export const gameConfigSchema = z
     supplies: suppliesSchema,
     twoPlayer: twoPlayerSchema.optional(),
     bankShortage: z.literal('standard'),
+    seas: seasSchema.optional(),
     rulesVersion: z.number().int().positive(),
   })
   .superRefine((c, ctx) => {
     if ((c.board.layout === 'custom') !== (c.board.map !== undefined)) {
       ctx.addIssue({ code: 'custom', path: ['board', 'map'], message: 'map only for custom' });
+    }
+    if (c.seas !== undefined && (c.board.map !== undefined || c.board.fog !== undefined)) {
+      ctx.addIssue({ code: 'custom', path: ['seas'], message: 'a scenario has a map of its own' });
     }
     if (c.victoryTarget > maxVictoryTarget(c.supplies)) {
       ctx.addIssue({

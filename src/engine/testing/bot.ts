@@ -5,11 +5,14 @@ import { handCards, handTotal } from '../hand';
 import { RESOURCES, type Resource, type SeatId } from '../ids';
 import {
   bankRate,
+  factsOf,
   legalCityVertices,
   legalRoadEdges,
   legalRobberHexes,
   legalSettlementVertices,
 } from '../placement';
+import { openQuestions } from '../flow';
+import { legalPirateHexes, legalShipEdges, movableShips, shipTargets } from '../seas/ships';
 import type { Rng } from '../rng';
 import type { Action } from '../schemas';
 import { seatOf } from '../seats';
@@ -38,8 +41,18 @@ export function randomMove(state: GameState, rng: Rng): Move {
       const v = pick(rng, legalSettlementVertices(state, seat, true));
       return { seat, action: { type: 'SETUP_PLACE_SETTLEMENT', vertex: defined(v) } };
     }
+    const ships = legalShipEdges(factsOf(state), seat, t.setupStep.lastSettlement);
+    const ship = ships.length > 0 && rng.int(2) === 0 ? pick(rng, ships) : undefined;
+    if (ship !== undefined) return { seat, action: { type: 'SETUP_PLACE_SHIP', edge: ship } };
     const e = pick(rng, legalRoadEdges(state, seat, t.setupStep.lastSettlement));
     return { seat, action: { type: 'SETUP_PLACE_ROAD', edge: defined(e) } };
+  }
+  if (t.phase === 'DECIDE') {
+    const q = defined(pick(rng, openQuestions(state)));
+    const cards: Partial<Record<Resource, number>> = {};
+    for (const r of rng.shuffle(handCards(state.bank)).slice(0, q.count))
+      cards[r] = (cards[r] ?? 0) + 1;
+    return { seat: q.seat, action: { type: 'CHOOSE_GOLD', cards } };
   }
   if (t.phase === 'DISCARD') {
     const owing = Object.keys(t.discardsOwed) as SeatId[];
@@ -51,6 +64,9 @@ export function randomMove(state: GameState, rng: Rng): Move {
     return { seat: who, action: { type: 'DISCARD', cards: bundle } };
   }
   if (t.phase === 'ROBBER_MOVE') {
+    const waters = legalPirateHexes(factsOf(state), seat);
+    if (waters.length > 0 && rng.int(2) === 0)
+      return { seat, action: { type: 'MOVE_PIRATE', hex: pick(rng, waters) ?? null } };
     const hex =
       pick(rng, legalRobberHexes(state, seat)) ?? defined(topologyOf(state.board).hexes[0]);
     return { seat, action: { type: 'MOVE_ROBBER', hex } };
@@ -83,6 +99,14 @@ export function randomMove(state: GameState, rng: Rng): Move {
   const choices: Action[] = [];
   const road = pick(rng, legalRoadEdges(state, seat));
   if (road !== undefined) choices.push({ type: 'BUILD_ROAD', edge: road });
+  if (state.config.seas !== undefined) {
+    const facts = factsOf(state);
+    const ship = pick(rng, legalShipEdges(facts, seat));
+    if (ship !== undefined) choices.push({ type: 'BUILD_SHIP', edge: ship });
+    const from = pick(rng, movableShips(facts, seat));
+    const to = from === undefined ? undefined : pick(rng, shipTargets(facts, seat, from));
+    if (from !== undefined && to !== undefined) choices.push({ type: 'MOVE_SHIP', from, to });
+  }
   if (t.freeRoadsLeft === 0) {
     const sv = pick(rng, legalSettlementVertices(state, seat, false));
     if (sv !== undefined) choices.push({ type: 'BUILD_SETTLEMENT', vertex: sv });

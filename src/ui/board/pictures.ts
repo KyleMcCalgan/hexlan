@@ -16,6 +16,7 @@ const TERRAIN: Record<Terrain, string> = {
   hills: 'clay',
   mountains: 'stone',
   desert: 'barren',
+  gold: 'gold',
   unknown: 'fog',
 };
 

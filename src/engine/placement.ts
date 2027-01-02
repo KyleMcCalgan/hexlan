@@ -6,7 +6,8 @@ import type { EdgeId, HexId, SeatId, VertexId } from './ids';
 import type { RejectReason } from './reject';
 import { publicVp } from './scoring';
 import { seatOf } from './seats';
-import type { GameState, Remaining } from './types';
+import { startsHere } from './seas/board';
+import type { GameState, Remaining, TurnState } from './types';
 
 /**
  * Placement predicates, shared by the action handlers, by getLegalActions and by the hints a seat
@@ -19,6 +20,9 @@ export interface Facts {
   board: SeenBoard;
   config: GameConfig;
   robberHex: HexId;
+  /** Undefined without the Seas rules, null at the edge of the map. */
+  pirateHex?: HexId | null | undefined;
+  turn: Pick<TurnState, 'shipsBuilt' | 'shipMoved'>;
   seatOrder: readonly SeatId[];
   remaining(seat: SeatId): Remaining;
   cards(seat: SeatId): number;
@@ -32,6 +36,8 @@ export function factsOf(state: GameState): Facts {
     board: state.board,
     config: state.config,
     robberHex: state.robberHex,
+    pirateHex: state.pirateHex,
+    turn: state.turn,
     seatOrder: state.seatOrder,
     remaining: (id) => seatOf(state, id).remaining,
     cards: (id) => handTotal(seatOf(state, id).hand),
@@ -46,7 +52,7 @@ function facts(x: GameState | Facts): Facts {
 export function vertexIssue(x: GameState | Facts, vertex: VertexId): RejectReason | null {
   const f = facts(x);
   const t = topologyOf(f.board);
-  if (t.vertexHexes[vertex] === undefined) return 'INVALID_LOCATION';
+  if (t.vertexHexes[vertex]?.some((h) => t.isLand[h] === true) !== true) return 'INVALID_LOCATION';
   if (f.pieces.buildings[vertex] !== undefined) return 'OCCUPIED';
   for (const n of t.vertexNeighbours[vertex] ?? []) {
     if (f.pieces.buildings[n] !== undefined) return 'DISTANCE_RULE';
@@ -54,8 +60,11 @@ export function vertexIssue(x: GameState | Facts, vertex: VertexId): RejectReaso
   return null;
 }
 
-function ownRoadAt(f: Facts, seat: SeatId, vertex: VertexId): boolean {
-  return (topologyOf(f.board).vertexEdges[vertex] ?? []).some((e) => f.pieces.roads[e] === seat);
+/** A road or a ship of this seat ends here. */
+function ownWayTo(f: Facts, seat: SeatId, vertex: VertexId): boolean {
+  return (topologyOf(f.board).vertexEdges[vertex] ?? []).some(
+    (e) => f.pieces.roads[e] === seat || f.pieces.ships?.[e] === seat,
+  );
 }
 
 export function settlementIssue(
@@ -67,7 +76,8 @@ export function settlementIssue(
   const f = facts(x);
   const base = vertexIssue(f, vertex);
   if (base !== null) return base;
-  if (!setup && !ownRoadAt(f, seat, vertex)) return 'NOT_CONNECTED';
+  if (setup && !startsHere(f.config, f.board, vertex)) return 'INVALID_LOCATION';
+  if (!setup && !ownWayTo(f, seat, vertex)) return 'NOT_CONNECTED';
   if (f.remaining(seat).settlements <= 0) return 'NO_PIECES_LEFT';
   return null;
 }
@@ -96,8 +106,8 @@ export function roadIssue(
   const f = facts(x);
   const t = topologyOf(f.board);
   const ends = t.edgeVertices[edge];
-  if (ends === undefined) return 'INVALID_LOCATION';
-  if (f.pieces.roads[edge] !== undefined) return 'OCCUPIED';
+  if (ends === undefined || !t.landEdges.has(edge)) return 'INVALID_LOCATION';
+  if (f.pieces.roads[edge] !== undefined || f.pieces.ships?.[edge] !== undefined) return 'OCCUPIED';
   if (f.remaining(seat).roads <= 0) return 'NO_PIECES_LEFT';
   if (setupSettlement !== null) return ends.includes(setupSettlement) ? null : 'NOT_CONNECTED';
   const connected = ends.some((v) => {
@@ -148,7 +158,7 @@ export function stealVictims(x: GameState | Facts, hex: HexId, actor: SeatId): S
 export function legalRobberHexes(x: GameState | Facts, actor: SeatId): HexId[] {
   const f = facts(x);
   const t = topologyOf(f.board);
-  const candidates = t.hexes.filter((h) => h !== f.robberHex);
+  const candidates = t.landHexes.filter((h) => h !== f.robberHex);
   if (!f.config.friendlyRobber) return candidates;
   const protectedHex = (h: HexId): boolean =>
     (t.hexVertices[h] ?? []).some((v) => {

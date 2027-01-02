@@ -10,6 +10,7 @@ export const TERRAIN_COLOUR: Record<Terrain, { top: number; accent: number }> = 
   clay: { top: 0xcf7a6e, accent: 0xb5523f },
   stone: { top: 0x8d96bd, accent: 0x59607f },
   barren: { top: 0xdcc285, accent: 0x80786d },
+  gold: { top: 0xd8b04a, accent: 0xf6dc7a },
   fog: { top: 0xa9bfcc, accent: 0xe8f0f4 },
 };
 

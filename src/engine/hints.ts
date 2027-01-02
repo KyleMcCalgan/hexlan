@@ -17,7 +17,15 @@ import {
   stealVictims,
   type Facts,
 } from './placement';
+import type { Question } from './flow';
 import type { GameView } from './schemas';
+import {
+  legalPirateHexes,
+  legalShipEdges,
+  movableShips,
+  pirateVictims,
+  shipTargets,
+} from './seas/ships';
 
 /**
  * What a seat can do right now, worked out from its own view with the same placement predicates the
@@ -35,6 +43,13 @@ export interface GameHints {
   settlementVertices: VertexId[];
   cityVertices: VertexId[];
   roadEdges: EdgeId[];
+  /** With the Seas rules: new ships, and ships that may be moved (`shipTargetsIn` says where to). */
+  shipEdges: EdgeId[];
+  movableShips: EdgeId[];
+  /** Null is the edge of the map. */
+  pirateHexes: (HexId | null)[];
+  /** What this seat is asked right now. */
+  questions: Question[];
   robberHexes: HexId[];
   stealTargets: SeatId[];
   /** Cards this seat must discard now (0 when none). */
@@ -59,6 +74,8 @@ export function factsOfView(view: SeedlessView): Facts {
     board: view.board,
     config: view.config,
     robberHex: view.robberHex,
+    pirateHex: view.pirateHex,
+    turn: view.turn,
     seatOrder: view.seatOrder,
     remaining: (id) => seat(id)?.remaining ?? { roads: 0, settlements: 0, cities: 0 },
     cards: (id) => seat(id)?.handCount ?? 0,
@@ -82,6 +99,10 @@ export function hintsFromView(view: SeedlessView): GameHints {
     settlementVertices: [],
     cityVertices: [],
     roadEdges: [],
+    shipEdges: [],
+    movableShips: [],
+    pirateHexes: [],
+    questions: t.questions?.filter((q) => q.seat === me) ?? [],
     robberHexes: [],
     stealTargets: [],
     discardOwed: me === null ? 0 : (t.discardsOwed[me] ?? 0),
@@ -96,6 +117,8 @@ export function hintsFromView(view: SeedlessView): GameHints {
     number
   >;
   if (t.phase === 'DISCARD') hints.waitingFor = Object.keys(t.discardsOwed) as SeatId[];
+  else if (t.phase === 'DECIDE')
+    hints.waitingFor = view.seatOrder.filter((id) => t.questions?.some((q) => q.seat === id));
   else if (t.phase !== 'GAME_OVER') hints.waitingFor = [t.activeSeat];
   if (!myTurn) return hints;
 
@@ -105,6 +128,7 @@ export function hintsFromView(view: SeedlessView): GameHints {
         hints.settlementVertices = legalSettlementVertices(f, me, true);
       } else if (t.setupStep !== null) {
         hints.roadEdges = legalRoadEdges(f, me, t.setupStep.lastSettlement);
+        hints.shipEdges = legalShipEdges(f, me, t.setupStep.lastSettlement);
       }
       break;
     case 'PRE_ROLL':
@@ -114,6 +138,7 @@ export function hintsFromView(view: SeedlessView): GameHints {
       break;
     case 'ROBBER_MOVE':
       hints.robberHexes = legalRobberHexes(f, me);
+      hints.pirateHexes = legalPirateHexes(f, me);
       break;
     case 'ROBBER_STEAL':
       hints.stealTargets = [...t.stealTargets];
@@ -122,7 +147,9 @@ export function hintsFromView(view: SeedlessView): GameHints {
       const free = t.freeRoadsLeft > 0;
       hints.placingFreeRoad = free;
       if (free || afford(COSTS.road)) hints.roadEdges = legalRoadEdges(f, me);
+      if (free || afford(COSTS.ship)) hints.shipEdges = legalShipEdges(f, me);
       if (!free) {
+        hints.movableShips = movableShips(f, me);
         if (afford(COSTS.settlement))
           hints.settlementVertices = legalSettlementVertices(f, me, false);
         if (afford(COSTS.city)) hints.cityVertices = legalCityVertices(f, me);
@@ -142,6 +169,17 @@ export function hintsFromView(view: SeedlessView): GameHints {
       break;
   }
   return hints;
+}
+
+/** Where this ship of the viewing seat can be moved to. */
+export function shipTargetsIn(view: SeedlessView, from: EdgeId): EdgeId[] {
+  return view.forSeat === 'public' ? [] : shipTargets(factsOfView(view), view.forSeat, from);
+}
+
+/** Seats that the pirate would take a card from on this hex. */
+export function pirateVictimsAt(view: SeedlessView, hex: HexId | null): SeatId[] {
+  const me = view.forSeat === 'public' ? view.turn.activeSeat : view.forSeat;
+  return pirateVictims(factsOfView(view), hex, me);
 }
 
 /** Seats that would be robbed if the robber moved to `hex` (public information only). */

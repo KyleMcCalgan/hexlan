@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { seenBoardSchema } from './board/generate';
 import { SUPPLY_RANGES, gameConfigSchema } from './config';
 import { hasFog } from './fog';
+import { questionSchema } from './flow';
 import {
   colourIdSchema,
   devCardTypeSchema,
@@ -72,6 +73,13 @@ export const actionSchema = z.discriminatedUnion('type', [
   }),
   z.strictObject({ type: z.literal('CANCEL_TRADE'), tradeId: z.string().min(1).max(16) }),
   z.strictObject({ type: z.literal('END_TURN') }),
+  // The Seas rules.
+  z.strictObject({ type: z.literal('SETUP_PLACE_SHIP'), edge: edgeIdSchema }),
+  z.strictObject({ type: z.literal('BUILD_SHIP'), edge: edgeIdSchema }),
+  z.strictObject({ type: z.literal('MOVE_SHIP'), from: edgeIdSchema, to: edgeIdSchema }),
+  /** Null sends the pirate to the edge of the map. */
+  z.strictObject({ type: z.literal('MOVE_PIRATE'), hex: hexIdSchema.nullable() }),
+  z.strictObject({ type: z.literal('CHOOSE_GOLD'), cards: bundleSchema }),
 ]);
 export type Action = z.infer<typeof actionSchema>;
 export type ActionType = Action['type'];
@@ -80,6 +88,7 @@ export const ACTION_TYPES = actionSchema.options.map((o) => o.shape.type.value);
 // --- events -----------------------------------------------------------------------------------
 
 const v = z.number().int().min(0);
+const bonusSourceSchema = z.enum(['islands']);
 const awardName = z.enum(['longestRoad', 'largestArmy']);
 const seatBundles = z.partialRecord(seatIdSchema, bundleSchema);
 const seatCounts = z.partialRecord(seatIdSchema, z.number().int().min(0).max(1000));
@@ -95,7 +104,7 @@ export const eventSchema = z.discriminatedUnion('type', [
     type: z.literal('SETUP_PLACED'),
     version: v,
     seat: seatIdSchema,
-    piece: z.enum(['settlement', 'road']),
+    piece: z.enum(['settlement', 'road', 'ship']),
     at: z.string(),
   }),
   z.strictObject({
@@ -144,7 +153,7 @@ export const eventSchema = z.discriminatedUnion('type', [
     type: z.literal('BUILT'),
     version: v,
     seat: seatIdSchema,
-    piece: z.enum(['road', 'settlement', 'city']),
+    piece: z.enum(['road', 'settlement', 'city', 'ship']),
     at: z.string(),
     free: z.boolean().optional(),
     vp: v,
@@ -236,6 +245,38 @@ export const eventSchema = z.discriminatedUnion('type', [
     scores: z.partialRecord(seatIdSchema, v),
     hiddenVp: seatCounts,
   }),
+  // The Seas rules.
+  z.strictObject({
+    type: z.literal('SHIP_MOVED'),
+    version: v,
+    seat: seatIdSchema,
+    from: edgeIdSchema,
+    to: edgeIdSchema,
+  }),
+  z.strictObject({
+    type: z.literal('PIRATE_MOVED'),
+    version: v,
+    seat: seatIdSchema,
+    hex: hexIdSchema.nullable(),
+  }),
+  /** Somebody may choose cards from the bank: how many each of them. */
+  z.strictObject({ type: z.literal('GOLD_FOUND'), version: v, owed: seatCounts }),
+  z.strictObject({
+    type: z.literal('GOLD_CHOSEN'),
+    version: v,
+    seat: seatIdSchema,
+    cards: bundleSchema,
+  }),
+  z.strictObject({
+    type: z.literal('BONUS_POINTS'),
+    version: v,
+    seat: seatIdSchema,
+    source: bonusSourceSchema,
+    points: v,
+    at: z.string(),
+    /** All points of the player that everybody can see. */
+    vp: v,
+  }),
 ]);
 export type GameEvent = z.infer<typeof eventSchema>;
 
@@ -248,9 +289,15 @@ const turnPhaseSchema = z.enum([
   'ROBBER_MOVE',
   'ROBBER_STEAL',
   'MAIN',
+  'DECIDE',
   'GAME_OVER',
 ]);
-const remainingSchema = z.strictObject({ roads: v, settlements: v, cities: v });
+const remainingSchema = z.strictObject({
+  roads: v,
+  settlements: v,
+  cities: v,
+  ships: v.optional(),
+});
 
 export const publicSeatSchema = z.strictObject({
   id: seatIdSchema,
@@ -263,6 +310,8 @@ export const publicSeatSchema = z.strictObject({
   publicVp: v,
   longestRoadLength: v,
   playedDevCards: z.array(devCardTypeSchema),
+  bonusVp: z.partialRecord(bonusSourceSchema, v).optional(),
+  islands: z.array(z.string().max(4)).max(30).optional(),
 });
 export type PublicSeat = z.infer<typeof publicSeatSchema>;
 
@@ -285,6 +334,7 @@ export const gameViewSchema = z.strictObject({
   seed: z.string(),
   board: seenBoardSchema,
   robberHex: hexIdSchema,
+  pirateHex: hexIdSchema.nullable().optional(),
   seatOrder: z.array(seatIdSchema).min(2).max(4),
   seats: z.partialRecord(seatIdSchema, publicSeatSchema),
   me: z
@@ -309,6 +359,7 @@ export const gameViewSchema = z.strictObject({
       vertexIdSchema,
       z.strictObject({ seat: seatIdSchema, kind: z.enum(['settlement', 'city']) }),
     ),
+    ships: z.record(edgeIdSchema, seatIdSchema).optional(),
   }),
   awards: z.strictObject({
     longestRoad: z.strictObject({ holder: seatIdSchema.nullable(), length: v }),
@@ -333,6 +384,10 @@ export const gameViewSchema = z.strictObject({
         lastSettlement: vertexIdSchema.nullable(),
       })
       .nullable(),
+    /** What players are asked right now (flow.ts). */
+    questions: z.array(questionSchema).max(40).optional(),
+    shipsBuilt: z.array(edgeIdSchema).max(60).optional(),
+    shipMoved: z.literal(true).optional(),
   }),
   pendingTrade: tradeSchema.nullable(),
   winner: seatIdSchema.nullable(),

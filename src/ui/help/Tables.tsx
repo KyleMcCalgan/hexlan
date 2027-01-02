@@ -1,4 +1,4 @@
-import type { DevCardType, Resource, Terrain } from '@/engine';
+import type { DevCardType, OrdinaryTerrain, Resource } from '@/engine';
 import type { HelpKey } from '@/i18n';
 import { t } from '@/i18n';
 import { CONFIG_RANGES, COSTS, DEFAULT_SUPPLIES, PRESET_IDS, waysToRoll } from '@/session';
@@ -100,7 +100,7 @@ export function Points() {
   );
 }
 
-const TERRAINS: readonly (readonly [Terrain, Resource | null])[] = [
+const TERRAINS: readonly (readonly [OrdinaryTerrain, Resource | null])[] = [
   ['forest', 'lumber'],
   ['hills', 'brick'],
   ['pasture', 'wool'],

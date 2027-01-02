@@ -6,7 +6,7 @@ export interface HexCoord {
   r: number;
 }
 
-export type Terrain = 'timber' | 'fleece' | 'grain' | 'clay' | 'stone' | 'barren' | 'fog';
+export type Terrain = 'timber' | 'fleece' | 'grain' | 'clay' | 'stone' | 'barren' | 'gold' | 'fog';
 
 /** In place of a number that nobody has found yet: a question mark without dots. */
 export const HIDDEN_NUMBER = 13;
@@ -36,7 +36,7 @@ export interface Harbour {
   /** Cards given for one: the number on the sign. */
   ratio: number;
   /** What the harbour trades. Leave it out for one that takes any resource. */
-  resource?: Exclude<Terrain, 'barren' | 'fog'>;
+  resource?: Exclude<Terrain, 'barren' | 'gold' | 'fog'>;
 }
 
 export interface BoardData {

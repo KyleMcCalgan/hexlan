@@ -218,6 +218,16 @@ function drafts(e: GameEvent, view: GameView): Draft[] {
         ? quiet(null, art('laurel'), award, word(t('log.nobody')))
         : row(e.to, art('laurel'), award, word(String(e.size)));
     }
+    case 'SHIP_MOVED':
+      return row(e.seat, art('ship'), art('arrow'));
+    case 'PIRATE_MOVED':
+      return row(e.seat, art('pirate'), art('arrow'));
+    case 'GOLD_FOUND':
+      return [];
+    case 'GOLD_CHOSEN':
+      return row(e.seat, art('gold'), bundleGroup(e.cards, 'gain'));
+    case 'BONUS_POINTS':
+      return row(e.seat, word(t('log.newIsland')), together(art('star'), word(`+${e.points}`)));
     case 'GAME_WON': {
       const score = e.scores[e.winner];
       return row(

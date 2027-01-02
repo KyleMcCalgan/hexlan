@@ -324,6 +324,27 @@ const PICTURES = {
       <path d="M24 15l8 4.500v9L24 33l-8-4.500v-9z" strokeLinejoin="round" />
     </g>
   ),
+  // Plain shapes until the pictures of the Seas rules are made.
+  ship: (
+    <>
+      <path d="M7 31h34l-6 9H13z" fill="var(--art-wood, #8a5a34)" />
+      <path d="M23 6v23H11z" fill="var(--art-sail, #f6ecd6)" />
+      <path d="M26 12v17h11z" fill="var(--art-sail, #f6ecd6)" />
+    </>
+  ),
+  pirate: (
+    <>
+      <path d="M7 31h34l-6 9H13z" fill="#4a4550" />
+      <path d="M23 6v23H11z" fill="#2f2b36" />
+      <path d="M26 12v17h11z" fill="#2f2b36" />
+    </>
+  ),
+  gold: (
+    <>
+      <circle cx="18" cy="29" r="11" fill="#e0a92e" />
+      <circle cx="31" cy="20" r="11" fill="#f4cb55" />
+    </>
+  ),
   road: (
     <g transform="rotate(-24 24 24)">
       <Box x={5} y={20} w={33} h={9} d={5} front="#c98a4a" side="#8c5522" top="#e7b277" />

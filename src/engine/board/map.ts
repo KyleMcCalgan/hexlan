@@ -7,7 +7,7 @@ import {
   secretIdSchema,
   type EdgeId,
   type HexId,
-  type Terrain,
+  type OrdinaryTerrain,
 } from '../ids';
 import { apportion } from '../util';
 import { hexId, topology } from './topology';
@@ -191,7 +191,7 @@ export function centredShape(shape: MapShape): MapShape {
 }
 
 /** Terrain in the standard shares: 4 forest, 4 pasture, 4 fields, 3 hills and 3 mountains to one desert. */
-const LAND: readonly Exclude<Terrain, 'desert'>[] = [
+const LAND: readonly Exclude<OrdinaryTerrain, 'desert'>[] = [
   'forest',
   'pasture',
   'fields',
@@ -205,23 +205,26 @@ export function desertCount(tiles: number): number {
 }
 
 /** How many tiles of each terrain a game on this many tiles gets. `order` says which kinds win a tie. */
-export function terrainCounts(tiles: number, order?: readonly number[]): Record<Terrain, number> {
+export function terrainCounts(
+  tiles: number,
+  order?: readonly number[],
+): Record<OrdinaryTerrain, number> {
   const desert = desertCount(tiles);
   const counts = apportion(tiles - desert, LAND_WEIGHTS, order);
-  const out = Object.fromEntries(TERRAINS.map((t) => [t, 0])) as Record<Terrain, number>;
+  const out = Object.fromEntries(TERRAINS.map((t) => [t, 0])) as Record<OrdinaryTerrain, number>;
   LAND.forEach((t, i) => (out[t] = counts[i] ?? 0));
   out.desert = desert;
   return out;
 }
 
 /** The same for people: `min` for sure, `max` when the draw gives this kind one of the tiles left over. */
-export function terrainRange(tiles: number): Record<Terrain, { min: number; max: number }> {
+export function terrainRange(tiles: number): Record<OrdinaryTerrain, { min: number; max: number }> {
   const draws = LAND.map((_, i) => {
     const order = LAND.map((_t, k) => (k + i) % LAND.length);
     return terrainCounts(tiles, order);
   });
   return Object.fromEntries(TERRAINS.map((t) => [t, span(draws.map((d) => d[t]))])) as Record<
-    Terrain,
+    OrdinaryTerrain,
     { min: number; max: number }
   >;
 }

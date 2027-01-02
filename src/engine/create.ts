@@ -5,6 +5,7 @@ import { emptyHand, handOf } from './hand';
 import { DEV_CARD_TYPES, RESOURCES, type DevCardType, type SeatId } from './ids';
 import { Rng, seedToState } from './rng';
 import type { GameState, SeatSetup, SeatState } from './types';
+import { pirateStart, scenarioBoard } from './seas/board';
 import { RULES_VERSION } from './version';
 
 /**
@@ -13,7 +14,11 @@ import { RULES_VERSION } from './version';
  */
 export function createGame(config: GameConfig, seed: string, players: SeatSetup[]): GameState {
   const rng = new Rng(seedToState(seed));
-  const board = generateBoard(rng, config.board);
+  const { seas } = config;
+  const board =
+    seas === undefined
+      ? generateBoard(rng, config.board)
+      : scenarioBoard(rng, seas.scenario, config.playerCount, config.board);
   const ids = players.map((p) => p.id);
   const seatOrder: SeatId[] = config.seatOrderMode === 'random' ? rng.shuffle(ids) : ids;
   const { supplies } = config;
@@ -40,6 +45,7 @@ export function createGame(config: GameConfig, seed: string, players: SeatSetup[
         roads: supplies.roads,
         settlements: supplies.settlements,
         cities: supplies.cities,
+        ...(seas === undefined ? {} : { ships: seas.ships }),
       },
       longestRoadLength: 0,
     };
@@ -54,6 +60,7 @@ export function createGame(config: GameConfig, seed: string, players: SeatSetup[
     stateVersion: 0,
     board,
     robberHex: startHex(board),
+    ...(seas === undefined ? {} : { pirateHex: pirateStart(seas.scenario, config.playerCount) }),
     seats,
     seatOrder,
     bank,
@@ -72,7 +79,7 @@ export function createGame(config: GameConfig, seed: string, players: SeatSetup[
       stealTargets: [],
       setupStep: { round: 1, index: 0, expecting: 'settlement', lastSettlement: null },
     },
-    pieces: { roads: {}, buildings: {} },
+    pieces: { roads: {}, buildings: {}, ...(seas === undefined ? {} : { ships: {} }) },
     awards: { longestRoad: { holder: null, length: 0 }, largestArmy: { holder: null, size: 0 } },
     pendingTrade: null,
     winner: null,

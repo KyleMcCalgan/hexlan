@@ -34,9 +34,10 @@ function guess(board: SeenBoard): Map<HexId, Yield[]> {
   const range = terrainRange(cells.length);
   const left = Object.fromEntries(RESOURCES.map((r) => [r, 0])) as Record<Resource, number>;
   for (const [terrain, resource] of Object.entries(TERRAIN_RESOURCE)) {
-    const { min, max } = range[terrain as keyof typeof TERRAIN_RESOURCE];
+    if (resource === null) continue;
+    const { min, max } = range[terrain as keyof typeof range];
     const open = cells.filter((c) => c.terrain === terrain).length;
-    if (resource !== null) left[resource] = Math.max(0, (min + max) / 2 - open);
+    left[resource] = Math.max(0, (min + max) / 2 - open);
   }
   const land = RESOURCES.reduce((n, r) => n + left[r], 0);
   const deserts = Math.max(

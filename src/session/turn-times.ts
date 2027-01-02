@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { GameState } from '../engine';
+import { openQuestions, type GameState } from '../engine';
 import { turnTimesSchema, type SeatTimes } from '../protocol';
 
 /**
@@ -37,6 +37,8 @@ function doing({ turn }: GameState): 'openingMs' | 'rollMs' | 'playMs' | null {
     case 'MAIN':
       // After a Knight before the roll, the roll still follows.
       return turn.resumePhase === 'PRE_ROLL' ? 'rollMs' : 'playMs';
+    case 'DECIDE':
+      return openQuestions({ turn }).some((q) => q.seat === turn.activeSeat) ? 'playMs' : null;
     case 'GAME_OVER':
       return null;
   }

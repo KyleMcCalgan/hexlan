@@ -36,6 +36,8 @@ function decide(
   const owed = turn.discardsOwed[seat] ?? 0;
   if (turn.phase === 'DISCARD' ? owed === 0 : turn.activeSeat !== seat) return null;
   const world = worldOf(view, seat, (s) => memory.handOf(view, s));
+  // Only the expansions ask anything, and this player does not know them.
+  if (turn.phase === 'DECIDE') return null;
   if (turn.phase === 'SETUP') return opening(world, w, random);
   if (turn.phase === 'ROBBER_STEAL') return steal(world, random);
   const judge = judgeOf(world, w);

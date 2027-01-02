@@ -1,4 +1,4 @@
-import type { DevCardType, GameConfig, Terrain } from '@/engine';
+import type { DevCardType, GameConfig, OrdinaryTerrain } from '@/engine';
 import { BRAND } from '@/brand';
 import { t } from '@/i18n';
 import {
@@ -25,7 +25,7 @@ export const DECK: Record<DevCardType, number> = {
   year_of_plenty: 2,
   monopoly: 2,
 };
-export const LAND: Record<Terrain, number> = {
+export const LAND: Record<OrdinaryTerrain, number> = {
   forest: 4,
   pasture: 4,
   fields: 4,

@@ -11,11 +11,14 @@ import {
 } from './ids';
 import {
   bankRate,
+  factsOf,
   legalCityVertices,
   legalRoadEdges,
   legalRobberHexes,
   legalSettlementVertices,
 } from './placement';
+import { openQuestions, type Question } from './flow';
+import { legalPirateHexes, legalShipEdges, movableShips, shipTargets } from './seas/ships';
 import { ACTION_TYPES, type Action, type ActionType } from './schemas';
 import { seatOf } from './seats';
 import type { GameState } from './types';
@@ -27,6 +30,10 @@ export interface LegalActions {
   settlementVertices: VertexId[];
   cityVertices: VertexId[];
   roadEdges: EdgeId[];
+  shipEdges: EdgeId[];
+  movableShips: EdgeId[];
+  pirateHexes: (HexId | null)[];
+  questions: Question[];
   robberHexes: HexId[];
   stealTargets: SeatId[];
   bankRates: Record<Resource, number>;
@@ -41,6 +48,10 @@ export function getLegalActions(state: GameState, seat: SeatId): LegalActions {
     settlementVertices: [],
     cityVertices: [],
     roadEdges: [],
+    shipEdges: [],
+    movableShips: [],
+    pirateHexes: [],
+    questions: [],
     robberHexes: [],
     stealTargets: [],
     bankRates: { brick: 4, lumber: 4, wool: 4, grain: 4, ore: 4 },
@@ -53,6 +64,8 @@ export function getLegalActions(state: GameState, seat: SeatId): LegalActions {
   const step = t.setupStep;
 
   const out: LegalActions = { ...empty };
+  const facts = factsOf(state);
+  out.questions = openQuestions(state).filter((q) => q.seat === seat);
   out.bankRates = Object.fromEntries(RESOURCES.map((r) => [r, bankRate(state, seat, r)])) as Record<
     Resource,
     number
@@ -61,18 +74,27 @@ export function getLegalActions(state: GameState, seat: SeatId): LegalActions {
   if (active && t.phase === 'SETUP' && step !== null) {
     if (step.expecting === 'settlement')
       out.settlementVertices = legalSettlementVertices(state, seat, true);
-    else out.roadEdges = legalRoadEdges(state, seat, step.lastSettlement);
+    else {
+      out.roadEdges = legalRoadEdges(state, seat, step.lastSettlement);
+      out.shipEdges = legalShipEdges(facts, seat, step.lastSettlement);
+    }
   }
   if (active && t.phase === 'MAIN') {
     if (t.freeRoadsLeft > 0 || canPay(me.hand, COSTS.road))
       out.roadEdges = legalRoadEdges(state, seat);
+    if (t.freeRoadsLeft > 0 || canPay(me.hand, COSTS.ship))
+      out.shipEdges = legalShipEdges(facts, seat);
     if (t.freeRoadsLeft === 0) {
+      out.movableShips = movableShips(facts, seat);
       if (canPay(me.hand, COSTS.settlement))
         out.settlementVertices = legalSettlementVertices(state, seat, false);
       if (canPay(me.hand, COSTS.city)) out.cityVertices = legalCityVertices(state, seat);
     }
   }
-  if (active && t.phase === 'ROBBER_MOVE') out.robberHexes = legalRobberHexes(state, seat);
+  if (active && t.phase === 'ROBBER_MOVE') {
+    out.robberHexes = legalRobberHexes(state, seat);
+    out.pirateHexes = legalPirateHexes(facts, seat);
+  }
   if (active && t.phase === 'ROBBER_STEAL') out.stealTargets = [...t.stealTargets];
 
   const tries = candidates(state, seat, out);
@@ -101,6 +123,13 @@ function devAction(card: Exclude<DevCardType, 'victory_point'>): ActionType {
   }
 }
 
+/** The first answer the rules allow, for hints, tests and players whose time is up. */
+export function anyAnswer(state: GameState, question: Question): Action {
+  const cards: Partial<Record<Resource, number>> = {};
+  for (const r of handCards(state.bank).slice(0, question.count)) cards[r] = (cards[r] ?? 0) + 1;
+  return { type: 'CHOOSE_GOLD', cards };
+}
+
 /** One concrete candidate per action shape; the engine itself decides which are legal. */
 function candidates(state: GameState, seat: SeatId, legal: LegalActions): Action[] {
   const me = seatOf(state, seat);
@@ -119,6 +148,15 @@ function candidates(state: GameState, seat: SeatId, legal: LegalActions): Action
   if (c !== undefined) list.push({ type: 'BUILD_CITY', vertex: c });
   const h = legal.robberHexes[0];
   if (h !== undefined) list.push({ type: 'MOVE_ROBBER', hex: h });
+  const ship = legal.shipEdges[0];
+  if (ship !== undefined)
+    list.push({ type: 'SETUP_PLACE_SHIP', edge: ship }, { type: 'BUILD_SHIP', edge: ship });
+  const from = legal.movableShips[0];
+  const to = from === undefined ? undefined : shipTargets(factsOf(state), seat, from)[0];
+  if (from !== undefined && to !== undefined) list.push({ type: 'MOVE_SHIP', from, to });
+  const p = legal.pirateHexes[0];
+  if (p !== undefined) list.push({ type: 'MOVE_PIRATE', hex: p });
+  for (const q of legal.questions) list.push(anyAnswer(state, q));
   const s = legal.stealTargets[0];
   if (s !== undefined) list.push({ type: 'STEAL_FROM', seat: s });
   list.push(

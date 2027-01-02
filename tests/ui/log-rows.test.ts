@@ -143,6 +143,20 @@ const EVERY: Record<GameEvent['type'], [GameEvent, string[]]> = {
     { type: 'GAME_WON', version: v, winner: 's0', scores: { s0: 10 }, hiddenVp: {} },
     ['s0 trophy Wins (star 10)'],
   ],
+  SHIP_MOVED: [
+    { type: 'SHIP_MOVED', version: v, seat: 's1', from: 'e0,0E', to: 'e1,0E' },
+    ['s1 ship arrow'],
+  ],
+  PIRATE_MOVED: [{ type: 'PIRATE_MOVED', version: v, seat: 's1', hex: null }, ['s1 pirate arrow']],
+  GOLD_FOUND: [{ type: 'GOLD_FOUND', version: v, owed: { s1: 2 } }, []],
+  GOLD_CHOSEN: [
+    { type: 'GOLD_CHOSEN', version: v, seat: 's1', cards: { ore: 2 } },
+    ['s1 gold (+2ore)'],
+  ],
+  BONUS_POINTS: [
+    { type: 'BONUS_POINTS', version: v, seat: 's1', source: 'islands', points: 2, at: 'v', vp: 5 },
+    ['s1 new island (star +2)'],
+  ],
 };
 
 function partText(p: LogPart): string {

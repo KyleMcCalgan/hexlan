@@ -1,6 +1,7 @@
 import {
   applyAction,
   createGame,
+  openQuestions,
   projectEventFor,
   projectFor,
   type Action,
@@ -14,6 +15,14 @@ import type { BotLevel, BotModule, BotPlayer } from '../bot';
 import type { Pace } from './computer';
 import type { SessionDeps } from './deps';
 import { forcedAction } from './turn-clock';
+
+/** Whether the game waits for this seat now. */
+function isAwaited(state: GameState, seat: SeatId): boolean {
+  const { phase, activeSeat, discardsOwed } = state.turn;
+  if (phase === 'DISCARD') return (discardsOwed[seat] ?? 0) > 0;
+  if (phase === 'DECIDE') return openQuestions(state).some((q) => q.seat === seat);
+  return activeSeat === seat;
+}
 
 /** How long to wait after what has happened, before the computer's next move. They follow `ui/game/show.ts`. */
 const WAITS = {
@@ -148,10 +157,8 @@ export class ComputerSeat {
     const state = this.o.state();
     if (this.timer === null || state?.winner !== null) return false;
     const { seat } = this.o;
-    const { phase, activeSeat, discardsOwed } = state.turn;
     // Never in the person's own turn.
-    if (activeSeat !== seat || (phase === 'DISCARD' && (discardsOwed[seat] ?? 0) === 0))
-      return false;
+    if (state.turn.activeSeat !== seat || !isAwaited(state, seat)) return false;
     this.stop();
     this.move();
     return true;
@@ -187,9 +194,7 @@ export class ComputerSeat {
     // Null while it may not move; won, and there is nothing left to do.
     if (state?.winner !== null) return;
     const { seat, module, deps } = this.o;
-    const { phase, activeSeat, discardsOwed } = state.turn;
-    const owed = discardsOwed[seat] ?? 0;
-    if (phase === 'DISCARD' ? owed === 0 : activeSeat !== seat) return;
+    if (!isAwaited(state, seat)) return;
     let action: Action | null;
     try {
       action = this.bot.decide(module.botViewOf(projectFor(state, seat)));
@@ -197,12 +202,8 @@ export class ComputerSeat {
       action = null;
     }
     if (action !== null && this.o.play(action)) return;
-    // After a 7 both may owe cards: only the computer's own are ever chosen for it.
-    const own =
-      phase === 'DISCARD'
-        ? { ...state, turn: { ...state.turn, discardsOwed: { [seat]: owed } } }
-        : state;
-    const forced = forcedAction(own, () => deps.random32());
+    // Both may owe cards or an answer: only the computer's own is ever chosen for it.
+    const forced = forcedAction(state, () => deps.random32(), seat);
     if (forced?.seat === seat) this.o.play(forced.action);
   }
 }

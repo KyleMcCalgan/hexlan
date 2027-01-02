@@ -1,4 +1,5 @@
 import { hasFog, seenBoard } from './fog';
+import { openQuestions } from './flow';
 import { hashValue } from './hash';
 import type { DevCardType, SeatId } from './ids';
 import type { GameEvent, GameView, PublicSeat } from './schemas';
@@ -14,6 +15,7 @@ import type { GameState } from './types';
  * Never included: `rng`, the deck's contents, other seats' hands or unplayed development cards.
  */
 export function projectFor(state: GameState, viewer: SeatId | 'public'): GameView {
+  const questions = openQuestions(state);
   const seats: GameView['seats'] = {};
   for (const id of state.seatOrder) {
     const seat = seatOf(state, id);
@@ -28,6 +30,8 @@ export function projectFor(state: GameState, viewer: SeatId | 'public'): GameVie
       publicVp: publicVp(state, seat),
       longestRoadLength: seat.longestRoadLength,
       playedDevCards: seat.devCards.filter((c) => c.played).map((c) => c.type),
+      ...(seat.bonusVp === undefined ? {} : { bonusVp: { ...seat.bonusVp } }),
+      ...(seat.islands === undefined ? {} : { islands: [...seat.islands] }),
     };
     seats[id] = pub;
   }
@@ -41,6 +45,7 @@ export function projectFor(state: GameState, viewer: SeatId | 'public'): GameVie
     seed: hasFog(state.config.board) ? '' : state.seed,
     board: seenBoard(state),
     robberHex: state.robberHex,
+    ...(state.pirateHex === undefined ? {} : { pirateHex: state.pirateHex }),
     seatOrder: [...state.seatOrder],
     seats,
     bankCounts: { ...state.bank },
@@ -50,6 +55,7 @@ export function projectFor(state: GameState, viewer: SeatId | 'public'): GameVie
       buildings: Object.fromEntries(
         Object.entries(state.pieces.buildings).map(([v, b]) => [v, { seat: b.seat, kind: b.kind }]),
       ),
+      ...(state.pieces.ships === undefined ? {} : { ships: { ...state.pieces.ships } }),
     },
     awards: {
       longestRoad: { ...state.awards.longestRoad },
@@ -67,6 +73,9 @@ export function projectFor(state: GameState, viewer: SeatId | 'public'): GameVie
       discardsOwed: { ...state.turn.discardsOwed },
       stealTargets: [...state.turn.stealTargets],
       setupStep: state.turn.setupStep === null ? null : { ...state.turn.setupStep },
+      ...(questions.length === 0 ? {} : { questions: questions.map((q) => ({ ...q })) }),
+      ...(state.turn.shipsBuilt === undefined ? {} : { shipsBuilt: [...state.turn.shipsBuilt] }),
+      ...(state.turn.shipMoved === undefined ? {} : { shipMoved: true }),
     },
     pendingTrade:
       state.pendingTrade === null

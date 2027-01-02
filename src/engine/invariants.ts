@@ -1,4 +1,5 @@
 import { topologyOf } from './board/topology';
+import { openQuestions } from './flow';
 import { RESOURCES } from './ids';
 import { publicVp, resolveLongestRoad } from './scoring';
 import { seatOf } from './seats';
@@ -33,16 +34,26 @@ export function checkInvariants(state: GameState): string[] {
     if (settlements !== supplies.settlements - seat.remaining.settlements)
       bad.push(`I-4 ${id} settlements`);
     if (cities !== supplies.cities - seat.remaining.cities) bad.push(`I-4 ${id} cities`);
+    const ships = Object.values(state.pieces.ships ?? {}).filter((s) => s === id).length;
+    if (ships !== (state.config.seas?.ships ?? 0) - (seat.remaining.ships ?? 0))
+      bad.push(`I-4 ${id} ships`);
     if (Object.values(seat.remaining).some((n) => n < 0)) bad.push(`I-4 ${id} negative pieces`);
   }
   for (const [v, b] of Object.entries(state.pieces.buildings)) {
-    if (t.vertexHexes[v] === undefined) bad.push(`I-6 vertex ${v}`);
+    if (t.vertexHexes[v]?.some((h) => t.isLand[h] === true) !== true) bad.push(`I-6 vertex ${v}`);
     for (const n of t.vertexNeighbours[v] ?? [])
       if (state.pieces.buildings[n] !== undefined) bad.push(`I-5 ${v} next to ${n} (${b.seat})`);
   }
   for (const e of Object.keys(state.pieces.roads))
-    if (t.edgeVertices[e] === undefined) bad.push(`I-6 edge ${e}`);
-  if (t.hexCoord[state.robberHex] === undefined) bad.push('I-7 robber');
+    if (!t.landEdges.has(e)) bad.push(`I-6 edge ${e}`);
+  for (const e of Object.keys(state.pieces.ships ?? {}))
+    if (!t.seaEdges.has(e) || state.pieces.roads[e] !== undefined) bad.push(`I-6 ship ${e}`);
+  if (t.isLand[state.robberHex] !== true) bad.push('I-7 robber');
+  if (state.pirateHex != null && t.isLand[state.pirateHex] !== false) bad.push('I-7 pirate');
+  // I-11: a question is open exactly in the phase that waits for it.
+  if ((state.turn.phase === 'DECIDE') !== openQuestions(state).length > 0)
+    bad.push('I-11 questions');
+  if (state.turn.phase === 'MAIN' && state.turn.flow !== undefined) bad.push('I-11 flow');
 
   const lr = resolveLongestRoad(state);
   if (lr.holder !== state.awards.longestRoad.holder) bad.push('I-9 longest road holder');

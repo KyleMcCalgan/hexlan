@@ -38,6 +38,7 @@ export function handCards(hand: Hand): Resource[] {
 
 export const COSTS = {
   road: { brick: 1, lumber: 1 },
+  ship: { lumber: 1, wool: 1 },
   settlement: { brick: 1, lumber: 1, wool: 1, grain: 1 },
   city: { ore: 3, grain: 2 },
   devCard: { ore: 1, wool: 1, grain: 1 },

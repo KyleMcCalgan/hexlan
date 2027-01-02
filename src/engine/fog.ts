@@ -15,10 +15,15 @@ type Found = Pick<GameState, 'board' | 'config' | 'pieces' | 'winner'>;
 export const hasFog = ({ fog, map }: GameConfig['board']): boolean =>
   fog !== undefined || map?.fogged !== undefined;
 
-/** Where the robber begins: the first desert. In fog that tile is open from the start, as the robber stands on it. */
+/**
+ * Where the robber begins: the first desert, or without one the tile with the 12 (Seas). In fog that tile is open from
+ * the start, as the robber stands on it.
+ */
 export function startHex(board: Board): HexId {
+  const { landHexes } = topologyOf(board);
   return (
-    topologyOf(board).hexes.find((h) => board.hexes[h]?.terrain === 'desert') ??
+    landHexes.find((h) => board.hexes[h]?.terrain === 'desert') ??
+    landHexes.find((h) => board.hexes[h]?.token === 12) ??
     defined(Object.keys(board.hexes)[0])
   );
 }
@@ -40,7 +45,7 @@ export function foggedHexes(state: Found): HexId[] {
   if (!hasFog(state.config.board) || state.winner !== null) return [];
   const found = foundHexes(state);
   const own = new Set(map?.fogged);
-  return topologyOf(state.board).hexes.filter(
+  return topologyOf(state.board).landHexes.filter(
     (h) => !found.has(h) && (fog !== undefined || own.has(h)),
   );
 }
@@ -64,5 +69,5 @@ export function seenBoard(state: Found): SeenBoard {
     const hides = (fog?.numbers === true || of?.numbers === true) && terrain !== 'desert';
     hexes[h] = hides ? { terrain, token: null, tokenHidden: true } : { terrain, token: cell.token };
   }
-  return { hexes, harbours: state.board.harbours };
+  return { ...state.board, hexes };
 }
