@@ -32,6 +32,7 @@ export function projectFor(state: GameState, viewer: SeatId | 'public'): GameVie
       playedDevCards: seat.devCards.filter((c) => c.played).map((c) => c.type),
       ...(seat.bonusVp === undefined ? {} : { bonusVp: { ...seat.bonusVp } }),
       ...(seat.islands === undefined ? {} : { islands: [...seat.islands] }),
+      ...(seat.tokens === undefined ? {} : { tokens: seat.tokens }),
     };
     seats[id] = pub;
   }
@@ -76,6 +77,9 @@ export function projectFor(state: GameState, viewer: SeatId | 'public'): GameVie
       ...(questions.length === 0 ? {} : { questions: questions.map((q) => ({ ...q })) }),
       ...(state.turn.shipsBuilt === undefined ? {} : { shipsBuilt: [...state.turn.shipsBuilt] }),
       ...(state.turn.shipMoved === undefined ? {} : { shipMoved: true }),
+      ...(state.turn.firstRoll === undefined ? {} : { firstRoll: [...state.turn.firstRoll] }),
+      ...(state.turn.tokenUsed === undefined ? {} : { tokenUsed: true }),
+      ...(state.turn.knightRetired === undefined ? {} : { knightRetired: true }),
     },
     pendingTrade:
       state.pendingTrade === null
@@ -125,6 +129,8 @@ export function projectEventFor(event: GameEvent, viewer: SeatId | 'public'): Ga
   switch (event.type) {
     case 'STOLEN':
       return viewer === event.from || viewer === event.to ? event : omitKey(event, 'card');
+    case 'CARDS_MOVED':
+      return viewer === event.from || viewer === event.to ? event : omitKey(event, 'cards');
     case 'DISCARDED':
       return viewer === event.seat ? event : omitKey(event, 'cards');
     case 'DEV_CARD_BOUGHT':

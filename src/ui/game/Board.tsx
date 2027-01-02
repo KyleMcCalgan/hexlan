@@ -132,7 +132,7 @@ export function Board({
   // Lifted while somebody is trying tiles, and let fall where it is put down.
   const lifted = chosen?.piece === 'robber' ? chosen.id : held;
   const robberHex = lifted ?? view.robberHex;
-  const robberFell = useMoved(view.robberHex) && lifted === null;
+  const robberFell = useMoved(view.robberHex ?? '') && lifted === null;
   const found = useFound(view.board);
   const upgraded = chosen?.piece === 'city' ? chosen.id : null;
   const buildings = Object.entries(view.pieces.buildings).sort(
@@ -277,6 +277,7 @@ export function Board({
       <g data-testid="robber" pointerEvents="none">
         <title>{t('board.robber')}</title>
         {(() => {
+          if (robberHex === null) return null;
           const c = centre(robberHex);
           const cell = view.board.hexes[robberHex];
           const numbered = cell?.tokenHidden === true || (cell?.token ?? null) !== null;

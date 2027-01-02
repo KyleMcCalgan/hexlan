@@ -20,7 +20,11 @@ Where the published rules of the two expansions say nothing, or leave something 
 |---|---|---|
 | XR-10 | A ring of ships that touches none of the owner's settlements or cities | Every ship of it is open (published answer, listed here because the rulebook lacks it) |
 | XR-11 | Water at the edge of the map | Ships may be built there; the pirate stands on sea hexes of the map only |
-| XR-12 | Rules for two players | None are published. The rules for two of Classic's publisher are used; where a player builds a ship, a neutral ship or road is placed like a neutral road |
+| XR-12 | Ships in the [published rules for two](two-players-official.md), which speak of roads only | Building or moving a ship places nothing for a neutral colour; neutral colours have no ships |
+| XR-16 | The friendly robber option, which is not a published rule, and the pirate | The pirate spares the same players |
+| XR-13 | Those rules send the robber to the desert, and the map has none | It leaves the board until it is moved again (the publisher says so for another variant). In fog only a desert that lies open counts |
+| XR-14 | A settlement that is beside a desert and at the coast | It brings the tokens for both |
+| XR-15 | The roads and settlements of the opening | They place nothing for a neutral colour, but bring tokens |
 
 ## Castles
 
@@ -32,4 +36,4 @@ Where the published rules of the two expansions say nothing, or leave something 
 
 ## Related documents
 
-[rules-reference](rules-reference.md) · [ADR-016](../02-architecture/architecture-decisions/adr-016-expansions-as-rule-modules.md) · [two-player-rules](two-player-rules.md)
+[rules-reference](rules-reference.md) · [ADR-016](../02-architecture/architecture-decisions/adr-016-expansions-as-rule-modules.md) · [two-player-rules](two-player-rules.md) Â· [seas-rules](seas-rules.md) Â· [two-players-official](two-players-official.md)

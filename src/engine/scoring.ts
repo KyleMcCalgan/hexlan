@@ -1,4 +1,5 @@
 import { topologyOf, type Ground } from './board/topology';
+import { neutralsOf } from './duel/seats';
 import type { EdgeId, SeatId } from './ids';
 import type { GameState, SeatState } from './types';
 
@@ -120,9 +121,11 @@ export interface LongestRoadUpdate {
 /** Recomputes every seat's length and who holds the award (the rules of scoring-and-victory.md). */
 export function resolveLongestRoad(state: GameState): LongestRoadUpdate {
   const lengths: Partial<Record<SeatId, number>> = {};
-  for (const id of state.seatOrder) lengths[id] = longestRoadLength(state, id);
+  // A neutral colour can have the longest route as well.
+  const ids = [...state.seatOrder, ...neutralsOf(state)];
+  for (const id of ids) lengths[id] = longestRoadLength(state, id);
   const min = state.config.longestRoadMin;
-  const qualifying = state.seatOrder.filter((id) => (lengths[id] ?? 0) >= min);
+  const qualifying = ids.filter((id) => (lengths[id] ?? 0) >= min);
   const current = state.awards.longestRoad.holder;
   let holder: SeatId | null = null;
   if (qualifying.length > 0) {

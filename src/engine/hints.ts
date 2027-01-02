@@ -1,3 +1,5 @@
+import { neutralPlaces, robberHomes, tokenCost, type NeutralPlace } from './duel/places';
+import { isDuel, neutralRemaining } from './duel/seats';
 import { COSTS, canPay } from './hand';
 import {
   RESOURCES,
@@ -50,6 +52,10 @@ export interface GameHints {
   pirateHexes: (HexId | null)[];
   /** What this seat is asked right now. */
   questions: Question[];
+  /** Where a neutral piece may go, when that is asked. */
+  neutralPlaces: NeutralPlace[];
+  /** With the published rules for two: what can be done with trade tokens now. */
+  duel: DuelHints | null;
   robberHexes: HexId[];
   stealTargets: SeatId[];
   /** Cards this seat must discard now (0 when none). */
@@ -62,6 +68,15 @@ export interface GameHints {
   placingFreeRoad: boolean;
   /** Seats the game is waiting for right now. */
   waitingFor: SeatId[];
+}
+
+export interface DuelHints {
+  /** Tokens that either action costs now. */
+  cost: number;
+  canTrade: boolean;
+  /** Where the robber can be sent; null is off the board. Empty when that cannot be done. */
+  robberHomes: (HexId | null)[];
+  canRetireKnight: boolean;
 }
 
 /** A view without the seed is enough for every hint: the computer opponent gets no more (ADR-012). */
@@ -77,9 +92,9 @@ export function factsOfView(view: SeedlessView): Facts {
     pirateHex: view.pirateHex,
     turn: view.turn,
     seatOrder: view.seatOrder,
-    remaining: (id) => seat(id)?.remaining ?? { roads: 0, settlements: 0, cities: 0 },
+    remaining: (id) => seat(id)?.remaining ?? neutralRemaining(view, id),
     cards: (id) => seat(id)?.handCount ?? 0,
-    vp: (id) => seat(id)?.publicVp ?? 0,
+    vp: (id) => seat(id)?.publicVp ?? Infinity,
   };
 }
 
@@ -103,6 +118,8 @@ export function hintsFromView(view: SeedlessView): GameHints {
     movableShips: [],
     pirateHexes: [],
     questions: t.questions?.filter((q) => q.seat === me) ?? [],
+    neutralPlaces: [],
+    duel: null,
     robberHexes: [],
     stealTargets: [],
     discardOwed: me === null ? 0 : (t.discardsOwed[me] ?? 0),
@@ -121,6 +138,10 @@ export function hintsFromView(view: SeedlessView): GameHints {
     hints.waitingFor = view.seatOrder.filter((id) => t.questions?.some((q) => q.seat === id));
   else if (t.phase !== 'GAME_OVER') hints.waitingFor = [t.activeSeat];
   if (!myTurn) return hints;
+  hints.neutralPlaces = hints.questions.flatMap((q) =>
+    q.kind === 'neutral' ? neutralPlaces(f, q.piece) : [],
+  );
+  hints.duel = duelHints(view, f, me);
 
   switch (t.phase) {
     case 'SETUP':
@@ -169,6 +190,21 @@ export function hintsFromView(view: SeedlessView): GameHints {
       break;
   }
   return hints;
+}
+
+function duelHints(view: SeedlessView, f: Facts, me: SeatId): DuelHints | null {
+  if (!isDuel(view)) return null;
+  const { phase, freeRoadsLeft, tokenUsed, knightRetired } = view.turn;
+  const free = (phase === 'PRE_ROLL' || phase === 'MAIN') && freeRoadsLeft === 0;
+  const cost = tokenCost(f, me);
+  const other = view.seatOrder.find((id) => id !== me);
+  const canSpend = free && tokenUsed !== true && (view.seats[me]?.tokens ?? 0) >= cost;
+  return {
+    cost,
+    canTrade: canSpend && other !== undefined && f.cards(other) > 0,
+    robberHomes: canSpend ? robberHomes(f) : [],
+    canRetireKnight: free && knightRetired !== true && (view.seats[me]?.playedKnights ?? 0) > 0,
+  };
 }
 
 /** Where this ship of the viewing seat can be moved to. */

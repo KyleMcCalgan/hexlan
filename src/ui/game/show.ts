@@ -168,7 +168,7 @@ export function showFrom(events: readonly GameEvent[], view: GameView): Show | n
           ...blank,
           kind: 'robber',
           seat: e.to,
-          lit: [view.robberHex],
+          lit: view.robberHex === null ? [] : [view.robberHex],
           steal: { from: e.from, to: e.to, card },
           flights: [{ hex: null, seat: e.to, resource: card }],
         };

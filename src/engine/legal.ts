@@ -17,6 +17,8 @@ import {
   legalRobberHexes,
   legalSettlementVertices,
 } from './placement';
+import { neutralPlaces, robberHomes } from './duel/places';
+import { isDuel } from './duel/seats';
 import { openQuestions, type Question } from './flow';
 import { legalPirateHexes, legalShipEdges, movableShips, shipTargets } from './seas/ships';
 import { ACTION_TYPES, type Action, type ActionType } from './schemas';
@@ -125,9 +127,26 @@ function devAction(card: Exclude<DevCardType, 'victory_point'>): ActionType {
 
 /** The first answer the rules allow, for hints, tests and players whose time is up. */
 export function anyAnswer(state: GameState, question: Question): Action {
+  const [first] = answersTo(state, question, (cards) => cards);
+  return first ?? { type: 'GIVE_BACK', cards: {} };
+}
+
+/** Answers the rules allow: every place, or the first cards after `mix` has put them in some order. */
+export function answersTo(
+  state: GameState,
+  question: Question,
+  mix: (cards: Resource[]) => Resource[],
+): Action[] {
+  if (question.kind === 'neutral')
+    return neutralPlaces(factsOf(state), question.piece).map((place) => ({
+      type: 'PLACE_NEUTRAL',
+      ...place,
+    }));
+  const gold = question.kind === 'gold';
   const cards: Partial<Record<Resource, number>> = {};
-  for (const r of handCards(state.bank).slice(0, question.count)) cards[r] = (cards[r] ?? 0) + 1;
-  return { type: 'CHOOSE_GOLD', cards };
+  const from = gold ? state.bank : seatOf(state, question.seat).hand;
+  for (const r of mix(handCards(from)).slice(0, question.count)) cards[r] = (cards[r] ?? 0) + 1;
+  return [{ type: gold ? 'CHOOSE_GOLD' : 'GIVE_BACK', cards }];
 }
 
 /** One concrete candidate per action shape; the engine itself decides which are legal. */
@@ -157,6 +176,10 @@ function candidates(state: GameState, seat: SeatId, legal: LegalActions): Action
   const p = legal.pirateHexes[0];
   if (p !== undefined) list.push({ type: 'MOVE_PIRATE', hex: p });
   for (const q of legal.questions) list.push(anyAnswer(state, q));
+  if (isDuel(state)) {
+    list.push({ type: 'TOKEN_TRADE' }, { type: 'RETIRE_KNIGHT' });
+    for (const hex of robberHomes(factsOf(state))) list.push({ type: 'TOKEN_ROBBER', hex });
+  }
   const s = legal.stealTargets[0];
   if (s !== undefined) list.push({ type: 'STEAL_FROM', seat: s });
   list.push(

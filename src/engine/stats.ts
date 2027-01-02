@@ -53,7 +53,7 @@ const seatStatsSchema = z.strictObject({
   discarded: z.strictObject({ cards: n, times: n }),
   monopoly: z.strictObject({ gained: n, lost: n }),
   plenty: n,
-  built: z.strictObject({ roads: n, settlements: n, cities: n }),
+  built: z.strictObject({ roads: n, settlements: n, cities: n, ships: n.optional() }),
   /** Every card bought, in order. */
   cards: z.array(z.strictObject({ type: devCardTypeSchema, turn: n, played: z.boolean() })).max(75),
   /** Finished trades with each other player. */
@@ -141,6 +141,13 @@ export function startStats(state: GameState): StatsLog {
   };
 }
 
+const PILES = { road: 'roads', settlement: 'settlements', city: 'cities', ship: 'ships' } as const;
+
+function countPiece(seat: SeatStats, piece: keyof typeof PILES): void {
+  const pile = PILES[piece];
+  seat.built[pile] = (seat.built[pile] ?? 0) + 1;
+}
+
 /** Folds one action into the totals: the full events it caused and the state after it. */
 export function recordStats(
   log: StatsLog,
@@ -155,7 +162,7 @@ export function recordStats(
           of(e.seat).starting += handTotal(handOf(e.gained));
           break;
         case 'SETUP_PLACED':
-          of(e.seat).built[e.piece === 'road' ? 'roads' : 'settlements'] += 1;
+          countPiece(of(e.seat), e.piece);
           break;
         case 'DICE_ROLLED': {
           const rolls = of(e.seat).rolls;
@@ -194,9 +201,7 @@ export function recordStats(
           break;
         }
         case 'BUILT':
-          of(e.seat).built[
-            e.piece === 'road' ? 'roads' : e.piece === 'city' ? 'cities' : 'settlements'
-          ] += 1;
+          countPiece(of(e.seat), e.piece);
           break;
         case 'DEV_CARD_PLAYED': {
           if (e.card === 'knight') d.robberCause = 'knight';

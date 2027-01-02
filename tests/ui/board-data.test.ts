@@ -263,7 +263,9 @@ describe('a board in fog (D-129)', () => {
     expect(tiles.filter((x) => x.terrain === 'barren' && x.token === null)).toHaveLength(1);
     const around = (v: string) => t.vertexHexes[v] ?? [];
     const vertex =
-      t.vertices.find((v) => around(v).length === 3 && !around(v).includes(state.robberHex)) ?? '';
+      t.vertices.find(
+        (v) => around(v).length === 3 && !around(v).includes(state.robberHex ?? ''),
+      ) ?? '';
     const r = applyAction(state, { type: 'SETUP_PLACE_SETTLEMENT', vertex }, state.turn.activeSeat);
     if (!r.ok) throw new Error(r.error);
     const after = projectFor(r.state, 's0');

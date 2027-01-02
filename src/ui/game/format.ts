@@ -172,5 +172,21 @@ export function eventText(e: GameEvent, view: GameView): string | null {
       return t('event.GOLD_CHOSEN', { name: n(e.seat), cards: bundleText(e.cards) });
     case 'BONUS_POINTS':
       return t('event.BONUS_POINTS', { name: n(e.seat), points: e.points });
+    case 'NEUTRAL_PLACED':
+      return t('event.NEUTRAL_PLACED', { name: n(e.seat), piece: t(`piece.${e.piece}`) });
+    case 'TOKENS_GAINED':
+      return t('event.TOKENS_GAINED', { name: n(e.seat), count: e.count });
+    case 'TOKENS_SPENT':
+      return t('event.TOKENS_SPENT', { name: n(e.seat), count: e.count });
+    case 'CARDS_MOVED':
+      return t('event.CARDS_MOVED', {
+        from: n(e.from),
+        to: n(e.to),
+        cards: e.cards === undefined ? t('log.someCards', { count: e.count }) : bundleText(e.cards),
+      });
+    case 'ROBBER_SENT_HOME':
+      return t('event.ROBBER_SENT_HOME', { name: n(e.seat) });
+    case 'KNIGHT_RETIRED':
+      return t('event.KNIGHT_RETIRED', { name: n(e.seat) });
   }
 }

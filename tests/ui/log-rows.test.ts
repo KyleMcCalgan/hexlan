@@ -157,6 +157,27 @@ const EVERY: Record<GameEvent['type'], [GameEvent, string[]]> = {
     { type: 'BONUS_POINTS', version: v, seat: 's1', source: 'islands', points: 2, at: 'v', vp: 5 },
     ['s1 new island (star +2)'],
   ],
+  NEUTRAL_PLACED: [
+    { type: 'NEUTRAL_PLACED', version: v, seat: 's1', owner: 's2', piece: 'road', at: 'e0,0E' },
+    ['~s1 @s2 road'],
+  ],
+  TOKENS_GAINED: [
+    { type: 'TOKENS_GAINED', version: v, seat: 's1', count: 2, from: 'settlement' },
+    ['s1 +2 token'],
+  ],
+  TOKENS_SPENT: [
+    { type: 'TOKENS_SPENT', version: v, seat: 's1', count: 1, on: 'trade' },
+    ['s1 -1 token'],
+  ],
+  CARDS_MOVED: [
+    { type: 'CARDS_MOVED', version: v, from: 's1', to: 's0', count: 2 },
+    ['s1 ?2 arrow @s0'],
+  ],
+  ROBBER_SENT_HOME: [
+    { type: 'ROBBER_SENT_HOME', version: v, seat: 's1', hex: null },
+    ['s1 robber arrow'],
+  ],
+  KNIGHT_RETIRED: [{ type: 'KNIGHT_RETIRED', version: v, seat: 's1' }, ['s1 card:knight arrow']],
 };
 
 function partText(p: LogPart): string {

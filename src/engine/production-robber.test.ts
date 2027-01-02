@@ -170,7 +170,7 @@ describe('rules §4 rolling a 7 and the robber', () => {
 
   it('§4.2 the robber must move to a different hex', () => {
     const { s } = withRobberScene();
-    expect(rejected(s, { type: 'MOVE_ROBBER', hex: s.robberHex })).toBe('ROBBER_SAME_HEX');
+    expect(rejected(s, { type: 'MOVE_ROBBER', hex: s.robberHex ?? '' })).toBe('ROBBER_SAME_HEX');
     expect(rejected(s, { type: 'MOVE_ROBBER', hex: 'h9,9' })).toBe('INVALID_LOCATION');
     expect(rejected(s, { type: 'MOVE_ROBBER', hex: 'h0,0' }, 's1')).toBe('NOT_YOUR_TURN');
   });

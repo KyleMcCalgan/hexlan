@@ -227,7 +227,7 @@ export function Board3D({
   const robberHex = lifted ?? view.robberHex;
   const stood = useRef(view.robberHex);
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || robberHex === null) return;
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const put = lifted === null && stood.current !== robberHex;
     if (lifted === null) stood.current = robberHex;

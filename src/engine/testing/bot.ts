@@ -11,7 +11,10 @@ import {
   legalRobberHexes,
   legalSettlementVertices,
 } from '../placement';
+import { robberHomes } from '../duel/places';
+import { isDuel } from '../duel/seats';
 import { openQuestions } from '../flow';
+import { answersTo } from '../legal';
 import { legalPirateHexes, legalShipEdges, movableShips, shipTargets } from '../seas/ships';
 import type { Rng } from '../rng';
 import type { Action } from '../schemas';
@@ -49,10 +52,8 @@ export function randomMove(state: GameState, rng: Rng): Move {
   }
   if (t.phase === 'DECIDE') {
     const q = defined(pick(rng, openQuestions(state)));
-    const cards: Partial<Record<Resource, number>> = {};
-    for (const r of rng.shuffle(handCards(state.bank)).slice(0, q.count))
-      cards[r] = (cards[r] ?? 0) + 1;
-    return { seat: q.seat, action: { type: 'CHOOSE_GOLD', cards } };
+    const answers = answersTo(state, q, (cards) => rng.shuffle(cards));
+    return { seat: q.seat, action: defined(pick(rng, answers)) };
   }
   if (t.phase === 'DISCARD') {
     const owing = Object.keys(t.discardsOwed) as SeatId[];
@@ -73,6 +74,15 @@ export function randomMove(state: GameState, rng: Rng): Move {
   }
   if (t.phase === 'ROBBER_STEAL') {
     return { seat, action: { type: 'STEAL_FROM', seat: defined(pick(rng, t.stealTargets)) } };
+  }
+  if (isDuel(state) && (t.phase === 'PRE_ROLL' || t.phase === 'MAIN') && rng.int(6) === 0) {
+    const home = pick(rng, robberHomes(factsOf(state))) ?? null;
+    const action = pick<Action>(rng, [
+      { type: 'TOKEN_TRADE' },
+      { type: 'TOKEN_ROBBER', hex: home },
+      { type: 'RETIRE_KNIGHT' },
+    ]);
+    return { seat, action: defined(action) };
   }
   if (t.phase === 'PRE_ROLL') {
     return { seat, action: rng.int(8) === 0 ? { type: 'PLAY_KNIGHT' } : { type: 'ROLL_DICE' } };

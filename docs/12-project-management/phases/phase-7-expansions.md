@@ -24,7 +24,7 @@ Each step ends with a release that the owner playtests.
 | Step | Contents | Status |
 |---|---|---|
 | 7.1 Foundations | Recorded Classic games, flow of steps, sea on the board, bonus points, `seas` and `castles` in the config, developer tool | IN PROGRESS |
-| 7.2 Seas core | Ships, pirate, gold, mixed routes, scenario 1, two players, simple opponent, rulebook, pictures | not started |
+| 7.2 Seas core | Ships, pirate, gold, mixed routes, scenario 1, two players, simple opponent, rulebook, pictures | IN PROGRESS: the engine is built ([seas-rules](../../03-game-engine/seas-rules.md), [two-players-official](../../03-game-engine/two-players-official.md)) |
 | 7.3 More seas | Scenarios 2, 4, 9, then 3 and 5 | not started |
 | 7.4 Castles | Goods, improvements, knights, attacks, all progress cards, two players, simple opponent, rulebook, pictures | not started |
 | 7.5 Both together | Scenarios 1 and 4 | not started |

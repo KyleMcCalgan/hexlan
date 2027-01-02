@@ -80,6 +80,17 @@ export const actionSchema = z.discriminatedUnion('type', [
   /** Null sends the pirate to the edge of the map. */
   z.strictObject({ type: z.literal('MOVE_PIRATE'), hex: hexIdSchema.nullable() }),
   z.strictObject({ type: z.literal('CHOOSE_GOLD'), cards: bundleSchema }),
+  // The published rules for two.
+  z.strictObject({
+    type: z.literal('PLACE_NEUTRAL'),
+    owner: seatIdSchema,
+    at: z.union([vertexIdSchema, edgeIdSchema]),
+  }),
+  z.strictObject({ type: z.literal('TOKEN_TRADE') }),
+  z.strictObject({ type: z.literal('GIVE_BACK'), cards: bundleSchema }),
+  /** Null sends the robber off the board, where there is no desert. */
+  z.strictObject({ type: z.literal('TOKEN_ROBBER'), hex: hexIdSchema.nullable() }),
+  z.strictObject({ type: z.literal('RETIRE_KNIGHT') }),
 ]);
 export type Action = z.infer<typeof actionSchema>;
 export type ActionType = Action['type'];
@@ -277,6 +288,46 @@ export const eventSchema = z.discriminatedUnion('type', [
     /** All points of the player that everybody can see. */
     vp: v,
   }),
+  // The published rules for two.
+  z.strictObject({
+    type: z.literal('NEUTRAL_PLACED'),
+    version: v,
+    /** Who placed it, and the neutral colour it belongs to. */
+    seat: seatIdSchema,
+    owner: seatIdSchema,
+    piece: z.enum(['road', 'settlement']),
+    at: z.string(),
+  }),
+  z.strictObject({
+    type: z.literal('TOKENS_GAINED'),
+    version: v,
+    seat: seatIdSchema,
+    count: v,
+    from: z.enum(['settlement', 'knight']),
+  }),
+  z.strictObject({
+    type: z.literal('TOKENS_SPENT'),
+    version: v,
+    seat: seatIdSchema,
+    count: v,
+    on: z.enum(['trade', 'robber']),
+  }),
+  /** Cards that go from hand to hand without a trade both agreed to. The two players see which. */
+  z.strictObject({
+    type: z.literal('CARDS_MOVED'),
+    version: v,
+    from: seatIdSchema,
+    to: seatIdSchema,
+    count: v,
+    cards: bundleSchema.optional(),
+  }),
+  z.strictObject({
+    type: z.literal('ROBBER_SENT_HOME'),
+    version: v,
+    seat: seatIdSchema,
+    hex: hexIdSchema.nullable(),
+  }),
+  z.strictObject({ type: z.literal('KNIGHT_RETIRED'), version: v, seat: seatIdSchema }),
 ]);
 export type GameEvent = z.infer<typeof eventSchema>;
 
@@ -312,6 +363,7 @@ export const publicSeatSchema = z.strictObject({
   playedDevCards: z.array(devCardTypeSchema),
   bonusVp: z.partialRecord(bonusSourceSchema, v).optional(),
   islands: z.array(z.string().max(4)).max(30).optional(),
+  tokens: v.optional(),
 });
 export type PublicSeat = z.infer<typeof publicSeatSchema>;
 
@@ -333,7 +385,8 @@ export const gameViewSchema = z.strictObject({
   /** Empty in a game with fog. */
   seed: z.string(),
   board: seenBoardSchema,
-  robberHex: hexIdSchema,
+  /** Null off the board, where only an expansion can send it. */
+  robberHex: hexIdSchema.nullable(),
   pirateHex: hexIdSchema.nullable().optional(),
   seatOrder: z.array(seatIdSchema).min(2).max(4),
   seats: z.partialRecord(seatIdSchema, publicSeatSchema),
@@ -388,6 +441,9 @@ export const gameViewSchema = z.strictObject({
     questions: z.array(questionSchema).max(40).optional(),
     shipsBuilt: z.array(edgeIdSchema).max(60).optional(),
     shipMoved: z.literal(true).optional(),
+    firstRoll: z.tuple([z.number().int(), z.number().int()]).optional(),
+    tokenUsed: z.literal(true).optional(),
+    knightRetired: z.literal(true).optional(),
   }),
   pendingTrade: tradeSchema.nullable(),
   winner: seatIdSchema.nullable(),

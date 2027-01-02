@@ -228,6 +228,28 @@ function drafts(e: GameEvent, view: GameView): Draft[] {
       return row(e.seat, art('gold'), bundleGroup(e.cards, 'gain'));
     case 'BONUS_POINTS':
       return row(e.seat, word(t('log.newIsland')), together(art('star'), word(`+${e.points}`)));
+    case 'NEUTRAL_PLACED':
+      return quiet(e.seat, seatPart(e.owner), art(e.piece));
+    case 'TOKENS_GAINED':
+      return row(e.seat, word(`+${e.count} ${t('log.token')}`));
+    case 'TOKENS_SPENT':
+      return row(e.seat, word(`-${e.count} ${t('log.token')}`));
+    case 'CARDS_MOVED':
+      return row(
+        e.from,
+        e.cards === undefined ? { kind: 'hidden', count: e.count } : bundleGroup(e.cards),
+        art('arrow'),
+        seatPart(e.to),
+      );
+    case 'ROBBER_SENT_HOME':
+      return row(
+        e.seat,
+        art('robber'),
+        art('arrow'),
+        ...(e.hex === null ? [] : tileParts(view, e.hex)),
+      );
+    case 'KNIGHT_RETIRED':
+      return row(e.seat, { kind: 'devcard', card: 'knight' }, art('arrow'));
     case 'GAME_WON': {
       const score = e.scores[e.winner];
       return row(

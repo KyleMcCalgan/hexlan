@@ -91,7 +91,7 @@ function beginnerIsland(): Position {
       Object.entries(board.hexes).map(([id, { terrain, token }]) => [id, [terrain, token]]),
     ),
     harbours: board.harbours,
-    robber: robberHex,
+    robber: robberHex ?? '',
   };
 }
 

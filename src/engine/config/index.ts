@@ -10,7 +10,14 @@ export {
 export type { ConfigIssue, ConfigResult, GameConfig } from './game-config';
 export { applyConfigPatch, gameConfigPatchSchema } from './patch';
 export type { GameConfigPatch } from './patch';
-export { PRESET_IDS, configForPlayers, matchingPreset, presetConfig, withPreset } from './presets';
+export {
+  PRESET_IDS,
+  configForPlayers,
+  matchingPreset,
+  presetConfig,
+  seasConfig,
+  withPreset,
+} from './presets';
 export type { PresetId } from './presets';
 export {
   DEFAULT_SUPPLIES,

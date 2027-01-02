@@ -1,4 +1,5 @@
 import {
+  answersTo,
   getLegalActions,
   openQuestions,
   type Action,
@@ -36,21 +37,18 @@ function questionKey({ turn }: GameState): string {
 }
 
 /** An answer the rules allow, by chance. */
-function randomAnswer(state: GameState, question: Question, random: () => number): Action {
-  const left = Object.entries(state.bank).flatMap(([r, n]) =>
-    Array<Resource>(n).fill(r as Resource),
-  );
-  const cards: Partial<Record<Resource, number>> = {};
-  for (let n = question.count; n > 0 && left.length > 0; n -= 1) {
-    const [card] = left.splice(random() % left.length, 1);
-    if (card !== undefined) cards[card] = (cards[card] ?? 0) + 1;
-  }
-  return { type: 'CHOOSE_GOLD', cards };
+function randomAnswer(state: GameState, question: Question, random: () => number): Action | null {
+  const shuffled = (cards: Resource[]): Resource[] => {
+    const left = [...cards];
+    return cards.flatMap(() => left.splice(random() % left.length, 1));
+  };
+  const answers = answersTo(state, question, shuffled);
+  return answers[random() % answers.length] ?? null;
 }
 
 function windowOf(state: GameState): { key: string; totalMs: number } | null {
   const { turnTimer, rollSeconds, turnSeconds } = state.config;
-  const { phase, turnNumber, setupStep, resumePhase } = state.turn;
+  const { phase, turnNumber, setupStep, resumePhase, firstRoll } = state.turn;
   if (!turnTimer || phase === 'GAME_OVER') return null;
   const totalMs = turnSeconds * 1000;
   switch (phase) {
@@ -59,7 +57,11 @@ function windowOf(state: GameState): { key: string; totalMs: number } | null {
     case 'SETUP':
       return { key: `setup-${setupStep?.round ?? 0}-${setupStep?.index ?? 0}`, totalMs };
     case 'PRE_ROLL':
-      return { key: `roll-${turnNumber}`, totalMs: rollSeconds * 1000 };
+      // The second roll of the published rules for two has a time of its own.
+      return {
+        key: `roll-${turnNumber}${firstRoll === undefined ? '' : '-2'}`,
+        totalMs: rollSeconds * 1000,
+      };
     case 'DISCARD':
       return { key: `discard-${turnNumber}`, totalMs };
     case 'ROBBER_MOVE':
@@ -121,8 +123,10 @@ export function forcedAction(
     return { seat, action: { type: 'DISCARD', cards } };
   }
   const question = openQuestions(state).find((q) => only === undefined || q.seat === only);
-  if (question !== undefined)
-    return { seat: question.seat, action: randomAnswer(state, question, random) };
+  if (question !== undefined) {
+    const action = randomAnswer(state, question, random);
+    return action === null ? null : { seat: question.seat, action };
+  }
   if (phase === 'DECIDE') return null;
   const by = (action: Action | null) => (action === null ? null : { seat: activeSeat, action });
   if (phase === 'PRE_ROLL') return by({ type: 'ROLL_DICE' });

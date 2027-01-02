@@ -1,12 +1,35 @@
 import { generateBoard } from './board/generate';
 import { deckCounts, type GameConfig } from './config';
+import { START_TOKENS } from './duel/actions';
+import { isDuel, neutralsOf } from './duel/seats';
 import { startHex } from './fog';
 import { emptyHand, handOf } from './hand';
 import { DEV_CARD_TYPES, RESOURCES, type DevCardType, type SeatId } from './ids';
 import { Rng, seedToState } from './rng';
 import type { GameState, SeatSetup, SeatState } from './types';
 import { pirateStart, scenarioBoard } from './seas/board';
+import { mapFor, placeMap } from './seas/scenarios';
 import { RULES_VERSION } from './version';
+
+/** Where the neutral colours begin on the standard island: two corners inside it, far apart. */
+const NEUTRAL_CORNERS = ['v1,-2S', 'v-1,2N'];
+
+function neutralStart(
+  config: GameConfig,
+  seatOrder: readonly SeatId[],
+): GameState['pieces']['buildings'] {
+  const { seas } = config;
+  const corners =
+    seas === undefined
+      ? NEUTRAL_CORNERS
+      : placeMap(mapFor(seas.scenario, config.playerCount)).neutrals;
+  return Object.fromEntries(
+    neutralsOf({ config, seatOrder }).flatMap((seat, i) => {
+      const at = corners[i];
+      return at === undefined ? [] : [[at, { seat, kind: 'settlement' as const }]];
+    }),
+  );
+}
 
 /**
  * Builds the starting state (docs/03-game-engine/engine-overview.md). Everything random comes from
@@ -48,6 +71,7 @@ export function createGame(config: GameConfig, seed: string, players: SeatSetup[
         ...(seas === undefined ? {} : { ships: seas.ships }),
       },
       longestRoadLength: 0,
+      ...(isDuel({ config }) ? { tokens: START_TOKENS } : {}),
     };
     seats[p.id] = seat;
   }
@@ -79,7 +103,11 @@ export function createGame(config: GameConfig, seed: string, players: SeatSetup[
       stealTargets: [],
       setupStep: { round: 1, index: 0, expecting: 'settlement', lastSettlement: null },
     },
-    pieces: { roads: {}, buildings: {}, ...(seas === undefined ? {} : { ships: {} }) },
+    pieces: {
+      roads: {},
+      buildings: neutralStart(config, seatOrder),
+      ...(seas === undefined ? {} : { ships: {} }),
+    },
     awards: { longestRoad: { holder: null, length: 0 }, largestArmy: { holder: null, size: 0 } },
     pendingTrade: null,
     winner: null,

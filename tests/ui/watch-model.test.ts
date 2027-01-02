@@ -143,6 +143,27 @@ const EVENTS: { [K in GameEvent['type']]: [Extract<GameEvent, { type: K }>, stri
     { type: 'BONUS_POINTS', version, seat: a, source: 'islands', points: 2, at: 'v', vp: 5 },
     'Ana gets 2 points for a new island.',
   ],
+  NEUTRAL_PLACED: [
+    { type: 'NEUTRAL_PLACED', version, seat: a, owner: b, piece: 'road', at: 'e0,0E' },
+    'Ana placed a neutral road.',
+  ],
+  TOKENS_GAINED: [
+    { type: 'TOKENS_GAINED', version, seat: a, count: 2, from: 'settlement' },
+    'Ana got trade tokens: 2.',
+  ],
+  TOKENS_SPENT: [
+    { type: 'TOKENS_SPENT', version, seat: a, count: 1, on: 'trade' },
+    'Ana spent trade tokens: 1.',
+  ],
+  CARDS_MOVED: [
+    { type: 'CARDS_MOVED', version, from: a, to: b, count: 2 },
+    'Ana gave 2 cards to Ben.',
+  ],
+  ROBBER_SENT_HOME: [
+    { type: 'ROBBER_SENT_HOME', version, seat: a, hex: null },
+    'Ana sent the robber away.',
+  ],
+  KNIGHT_RETIRED: [{ type: 'KNIGHT_RETIRED', version, seat: a }, 'Ana gave a Knight away.'],
 };
 
 describe('the caption of a step', () => {

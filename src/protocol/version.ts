@@ -15,6 +15,7 @@
  * 14: fog in the rules, in drawn maps and in the view, which then has no seed (D-129); ROBBER_HOVER / ROBBER_HOVER_NEWS
  *     (D-130).
  * 15: a drawn map can have fog on some of its tiles only (D-131); an older app would drop such a lobby.
+ * 16: the Seas rules and the published rules for two: new options, actions, events and fields of the view (D-132).
  * See docs/04-networking/message-protocol.md.
  */
-export const PROTOCOL_VERSION = 15;
+export const PROTOCOL_VERSION = 16;

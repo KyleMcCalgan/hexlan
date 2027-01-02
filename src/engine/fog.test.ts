@@ -143,7 +143,7 @@ describe('what lies in fog', () => {
     const s = newGame(3, TILES);
     expect(foggedHexes(s)).toHaveLength(18);
     const seen = seenBoard(s).hexes;
-    expect(seen[s.robberHex]).toEqual({ terrain: 'desert', token: null });
+    expect(seen[s.robberHex ?? '']).toEqual({ terrain: 'desert', token: null });
     for (const h of foggedHexes(s))
       expect(seen[h]).toEqual({ terrain: 'unknown', token: s.board.hexes[h]?.token });
   });

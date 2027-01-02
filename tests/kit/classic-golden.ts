@@ -402,7 +402,7 @@ function badMoves(state: GameState, rng: Rng): { seat: SeatId; action: unknown }
     own({ type: 'PLAY_ROAD_BUILDING' }),
     own({ type: 'PLAY_MONOPOLY', resource }),
     own({ type: 'PLAY_YEAR_OF_PLENTY', take: [resource, resource] }),
-    own({ type: 'MOVE_ROBBER', hex: state.robberHex }),
+    own({ type: 'MOVE_ROBBER', hex: state.robberHex ?? '' }),
     own({ type: 'MOVE_ROBBER', hex: one(rng, t.hexes) }),
     own({ type: 'STEAL_FROM', seat: other }),
     own({ type: 'DISCARD', cards: { [resource]: 1 } }),

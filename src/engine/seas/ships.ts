@@ -85,8 +85,7 @@ export function isOpen(f: Facts, seat: SeatId, edge: EdgeId): boolean {
     a,
     start,
     new Set([a, b]),
-    (v, used, corners) =>
-      mine(v) && lines(b, used, corners, (w, _used, _corners) => mine(w) && w !== v),
+    (v, used, corners) => mine(v) && lines(b, used, corners, (w) => mine(w) && w !== v),
   );
   if (closed) return false;
   // Part of a ring: from one end back to the other.
@@ -94,7 +93,12 @@ export function isOpen(f: Facts, seat: SeatId, edge: EdgeId): boolean {
     others(to, start).some((last) => {
       const [x = '', y = ''] = t.edgeVertices[last] ?? [];
       const before = x === to ? y : x;
-      return lines(from, new Set([edge, last]), new Set([from, to]), (v) => v === before);
+      return lines(
+        from,
+        new Set([edge, last]),
+        new Set([from, to]),
+        (v) => v === before && !mine(v),
+      );
     });
   return ring(a, b) || ring(b, a);
 }

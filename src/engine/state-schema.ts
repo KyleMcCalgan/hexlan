@@ -30,6 +30,8 @@ const seatStateSchema = z.strictObject({
   longestRoadLength: n,
   bonusVp: seatView.bonusVp,
   islands: seatView.islands,
+  tokens: seatView.tokens,
+  knightsRetired: n.optional(),
 });
 
 export const gameStateSchema: z.ZodType<GameState> = z

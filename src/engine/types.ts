@@ -50,6 +50,9 @@ export interface SeatState {
   bonusVp?: BonusVp | undefined;
   /** Islands this player has had points for, by their letter on the scenario's map. */
   islands?: string[] | undefined;
+  /** With the published rules for two: trade tokens, and played Knights given away for them. */
+  tokens?: number | undefined;
+  knightsRetired?: number | undefined;
 }
 
 export interface SetupStep {
@@ -79,6 +82,10 @@ export interface TurnState {
   /** Ships that came into the game this turn: they stay where they are until the next. */
   shipsBuilt?: EdgeId[] | undefined;
   shipMoved?: true | undefined;
+  /** With the published rules for two: the first of the two rolls of a turn, and what was done once in it. */
+  firstRoll?: [number, number] | undefined;
+  tokenUsed?: true | undefined;
+  knightRetired?: true | undefined;
 }
 
 export interface TradeOffer {
@@ -109,7 +116,8 @@ export interface GameState {
   rng: { s: [number, number, number, number] };
   stateVersion: number;
   board: Board;
-  robberHex: HexId;
+  /** Null off the board, where only an expansion can send it. */
+  robberHex: HexId | null;
   /** With the Seas rules: where the pirate is, or null at the edge of the map. */
   pirateHex?: HexId | null | undefined;
   seats: Partial<Record<SeatId, SeatState>>;

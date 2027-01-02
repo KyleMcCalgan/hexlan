@@ -1,3 +1,4 @@
+import { scenarioIdSchema } from '../seas/scenarios';
 import { gameMapSchema, wholeFog, type Fog } from '../board/map';
 import { RESOURCES, type Resource } from '../ids';
 import {
@@ -51,10 +52,17 @@ export const gameConfigPatchSchema = z.strictObject({
       bankRate: z.union([z.literal(3), z.literal(4)]).optional(),
     })
     .optional(),
+  /** The Seas rules with a scenario, or null to play without them. */
+  seas: z
+    .strictObject({ scenario: scenarioIdSchema, ships: z.number().int().optional() })
+    .nullable()
+    .optional(),
 });
 
 export type GameConfigPatch = z.infer<typeof gameConfigPatchSchema>;
 
+/** Ships of each player in the published game. */
+const DEFAULT_SHIPS = 15;
 const DEFAULT_TWO_PLAYER = { neutralSeats: false, bankRate: 4 } as const;
 
 /**
@@ -112,9 +120,27 @@ export function applyConfigPatch(base: GameConfig, patch: unknown): ConfigResult
   if (p.rollSeconds !== undefined) next.rollSeconds = p.rollSeconds;
   if (p.turnSeconds !== undefined) next.turnSeconds = p.turnSeconds;
 
+  // A scenario has a map of its own: choosing one puts a drawn map and fog away, and choosing a map the scenario.
+  const seas = p.seas === undefined && p.board?.map == null ? base.seas : (p.seas ?? undefined);
+  delete next.seas;
+  if (seas !== undefined) {
+    next.seas = { ships: DEFAULT_SHIPS, ...base.seas, ...stripUndefined(seas) };
+    if (p.seas !== undefined) {
+      const { layout, balance, harbours, terrainApart } = next.board as GameConfig['board'];
+      next.board = {
+        layout: layout === 'custom' ? 'random' : layout,
+        balance,
+        harbours,
+        ...(terrainApart === undefined ? {} : { terrainApart }),
+      };
+    }
+  }
+
   const playerCount = next.playerCount;
   if (playerCount === 2) {
-    next.twoPlayer = { ...DEFAULT_TWO_PLAYER, ...base.twoPlayer, ...stripUndefined(p.twoPlayer) };
+    // With Seas two play the published rules for two.
+    const fresh = { ...DEFAULT_TWO_PLAYER, neutralSeats: seas !== undefined };
+    next.twoPlayer = { ...fresh, ...base.twoPlayer, ...stripUndefined(p.twoPlayer) };
   } else {
     delete next.twoPlayer;
   }

@@ -121,7 +121,7 @@ function mayPlay(p: Position, type: string): boolean {
 /** When the robber is on an own tile, or while somebody else holds or nobody holds the army. */
 function knight(p: Position): Action | null {
   if (!mayPlay(p, 'knight')) return null;
-  const corners = topologyOf(p.view.board).hexVertices[p.view.robberHex] ?? [];
+  const corners = topologyOf(p.view.board).hexVertices[p.view.robberHex ?? ''] ?? [];
   const robbed = corners.some((v) => p.view.pieces.buildings[v]?.seat === p.seat);
   return robbed || p.view.awards.largestArmy.holder !== p.seat ? { type: 'PLAY_KNIGHT' } : null;
 }

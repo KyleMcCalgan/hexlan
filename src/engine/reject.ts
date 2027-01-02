@@ -43,6 +43,8 @@ export const REJECT_REASONS = [
   'SHIP_NOT_OPEN',
   'SHIP_BUILT_THIS_TURN',
   'SHIP_ALREADY_MOVED',
+  'NO_TOKENS',
+  'ONCE_PER_TURN',
 ] as const;
 export type RejectReason = (typeof REJECT_REASONS)[number];
 export const rejectReasonSchema = z.enum(REJECT_REASONS);

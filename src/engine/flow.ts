@@ -1,8 +1,11 @@
 import { z } from 'zod';
 import type { Ctx } from './context';
 import { handTotal } from './hand';
+import { neutralPieceNow } from './duel/places';
 import { seatIdSchema, type SeatId } from './ids';
+import { factsOf } from './placement';
 import { fail } from './reject';
+import { seatOf } from './seats';
 import type { GameState } from './types';
 
 /**
@@ -15,6 +18,14 @@ const n = z.number().int().min(0).max(1000);
 export const questionSchema = z.discriminatedUnion('kind', [
   /** Cards of one's own choice from the bank, for a gold field. */
   z.strictObject({ kind: z.literal('gold'), seat: seatIdSchema, count: n }),
+  /** A piece of a neutral colour that has to be placed (the published rules for two). */
+  z.strictObject({
+    kind: z.literal('neutral'),
+    seat: seatIdSchema,
+    piece: z.enum(['road', 'settlement']),
+  }),
+  /** Own cards for the other player, after two were taken for a token (the same rules). */
+  z.strictObject({ kind: z.literal('giveBack'), seat: seatIdSchema, count: n }),
 ]);
 export type Question = z.infer<typeof questionSchema>;
 export type QuestionKind = Question['kind'];
@@ -44,9 +55,14 @@ export const ask = (ctx: Ctx, questions: Question[]): FlowStep => ({
   questions,
 });
 
-/** The question as it stands when its turn comes: nobody chooses more cards than the bank has left (XR-02). */
+/** The question as it stands when its turn comes: nobody chooses more cards than there are (XR-02). */
 function stillOpen(ctx: Ctx, q: Question): Question[] {
-  const count = Math.min(q.count, handTotal(ctx.s.bank));
+  if (q.kind === 'neutral') {
+    const piece = neutralPieceNow(factsOf(ctx.s), q.piece);
+    return piece === null ? [] : [{ ...q, piece }];
+  }
+  const from = q.kind === 'gold' ? ctx.s.bank : seatOf(ctx.s, q.seat).hand;
+  const count = Math.min(q.count, handTotal(from));
   return count === 0 ? [] : [{ ...q, count }];
 }
 

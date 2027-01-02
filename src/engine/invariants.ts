@@ -1,4 +1,6 @@
 import { topologyOf } from './board/topology';
+import { ALL_TOKENS } from './duel/actions';
+import { isDuel, neutralRemaining, neutralsOf } from './duel/seats';
 import { openQuestions } from './flow';
 import { RESOURCES } from './ids';
 import { publicVp, resolveLongestRoad } from './scoring';
@@ -21,7 +23,10 @@ export function checkInvariants(state: GameState): string[] {
   }
   const cards =
     state.devDeck.length +
-    state.seatOrder.reduce((n, id) => n + seatOf(state, id).devCards.length, 0);
+    state.seatOrder.reduce(
+      (n, id) => n + seatOf(state, id).devCards.length + (seatOf(state, id).knightsRetired ?? 0),
+      0,
+    );
   if (cards !== supplies.deck) bad.push(`I-2 dev cards ${cards}`);
 
   for (const id of state.seatOrder) {
@@ -48,12 +53,27 @@ export function checkInvariants(state: GameState): string[] {
     if (!t.landEdges.has(e)) bad.push(`I-6 edge ${e}`);
   for (const e of Object.keys(state.pieces.ships ?? {}))
     if (!t.seaEdges.has(e) || state.pieces.roads[e] !== undefined) bad.push(`I-6 ship ${e}`);
-  if (t.isLand[state.robberHex] !== true) bad.push('I-7 robber');
+  if (state.robberHex === null ? state.config.seas === undefined : !t.isLand[state.robberHex])
+    bad.push('I-7 robber');
   if (state.pirateHex != null && t.isLand[state.pirateHex] !== false) bad.push('I-7 pirate');
   // I-11: a question is open exactly in the phase that waits for it.
   if ((state.turn.phase === 'DECIDE') !== openQuestions(state).length > 0)
     bad.push('I-11 questions');
   if (state.turn.phase === 'MAIN' && state.turn.flow !== undefined) bad.push('I-11 flow');
+
+  // I-12: the published rules for two.
+  const tokens = state.seatOrder.reduce((n, id) => n + (seatOf(state, id).tokens ?? 0), 0);
+  if (tokens > (isDuel(state) ? ALL_TOKENS : 0)) bad.push(`I-12 tokens ${tokens}`);
+  const owners = new Set([...state.seatOrder, ...neutralsOf(state)]);
+  const placed = [
+    ...Object.values(state.pieces.roads),
+    ...Object.values(state.pieces.buildings).map((b) => b.seat),
+  ];
+  if (placed.some((id) => !owners.has(id))) bad.push('I-12 owner');
+  for (const id of neutralsOf(state)) {
+    const { roads, settlements } = neutralRemaining(state, id);
+    if (roads < 0 || settlements < 0) bad.push(`I-12 ${id} pieces`);
+  }
 
   const lr = resolveLongestRoad(state);
   if (lr.holder !== state.awards.longestRoad.holder) bad.push('I-9 longest road holder');

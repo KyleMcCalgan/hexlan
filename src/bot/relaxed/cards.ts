@@ -15,7 +15,7 @@ export function mayPlay(p: Position, type: DevCardType): boolean {
 }
 
 export function robbed(p: Position): boolean {
-  const corners = topologyOf(p.view.board).hexVertices[p.view.robberHex] ?? [];
+  const corners = topologyOf(p.view.board).hexVertices[p.view.robberHex ?? ''] ?? [];
   return corners.some((v) => p.view.pieces.buildings[v]?.seat === p.seat);
 }
 

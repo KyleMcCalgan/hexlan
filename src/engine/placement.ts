@@ -1,6 +1,7 @@
 import type { SeenBoard } from './board/generate';
 import { topologyOf } from './board/topology';
 import { baseBankRate, type GameConfig } from './config';
+import { neutralRemaining } from './duel/seats';
 import { handTotal } from './hand';
 import type { EdgeId, HexId, SeatId, VertexId } from './ids';
 import type { RejectReason } from './reject';
@@ -19,7 +20,8 @@ export interface Facts {
   pieces: GameState['pieces'];
   board: SeenBoard;
   config: GameConfig;
-  robberHex: HexId;
+  /** Null off the board. */
+  robberHex: HexId | null;
   /** Undefined without the Seas rules, null at the edge of the map. */
   pirateHex?: HexId | null | undefined;
   turn: Pick<TurnState, 'shipsBuilt' | 'shipMoved'>;
@@ -31,6 +33,7 @@ export interface Facts {
 
 /** The facts of the authoritative state. */
 export function factsOf(state: GameState): Facts {
+  const neutral = (id: SeatId) => state.seats[id] === undefined;
   return {
     pieces: state.pieces,
     board: state.board,
@@ -39,9 +42,10 @@ export function factsOf(state: GameState): Facts {
     pirateHex: state.pirateHex,
     turn: state.turn,
     seatOrder: state.seatOrder,
-    remaining: (id) => seatOf(state, id).remaining,
-    cards: (id) => handTotal(seatOf(state, id).hand),
-    vp: (id) => publicVp(state, seatOf(state, id)),
+    remaining: (id) => state.seats[id]?.remaining ?? neutralRemaining(state, id),
+    cards: (id) => (neutral(id) ? 0 : handTotal(seatOf(state, id).hand)),
+    // Nobody spares a colour without a player.
+    vp: (id) => (neutral(id) ? Infinity : publicVp(state, seatOf(state, id))),
   };
 }
 

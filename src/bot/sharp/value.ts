@@ -74,7 +74,7 @@ function room(world: World, seat: SeatId): [number, number, number] {
 
 /** Whether the robber stands on a tile the seat builds on. */
 function robbed(world: World, seat: SeatId): boolean {
-  const corners = topologyOf(world.view.board).hexVertices[world.view.robberHex] ?? [];
+  const corners = topologyOf(world.view.board).hexVertices[world.view.robberHex ?? ''] ?? [];
   return corners.some((v) => world.view.pieces.buildings[v]?.seat === seat);
 }
 

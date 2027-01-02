@@ -31,6 +31,10 @@ export const shores: Scenario = {
         [6, 2, 'SE'],
       ],
       genericPorts: 3,
+      neutrals: [
+        [3, 4, 'N'],
+        [5, 3, 'S'],
+      ],
     },
     four: {
       rows: ['~B~AA', 'BB~~~~', '~B~MMM~', 'PB~MMMM~', '~~MMMMM', 'C~MMMM', 'C~MMM'],
@@ -58,6 +62,7 @@ export const shores: Scenario = {
         [6, 3, 'SE'],
       ],
       genericPorts: 4,
+      neutrals: [],
     },
   },
 };

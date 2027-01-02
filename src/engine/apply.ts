@@ -1,6 +1,17 @@
 import { produce, type Draft } from 'immer';
 import { topologyOf } from './board/topology';
 import { bundleOf, handFrom, pay, requireActive, requireMain, type Ctx } from './context';
+import {
+  endDuelTurn,
+  giveBack,
+  oweNeutral,
+  placeNeutral,
+  retireKnight,
+  settledForTokens,
+  tokenRobber,
+  tokenTrade,
+} from './duel/actions';
+import { isDuel } from './duel/seats';
 import { insertSteps, runFlow } from './flow';
 import { foggedHexes } from './fog';
 import { COSTS, addHand, canPay, emptyHand, handCards, handTotal, subHand } from './hand';
@@ -168,6 +179,28 @@ function dispatch(ctx: Ctx, action: Action): void {
     case 'CHOOSE_GOLD':
       chooseGold(ctx, action.cards);
       return;
+    case 'PLACE_NEUTRAL':
+      found(ctx, () => {
+        placeNeutral(ctx, action.owner, action.at);
+      });
+      if (s.turn.freeRoadsLeft > 0 && !canLayWay(ctx)) s.turn.freeRoadsLeft = 0;
+      updateLongestRoad(ctx);
+      finishAction(ctx);
+      return;
+    case 'TOKEN_TRADE':
+      tokenTrade(ctx);
+      finishAction(ctx);
+      return;
+    case 'GIVE_BACK':
+      giveBack(ctx, action.cards);
+      finishAction(ctx);
+      return;
+    case 'TOKEN_ROBBER':
+      tokenRobber(ctx, action.hex);
+      return;
+    case 'RETIRE_KNIGHT':
+      retireKnight(ctx);
+      return;
   }
 }
 
@@ -210,6 +243,7 @@ function setupSettlement(ctx: Ctx, vertex: string): void {
     step.lastSettlement = vertex;
     ctx.emit({ type: 'SETUP_PLACED', seat: ctx.actor, piece: 'settlement', at: vertex });
   });
+  settledForTokens(ctx, vertex);
   if (step.round === 2 && s.config.startingMode === 'standard') {
     const gained = emptyHand();
     let gold = 0;
@@ -272,10 +306,18 @@ function rollDice(ctx: Ctx): void {
   requireActive(ctx);
   if (s.turn.phase === 'MAIN' && s.turn.diceRolled) fail('ALREADY_ROLLED');
   if (s.turn.phase !== 'PRE_ROLL') fail('WRONG_PHASE');
-  const dice: [number, number] = [ctx.rng.die(), ctx.rng.die()];
+  // With the published rules for two a turn has two rolls, and the second is never the same number as the first.
+  const { firstRoll } = s.turn;
+  const before = firstRoll === undefined ? null : firstRoll[0] + firstRoll[1];
+  let dice: [number, number];
+  do dice = [ctx.rng.die(), ctx.rng.die()];
+  while (dice[0] + dice[1] === before);
   const total = dice[0] + dice[1];
+  const again = isDuel(s) && firstRoll === undefined;
+  const then = again ? 'PRE_ROLL' : 'MAIN';
+  if (again) s.turn.firstRoll = dice;
   s.turn.lastRoll = dice;
-  s.turn.diceRolled = true;
+  s.turn.diceRolled = !again;
   ctx.emit({ type: 'DICE_ROLLED', seat: ctx.actor, dice, total });
   if (total === 7) {
     const owed: Partial<Record<SeatId, number>> = {};
@@ -283,7 +325,7 @@ function rollDice(ctx: Ctx): void {
       const n = handTotal(seatOf(s, id).hand);
       if (n > s.config.discardLimit) owed[id] = Math.floor(n / 2);
     }
-    s.turn.resumePhase = 'MAIN';
+    s.turn.resumePhase = then;
     if (Object.keys(owed).length > 0) {
       s.turn.discardsOwed = owed;
       s.turn.phase = 'DISCARD';
@@ -293,13 +335,19 @@ function rollDice(ctx: Ctx): void {
     }
     return;
   }
-  s.turn.phase = 'MAIN';
-  payGold(ctx, produce_(ctx, total), 'MAIN');
+  s.turn.phase = then;
+  payGold(ctx, produce_(ctx, total), then);
 }
 
 /** Whoever has cards to choose for gold does so before the turn goes on. */
-function payGold(ctx: Ctx, gold: Partial<Record<SeatId, number>>, then: 'SETUP' | 'MAIN'): void {
-  const owed = Object.fromEntries(Object.entries(gold).filter(([, n]) => n > 0));
+function payGold(
+  ctx: Ctx,
+  gold: Partial<Record<SeatId, number>>,
+  then: 'SETUP' | 'PRE_ROLL' | 'MAIN',
+): void {
+  const owed = Object.fromEntries(
+    ctx.s.seatOrder.flatMap((id) => ((gold[id] ?? 0) > 0 ? [[id, gold[id]]] : [])),
+  );
   const steps = goldSteps(ctx, owed);
   if (steps.length === 0) return;
   ctx.emit({ type: 'GOLD_FOUND', owed });
@@ -392,7 +440,7 @@ function moveRobber(ctx: Ctx, hex: string): void {
   const { s } = ctx;
   requireActive(ctx);
   if (s.turn.phase !== 'ROBBER_MOVE') fail('WRONG_PHASE');
-  if (topologyOf(s.board).hexCoord[hex] === undefined) fail('INVALID_LOCATION');
+  if (topologyOf(s.board).isLand[hex] !== true) fail('INVALID_LOCATION');
   if (hex === s.robberHex) fail('ROBBER_SAME_HEX');
   if (!legalRobberHexes(s, ctx.actor).includes(hex)) fail('FRIENDLY_ROBBER');
   s.robberHex = hex;
@@ -478,6 +526,7 @@ function buildRoad(ctx: Ctx, edge: string): void {
   });
   updateLongestRoad(ctx);
   finishAction(ctx);
+  oweNeutral(ctx, 'road');
 }
 
 function buildSettlement(ctx: Ctx, vertex: string): void {
@@ -498,8 +547,10 @@ function buildSettlement(ctx: Ctx, vertex: string): void {
     });
   });
   landed(ctx, vertex);
+  settledForTokens(ctx, vertex);
   updateLongestRoad(ctx); // a settlement can cut an opponent's chain
   finishAction(ctx);
+  oweNeutral(ctx, 'settlement');
 }
 
 function buildCity(ctx: Ctx, vertex: string): void {
@@ -789,6 +840,7 @@ function endTurn(ctx: Ctx): void {
   s.turn.devCardPlayedThisTurn = false;
   s.turn.freeRoadsLeft = 0;
   endShips(ctx);
+  endDuelTurn(ctx);
   ctx.emit({ type: 'TURN_STARTED', seat: next, turn: s.turn.turnNumber });
   // Points can change on another seat's turn (an award passing), so the new active seat is checked.
   checkVictory({ ...ctx, actor: next });

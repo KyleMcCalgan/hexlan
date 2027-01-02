@@ -27,6 +27,7 @@ export {
   gameConfigSchema,
   parseGameConfig,
   presetConfig,
+  seasConfig,
   withPreset,
   DEFAULT_SUPPLIES,
   SUPPLY_RANGES,
@@ -157,11 +158,14 @@ export type { DevCardType, EdgeId, Hand, HexId, OrdinaryTerrain, Terrain, Vertex
 export { COSTS } from './hand';
 export type { GameState, SeatSetup, SeatState, TradeOffer, TurnPhase, TurnState } from './types';
 export { factsOfView, hintsFromView, victimsAt } from './hints';
-export type { GameHints } from './hints';
+export type { DuelHints, GameHints } from './hints';
 export { pirateVictimsAt, shipTargetsIn } from './hints';
 
 // The expansions (ADR-016).
 export { openQuestions } from './flow';
+export { answersTo } from './legal';
+export { isDuel, neutralsOf } from './duel/seats';
+export type { NeutralPlace } from './duel/places';
 export type { Question, QuestionKind } from './flow';
 export { SCENARIO_IDS, SCENARIOS, scenarioIdSchema } from './seas/scenarios';
 export type { Scenario, ScenarioId } from './seas/scenarios';

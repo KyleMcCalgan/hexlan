@@ -44,7 +44,7 @@ const fixedHandSchema = z.strictObject({
 const intInRange = (r: { min: number; max: number }) => z.number().int().min(r.min).max(r.max);
 
 const twoPlayerSchema = z.strictObject({
-  /** Two inert seats place pieces and block spots (option B). Not implemented yet; kept off. */
+  /** The published rules for two with two neutral colours and trade tokens (src/engine/duel). */
   neutralSeats: z.boolean(),
   /** Universal bank rate for everyone in a 2-player game (option A). */
   bankRate: z.union([z.literal(3), z.literal(4)]),
@@ -105,6 +105,14 @@ export const gameConfigSchema = z
     }
     if (c.seas !== undefined && (c.board.map !== undefined || c.board.fog !== undefined)) {
       ctx.addIssue({ code: 'custom', path: ['seas'], message: 'a scenario has a map of its own' });
+    }
+    // The neutral colours have places on the standard island and on the scenarios' maps only.
+    if (c.twoPlayer?.neutralSeats === true && c.board.map !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['twoPlayer', 'neutralSeats'],
+        message: 'not on a drawn map',
+      });
     }
     if (c.victoryTarget > maxVictoryTarget(c.supplies)) {
       ctx.addIssue({

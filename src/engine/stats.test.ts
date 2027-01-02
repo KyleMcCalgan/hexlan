@@ -263,7 +263,7 @@ describe('the public totals during the game (D-110)', () => {
       if (!r.ok) throw new Error(JSON.stringify(r.issues));
       for (let i = 0; i < 5; i += 1) {
         const state = createGame(r.config, `desert-seed-${size}-${i}`, players(3));
-        expect(state.board.hexes[state.robberHex]).toMatchObject({
+        expect(state.board.hexes[state.robberHex ?? '']).toMatchObject({
           terrain: 'desert',
           token: null,
         });

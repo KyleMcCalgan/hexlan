@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { EdgeId, HexId } from '../../ids';
+import type { EdgeId, HexId, VertexId } from '../../ids';
 import { hexId } from '../../board/topology';
 import { shores } from './shores';
 import type { Scenario, ScenarioMap, Side } from './types';
@@ -20,6 +20,7 @@ export interface PlacedMap {
   sea: HexId[];
   pirate: HexId | null;
   ports: EdgeId[];
+  neutrals: VertexId[];
 }
 
 const placed = new WeakMap<ScenarioMap, PlacedMap>();
@@ -36,9 +37,9 @@ export function placeMap(map: ScenarioMap): PlacedMap {
     const left = -Math.floor(longest / 2) + (longest - (map.rows[row]?.length ?? 0)) / 2;
     return { q: left + place - r / 2, r };
   };
-  const out: PlacedMap = { land: {}, sea: [], pirate: null, ports: [] };
+  const out: PlacedMap = { land: {}, sea: [], pirate: null, ports: [], neutrals: [] };
   map.rows.forEach((row, i) => {
-    [...row].forEach((letter, k) => {
+    Array.from(row).forEach((letter, k) => {
       const { q, r } = at(i, k);
       const hex = hexId(q, r);
       if (letter === '~' || letter === 'P') out.sea.push(hex);
@@ -49,6 +50,10 @@ export function placeMap(map: ScenarioMap): PlacedMap {
   out.ports = map.ports.map(([row, place, side]) => {
     const { q, r } = at(row, place);
     return sideOf(q, r, side);
+  });
+  out.neutrals = map.neutrals.map(([row, place, corner]) => {
+    const { q, r } = at(row, place);
+    return `v${q},${r}${corner}`;
   });
   placed.set(map, out);
   return out;

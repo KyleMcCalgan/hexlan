@@ -1,6 +1,7 @@
 import { wholeFog } from '../board/map';
 import { applyConfigPatch, type GameConfigPatch } from './patch';
 import { defaultGameConfig, type GameConfig } from './game-config';
+import { SCENARIOS, type ScenarioId } from '../seas/scenarios';
 import { maxVictoryTarget } from './supplies';
 
 /**
@@ -60,6 +61,29 @@ export function presetConfig(id: PresetId, playerCount: PlayerCount = 4): GameCo
   return result.ok ? result.config : base;
 }
 
+/**
+ * The published rules of a scenario for this many players; two play the published rules for two. The turn timer is the
+ * only thing taken from the rules before.
+ */
+export function seasConfig(
+  scenario: ScenarioId,
+  playerCount: PlayerCount,
+  timer: Partial<Pick<GameConfig, 'turnTimer' | 'rollSeconds' | 'turnSeconds'>> = {},
+): GameConfig {
+  const { turnTimer, rollSeconds, turnSeconds } = timer;
+  const base = defaultGameConfig();
+  const result = applyConfigPatch(base, {
+    playerCount,
+    seas: { scenario },
+    victoryTarget: SCENARIOS[scenario].victoryTarget,
+    ...(playerCount === 2 ? { twoPlayer: { neutralSeats: true, bankRate: 4 } } : {}),
+    ...(turnTimer === undefined ? {} : { turnTimer }),
+    ...(rollSeconds === undefined ? {} : { rollSeconds }),
+    ...(turnSeconds === undefined ? {} : { turnSeconds }),
+  });
+  return result.ok ? result.config : base;
+}
+
 function same(a: unknown, b: unknown): boolean {
   if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return a === b;
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
@@ -90,13 +114,14 @@ function keepMap(from: GameConfig, to: GameConfig): GameConfig {
   };
 }
 
-/** These rules replaced with a preset, on the same map. */
+/** These rules replaced with a preset, on the same map. Presets are for the game without expansions. */
 export function withPreset(config: GameConfig, id: PresetId): GameConfig {
   return keepMap(config, presetConfig(id, config.playerCount));
 }
 
 /** The preset these rules are, for the same number of players; null when the host changed something. */
 export function matchingPreset(config: GameConfig): PresetId | null {
+  if (config.seas !== undefined) return null;
   return PRESET_IDS.find((id) => same(withPreset(config, id), config)) ?? null;
 }
 
@@ -107,6 +132,11 @@ export function matchingPreset(config: GameConfig): PresetId | null {
  */
 export function configForPlayers(config: GameConfig, playerCount: PlayerCount): GameConfig | null {
   if (playerCount === config.playerCount) return config;
+  if (config.seas !== undefined) {
+    const { scenario } = config.seas;
+    const published = same(seasConfig(scenario, config.playerCount, config), config);
+    return published ? seasConfig(scenario, playerCount, config) : null;
+  }
   const id = matchingPreset(config);
   if (id === null) return null;
   const next =

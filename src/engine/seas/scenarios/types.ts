@@ -11,6 +11,8 @@ export interface ScenarioMap {
   /** Harbours: row and place in the row (both from 0) of the land tile, and the side they face. */
   ports: readonly (readonly [row: number, place: number, side: Side])[];
   genericPorts: number;
+  /** With the published rules for two: where the two neutral colours begin, as a corner of a land tile. */
+  neutrals: readonly (readonly [row: number, place: number, corner: 'N' | 'S'])[];
 }
 
 export type Side = 'NE' | 'E' | 'SE' | 'SW' | 'W' | 'NW';
