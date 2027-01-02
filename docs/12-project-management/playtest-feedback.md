@@ -57,6 +57,8 @@ Sizes compare the items with each other. "Same app needed" means every phone mus
 | [PF-36](#pf-34-to-pf-37-fog-and-the-robber) | 2027-01-01 | Some daily islands in fog, to spice them up slightly | Wish | DONE (D-129), from 2027-01-05 | Yes | Small | No |
 | [PF-37](#pf-34-to-pf-37-fog-and-the-robber) | 2027-01-01 | A small thud when the robber is put down, and the others see where it is being tried | Wish | DONE (D-130), to try on phones | Yes | Small | **Yes** |
 | [PF-38](#pf-38-fog-on-single-tiles-of-a-map) | 2027-01-02 | Own maps should have fog on chosen tiles; the switches in the rules are for the whole board | Wish | DONE (D-131), to try on phones | Yes | Medium | **Yes** |
+| [PF-39](#pf-39-and-pf-40-two-statistics-about-bad-luck) | 2027-01-02 | Statistic "doomed": how often a 7 came right after the roll that took you over the card limit | Wish | NEW | Yes | Small to medium | Probably **yes** |
+| [PF-40](#pf-39-and-pf-40-two-statistics-about-bad-luck) | 2027-01-02 | Statistic: how often a number was rolled right after the robber was put on it | Wish | NEW | Yes | Small to medium | Probably **yes** |
 
 **All seven were built on 2026-12-23 (D-090 to D-098).** What to try on phones stands with each item.
 
@@ -391,6 +393,21 @@ Fog in a map did the same as the switch in the rules, so there was no point in h
 Settled while building, for the owner to overrule: all fogged tiles of one map hide the same (tiles, numbers or both); the fog of a map cannot be switched off in the rules, only cleared in the editor.
 
 **To try on phones:** whether painting fog is easy with a finger, and whether the four tools fit well on the smallest phone.
+
+## PF-39 and PF-40 Two statistics about bad luck
+
+The owner's idea, for later, not started:
+
+- **PF-39 Doomed from the start.** You earned cards on the turn before, which took you over the limit, and the very next roll was a 7. Counted for each player.
+- **PF-40 Blocked just in time.** The robber was put on a tile, and the next roll was the number of that tile. Counted for the tile's number; it could also say who put the robber there and whom it cost cards.
+
+To settle when it is built:
+
+- PF-39: only when you had no turn of your own in between to spend the cards, or every 7 that finds you over the limit? Working reading: the first, as that is what "doomed" says.
+- PF-40: only the very next roll, or any roll until the robber moves on? Working reading: the very next one.
+- Where they go: the page of best moments in the summary (D-115) fits both.
+
+`recordStats` in `src/engine/stats.ts` sees every roll, payout and move of the robber, so both can be counted there. The log of a running game and the summary get new fields, which probably means a new protocol and save version: best done together with another change that needs everybody to update.
 
 ## Seas, first release
 
