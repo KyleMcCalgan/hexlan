@@ -61,7 +61,7 @@ import { useSounds } from '../game/use-sounds';
 import { useTicking } from '../game/use-ticking';
 import { bundleText, reasonText, seatName } from '../game/format';
 import { arrived, inTheAir, underway, sevenPending } from '../game/show';
-import { targetsFor, type AnyTarget, type PlaceMode, type Target } from '../game/targets';
+import { targetsFor, type AnyTarget, type PlaceMode } from '../game/targets';
 import { robberText, rolledText } from '../game/turn-text';
 import { NO_CARDS, type CardsForm } from '../game/dev-cards';
 import {
@@ -90,6 +90,7 @@ import { TopStrip } from '../upright/TopStrip';
 import { TradeSheet } from '../upright/TradeSheet';
 import { TurnDock } from '../upright/TurnDock';
 import { RoomPanel } from '../online/RoomPanel';
+import { useSeasKit } from '../seas/use-kit';
 import { PairingSheet } from './PairingSheet';
 
 export function GameScreen() {
@@ -121,7 +122,16 @@ function Painted({ session }: { session: ActiveSession }) {
 }
 
 type PanelId =
-  'menu' | 'costs' | 'trade' | 'cards' | 'players' | 'player' | 'stats' | 'log' | 'leave';
+  | 'menu'
+  | 'costs'
+  | 'trade'
+  | 'cards'
+  | 'tokens'
+  | 'players'
+  | 'player'
+  | 'stats'
+  | 'log'
+  | 'leave';
 /** What a player only reads: it can be opened at any time, also while the game waits for somebody. */
 const INFO: ReadonlySet<PanelId | null> = new Set<PanelId | null>([
   'menu',
@@ -183,7 +193,14 @@ function GameBody({
   };
   const [note, setNote] = useState<Note | null>(null);
   /** The spot that was tapped, and whether its piece is on its way to the host. */
-  const [preview, setPreview] = useState<{ target: Target; sent: boolean } | null>(null);
+  const [preview, setPreview] = useState<{ target: AnyTarget; sent: boolean } | null>(null);
+  /** What only a game of Seas has; null in any other. */
+  const seas = view?.config.seas !== undefined;
+  const { kit, failed: noKit, retry: retryKit } = useSeasKit(seas);
+  /** The edge of the ship that has been picked up. */
+  const [lifted, setLifted] = useState<string | null>(null);
+  /** The pirate is asked to leave the map. */
+  const [pirateOff, setPirateOff] = useState(false);
   /** A roll or a trade is on its way to the host: a second tap must not send another. */
   const [asked, setAsked] = useState(false);
   const flat = useBoardStore((s) => s.choice) === 'flat';
@@ -261,7 +278,7 @@ function GameBody({
         ? hints.settlementVertices.length > 0
           ? 'settlement'
           : 'road'
-        : hints.robberHexes.length > 0
+        : hints.robberHexes.length > 0 || hints.pirateHexes.length > 0
           ? 'robber'
           : hints.placingFreeRoad
             ? 'road'
@@ -273,9 +290,17 @@ function GameBody({
     rolling || covered
       ? null
       : (auto ?? (phase === 'MAIN' && hints?.myTurn === true ? 'any' : null));
+  // A ship that was picked up is down again as soon as it cannot be moved any more.
+  const carried = lifted !== null && hints?.movableShips.includes(lifted) === true ? lifted : null;
+  const shut = rolling || covered;
   const targets = useMemo(
-    () => (view === null || hints === null ? [] : targetsFor(view, hints, mode)),
-    [view, hints, mode],
+    (): readonly AnyTarget[] =>
+      view === null || hints === null || (seas && kit === null)
+        ? []
+        : kit === null
+          ? targetsFor(view, hints, mode)
+          : kit.seasSpots(view, hints, mode, carried, shut),
+    [view, hints, mode, seas, kit, carried, shut],
   );
 
   // Everybody sees on which tile the robber is being tried (D-130).
@@ -304,7 +329,9 @@ function GameBody({
     return show.lit.map((id) => ({ id, look: 'gain', pays }));
   }, [mode, targets, preview, held, revealed, show, tapped]);
 
-  const owed = hints?.discardOwed ?? 0;
+  // What was chosen belongs to one question: cards to discard, or to take or give with Seas.
+  const cardsAsked = hints === null ? undefined : kit?.cardQuestion(hints);
+  const owed = cardsAsked === undefined ? (hints?.discardOwed ?? 0) : -cardsAsked.count;
   const [owedBefore, setOwedBefore] = useState(owed);
   if (owed !== owedBefore) {
     setOwedBefore(owed);
@@ -334,6 +361,8 @@ function GameBody({
     else if (lost || view === null || hints === null) goHome();
     else if (preparing || preview?.sent === true) return;
     else if (preview !== null) setPreview(null);
+    else if (carried !== null) setLifted(null);
+    else if (pirateOff) setPirateOff(false);
     else if (tapped !== null) setTapped(null);
     else if (route !== null) clearRoute();
     else openMenu();
@@ -369,6 +398,25 @@ function GameBody({
           {t('game.leave')}
         </Button>
       </main>
+    );
+  }
+
+  if (seas && kit === null) {
+    return (
+      <MenuPage title={t('game.title')} onLeave={goHome}>
+        {noKit ? (
+          <>
+            <p role="alert" className="menu-notice">
+              {t('common.loadFailed')}
+            </p>
+            <Button variant="primary" large onClick={retryKit}>
+              {t('pair.tryAgain')}
+            </Button>
+          </>
+        ) : (
+          <Waiting>{t('game.starting')}</Waiting>
+        )}
+      </MenuPage>
     );
   }
 
@@ -435,14 +483,24 @@ function GameBody({
   // A preview lasts only as long as its spot is legal: another turn or a lost card takes it away.
   const previewed =
     targets.find((x) => x.id === preview?.target.id && x.piece === preview.target.piece) ?? null;
-  const pick = (spot: AnyTarget | null, tile: string | null) => {
-    // TODO-SEAS
-    const target = spot as Target | null;
+  const pick = (target: AnyTarget | null, tile: string | null) => {
     clearRoute();
     if (preview?.sent === true || covered) return;
     // While the computer is waited for, a tap only ends the wait: it places and selects nothing.
     if (computer && session.role === 'host' && session.skipWait()) {
       setTapped(null);
+      return;
+    }
+    setPirateOff(false);
+    if (target !== null && kit?.picksUp(target) === true) {
+      setPreview(null);
+      setTapped(null);
+      setLifted(target.id);
+      return;
+    }
+    // A tap beside the places for a ship that was picked up puts it back.
+    if (target === null && preview === null && carried !== null) {
+      setLifted(null);
       return;
     }
     setPreview(target === null ? null : { target, sent: false });
@@ -455,22 +513,29 @@ function GameBody({
     if (computer && session.role === 'host') session.skipWait();
     setTapped(null);
     setPreview(null);
+    setLifted(null);
     tapRoad(edge);
+    const why = kit?.whyStays(view, hints, edge) ?? null;
+    if (why !== null) hint(why);
   };
-  const place = ({ piece, id }: Target) => {
+  const place = (target: AnyTarget, choice: 'road' | 'ship' | SeatId | null = null) => {
+    const { piece, id } = target;
     const setup = phase === 'SETUP';
     const action: Action =
-      piece === 'settlement'
-        ? { type: setup ? 'SETUP_PLACE_SETTLEMENT' : 'BUILD_SETTLEMENT', vertex: id }
-        : piece === 'city'
-          ? { type: 'BUILD_CITY', vertex: id }
-          : piece === 'road'
-            ? { type: setup ? 'SETUP_PLACE_ROAD' : 'BUILD_ROAD', edge: id }
-            : { type: 'MOVE_ROBBER', hex: id };
+      kit !== null
+        ? kit.seasAction(view, target, carried, choice)
+        : piece === 'settlement'
+          ? { type: setup ? 'SETUP_PLACE_SETTLEMENT' : 'BUILD_SETTLEMENT', vertex: id }
+          : piece === 'city'
+            ? { type: 'BUILD_CITY', vertex: id }
+            : piece === 'road'
+              ? { type: setup ? 'SETUP_PLACE_ROAD' : 'BUILD_ROAD', edge: id }
+              : { type: 'MOVE_ROBBER', hex: id };
     // The preview stays until the host has answered, so the piece does not blink.
     setPreview((p) => (p === null ? null : { ...p, sent: true }));
     void act(action).then(() => {
       setPreview(null);
+      setLifted(null);
     });
   };
 
@@ -480,6 +545,7 @@ function GameBody({
   const open = (id: PanelId) => () => {
     setNote(null);
     setPreview(null);
+    setLifted(null);
     setTapped(null);
     clearRoute();
     if (id === 'cards') setCardsForm(NO_CARDS);
@@ -545,7 +611,9 @@ function GameBody({
               ? 'discard'
               : hints.stealTargets.length > 0
                 ? 'steal'
-                : panel));
+                : cardsAsked !== undefined && !rolling
+                  ? 'decide'
+                  : panel));
   /** An offer to this player that is still open for them; it has a card beside the board. */
   const offerToMe =
     offer !== null &&
@@ -576,8 +644,39 @@ function GameBody({
         size={20}
       />
     );
+  const prompt =
+    kit !== null &&
+    previewed === null &&
+    dialog === null &&
+    !rolling &&
+    (carried !== null || (phase === 'ROBBER_MOVE' && hints.pirateHexes.includes(null))) ? (
+      <kit.SeasPrompt
+        carried={carried !== null}
+        pirate={carried !== null ? null : pirateOff ? 'sure' : 'offer'}
+        onDrop={() => {
+          setLifted(null);
+        }}
+        onPirate={(step) => {
+          setPirateOff(step === 'sure');
+          if (step === 'yes') run({ type: 'MOVE_PIRATE', hex: null });
+        }}
+      />
+    ) : null;
+  const tokens =
+    kit === null ? null : (
+      <kit.TokenButton view={view} hints={hints} rolling={rolling} onOpen={open('tokens')} />
+    );
   const messages = (
     <>
+      {kit === null ? null : (
+        <>
+          <kit.SeasNews view={view} events={events} waiting={rolling || stale} />
+          <kit.SeasTip
+            game={game}
+            tip={rolling || dialog !== null ? null : kit.tipNow(view, hints, targets)}
+          />
+        </>
+      )}
       {rolling || discardWait || offerToMe !== null
         ? null
         : news.map((e, i) => (
@@ -623,16 +722,47 @@ function GameBody({
     </Button>
   );
   /** The question about the previewed piece, the same in both layouts. */
+  const own = previewed === null ? null : (kit?.questionAt(previewed, carried, paying) ?? null);
+  const piece = previewed?.piece;
   const ask =
-    previewed !== null && preview?.sent === false && dialog === null
+    previewed !== null && piece !== undefined && preview?.sent === false && dialog === null
       ? {
-          label: t(
-            paying && previewed.piece !== 'robber'
-              ? `build.do.${previewed.piece}`
-              : `place.${previewed.piece === 'city' ? 'settlement' : previewed.piece}`,
-          ),
-          about: previewed.piece === 'robber' ? robberText(view, previewed.id) : undefined,
-          cost: paying && previewed.piece !== 'robber' ? COSTS[previewed.piece] : null,
+          label:
+            own?.label ??
+            (piece === 'ship' || piece === 'pirate'
+              ? ''
+              : t(
+                  paying && piece !== 'robber'
+                    ? `build.do.${piece}`
+                    : `place.${piece === 'city' ? 'settlement' : piece}`,
+                )),
+          about:
+            piece === 'robber'
+              ? robberText(view, previewed.id)
+              : piece === 'pirate'
+                ? kit?.pirateText(view, previewed.id)
+                : undefined,
+          cost:
+            own !== null
+              ? own.cost
+              : paying && piece !== 'robber' && piece !== 'pirate'
+                ? COSTS[piece]
+                : null,
+          ...(kit === null || kit.choicesAt(hints, previewed).length === 0
+            ? {}
+            : {
+                either: (
+                  <kit.Choices
+                    view={view}
+                    hints={hints}
+                    spot={previewed}
+                    paying={paying}
+                    onPick={(choice) => {
+                      place(previewed, choice);
+                    }}
+                  />
+                ),
+              }),
           onConfirm: () => {
             place(previewed);
           },
@@ -680,9 +810,25 @@ function GameBody({
     },
     onClose: closePanel,
   };
+  const decide =
+    kit === null ? null : (
+      <kit.Decide
+        view={view}
+        hints={hints}
+        events={events}
+        chosen={discards}
+        onChoose={setDiscards}
+        onSend={run}
+        timer={timer}
+      />
+    );
   /** What stands at the bottom of the upright screen. */
   const footId =
-    dialog === 'discard' || dialog === 'steal' || dialog === 'trade' || dialog === 'cards'
+    dialog === 'discard' ||
+    dialog === 'decide' ||
+    dialog === 'steal' ||
+    dialog === 'trade' ||
+    dialog === 'cards'
       ? dialog
       : offerToMe !== null
         ? 'offer'
@@ -694,6 +840,7 @@ function GameBody({
               ? 'turn'
               : 'wait';
   const footOf = () => {
+    if (footId === 'decide') return decide;
     if (footId === 'discard') return <DiscardSheet {...discarding} />;
     if (footId === 'steal') return <StealSheet view={view} hints={hints} run={run} />;
     if (footId === 'trade' && trading !== null)
@@ -710,6 +857,7 @@ function GameBody({
         coming={inTheAir(show, landed, view.forSeat)}
         cardsComing={show?.kind === 'bought' && landed === 0 ? 1 : 0}
         notNow={notNow}
+        prompt={prompt}
         instead={ask !== null ? <AskBar {...ask} /> : over ? results('up-main text-xl') : null}
         extra={
           discardWait && dialog === null ? (
@@ -744,6 +892,7 @@ function GameBody({
             targets={targets}
             chosen={previewed}
             held={held}
+            carried={carried}
             lit={lit}
             alarm={alarm}
             room={upright ? foot : null}
@@ -758,6 +907,7 @@ function GameBody({
             targets={targets}
             chosen={previewed}
             held={held}
+            carried={carried}
             lit={lit}
             alarm={alarm}
             room={upright ? foot : null}
@@ -792,6 +942,7 @@ function GameBody({
             <Foot id={footId} onHeight={setFoot}>
               {footOf()}
             </Foot>
+            {dialog === null ? tokens : null}
             {canShow ? <EmoteButton emotes={emotes} place="foot" hidden={dialog !== null} /> : null}
           </>
         ) : (
@@ -841,6 +992,7 @@ function GameBody({
                 <span className="tabular-nums">{view.me?.totalVp ?? 0}</span>
               </button>
               {myStats}
+              {tokens}
               {timer}
             </div>
 
@@ -863,6 +1015,7 @@ function GameBody({
               {messages}
               <RoutePill view={view} shown={route} />
               <TurnRibbon view={view} hints={hints} rolling={rolling} justRolled={justRolled} />
+              {prompt}
               {offerToMe !== null && me !== null ? (
                 <OfferCard view={view} offer={offerToMe} me={me} run={trade} error={refusal} />
               ) : discardWait && dialog === null ? (
@@ -994,7 +1147,7 @@ function GameBody({
         </div>
       )}
       {ask !== null && previewed !== null && !upright ? (
-        <PlaceCallout key={previewed.id} robber={previewed.piece === 'robber'} {...ask} />
+        <PlaceCallout key={previewed.id} robber={previewed.kind === 'hex'} {...ask} />
       ) : null}
 
       {dialog === 'menu' ? (
@@ -1258,6 +1411,19 @@ function GameBody({
         <Dialog game title={t('discard.title')} corner={timer}>
           <DiscardPanel {...discarding} />
         </Dialog>
+      ) : null}
+      {dialog === 'decide' && !upright ? decide : null}
+      {dialog === 'tokens' && kit !== null ? (
+        <kit.TokenDialog
+          view={view}
+          hints={hints}
+          notNow={rolling ? t('hud.diceFirst') : hints.myTurn ? undefined : t('act.need.turn')}
+          onAct={(action) => {
+            closePanel();
+            void once(action);
+          }}
+          onClose={closePanel}
+        />
       ) : null}
       {dialog === 'steal' && !upright ? (
         <Dialog game title={t('steal.title')} corner={timer}>

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import type { Resource } from '@/engine';
 import { t } from '@/i18n';
 import { Art } from '../art';
@@ -10,6 +10,7 @@ export function AskBar({
   label,
   about,
   cost,
+  either,
   onConfirm,
   onCancel,
 }: {
@@ -18,6 +19,8 @@ export function AskBar({
   /** What it means, when that is more than the price. */
   about?: { title: string; detail: string } | undefined;
   cost: Partial<Record<Resource, number>> | null;
+  /** In place of the tick: buttons for what has to be chosen first, such as road or ship. */
+  either?: ReactNode;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
@@ -35,7 +38,8 @@ export function AskBar({
       <Button variant="danger" className="w-15" aria-label={t('place.cancel')} onClick={onCancel}>
         <Art name="cross" size={24} />
       </Button>
-      <div className="min-w-0 grow text-center leading-tight">
+      {either}
+      <div className="min-w-0 grow text-center leading-tight" hidden={either !== undefined}>
         <p className="font-extrabold">{about?.title ?? label}</p>
         {about === undefined ? null : <p className="text-sm">{about.detail}</p>}
         {cost === null ? null : (
@@ -50,9 +54,11 @@ export function AskBar({
           </p>
         )}
       </div>
-      <Button variant="confirm" className="w-22" aria-label={label} onClick={onConfirm}>
-        <Art name="check" size={28} />
-      </Button>
+      {either === undefined ? (
+        <Button variant="confirm" className="w-22" aria-label={label} onClick={onConfirm}>
+          <Art name="check" size={28} />
+        </Button>
+      ) : null}
     </div>
   );
 }

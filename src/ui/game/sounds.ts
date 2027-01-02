@@ -1,6 +1,6 @@
 import type { GameEvent, GameView } from '@/engine';
 import type { SoundName } from '@/stores';
-import { vertexHexIds } from './board-geometry';
+import { edgeHexIds, vertexHexIds } from './board-geometry';
 
 // Which sounds belong to what has just happened. Every phone plays them all (D-077), except the few that are
 // about one player: a turn, lost cards, a robber on a tile of theirs and an offer to them (D-078).
@@ -23,6 +23,13 @@ function livesOn(view: GameView, hex: string): boolean {
     ([vertex, b]) => b.seat === view.forSeat && vertexHexIds(vertex).includes(hex),
   );
 }
+
+/** Whether this player has a ship beside this space of the sea. */
+const sailsBy = (view: GameView, hex: string | null): boolean =>
+  hex !== null &&
+  Object.entries(view.pieces.ships ?? {}).some(
+    ([edge, seat]) => seat === view.forSeat && edgeHexIds(edge).includes(hex),
+  );
 
 /** Whether the game has just begun: nothing is on the board yet. */
 export const justBegun = (view: GameView): boolean =>
@@ -47,7 +54,7 @@ export function soundsFor(events: readonly GameEvent[], view: GameView): Cue[] {
         add('build', LANDS_MS);
         // The opening has no TURN_STARTED: the road of one player hands over to the next.
         if (
-          e.piece === 'road' &&
+          e.piece !== 'settlement' &&
           e.seat !== me &&
           view.turn.phase === 'SETUP' &&
           view.turn.activeSeat === me
@@ -55,6 +62,8 @@ export function soundsFor(events: readonly GameEvent[], view: GameView): Cue[] {
           add('turn', NEXT_MS);
         break;
       case 'BUILT':
+      case 'SHIP_MOVED':
+      case 'NEUTRAL_PLACED':
         add('build', LANDS_MS);
         break;
       case 'DEV_CARD_BOUGHT':
@@ -67,6 +76,25 @@ export function soundsFor(events: readonly GameEvent[], view: GameView): Cue[] {
       case 'ROBBER_MOVED':
         add('thud', LANDS_MS);
         if (livesOn(view, e.hex)) add('robber', LANDS_MS + 160);
+        break;
+      case 'PIRATE_MOVED':
+        add('thud', LANDS_MS);
+        if (sailsBy(view, e.hex)) add('robber', LANDS_MS + 160);
+        break;
+      case 'ROBBER_SENT_HOME':
+        add('thud');
+        break;
+      case 'GOLD_CHOSEN':
+        if (e.seat === me) add('gain');
+        break;
+      case 'TOKENS_GAINED':
+        if (e.seat === me && view.turn.phase !== 'SETUP') add('gain');
+        break;
+      case 'CARDS_MOVED':
+        add(e.from === me ? 'discard' : 'trade');
+        break;
+      case 'BONUS_POINTS':
+        add('award', 300);
         break;
       case 'TRADE_PROPOSED':
         if (me !== 'public' && e.to.includes(me)) add('offer');

@@ -19,6 +19,7 @@ import {
 const SOURCE_ART: Record<PointSource, ArtName> = {
   settlements: 'settlement',
   cities: 'city',
+  islands: 'ship',
   road: 'road',
   army: 'knight',
   cards: 'trophy',

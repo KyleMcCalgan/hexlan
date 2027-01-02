@@ -8,8 +8,12 @@ export function colourIndex(colour: ColourId): 1 | 2 | 3 | 4 {
   return ({ c1: 1, c2: 2, c3: 3, c4: 4 } as const)[colour];
 }
 
+/** Which of the two neutral colours this is (the published rules for two): they take the seats nobody has. */
+export const neutralNumber = (view: GameView, id: SeatId): 1 | 2 =>
+  (['s0', 's1', 's2', 's3'] as const).find((seat) => view.seats[seat] === undefined) === id ? 1 : 2;
+
 export function seatName(view: GameView, id: SeatId): string {
-  return view.seats[id]?.name ?? id;
+  return view.seats[id]?.name ?? t('seat.neutral', { n: neutralNumber(view, id) });
 }
 
 export function resourceName(r: Resource): string {

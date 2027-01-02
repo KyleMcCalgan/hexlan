@@ -8,6 +8,7 @@ import { CARD_OF } from './show';
 export function ribbonText(view: GameView, hints: GameHints): string {
   const { phase, activeSeat, freeRoadsLeft, setupStep } = view.turn;
   const name = seatName(view, activeSeat);
+  const seas = view.config.seas !== undefined;
   switch (phase) {
     case 'GAME_OVER':
       return t('end.title');
@@ -15,23 +16,36 @@ export function ribbonText(view: GameView, hints: GameHints): string {
       const road = setupStep?.expecting === 'road';
       if (!hints.myTurn)
         return t(road ? 'hud.setupOther.road' : 'hud.setupOther.settlement', { name });
-      if (road) return t('hud.setup.road');
+      if (road) return t(seas ? 'hud.setup.way' : 'hud.setup.road');
       return t(setupStep?.round === 2 ? 'hud.setup.second' : 'hud.setup.first');
     }
     case 'DECIDE':
-      return t(hints.questions.length > 0 ? 'hud.gold' : 'hud.goldOther');
+      return decideText(view, hints);
     case 'DISCARD':
       return t('hud.discard');
     case 'ROBBER_MOVE':
-      return hints.myTurn ? t('hud.robber') : t('hud.turnOf', { name });
+      return hints.myTurn ? t(seas ? 'hud.robberPirate' : 'hud.robber') : t('hud.turnOf', { name });
     case 'ROBBER_STEAL':
       return hints.myTurn ? t('steal.title') : t('hud.turnOf', { name });
     case 'PRE_ROLL':
+      if (hints.myTurn && view.turn.firstRoll !== undefined) return t('hud.rollAgain');
       return hints.myTurn ? t('hud.yourTurn') : t('hud.turnOf', { name });
     case 'MAIN':
       if (!hints.myTurn) return t('hud.turnOf', { name });
-      return freeRoadsLeft > 0 ? t('hud.freeRoads', { count: freeRoadsLeft }) : t('hud.yourMove');
+      return freeRoadsLeft > 0
+        ? t(seas ? 'hud.freeWays' : 'hud.freeRoads', { count: freeRoadsLeft })
+        : t('hud.yourMove');
   }
+}
+
+/** What is asked of this player, or else who has still to choose. */
+function decideText(view: GameView, hints: GameHints): string {
+  const [mine] = hints.questions;
+  if (mine !== undefined)
+    return t(mine.kind === 'neutral' ? `hud.neutral.${mine.piece}` : `hud.${mine.kind}`);
+  const asked = view.turn.questions ?? [];
+  const names = asked.map((q) => seatName(view, q.seat)).join(', ');
+  return t(asked[0]?.kind === 'gold' ? 'hud.goldOther' : 'hud.decideOther', { names });
 }
 
 /** While the dice are still moving. */

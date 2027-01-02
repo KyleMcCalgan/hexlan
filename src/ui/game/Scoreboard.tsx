@@ -15,6 +15,7 @@ function pointsOf(view: GameView, id: SeatId) {
   return {
     settlements: kinds.filter((b) => b.kind === 'settlement').length,
     cities: 2 * kinds.filter((b) => b.kind === 'city').length,
+    islands: view.seats[id]?.bonusVp?.islands ?? 0,
     awards:
       (view.awards.longestRoad.holder === id ? 2 : 0) +
       (view.awards.largestArmy.holder === id ? 2 : 0),
@@ -27,6 +28,7 @@ function pointsOf(view: GameView, id: SeatId) {
 const COLUMNS: readonly [keyof ReturnType<typeof pointsOf>, ArtName][] = [
   ['settlements', 'settlement'],
   ['cities', 'city'],
+  ['islands', 'ship'],
   ['awards', 'laurel'],
   ['cards', 'cards'],
 ];
@@ -41,18 +43,24 @@ export function Scoreboard({
   offline: readonly SeatId[];
   onPlayer: (seat: SeatId) => void;
 }) {
+  const columns = COLUMNS.filter(([id]) => id !== 'islands' || view.config.seas !== undefined);
   const mine = view.forSeat === 'public' ? undefined : view.seats[view.forSeat];
   const hidden = view.forSeat === 'public' ? 0 : (pointsOf(view, view.forSeat).cards ?? 0);
   return (
     <>
       {/* The roles say what CSS takes away from a table that is laid out as a grid (upright-info.css). */}
-      <table className="score-table" role="table" data-testid="players">
+      <table
+        className="score-table"
+        role="table"
+        data-testid="players"
+        data-columns={columns.length}
+      >
         <thead role="rowgroup">
           <tr role="row">
             <th role="columnheader" scope="col">
               {t('score.player')}
             </th>
-            {COLUMNS.map(([id, art]) => (
+            {columns.map(([id, art]) => (
               <th key={id} role="columnheader" scope="col">
                 <Art name={art} size={20} className="mx-auto" />
                 {t(`score.${id}`)}
@@ -89,7 +97,7 @@ export function Scoreboard({
                     <Art name="chevron" size={11} />
                   </button>
                 </th>
-                {COLUMNS.map(([column]) => (
+                {columns.map(([column]) => (
                   <td key={column} role="cell">
                     {p[column] ?? (
                       <>
@@ -144,10 +152,13 @@ export function Scoreboard({
 export function PiecesLeft({
   left,
 }: {
-  left: { roads: number; settlements: number; cities: number };
+  left: { roads: number; settlements: number; cities: number; ships?: number | undefined };
 }) {
   const pieces: [ArtName, string, number][] = [
     ['road', t('build.road'), left.roads],
+    ...(left.ships === undefined
+      ? []
+      : [['ship', t('build.ship'), left.ships] satisfies [ArtName, string, number]]),
     ['settlement', t('build.settlement'), left.settlements],
     ['city', t('build.city'), left.cities],
   ];

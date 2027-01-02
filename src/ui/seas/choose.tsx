@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { ScenarioId } from '@/engine';
 import { SCENARIOS, SCENARIO_IDS, STANDARD_HEXES } from '@/session';
 import { Art } from '../art';
@@ -8,6 +8,7 @@ import { Portrait } from '../opponent/Portrait';
 import '../theme/seas.css';
 import { ScenarioThumb } from './ScenarioThumb';
 import { s } from './text';
+import { loadSeas } from './use-kit';
 
 // Choosing between the ordinary game and Seas, and then a scenario: in the Play window and in the lobby.
 
@@ -94,6 +95,10 @@ export function ScenarioCard({
   onChange: ((scenario: ScenarioId) => void) | null;
 }) {
   const [open, setOpen] = useState(false);
+  // So that the game itself starts without a wait.
+  useEffect(() => {
+    loadSeas().catch(() => undefined);
+  }, []);
   const face = <ScenarioFace id={value} players={players} />;
   if (onChange === null || ALL.length < 2)
     return (

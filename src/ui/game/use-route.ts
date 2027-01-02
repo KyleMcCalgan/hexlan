@@ -14,7 +14,8 @@ const NO_ROUTE: readonly string[] = [];
 export function useRoute(view: GameView | null) {
   const [edge, setEdge] = useState<string | null>(null);
   const shown = useMemo((): ShownRoute | null => {
-    const owner = edge === null ? undefined : view?.pieces.roads[edge];
+    const owner =
+      edge === null ? undefined : (view?.pieces.roads[edge] ?? view?.pieces.ships?.[edge]);
     if (view === null || edge === null || owner === undefined) return null;
     return { owner, route: longestRouteThrough(view, edge) };
   }, [view, edge]);
