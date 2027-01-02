@@ -118,23 +118,20 @@
   }
 
   /* One more piece and one more column: a low window still shows everything without scrolling. */
-  @media (orientation: landscape) and (max-height: 400px) {
+  @media (orientation: landscape) and (max-height: 380px) {
+    /* Stronger than the utility classes of the same elements. */
     .seas-costs {
-      display: grid;
+      display: grid !important;
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .score-table[data-columns='5'] .score-name {
-      min-height: 40px;
-    }
-    .score-table[data-columns='5'] ~ div {
-      flex-wrap: nowrap;
+      min-height: 44px;
     }
     .score-table[data-columns='5'] ~ div > section {
-      padding: 4px 8px;
-    }
-    .score-table[data-columns='5'] ~ div .chip {
-      padding-inline: 4px;
-      font-size: var(--text-sm);
+      flex-direction: row !important;
+      align-items: center;
+      gap: 10px;
+      padding-block: 4px;
     }
   }
 
