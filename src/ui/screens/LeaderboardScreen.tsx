@@ -34,8 +34,9 @@ export function LeaderboardScreen() {
   const name = useSessionStore((s) => s.playerName);
   const session = useSessionStore((s) => s.session);
   const all = useMemo(() => rivalries(games, me, name.trim()), [games, me, name]);
-  const [main, ...others] = all.filter((r) => !r.computer);
-  const computer = all.filter((r) => r.computer);
+  const [main, ...others] = all.filter((r) => !r.computer && !r.seas);
+  const computer = all.filter((r) => r.computer && !r.seas);
+  const seas = all.filter((r) => r.seas);
 
   useEffect(() => {
     // Home may have been scrolled down to the button.
@@ -72,6 +73,12 @@ export function LeaderboardScreen() {
         <h2 className="group-title mt-1 mb-0">{t('leaderboard.computer')}</h2>
       )}
       {computer.map((r) => (
+        <Folded key={r.key} rivalry={r} />
+      ))}
+      {seas.length === 0 ? null : (
+        <h2 className="group-title mt-1 mb-0">{t('leaderboard.seas')}</h2>
+      )}
+      {seas.map((r) => (
         <Folded key={r.key} rivalry={r} />
       ))}
     </MenuPage>

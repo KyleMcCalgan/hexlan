@@ -29,6 +29,25 @@ describe('who a phone without its id could be', () => {
 });
 
 describe('leaderboard', () => {
+  it('keeps games with the Seas rules apart from all others', () => {
+    const { relaxed } = COMPUTER_PLAYERS;
+    const seas = { rules: { seas: { scenario: 'shores' } } };
+    const games = [
+      pair(1, 0),
+      pair(2, 1, seas),
+      pair(3, 1, seas),
+      gameRecord(4, [me, relaxed], 0, seas),
+    ];
+    const all = rivalries(games, me);
+    expect(all.map((r) => [r.seas, r.computer, r.games.length])).toEqual([
+      [false, false, 1],
+      [true, true, 1],
+      [true, false, 2],
+    ]);
+    const last = pair(5, 0, seas);
+    expect(rivalryOf(games, last, me)?.games).toHaveLength(3);
+  });
+
   it('keeps the computer apart: never the main rivalry, and last', () => {
     const { relaxed, sharp } = COMPUTER_PLAYERS;
     const alone = [2, 3, 4].map((n) => gameRecord(n, [me, sharp], 0));

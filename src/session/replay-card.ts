@@ -28,6 +28,8 @@ export function describeReplay(game: GameReplay, record: GameRecord): StoredRepl
     picture: {
       hexes: Object.entries(game.board.hexes).map(([hex, { terrain }]) => [hex, terrain]),
       harbours: game.board.harbours.map((h) => h.edge),
+      ...(game.board.sea === undefined ? {} : { sea: game.board.sea }),
+      ...(pieces.ships === undefined ? {} : { ships: Object.entries(pieces.ships) }),
       roads: Object.entries(pieces.roads),
       buildings: Object.entries(pieces.buildings).map(([at, b]) => [at, b.seat, b.kind]),
     },

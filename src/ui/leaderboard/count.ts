@@ -36,6 +36,8 @@ export interface Rivalry {
   players: Tally[];
   /** Against the computer: counted apart, and never the main one (D-105). */
   computer: boolean;
+  /** Played with the Seas rules: counted apart, as the two games do not compare (D-132). */
+  seas: boolean;
   /** Who has won the latest games in a row. */
   current: Streak;
   /** The most games anybody has won in a row; the later one when two are equal. */
@@ -54,11 +56,10 @@ function idsOf(record: GameRecord, me: SecretId): SecretId[] | null {
     : null;
 }
 
-const keyOf = (ids: readonly SecretId[], me: SecretId): string =>
-  ids
-    .filter((id) => id !== me)
-    .sort()
-    .join(' ');
+const isSeas = ({ rules }: GameRecord): boolean => rules.seas !== undefined;
+
+const keyOf = (record: GameRecord, ids: readonly SecretId[], me: SecretId): string =>
+  [...(isSeas(record) ? ['seas'] : []), ...ids.filter((id) => id !== me).sort()].join(' ');
 
 const newestFirst = (a: GameRecord, b: GameRecord): number =>
   b.finishedAt - a.finishedAt || (a.gameId < b.gameId ? -1 : 1);
@@ -100,7 +101,7 @@ function tally(games: readonly GameRecord[], id: SecretId, name: string): Tally 
 
 /**
  * One entry per set of opponents: the people with the most games on top, other people by their latest game, then the
- * computer opponents. `myName` is what this player is called now. Every game counts, whatever its rules (owner's decision, D-081).
+ * computer opponents, then everything with the Seas rules. `myName` is what this player is called now. Every game counts, whatever its rules (owner's decision, D-081).
  */
 export function rivalries(
   records: readonly GameRecord[],
@@ -115,7 +116,7 @@ export function rivalries(
     if (ids === null) continue;
     for (const p of record.players)
       if (p.playerId !== null && !names.has(p.playerId)) names.set(p.playerId, p.name);
-    const key = keyOf(ids, me);
+    const key = keyOf(record, ids, me);
     const group = groups.get(key);
     if (group === undefined) groups.set(key, { ids, games: [record] });
     else group.games.push(record);
@@ -130,10 +131,11 @@ export function rivalries(
           (a.name < b.name ? -1 : 1),
       );
     const computer = ids.some((id) => computerLevel(id) !== null);
-    return { key, games, players, computer, ...streaks(games) };
+    const seas = games.some(isSeas);
+    return { key, games, players, computer, seas, ...streaks(games) };
   });
   // The groups are in the order of their latest games already.
-  const people = list.filter((r) => !r.computer);
+  const people = list.filter((r) => !r.computer && !r.seas);
   const main = people.reduce<Rivalry | undefined>(
     (best, r) => (best === undefined || r.games.length > best.games.length ? r : best),
     undefined,
@@ -141,7 +143,8 @@ export function rivalries(
   return [
     ...(main === undefined ? [] : [main]),
     ...people.filter((r) => r !== main),
-    ...list.filter((r) => r.computer),
+    ...list.filter((r) => r.computer && !r.seas),
+    ...list.filter((r) => r.seas),
   ];
 }
 
@@ -190,5 +193,5 @@ export function rivalryOf(
   const ids = me === null ? null : idsOf(game, me);
   if (me === null || ids === null) return null;
   const all = records.some((r) => r.gameId === game.gameId) ? records : [...records, game];
-  return rivalries(all, me).find((r) => r.key === keyOf(ids, me)) ?? null;
+  return rivalries(all, me).find((r) => r.key === keyOf(game, ids, me)) ?? null;
 }

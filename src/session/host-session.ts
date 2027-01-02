@@ -1052,7 +1052,8 @@ export class HostSession implements GameSession, HostControls {
     const engine = createGame(plan.config, plan.seed, players);
     this.engine = engine;
     this.statsLog = startStats(engine);
-    this.badgeLog = startBadgeLog(engine);
+    // Badges are for the game without expansions: they have rules and measures of their own (D-132).
+    this.badgeLog = plan.config.seas === undefined ? startBadgeLog(engine) : null;
     this.times = startTimes(engine);
     this.noted = { players, moves: [], bytes: 0 };
     this.playingSince = this.hidden && this.kit !== null ? null : this.deps.now();

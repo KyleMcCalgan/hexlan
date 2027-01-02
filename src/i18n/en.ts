@@ -855,6 +855,7 @@ export const en = {
   'leaderboard.points': 'Points:',
   'leaderboard.others': 'Other games',
   'leaderboard.computer': 'Against the computer',
+  'leaderboard.seas': 'Seas',
   'leaderboard.empty': 'No finished games yet',
   'leaderboard.emptyHelp': 'Every game you finish with somebody counts here, on both phones.',
   'leaderboard.notKept':

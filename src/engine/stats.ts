@@ -11,7 +11,7 @@ import {
   type SeatId,
 } from './ids';
 import type { GameEvent } from './schemas';
-import { hiddenVpCards, totalVp } from './scoring';
+import { bonusPoints, hiddenVpCards, totalVp } from './scoring';
 import { seatOf } from './seats';
 import type { GameState } from './types';
 
@@ -34,6 +34,8 @@ const seatStatsSchema = z.strictObject({
     longestRoad: z.boolean(),
     largestArmy: z.boolean(),
     hiddenCards: n,
+    /** With an expansion: points for other things, such as new islands. */
+    bonus: n.optional(),
     total: n,
   }),
   /** How often this seat rolled each total: index 0 is a 2, index 10 is a 12. */
@@ -343,6 +345,7 @@ export function finishStats(log: StatsLog, state: GameState): GameStats {
         longestRoad: state.awards.longestRoad.holder === id,
         largestArmy: state.awards.largestArmy.holder === id,
         hiddenCards: hiddenVpCards(seat),
+        ...(seat.bonusVp === undefined ? {} : { bonus: bonusPoints(seat) }),
         total: totalVp(state, seat),
       };
       s.expected = oneDecimal(s.expected);

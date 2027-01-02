@@ -11,13 +11,16 @@ export function awardPoints(state: GameState, seat: SeatId): number {
   return vp;
 }
 
+/** Points that no piece on the board and no award stands for. */
+export const bonusPoints = (seat: SeatState): number =>
+  Object.values(seat.bonusVp ?? {}).reduce((sum, n) => sum + n, 0);
+
 export function publicVp(state: GameState, seat: SeatState): number {
   // A city returns its settlement piece to the supply, so settlements on the board need no adjustment.
   const { supplies } = state.config;
   const settlements = supplies.settlements - seat.remaining.settlements;
   const cities = supplies.cities - seat.remaining.cities;
-  const bonus = Object.values(seat.bonusVp ?? {}).reduce((sum, n) => sum + n, 0);
-  return settlements + 2 * cities + awardPoints(state, seat.id) + bonus;
+  return settlements + 2 * cities + awardPoints(state, seat.id) + bonusPoints(seat);
 }
 
 export function hiddenVpCards(seat: SeatState): number {

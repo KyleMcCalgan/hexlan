@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import type { SeatId } from '@/engine';
 import { colourIndex } from '../game/format';
 import { edgeEnds, hexPolygonCorners, vertexPoint } from '../game/board-geometry';
 import { toPoints, type Point } from '../board/geometry';
@@ -25,9 +26,9 @@ const at = (p: Point) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
 type Pictured = Pick<ListedGame, 'picture' | 'players'>;
 
 function drawn(game: Pictured) {
-  const { hexes, harbours, roads, buildings } = game.picture;
+  const { hexes, sea = [], harbours, roads, ships = [], buildings } = game.picture;
   const { viewBox, harbours: docks } = thumbOf({
-    tiles: hexes.map(([hex]) => hex),
+    tiles: [...hexes.map(([hex]) => hex), ...sea],
     ports: harbours,
   });
   // One path per terrain and per player keeps a long page of pictures light.
@@ -45,20 +46,26 @@ function drawn(game: Pictured) {
     });
     return `M${at(near(a, b))}L${at(near(b, a))}`;
   };
+  const lines = (of: [string, SeatId][], owner: SeatId) =>
+    of.flatMap(([edge, seat]) => (seat === owner ? [line(edge)] : [])).join('');
   const players = game.players.map((p) => ({
     seat: p.seat,
     paint: p.paint,
     colour: colourIndex(p.colour),
-    roads: roads
-      .filter(([, seat]) => seat === p.seat)
-      .map(([edge]) => line(edge))
-      .join(''),
+    roads: lines(roads, p.seat),
+    ships: lines(ships, p.seat),
     buildings: buildings
       .filter(([, seat]) => seat === p.seat)
       .map(([vertex, , kind]) => `M${at(vertexPoint(vertex, SIZE))}${HOUSE[kind]}`)
       .join(''),
   }));
-  return { viewBox, docks, land: [...land], roads: players.map((p) => p.roads).join(''), players };
+  return {
+    viewBox,
+    docks,
+    land: [...land],
+    roads: players.map((p) => p.roads + p.ships).join(''),
+    players,
+  };
 }
 
 /** The board as it stood when the game was won: land, harbours, and everybody's roads and buildings. */
@@ -77,6 +84,14 @@ export function ReplayPicture({ game }: { game: Pictured }) {
       {players.map((p) => (
         <g key={p.seat} data-seat={p.colour}>
           <path className="replay-road" d={p.roads} style={{ stroke: p.paint }} />
+          {p.ships === '' ? null : (
+            <path
+              className="replay-road"
+              d={p.ships}
+              style={{ stroke: p.paint }}
+              strokeDasharray="2 2"
+            />
+          )}
           <path className="replay-house" d={p.buildings} style={{ fill: p.paint }} />
         </g>
       ))}

@@ -12,7 +12,7 @@ export function LeaderboardButton() {
   const me = useProfileStore((s) => s.playerId);
   const name = useSessionStore((s) => s.playerName).trim();
   const main = useMemo(
-    () => rivalries(games, me, name).find((r) => !r.computer),
+    () => rivalries(games, me, name).find((r) => !r.computer && !r.seas),
     [games, me, name],
   );
   if (name === '' && main === undefined) return null;

@@ -113,6 +113,12 @@ export const storedReplaySchema = z.strictObject({
   /** The board as it stood at the end, for a small picture. */
   picture: z.strictObject({
     hexes: z.array(z.tuple([place, z.string().max(16)])).max(100),
+    /** With the Seas rules: the sea that is part of the board, and the ships. */
+    sea: z.array(place).max(100).optional(),
+    ships: z
+      .array(z.tuple([place, seat]))
+      .max(400)
+      .optional(),
     harbours: z.array(place).max(60),
     roads: z.array(z.tuple([place, seat])).max(400),
     buildings: z.array(z.tuple([place, seat, z.enum(['settlement', 'city'])])).max(400),
