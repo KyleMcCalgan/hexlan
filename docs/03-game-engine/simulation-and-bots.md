@@ -62,6 +62,22 @@ What was tried to get `sharp` higher, so that nobody repeats it (on tuning seeds
 
 So the weights are as good as this design allows. `SIM_A=variant SIM_W='{"harm":0.8}'` plays `sharp` with other weights.
 
+## Seas
+
+With `config.seas` every level is the same player, `src/bot/seas` ([seas-rules](seas-rules.md)); `createBot` decides that at the first view it gets. It is meant for trying the rules alone, not as a strong opponent: one step ahead, one goal at a time (the nearest good corner, by the shortest way over roads and ships), plain weights. It remembers only the places its ships have left.
+
+Measured on 2027-01-02, bot against bot in `shores`:
+
+| Players | Games | Turns, median and worst | Time for a decision, mean |
+|---|---|---|---|
+| 2, with neutral colours | 60 | 38, 67 | 1 to 2 ms |
+| 3 | 10 | 86, 133 | 1 to 2 ms |
+| 4 | 10 | 85, 103 | 1 to 2 ms |
+
+The slowest single decision was between 30 and 140 ms (more when other work ran on the computer). Against the random player of the engine's tests it won all of 30 games. It adds 4.2 KB gzipped to the opponent's chunk. Tests: `tests/bot/seas-*.test.ts` and `tests/session/computer-seas.test.ts`.
+
+Known weaknesses: it does not watch what the other player is after, does not race for a corner or an island, does nothing against a seven but trade, rarely moves a ship or the pirate, and does not go for the longest route unless it has nothing else to do or it wins with it.
+
 ## Use in the project
 
 | Use | Phase |
