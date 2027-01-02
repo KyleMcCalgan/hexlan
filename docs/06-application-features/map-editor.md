@@ -1,14 +1,14 @@
 # Map Editor and Own Maps
 
-> **Maturity:** As built v1 (D-084) · **Area:** Features · **Last reviewed:** 2026-12-23
+> **Maturity:** As built v1 (D-084) · **Area:** Features · **Last reviewed:** 2027-01-02
 
 ## Purpose
 
-Players draw their own islands, keep them on the phone and play on them. A map is **only a shape**: the land and the places for harbours. Terrain, numbers and kinds of harbour are drawn anew for every game, so a map never gets stale ([board-generation](../03-game-engine/board-generation.md#drawn-maps-d-084)). Not yet tried on a device.
+Players draw their own islands, keep them on the phone and play on them. A map is **only a shape**: the land, the places for harbours and the tiles in fog. Terrain, numbers and kinds of harbour are drawn anew for every game, so a map never gets stale ([board-generation](../03-game-engine/board-generation.md#drawn-maps-d-084)). Not yet tried on a device.
 
 ## What a map holds
 
-`GameMap` in `src/engine/board/map.ts`, at most about 1 KB:
+`GameMap` in `src/engine/board/map.ts`, at most about 1.5 KB:
 
 | Field | Meaning |
 |---|---|
@@ -18,7 +18,8 @@ Players draw their own islands, keep them on the phone and play on them. A map i
 | `tiles` | 10 to 60 hexes, at most 15 rows and 15 columns |
 | `ports` | Up to 30 sides of the coast |
 | `supplies` | Optional: amounts that suit this map ([configurable-rules](../03-game-engine/configurable-rules.md#supplies-d-084)) |
-| `fog` | Optional: tiles, numbers or both are hidden at the start ([fog](../03-game-engine/fog.md), D-129) |
+| `fogged` | Optional: the tiles that begin in fog ([fog](../03-game-engine/fog.md#maps-with-fog), D-131) |
+| `fog` | What those hide: the tile, its number or both (D-129). Without `fogged`, in maps from 0.12.0, it is for the whole map |
 
 Land in several pieces and lakes are allowed. **Nobody can cross between islands:** a player builds on where their first two houses stand, as in two separate corners of an ordinary game.
 
@@ -28,7 +29,7 @@ Land in several pieces and lakes are allowed. **Nobody can cross between islands
 - **Harbours:** free places show a plus. **Add some for me** fills up evenly, about as many for the coast as on the standard island, never on the shore of a lake. A harbour that no longer fits after a change of the land disappears; undo brings it back.
 - **Moving:** two fingers always move and zoom, and take back a stroke that had begun. One finger does it in Harbours and Move.
 - **Shapes** to start from, among them the empty sea, which is also the way to clear the map. Undo and redo cover everything.
-- **Fog** hides the tiles, the numbers or both, for the whole map. The button is lit while it is on, and the land is drawn in clouds. In the preview, **Look below** lifts them.
+- **Fog** is a tool like Land (D-131): a tap or a drag over land puts it in fog, a stroke that begins on fog clears it. The bar says what fog hides on this map: tiles, numbers or both. Fog goes with its land, and undo covers it. In the preview, **Look below** lifts it. To hide the whole board, use the switches in the rules.
 - **The bar** counts tiles and harbours, and says how many tiles of each terrain a game will get ("7–8" when the draw decides). It warns when there is little room for the players; that does not stop anybody.
 - **Preview** shows a possible game in 3D, and **Shuffle** draws another one.
 - **Save** needs two taps: the name is filled in. The shape is moved to the middle before it is stored.

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { seenBoardSchema } from './board/generate';
 import { SUPPLY_RANGES, gameConfigSchema } from './config';
+import { hasFog } from './fog';
 import {
   colourIdSchema,
   devCardTypeSchema,
@@ -363,7 +364,7 @@ export function splitView(view: GameView): { statics: GameStatics; dyn: GameDyn 
   const { schema, rulesVersion, forSeat, config, seed, board, seatOrder, ...dyn } = view;
   return {
     statics: { schema, rulesVersion, forSeat, config, seed, board, seatOrder },
-    dyn: config.board.fog === undefined ? dyn : { ...dyn, board },
+    dyn: hasFog(config.board) ? { ...dyn, board } : dyn,
   };
 }
 

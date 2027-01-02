@@ -20,7 +20,7 @@ Name `app` (final brand-neutral name; avoid putting the product name here so a r
 |---|---|---|
 | `profile` | `key` (always `'me'`) | `{ key, playerId, name, paint?, badges? }`: the player on this device; `badges` are the ids of the badges picked to show (D-111). Older profiles have a `colour` (a shape) instead, which is read as the classic colour of that shape (D-090) |
 | `records` | `gameId` | `GameRecord` (schema version 1, `src/engine/record.ts`): one finished game with its players, points, totals and rules, about 1 KB. Since D-111 with an optional `badges` part: what the badges need to know |
-| `maps` | `id` | `{ id, map, favourite, received, createdAt, updatedAt }`: a drawn map, at most about 1 KB (D-084) |
+| `maps` | `id` | `{ id, map, favourite, received, createdAt, updatedAt }`: a drawn map, at most about 1.5 KB (D-084). Since D-131 with an optional `fogged` list; older maps stay as they are |
 | `saves` | `key` (`<gameId>:A` or `:B`) | the two slots of an unfinished game |
 | `rejoin` | `sessionId` | what a player needs to take their seat back |
 | `replays` | `gameId` | What the list shows of a replay and what the player did with it: name, kept, date, length, players with colours and points, map, and the final board for the picture; a few KB (D-096) |

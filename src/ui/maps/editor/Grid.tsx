@@ -35,7 +35,7 @@ import {
 import { EndlessLines, Land } from './Pictures';
 import { hexesOf, roomFor, type Room } from './shape';
 
-export type Tool = 'land' | 'ports' | 'move';
+export type Tool = 'land' | 'ports' | 'fog' | 'move';
 
 /** Moving further than this turns a tap into a drag. The same as on the boards of the game. */
 const SLIP = 10;
@@ -51,7 +51,8 @@ export interface Strokes {
 
 interface GridProps {
   shape: MapShape;
-  fog: Fog | null;
+  /** What the tiles in fog hide. */
+  fog: Fog;
   tool: Tool;
   /** Null while the whole map is to be shown. */
   view: FlatView | null;
@@ -63,7 +64,7 @@ interface GridProps {
 }
 
 /**
- * The drawing surface. Land: one finger draws. Harbours and Move: one finger moves the grid. Two fingers always move
+ * The drawing surface. Land and Fog: one finger draws. Harbours and Move: one finger moves the grid. Two fingers always move
  * and zoom it, whatever the tool; a stroke that a second finger interrupts is taken back.
  */
 export function Grid({ shape, fog, tool, view, onView, free, strokes, onPort }: GridProps) {
@@ -148,7 +149,7 @@ export function Grid({ shape, fog, tool, view, onView, free, strokes, onPort }: 
       if (gesture.current === 'stroke') strokes.cancel();
       gesture.current = 'move';
     } else if (e.pointerType === 'mouse' && e.button !== 0) gesture.current = 'move';
-    else if (tool === 'land') {
+    else if (tool === 'land' || tool === 'fog') {
       gesture.current = 'stroke';
       from.current = toGrid(shown, p);
       strokes.begin(hexAt(from.current));

@@ -56,6 +56,7 @@ Sizes compare the items with each other. "Same app needed" means every phone mus
 | [PF-35](#pf-34-to-pf-37-fog-and-the-robber) | 2027-01-01 | The map editor can make maps with hidden tiles and numbers | Wish | DONE (D-129), to try on phones | Yes | Medium | **Yes** |
 | [PF-36](#pf-34-to-pf-37-fog-and-the-robber) | 2027-01-01 | Some daily islands in fog, to spice them up slightly | Wish | DONE (D-129), from 2027-01-05 | Yes | Small | No |
 | [PF-37](#pf-34-to-pf-37-fog-and-the-robber) | 2027-01-01 | A small thud when the robber is put down, and the others see where it is being tried | Wish | DONE (D-130), to try on phones | Yes | Small | **Yes** |
+| [PF-38](#pf-38-fog-on-single-tiles-of-a-map) | 2027-01-02 | Own maps should have fog on chosen tiles; the switches in the rules are for the whole board | Wish | DONE (D-131), to try on phones | Yes | Medium | **Yes** |
 
 **All seven were built on 2026-12-23 (D-090 to D-098).** What to try on phones stands with each item.
 
@@ -379,9 +380,17 @@ The owner asked what makes a day special besides tiles and numbers, and wanted d
 
 Ideas the owner brought from playing elsewhere. Built as [D-129 and D-130](decision-log.md); the rule is in [fog](../03-game-engine/fog.md).
 
-Settled while building, for the owner to overrule: a **road** finds tiles as well as a house; the robber may stand on a hidden tile without finding it; fog is for a **whole map**, not painted on single tiles; everything is shown once somebody has won.
+Settled while building, for the owner to overrule: a **road** finds tiles as well as a house; the robber may stand on a hidden tile without finding it; fog is for a **whole map**, not painted on single tiles (overruled by PF-38); everything is shown once somebody has won.
 
 **To try on phones:** whether the opening is fun without knowing the land, or too much luck when the numbers are hidden too; whether the thud is right by ear; whether the robber in the other player's hand is easy to follow.
+
+## PF-38 Fog on single tiles of a map
+
+Fog in a map did the same as the switch in the rules, so there was no point in having it there. Built as [D-131](decision-log.md): **Fog** in the editor is a tool that paints, and the map brings exactly those tiles into a game. The switches in the rules cover the whole board, on any map.
+
+Settled while building, for the owner to overrule: all fogged tiles of one map hide the same (tiles, numbers or both); the fog of a map cannot be switched off in the rules, only cleared in the editor.
+
+**To try on phones:** whether painting fog is easy with a finger, and whether the four tools fit well on the smallest phone.
 
 ## Related Documents
 

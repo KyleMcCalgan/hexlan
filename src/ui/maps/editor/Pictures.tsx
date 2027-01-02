@@ -87,10 +87,11 @@ export const Land = memo(function Land({
   fog?: Fog | null;
 }) {
   const outline = shape.tiles.map((h) => `M${toPoints(hexPolygonCorners(h))}Z`).join('');
-  const inner = shape.tiles
-    .map((h) => `M${toPoints(hexCorners(hexPoint(h), HEX_SIZE * INNER))}Z`)
-    .join('');
+  const inner = (hexes: readonly string[]) =>
+    hexes.map((h) => `M${toPoints(hexCorners(hexPoint(h), HEX_SIZE * INNER))}Z`).join('');
   const tiles = new Set(shape.tiles);
+  const fogged = shape.fogged ?? [];
+  const clouds = new Set(fogged);
   return (
     <g strokeLinejoin="round">
       <path d={outline} className="ed-shallows" />
@@ -103,9 +104,16 @@ export const Land = memo(function Land({
       })}
       <path d={outline} className="ed-beach" />
       <path d={outline} className="ed-land" />
-      <path d={inner} className="ed-meadow" data-fog={fog?.tiles === true} />
+      <path d={inner(shape.tiles.filter((h) => !clouds.has(h)))} className="ed-meadow" />
+      <path
+        d={inner(fogged)}
+        className="ed-meadow"
+        data-fog={fog?.tiles === true}
+        data-testid="fogged-land"
+        data-count={fogged.length}
+      />
       {fog?.numbers === true
-        ? shape.tiles.map((h) => {
+        ? fogged.map((h) => {
             const { x, y } = hexPoint(h);
             return (
               <text key={h} x={x} y={y + 9} className="ed-hidden">

@@ -1,5 +1,6 @@
 import type { Board, SeenBoard } from './board/generate';
 import { topologyOf } from './board/topology';
+import type { GameConfig } from './config';
 import type { HexId } from './ids';
 import type { GameState } from './types';
 import { defined } from './util';
@@ -9,6 +10,10 @@ import { defined } from './util';
  * from the pieces alone, so the state holds nothing extra and older saves need no change. Everybody finds together.
  */
 type Found = Pick<GameState, 'board' | 'config' | 'pieces' | 'winner'>;
+
+/** True when a game with these rules has fog: on the whole board, or on the tiles its map names (D-131). */
+export const hasFog = ({ fog, map }: GameConfig['board']): boolean =>
+  fog !== undefined || map?.fogged !== undefined;
 
 /** Where the robber begins: the first desert. In fog that tile is open from the start, as the robber stands on it. */
 export function startHex(board: Board): HexId {
@@ -31,25 +36,32 @@ function foundHexes(state: Found): Set<HexId> {
 
 /** The tiles that lie in fog now; none without that rule, and none once somebody has won. */
 export function foggedHexes(state: Found): HexId[] {
-  if (state.config.board.fog === undefined || state.winner !== null) return [];
+  const { fog, map } = state.config.board;
+  if (!hasFog(state.config.board) || state.winner !== null) return [];
   const found = foundHexes(state);
-  return topologyOf(state.board).hexes.filter((h) => !found.has(h));
+  const own = new Set(map?.fogged);
+  return topologyOf(state.board).hexes.filter(
+    (h) => !found.has(h) && (fog !== undefined || own.has(h)),
+  );
 }
 
 /** The board as every player may see it. Without fog it is the board itself. */
 export function seenBoard(state: Found): SeenBoard {
-  const { fog } = state.config.board;
+  const { fog, map } = state.config.board;
   const fogged = new Set(foggedHexes(state));
-  if (fog === undefined || fogged.size === 0) return state.board;
+  if (fogged.size === 0) return state.board;
+  const own = new Set(map?.fogged);
   const hexes: SeenBoard['hexes'] = {};
   for (const [h, cell] of Object.entries(state.board.hexes)) {
     if (!fogged.has(h)) {
       hexes[h] = cell;
       continue;
     }
-    const terrain = fog.tiles === true ? 'unknown' : cell.terrain;
+    // The rules hide the same on every tile; the map may hide more on its own.
+    const of = own.has(h) ? map?.fog : undefined;
+    const terrain = fog?.tiles === true || of?.tiles === true ? 'unknown' : cell.terrain;
     // Land that is seen to be desert has no number to hide. Hidden land says "hidden" either way, or it would tell.
-    const hides = fog.numbers === true && terrain !== 'desert';
+    const hides = (fog?.numbers === true || of?.numbers === true) && terrain !== 'desert';
     hexes[h] = hides ? { terrain, token: null, tokenHidden: true } : { terrain, token: cell.token };
   }
   return { hexes, harbours: state.board.harbours };

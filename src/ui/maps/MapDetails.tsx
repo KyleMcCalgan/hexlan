@@ -58,7 +58,8 @@ export function MapDetails({
             {map.fog === undefined ? null : (
               <p>
                 {t(
-                  `maps.fog.${map.fog.tiles !== true ? 'numbers' : map.fog.numbers === true ? 'both' : 'tiles'}`,
+                  `maps.fog${map.fogged === undefined ? '' : 'Some'}.${map.fog.tiles !== true ? 'numbers' : map.fog.numbers === true ? 'both' : 'tiles'}`,
+                  { n: map.fogged?.length ?? 0 },
                 )}
               </p>
             )}

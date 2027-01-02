@@ -38,6 +38,11 @@
   .thumb-land:nth-of-type(5) {
     fill: color-mix(in srgb, var(--color-leaf-300) 78%, var(--color-gold-300));
   }
+  .thumb-fog {
+    fill: var(--color-terrain-fog);
+    stroke: var(--color-leaf-700);
+    stroke-width: 0.8px;
+  }
   .thumb-dock {
     fill: none;
     stroke: var(--color-gold-700);

@@ -130,6 +130,7 @@ export {
   MAP_LIMITS,
   buildingSpots,
   centredShape,
+  fogOfMap,
   fogSchema,
   freePortPlaces,
   gameMapSchema,
@@ -138,7 +139,7 @@ export {
   specificPorts,
   terrainRange,
 } from './board/map';
-export { foggedHexes } from './fog';
+export { foggedHexes, hasFog } from './fog';
 export type { Fog, GameMap, MapIssue, MapShape } from './board/map';
 export type { Topology } from './board/topology';
 export { boardSchema, generateBoard, seenBoardSchema, validateBoard } from './board/generate';

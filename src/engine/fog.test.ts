@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyAction } from './apply';
+import { centredShape, gameMapSchema, type GameMap } from './board/map';
 import { topologyOf } from './board/topology';
 import { applyConfigPatch, defaultGameConfig, matchingPreset, withPreset } from './config';
 import { foggedHexes, seenBoard, startHex } from './fog';
@@ -63,6 +64,77 @@ describe('fog in the rules', () => {
     const own = applyConfigPatch(defaultGameConfig(), BOTH);
     const kept = own.ok ? applyConfigPatch(own.config, { board: { map: plain } }) : own;
     expect(kept.ok && kept.config.board.fog).toEqual({ tiles: true, numbers: true });
+  });
+});
+
+/** The standard shape as a drawn map, with fog on these of its tiles. */
+const partly = (fog: GameMap['fog'], count: number, rules = {}) => {
+  const map = drawnMap('t', 'Partly', SHAPES.standard, 5);
+  const fogged = map.tiles.slice(-count);
+  return { fogged, patch: { board: { map: { ...map, fog, fogged }, ...rules } } };
+};
+
+describe('fog on some tiles of a map (D-131)', () => {
+  it('stays in the map: the switches in the rules are off, and are for the whole board', () => {
+    const { patch, fogged } = partly({ tiles: true }, 4);
+    const r = applyConfigPatch(defaultGameConfig(), patch);
+    if (!r.ok) throw new Error('refused');
+    expect(r.config.board.fog).toBeUndefined();
+    expect(r.config.board.map?.fogged).toEqual(fogged);
+    expect(matchingPreset(r.config)).toBe('standard');
+    expect(withPreset(r.config, 'quick').board.fog).toBeUndefined();
+    // What the host has switched on stays when such a map comes and goes.
+    const own = applyConfigPatch(r.config, NUMBERS);
+    const gone = own.ok ? applyConfigPatch(own.config, { board: { map: null } }) : own;
+    expect(gone.ok && gone.config.board.fog).toEqual({ numbers: true });
+  });
+
+  it('hides those tiles and no others, and everything once the rules say so', () => {
+    const { patch, fogged } = partly({ tiles: true, numbers: true }, 6);
+    const s = newGame(2, patch);
+    const hidden = fogged.filter((h) => h !== startHex(s.board));
+    expect([...foggedHexes(s)].sort()).toEqual([...hidden].sort());
+    for (const [h, cell] of Object.entries(projectFor(s, 's0').board.hexes))
+      expect(cell).toEqual(
+        hidden.includes(h)
+          ? { terrain: 'unknown', token: null, tokenHidden: true }
+          : s.board.hexes[h],
+      );
+    const all = newGame(2, partly({ tiles: true }, 6, { fog: { tiles: true } }).patch);
+    expect(foggedHexes(all)).toHaveLength(Object.keys(all.board.hexes).length - 1);
+  });
+
+  it('adds what the map hides to what the rules hide', () => {
+    const { patch, fogged } = partly({ tiles: true }, 6, { fog: { numbers: true } });
+    const s = newGame(2, patch);
+    const seen = seenBoard(s).hexes;
+    for (const h of foggedHexes(s)) {
+      const own = s.board.hexes[h];
+      if (fogged.includes(h))
+        expect(seen[h]).toEqual({ terrain: 'unknown', token: null, tokenHidden: true });
+      else if (own?.terrain === 'desert') expect(seen[h]).toEqual(own);
+      else expect(seen[h]).toEqual({ terrain: own?.terrain, token: null, tokenHidden: true });
+    }
+  });
+
+  it('refuses fog that is not on land, is there twice or hides nothing', () => {
+    const { patch, fogged } = partly({ tiles: true }, 3);
+    const { map } = patch.board;
+    const ok = (over: object) => gameMapSchema.safeParse({ ...map, ...over }).success;
+    expect(ok({})).toBe(true);
+    expect(ok({ fogged: ['h90,90'] })).toBe(false);
+    expect(ok({ fogged: [fogged[0], fogged[0]] })).toBe(false);
+    expect(ok({ fogged: [] })).toBe(false);
+    expect(ok({ fog: undefined })).toBe(false);
+  });
+
+  it('moves with the land when the map is put in the middle', () => {
+    const shape = { tiles: ['h5,5', 'h6,5', 'h7,5'], ports: [], fogged: ['h7,5'] };
+    expect(centredShape(shape)).toEqual({
+      tiles: ['h-1,0', 'h0,0', 'h1,0'],
+      ports: [],
+      fogged: ['h1,0'],
+    });
   });
 });
 
@@ -201,11 +273,13 @@ describe('nothing about the fog leaves the host', () => {
   it.each([
     ['tiles', TILES, 3],
     ['both', BOTH, 2],
+    ['part of a map', partly({ tiles: true, numbers: true }, 14).patch, 2],
   ] as const)('with %s hidden, whatever happens', (name, patch, n) => {
     let s = newGame(n, { ...patch, victoryTarget: 7 }, `fog-leak-${name}`);
     const rng = new Rng(seedToState(`fog-bot-${name}`));
     const opened = new Set<string>();
-    let fogged = foggedHexes(s).length;
+    const first = foggedHexes(s).length;
+    let fogged = first;
     for (let i = 0; i < 1200 && s.winner === null; i += 1) {
       if (s.turn.phase === 'PRE_ROLL' && i % 5 === 0) s = boost(s, rng);
       const swapped = otherwise(s, rng, name === 'tiles');
@@ -214,8 +288,8 @@ describe('nothing about the fog leaves the host', () => {
         expect(view).toEqual(projectFor(swapped, viewer));
         expect(view.seed).toBe('');
         // As a client puts it together: the old land of the statics never wins.
-        const first = splitView(projectFor(newGame(n, patch, `fog-leak-${name}`), viewer)).statics;
-        const merged = mergeView({ ...first, config: view.config }, splitView(view).dyn);
+        const old = splitView(projectFor(newGame(n, patch, `fog-leak-${name}`), viewer)).statics;
+        const merged = mergeView({ ...old, config: view.config }, splitView(view).dyn);
         expect(hashView(merged)).toBe(hashView(view));
       }
       const move = randomMove(s, rng);
@@ -227,11 +301,12 @@ describe('nothing about the fog leaves the host', () => {
       }
       const left = foggedHexes(r.state).length;
       expect(left).toBeLessThanOrEqual(fogged);
-      if (r.state.winner === null) expect(opened.size).toBe(18 - left);
+      if (r.state.winner === null) expect(opened.size).toBe(first - left);
       fogged = left;
       s = r.state;
     }
-    expect(opened.size).toBeGreaterThan(8);
+    // Some games end early; what counts is that land was found at all.
+    expect(opened.size).toBeGreaterThan(name === 'part of a map' ? 3 : 8);
     expect(gameStateSchema.safeParse(JSON.parse(JSON.stringify(s))).success).toBe(true);
   });
 

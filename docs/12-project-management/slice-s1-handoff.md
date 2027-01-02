@@ -46,6 +46,8 @@ Shapes for the daily island (PF-32, PF-33, D-128, release 0.11.0, 2026-12-31): e
 
 Fog and the robber in the hand (PF-34 to PF-37, D-129, D-130, release 0.12.0, 2027-01-01): hidden tiles and numbers as an option, in the map editor and on some daily islands from 2027-01-05 ([fog](../03-game-engine/fog.md)); the robber is seen while it is being tried and lands with a thud. **Protocol 14: everybody has to update.** Saves and rules did not change. Checked in tests, simulated games and browsers only.
 
+Fog on single tiles of a map (PF-38, D-131, release 0.13.0, 2027-01-02): a tool in the map editor; the switches in the rules are for the whole board. **Protocol 15: everybody has to update.** Saves and rules did not change. Checked in tests and browsers only.
+
 **When work resumes:** start with the owner's playtest notes in [playtest-feedback](playtest-feedback.md); new notes go there too. Record each round as one decision-log row, as D-074 and D-075 do, and update the "As built" part of the feature's doc. After that, still open: recorded device tests, the Android APK (see "Still to do").
 
 **What the owner has asked for so far, and what should stay true:** few taps and no confirmation questions while playing; things happen by themselves where they can; every screen looks like the rest of the game and is easy on a phone, sideways and upright; thorough statistics at the end.

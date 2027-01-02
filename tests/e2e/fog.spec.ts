@@ -29,9 +29,17 @@ async function shot(page: Page, name: string, sizes = [PORTRAIT, LANDSCAPE]): Pr
   }
   if (before !== null) await page.setViewportSize(before);
 }
+/** The middle of a tile on the screen of the map editor. */
+async function tileAt(page: Page, q: number, r: number) {
+  const view = (await page.getByTestId('map-grid').getAttribute('data-view')) ?? '';
+  const [x = 0, y = 0, scale = 1] = view.split(' ').map(Number);
+  return { x: 40 * Math.sqrt(3) * (q + r / 2) * scale + x, y: 60 * r * scale + y };
+}
 const PHONES = [{ width: 360, height: 640 }, SMALL, LANDSCAPE, { width: 1280, height: 800 }];
 
-test('a map is drawn with fog, looked under, stored and picked for a game', async ({ page }) => {
+test('fog is drawn on single tiles, looked under, stored and played; the rules can hide the rest', async ({
+  page,
+}) => {
   test.slow();
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto('./');
@@ -48,15 +56,41 @@ test('a map is drawn with fog, looked under, stored and picked for a game', asyn
   }
   await page.setViewportSize({ width: 360, height: 640 });
   await page.getByRole('button', { name: 'Shapes' }).click();
-  await page.getByRole('button', { name: 'Two islands' }).click();
+  await page.getByRole('button', { name: 'Standard', exact: true }).click();
   await page.getByRole('button', { name: 'Fog', exact: true }).click();
-  const fog = page.getByTestId('fog-dialog');
-  await fog.getByRole('switch', { name: 'Hidden tiles' }).check();
-  await fog.getByRole('switch', { name: 'Hidden numbers' }).check();
-  expect(await axeProblems(page)).toEqual([]);
-  await shot(page, 'editor-fog-dialog', PHONES);
-  await fog.getByRole('button', { name: 'Close', exact: true }).click();
+  const fogged = page.getByTestId('fogged-land');
+  await expect(fogged).toHaveAttribute('data-count', '0');
+  await page.waitForTimeout(300); // the bar below has changed, and the map makes room for it
+  const from = await tileAt(page, -2, 0);
+  const to = await tileAt(page, 2, 0);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 4 });
+  await page.mouse.up();
+  await expect(fogged).toHaveAttribute('data-count', '5');
+  // A tap on fog clears it, and undo brings it back.
+  await page.mouse.click(to.x, to.y);
+  await expect(fogged).toHaveAttribute('data-count', '4');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(fogged).toHaveAttribute('data-count', '5');
+  const hides = page.getByRole('group', { name: 'Hidden:' });
+  await shot(page, 'editor-tiles-only', PHONES.slice(0, 1));
+  await hides.getByRole('button', { name: 'Numbers' }).click();
+  for (const name of ['Tiles', 'Numbers'])
+    await expect(hides.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
+  for (const size of PHONES) {
+    await page.setViewportSize(size);
+    expect(await axeProblems(page)).toEqual([]);
+    expect(await layoutProblems(page)).toEqual([]);
+    const tooLong = await page
+      .locator('.ed-tool')
+      .evaluateAll((all) =>
+        all.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent),
+      );
+    expect(tooLong).toEqual([]);
+  }
   await shot(page, 'editor', PHONES);
+  await page.setViewportSize({ width: 360, height: 640 });
 
   await page.getByRole('button', { name: 'Preview' }).click();
   const preview = page.getByTestId('preview-dialog');
@@ -82,11 +116,17 @@ test('a map is drawn with fog, looked under, stored and picked for a game', asyn
   await page.getByRole('radio', { name: 'My map' }).click();
   await page.getByTestId('map-picker').getByRole('button', { name: 'Misty' }).first().click();
   const dialog = page.getByTestId('rules-dialog');
-  await expect(dialog.getByRole('switch', { name: 'Hidden tiles' })).toBeChecked();
-  await expect(dialog.getByRole('switch', { name: 'Hidden numbers' })).toBeChecked();
+  await expect(dialog.getByTestId('map-fog')).toContainText('5 tiles in fog');
+  const all = dialog.getByRole('switch', { name: 'Hidden tiles' });
+  await expect(all).not.toBeChecked();
+  await expect(dialog.getByRole('switch', { name: 'Hidden numbers' })).not.toBeChecked();
   await shot(page, 'rules', PHONES);
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
-  await expect(page.getByTestId('rules-board')).toContainText('Misty, hidden tiles and numbers');
+  await expect(page.getByTestId('rules-board')).toContainText('Misty, 5 tiles in fog');
+  await page.getByTestId('rules-board').click();
+  await all.check();
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.getByTestId('rules-board')).toContainText('Misty, hidden tiles');
 });
 
 const robberOn = (page: Page) =>

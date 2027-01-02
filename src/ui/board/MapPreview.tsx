@@ -29,10 +29,10 @@ export function MapPreview({
   const [flat, setFlat] = useState(false);
   const [shown, setShown] = useState<object | null>(null);
   const [moved, setMoved] = useState(false);
-  const land = JSON.stringify([shape.tiles, shape.ports, fog]);
+  const land = JSON.stringify([shape, fog]);
   const view = useMemo(() => {
-    const [tiles, ports, hides] = JSON.parse(land) as [string[], string[], Fog | null];
-    return previewView({ tiles, ports }, seed, hides);
+    const [drawn, hides] = JSON.parse(land) as [MapShape, Fog | null];
+    return previewView(drawn, seed, hides);
   }, [land, seed]);
 
   // One scene for as long as the preview is open: phones allow only a few graphics contexts.

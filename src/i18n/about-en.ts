@@ -15,6 +15,12 @@ export const aboutEn = {
     'Phones with an older version cannot join. Update them all before you play together.',
   together: 'Plays together with version {version}, so nobody has to update first.',
 
+  '0.13.0.title': 'Fog where you want it',
+  '0.13.0.draw':
+    'The map editor has a new tool, Fog. Drag over the tiles that should be hidden when a game begins.',
+  '0.13.0.rules': 'The board rules still hide the whole board when you want that, on any map.',
+  '0.13.0.old': 'Maps you drew before keep their fog. Open one in the editor to clear some of it.',
+
   '0.12.0.title': 'Islands in fog',
   '0.12.0.fog':
     'New in the board rules: hide the tiles, the numbers, or both. Build beside a tile to find out what it is.',

@@ -1,4 +1,4 @@
-import type { SeatId, SecretId } from '../../engine';
+import { hasFog, type SeatId, type SecretId } from '../../engine';
 import type { LobbyRejectCode, MessageBody, RejectCode } from '../messages';
 import { REJECT_CODES } from '../messages';
 import {
@@ -52,7 +52,7 @@ export function startGameMessage(plan: StartPlan): MessageBody {
     d: {
       config: plan.config,
       // In fog nobody may work out what has not been found, and the seed would tell.
-      ...(plan.config.board.fog === undefined ? { seed: plan.seed } : {}),
+      ...(hasFog(plan.config.board) ? {} : { seed: plan.seed }),
       seatOrder: plan.seatOrder,
     },
   };

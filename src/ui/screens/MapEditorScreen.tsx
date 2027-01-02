@@ -21,15 +21,16 @@ import {
   type Doc,
 } from '../maps/editor/doc';
 import { NEW_MAP, useDocs } from '../maps/editor/drafts';
-import { FogDialog } from '../maps/editor/FogDialog';
+import { FogKind } from '../maps/editor/FogKind';
 import { Grid, type Strokes, type Tool } from '../maps/editor/Grid';
 import { Icon } from '../maps/editor/Pictures';
 import { PreviewDialog } from '../maps/editor/PreviewDialog';
 import { SaveDialog } from '../maps/editor/SaveDialog';
 import { ShapesDialog } from '../maps/editor/ShapesDialog';
-import { EMPTY, addPorts, sameShape, tightFor, type Stop } from '../maps/editor/shape';
+import { EMPTY, addPorts, sameShape, shapeOf, tightFor, type Stop } from '../maps/editor/shape';
 
-const TOOLS: readonly Tool[] = ['land', 'ports', 'move'];
+const TOOLS: readonly Tool[] = ['land', 'ports', 'fog', 'move'];
+const CLOUDS: Fog = { tiles: true };
 const LIMIT: Record<Stop, number> = {
   full: MAP_LIMITS.maxTiles,
   wide: MAP_LIMITS.maxSpan,
@@ -47,7 +48,7 @@ export function MapEditorScreen() {
   const player = useSessionStore((s) => s.playerName);
   const old = maps.find((m) => m.id === editing)?.map;
   const key = old?.id ?? NEW_MAP;
-  const start: MapShape = old ?? EMPTY;
+  const start = useMemo<MapShape>(() => (old === undefined ? EMPTY : shapeOf(old)), [old]);
 
   const doc = useDocs((s) => s.docs[key]);
   const update = useDocs((s) => s.update);
@@ -55,7 +56,8 @@ export function MapEditorScreen() {
   const shape = doc?.shape ?? start;
   const draftFog = useDocs((s) => s.fogs[key]);
   const setFog = useDocs((s) => s.setFog);
-  const fog: Fog | null = draftFog === undefined ? (old?.fog ?? null) : draftFog;
+  const oldFog = old?.fog ?? CLOUDS;
+  const fog = draftFog ?? oldFog;
   const step = (change: (doc: Doc) => Doc) => {
     setSaid(null);
     update(key, start, change);
@@ -63,11 +65,11 @@ export function MapEditorScreen() {
 
   const [tool, setTool] = useState<Tool>('land');
   const [view, setView] = useState<FlatView | null>(null);
-  const [open, setOpen] = useState<'shapes' | 'fog' | 'preview' | 'save' | null>(null);
+  const [open, setOpen] = useState<'shapes' | 'preview' | 'save' | null>(null);
   /** An answer to a button that could not do anything. */
   const [said, setSaid] = useState<string | null>(null);
   const [returned, setReturned] = useState(
-    () => draftFog !== undefined || !sameShape(shape, start),
+    () => !sameShape(shape, start) || fog.tiles !== oldFog.tiles || fog.numbers !== oldFog.numbers,
   );
   const free = useRef<HTMLDivElement>(null);
 
@@ -105,7 +107,7 @@ export function MapEditorScreen() {
   const strokes: Strokes = {
     begin: (hex) => {
       setReturned(false);
-      step((d) => beginStroke(d, hex));
+      step((d) => beginStroke(d, hex, tool === 'fog' ? 'fog' : 'land'));
     },
     extend: (hexes) => {
       update(key, start, (d) => stroke(d, hexes));
@@ -149,7 +151,7 @@ export function MapEditorScreen() {
         tags,
         author: old?.author ?? player.trim().slice(0, 80),
         ...centredShape(shape),
-        ...(fog === null ? {} : { fog }),
+        ...(shape.fogged === undefined ? {} : { fog }),
         ...(old?.supplies === undefined ? {} : { supplies: old.supplies }),
       },
       old?.id,
@@ -262,16 +264,6 @@ export function MapEditorScreen() {
           </Button>
           <Button
             round
-            aria-pressed={fog !== null}
-            onClick={() => {
-              setOpen('fog');
-            }}
-          >
-            <Icon name="fog" size={26} />
-            {t('editor.fog')}
-          </Button>
-          <Button
-            round
             onClick={() => {
               setView(null);
             }}
@@ -294,19 +286,26 @@ export function MapEditorScreen() {
 
         <div className="ed-foot">
           <div className="bubble ed-bar">
-            <Contents tiles={shape.tiles.length} />
+            {tool === 'fog' ? null : <Contents tiles={shape.tiles.length} />}
             <p role="status" className="ed-message" data-mood={mood} data-testid="editor-message">
               {message}
             </p>
             {returned ? (
               <Button
                 onClick={() => {
-                  setFog(key, old?.fog ?? null);
+                  setFog(key, oldFog);
                   replace(start);
                 }}
               >
                 {t('editor.startOver')}
               </Button>
+            ) : tool === 'fog' ? (
+              <FogKind
+                fog={fog}
+                onChange={(next) => {
+                  setFog(key, next);
+                }}
+              />
             ) : tool === 'ports' && shape.tiles.length > 0 ? (
               <Button
                 onClick={() => {
@@ -330,21 +329,9 @@ export function MapEditorScreen() {
           }}
         />
       ) : null}
-      {open === 'fog' ? (
-        <FogDialog
-          fog={fog}
-          onChange={(next) => {
-            setReturned(false);
-            setFog(key, next);
-          }}
-          onClose={() => {
-            setOpen(null);
-          }}
-        />
-      ) : null}
       {open === 'preview' ? (
         <PreviewDialog
-          fog={fog}
+          fog={shape.fogged === undefined ? null : fog}
           shape={centredShape(shape)}
           onClose={() => {
             setOpen(null);

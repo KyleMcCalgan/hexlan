@@ -18,6 +18,7 @@ export {
   buildReplay,
   createGame,
   eventsOf,
+  fogOfMap,
   freePortPlaces,
   gameReplaySchema,
   hashState,

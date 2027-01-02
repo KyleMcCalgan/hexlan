@@ -1,10 +1,14 @@
-import type { EdgeId, HexId, MapShape } from '@/engine';
-import { MAP_LIMITS, buildingSpots, freePortPlaces, topology } from '@/session';
+import type { EdgeId, GameMap, HexId, MapShape } from '@/engine';
+import { MAP_LIMITS, buildingSpots, fogOfMap, freePortPlaces, topology } from '@/session';
 import { edgeHexIds, parseHex } from '../../game/board-geometry';
 
 // Drawing land and keeping harbours where they fit (D-084). Pure; the screen only passes taps and strokes on.
 
 export const EMPTY: MapShape = { tiles: [], ports: [] };
+
+/** What the editor changes of a map. Fog for the whole of an older map becomes fog on each of its tiles (D-131). */
+export const shapeOf = (map: GameMap): MapShape =>
+  withFog({ tiles: map.tiles, ports: map.ports }, fogOfMap(map));
 
 /** Rows from top to bottom, and columns in half tiles because every row is shifted by half a tile against the next. */
 export interface Room {
@@ -76,6 +80,13 @@ export function withPorts(tiles: readonly HexId[], ports: readonly EdgeId[]): Ma
   for (const port of ports)
     if (coast.has(port) && freePortPlaces(shape).includes(port)) shape.ports.push(port);
   return shape;
+}
+
+/** This shape with fog on these tiles, as far as they are land. */
+export function withFog({ tiles, ports }: MapShape, fogged: Iterable<HexId>): MapShape {
+  const wanted = new Set(fogged);
+  const on = tiles.filter((h) => wanted.has(h));
+  return { tiles, ports, ...(on.length === 0 ? {} : { fogged: on }) };
 }
 
 /** A harbour more or less. The same shape when it cannot stand there. */
@@ -199,7 +210,8 @@ function farthest(shape: MapShape, coast: readonly EdgeId[]): EdgeId | undefined
 
 export const sameShape = (a: MapShape, b: MapShape): boolean =>
   [...a.tiles].sort().join() === [...b.tiles].sort().join() &&
-  [...a.ports].sort().join() === [...b.ports].sort().join();
+  [...a.ports].sort().join() === [...b.ports].sort().join() &&
+  [...(a.fogged ?? [])].sort().join() === [...(b.fogged ?? [])].sort().join();
 
 /** Houses a player should find room for: as many as each has to build in the standard supplies. */
 const HOUSES = 5;

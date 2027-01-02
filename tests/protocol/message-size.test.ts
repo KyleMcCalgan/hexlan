@@ -54,6 +54,9 @@ function bigMapConfig(fog: boolean): GameConfig {
     tags: Array.from({ length: 8 }, (_, i) => `${i}`.repeat(20)),
     ...centredShape({ tiles, ports }),
     supplies: suggestSupplies(60),
+    ...(fog
+      ? { fog: { tiles: true, numbers: true }, fogged: centredShape({ tiles, ports }).tiles }
+      : {}),
   };
   const r = applyConfigPatch(presetConfig('standard', 4), { board: { map, fog: { tiles: fog } } });
   if (!r.ok) throw new Error(JSON.stringify(r.issues));

@@ -334,7 +334,7 @@ export const helpEn = {
   'options.board':
     '**Board:** the random island, the beginner island or a drawn map. Tiles with equal numbers never touch, unless the host changes "{uiNumbers}". With "{uiApart}", two tiles of the same kind also never touch.',
   'options.fog':
-    '**Hidden tiles** and **Hidden numbers:** off at first. A hidden tile opens for everybody once somebody builds a settlement or a road beside it. The Robber may be put on it, but does not open it. Maps can bring this along.',
+    '**Hidden tiles** and **Hidden numbers:** off at first. A hidden tile opens for everybody once somebody builds a settlement or a road beside it. The Robber may be put on it, but does not open it. The switches are for the whole board; a drawn map can also have fog on some of its tiles.',
   'options.order': '**Seat order:** random, or as in the lobby.',
   'options.start':
     '**Starting cards:** from the second settlement, or a fixed hand for everybody (at first 2 brick, 2 lumber, 2 wool and 2 grain).',

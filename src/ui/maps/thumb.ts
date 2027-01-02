@@ -26,6 +26,8 @@ export interface Thumb {
   viewBox: string;
   /** The land as SVG paths, in three shades so that no two neighbours are alike. */
   land: [string, string, string];
+  /** The tiles in fog, over the land. */
+  fog: string;
   harbours: Harbour[];
 }
 
@@ -35,10 +37,13 @@ const at = (p: Point) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
 export function thumbOf(shape: MapShape): Thumb {
   const land: Thumb['land'] = ['', '', ''];
   const shades = [0, 1, 2] as const;
+  let fog = '';
+  const fogged = new Set(shape.fogged);
   const points: Point[] = [];
   for (const id of shape.tiles) {
     const corners = hexPolygonCorners(id, SIZE);
     points.push(...corners);
+    if (fogged.has(id)) fog += `M${toPoints(corners)}z`;
     const { q, r } = parseHex(id) ?? { q: 0, r: 0 };
     land[shades[(((q - r) % 3) + 3) % 3] ?? 0] += `M${toPoints(corners)}z`;
   }
@@ -55,7 +60,7 @@ export function thumbOf(shape: MapShape): Thumb {
     return { at: sign, dock: `M${at(a)}L${at(sign)}L${at(b)}` };
   });
   points.push(...harbours.map((h) => h.at));
-  return { viewBox: frame(points), land, harbours };
+  return { viewBox: frame(points), land, fog, harbours };
 }
 
 function frame(points: readonly Point[]): string {

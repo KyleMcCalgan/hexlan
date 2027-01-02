@@ -49,6 +49,8 @@ export type Fog = z.infer<typeof fogSchema>;
 const shapeFields = {
   tiles: z.array(hexIdSchema).max(MAP_LIMITS.maxTiles),
   ports: z.array(edgeIdSchema).max(MAP_LIMITS.maxPorts),
+  /** The tiles that begin in fog (D-131). Left out when there are none. */
+  fogged: z.array(hexIdSchema).min(1).max(MAP_LIMITS.maxTiles).optional(),
 };
 
 export const gameMapSchema = z
@@ -62,14 +64,30 @@ export const gameMapSchema = z
     ...shapeFields,
     /** Amounts that play well on this map. Picking the map brings them along. */
     supplies: suppliesSchema.optional(),
-    /** A map to explore. Picking the map turns this on in the rules. */
+    /**
+     * What the tiles in `fogged` hide. Without that list, as in maps drawn before D-131, it is for the whole map, and
+     * picking the map turns it on in the rules.
+     */
     fog: fogSchema.optional(),
   })
   .superRefine((m, ctx) => {
     for (const issue of mapIssues(m)) ctx.addIssue({ code: 'custom', message: issue });
+    const fogged = new Set(m.fogged);
+    if (m.fogged !== undefined && m.fog === undefined)
+      ctx.addIssue({ code: 'custom', message: 'FOG_HIDES_NOTHING' });
+    if (fogged.size !== (m.fogged?.length ?? 0) || [...fogged].some((h) => !m.tiles.includes(h)))
+      ctx.addIssue({ code: 'custom', message: 'FOG_NOT_ON_LAND' });
   });
 export type GameMap = z.infer<typeof gameMapSchema>;
-export type MapShape = Pick<GameMap, 'tiles' | 'ports'>;
+export type MapShape = Pick<GameMap, 'tiles' | 'ports' | 'fogged'>;
+
+/** The tiles of a map that begin in fog, also of one from before D-131, whose fog is for all of them. */
+export const fogOfMap = (map: GameMap): readonly HexId[] =>
+  map.fogged ?? (map.fog === undefined ? [] : map.tiles);
+
+/** Fog for the whole board that comes with a map into the rules: only maps from before D-131 have it. */
+export const wholeFog = (map: GameMap | undefined): Fog | undefined =>
+  map?.fogged === undefined ? map?.fog : undefined;
 
 export type MapIssue =
   | 'TOO_FEW_TILES'
@@ -158,12 +176,18 @@ export function centredShape(shape: MapShape): MapShape {
   const r0 = Math.round((rows.min + rows.max) / 2);
   const columns = span(at.map((c) => 2 * c.q + c.r));
   const q0 = Math.round(((columns.min + columns.max) / 2 - r0) / 2);
-  const tiles = at.map((c) => hexId(c.q - q0, c.r - r0));
+  const move = (c: { q: number; r: number }) => hexId(c.q - q0, c.r - r0);
+  const tiles = topology(at.map(move)).hexes;
   const ports = shape.ports.map((e) => {
     const m = EDGE.exec(e);
     return `e${Number(m?.[1] ?? 0) - q0},${Number(m?.[2] ?? 0) - r0}${m?.[3] ?? 'E'}`;
   });
-  return { tiles: topology(tiles).hexes, ports: ports.sort() };
+  const fogged = new Set(shape.fogged?.map((h) => move(coordOf(h))));
+  return {
+    tiles,
+    ports: ports.sort(),
+    ...(fogged.size === 0 ? {} : { fogged: tiles.filter((h) => fogged.has(h)) }),
+  };
 }
 
 /** Terrain in the standard shares: 4 forest, 4 pasture, 4 fields, 3 hills and 3 mountains to one desert. */

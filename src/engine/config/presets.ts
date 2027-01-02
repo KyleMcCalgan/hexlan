@@ -1,3 +1,4 @@
+import { wholeFog } from '../board/map';
 import { applyConfigPatch, type GameConfigPatch } from './patch';
 import { defaultGameConfig, type GameConfig } from './game-config';
 import { maxVictoryTarget } from './supplies';
@@ -72,6 +73,7 @@ function same(a: unknown, b: unknown): boolean {
 function keepMap(from: GameConfig, to: GameConfig): GameConfig {
   const { map } = from.board;
   if (map !== undefined && to.board.layout !== 'random') return to;
+  const fog = wholeFog(map);
   return {
     ...to,
     board:
@@ -80,7 +82,7 @@ function keepMap(from: GameConfig, to: GameConfig): GameConfig {
         : {
             ...to.board,
             layout: 'custom',
-            ...(map.fog === undefined ? {} : { fog: map.fog }),
+            ...(fog === undefined ? {} : { fog }),
             map,
           },
     supplies: from.supplies,

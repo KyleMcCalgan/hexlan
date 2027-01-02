@@ -22,6 +22,7 @@ import {
   paint,
   roomFor,
   sameShape,
+  shapeOf,
   tightFor,
   togglePort,
   withPorts,
@@ -101,6 +102,40 @@ describe('steps', () => {
     const cancelled = cancelStroke(stroke(beginStroke(one, 'h4,0'), ['h5,0']));
     expect(cancelled.shape).toEqual(one.shape);
     expect(cancelled.past).toEqual(one.past);
+  });
+});
+
+describe('fog on single tiles (D-131)', () => {
+  const land = draw(newDoc(EMPTY), ...row(6));
+  const fog = (doc: Doc, ...over: string[]) => {
+    const [first = '', ...rest] = over;
+    return endStroke(stroke(beginStroke(doc, first, 'fog'), rest));
+  };
+  it('is drawn on land only, and cleared by a stroke that begins in fog', () => {
+    const misty = fog(land, 'h1,0', 'h2,0', 'h2,1', 'h3,0');
+    expect(misty.shape).toEqual({ ...land.shape, fogged: ['h1,0', 'h2,0', 'h3,0'] });
+    expect(fog(misty, 'h2,0', 'h3,0', 'h4,0').shape.fogged).toEqual(['h1,0']);
+    expect(fog(misty, 'h1,0', 'h2,0', 'h3,0').shape).toEqual(land.shape);
+    // A stroke may begin out at sea.
+    expect(fog(land, 'h-1,0', 'h0,0').shape.fogged).toEqual(['h0,0']);
+  });
+  it('is one step to undo, and none when it touched no land', () => {
+    const misty = fog(land, 'h1,0', 'h2,0');
+    expect(undo(misty).shape).toEqual(land.shape);
+    expect(redo(undo(misty)).shape).toEqual(misty.shape);
+    expect(fog(land, 'h0,5').past).toEqual(land.past);
+    expect(cancelStroke(beginStroke(misty, 'h4,0', 'fog')).shape).toEqual(misty.shape);
+  });
+  it('goes with its land, and stays when harbours change', () => {
+    const misty = fog(land, 'h1,0', 'h2,0');
+    expect(draw(misty, 'h2,0').shape.fogged).toEqual(['h1,0']);
+    expect(draw(misty, 'h1,0', 'h2,0').shape).not.toHaveProperty('fogged');
+    expect(addPorts(misty.shape).fogged).toEqual(['h1,0', 'h2,0']);
+  });
+  it('is on every tile of a map from before that had it for the whole', () => {
+    const map = { id: 'x'.repeat(22), name: 'Old', author: '', tags: [], ...land.shape };
+    expect(shapeOf({ ...map, fog: { tiles: true } }).fogged).toEqual(land.shape.tiles);
+    expect(shapeOf(map)).toEqual(land.shape);
   });
 });
 

@@ -90,6 +90,7 @@ const times = (list: readonly number[], now: number) =>
   );
 
 function BoardRules({ config, normal, changed, locked, update }: GroupProps) {
+  const some = config.board.map?.fogged?.length ?? 0;
   return (
     <>
       <BoardChoice board={config.board} locked={locked} update={update} />
@@ -109,6 +110,11 @@ function BoardRules({ config, normal, changed, locked, update }: GroupProps) {
           }}
         />
       </Rule>
+      {some === 0 ? null : (
+        <p className="text-sm font-bold" data-testid="map-fog">
+          {t(some === 1 ? 'rules.fogMap.one' : 'rules.fogMap', { n: some })}
+        </p>
+      )}
       <Rule id="fogTiles" changed={changed} normally={onOff(normal.board.fog?.tiles === true)}>
         <Toggle
           label={t('rules.fogTiles')}

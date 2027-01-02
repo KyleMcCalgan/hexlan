@@ -22,7 +22,13 @@ export function groupNow(group: Group, config: GameConfig, alone = false): strin
       const name =
         map?.name ?? t(layout === 'beginner' ? 'rules.now.beginner' : 'rules.now.random');
       const hides = fog?.tiles === true ? (fog.numbers === true ? 'fogBoth' : 'fog') : 'fogNumbers';
-      const board = fog === undefined ? name : t(`rules.now.${hides}`, { board: name });
+      const some = map?.fogged?.length ?? 0;
+      const board =
+        fog !== undefined
+          ? t(`rules.now.${hides}`, { board: name })
+          : some > 0
+            ? t(some === 1 ? 'rules.now.fogOne' : 'rules.now.fogSome', { board: name, n: some })
+            : name;
       return balance === 'standard' ? t('rules.now.equalTouch', { board }) : board;
     }
     case 'start':

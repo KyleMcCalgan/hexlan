@@ -1,4 +1,5 @@
 import type { GameMap, GameRecord } from '@/engine';
+import { fogOfMap } from '@/session';
 
 /** What the list needs to know of a map on this device; `useMapStore` has more. */
 export interface KeptMap {
@@ -108,9 +109,13 @@ export function copyName(name: string, taken: readonly string[], maxLength: numb
 /** True when a map with this very shape and fog is in the collection, whatever it is called there. */
 export function isKept(maps: readonly KeptMap[], map: GameMap): boolean {
   const shape = (m: GameMap) =>
-    [[...m.tiles].sort(), [...m.ports].sort(), m.fog?.tiles === true, m.fog?.numbers === true].join(
-      ' ',
-    );
+    [
+      [...m.tiles].sort(),
+      [...m.ports].sort(),
+      [...fogOfMap(m)].sort(),
+      m.fog?.tiles === true,
+      m.fog?.numbers === true,
+    ].join(' ');
   const wanted = shape(map);
   return maps.some((m) => shape(m.map) === wanted);
 }

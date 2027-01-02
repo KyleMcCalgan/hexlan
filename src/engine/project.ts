@@ -1,4 +1,4 @@
-import { seenBoard } from './fog';
+import { hasFog, seenBoard } from './fog';
 import { hashValue } from './hash';
 import type { DevCardType, SeatId } from './ids';
 import type { GameEvent, GameView, PublicSeat } from './schemas';
@@ -38,7 +38,7 @@ export function projectFor(state: GameState, viewer: SeatId | 'public'): GameVie
     stateVersion: state.stateVersion,
     forSeat: viewer,
     config: state.config,
-    seed: state.config.board.fog === undefined ? state.seed : '',
+    seed: hasFog(state.config.board) ? '' : state.seed,
     board: seenBoard(state),
     robberHex: state.robberHex,
     seatOrder: [...state.seatOrder],

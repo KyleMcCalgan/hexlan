@@ -10,7 +10,7 @@ The application-level protocol that runs over the data channel after pairing. `s
 
 | Constant | Value |
 |---|---|
-| `PROTOCOL_VERSION` | 14 (2: D-073, 3: D-074, 4: D-077, 5: D-080 and D-081, 6: D-084, 7: D-090, 8: D-096, 9: D-110, 10: D-111, 11: D-116, 12: D-117, 13: D-120, 14: D-129 and D-130) |
+| `PROTOCOL_VERSION` | 15 (2: D-073, 3: D-074, 4: D-077, 5: D-080 and D-081, 6: D-084, 7: D-090, 8: D-096, 9: D-110, 10: D-111, 11: D-116, 12: D-117, 13: D-120, 14: D-129 and D-130, 15: D-131) |
 | Max message size | 16 KiB (UTF-8 bytes of the JSON text) |
 | Heartbeat | host and client send `PING` every 3 s |
 | Presence | `online` (< 6 s since last message), `unstable` (6 to 15 s), `offline` (> 15 s) |
@@ -158,6 +158,8 @@ The game payloads are the engine's Zod schemas now ([D-056](../12-project-manage
 `PROTOCOL_VERSION` became 13 with the same terrain apart (D-120): the board in `GameConfig` can have the new optional field `terrainApart`, on by default, and an app of version 12 would drop such a lobby as invalid. **Migration:** none; all players need the same version. A missing field means off, so `RULES_VERSION`, the save format and the QR format did not change, and unfinished games and replays from before still open. Tested in memory and in browsers only.
 
 `PROTOCOL_VERSION` became 14 with fog and the robber in the hand (D-129, D-130): the board in `GameConfig` and a map can have the new optional field `fog`, a tile in a view can be `unknown`, `START_GAME.seed` became optional, an update can carry the board, and `TILES_FOUND`, `ROBBER_HOVER` and `ROBBER_HOVER_NEWS` are new. **Migration:** none; all players need the same version. A missing `fog` means off, so `RULES_VERSION`, the save format and the QR format did not change. Tested in memory and between two Chromium windows only.
+
+`PROTOCOL_VERSION` became 15 with fog on single tiles (D-131): a map in `GameConfig` can have the new optional field `fogged`, which an older app refuses. **Migration:** none; all players need the same version. Stored maps, saved games and replays stay valid as they are.
 
 It became 3 with D-074: points to win may now be 3 to 20 instead of 8 to 15. An older app would drop such a lobby as invalid and show nothing, so it is refused at the start instead.
 

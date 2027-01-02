@@ -5,9 +5,9 @@ import type { Fog, MapShape } from '@/engine';
 /** Drawings that are not stored yet, by the id of their map, so that leaving the editor loses nothing. */
 interface DocsState {
   docs: Readonly<Record<string, Doc>>;
-  /** Fog that has been changed (D-129); null for none. Without an entry it is as the map has it. */
-  fogs: Readonly<Record<string, Fog | null>>;
-  setFog: (key: string, fog: Fog | null) => void;
+  /** What the fog hides, when that has been changed (D-129). Without an entry it is as the map has it. */
+  fogs: Readonly<Record<string, Fog>>;
+  setFog: (key: string, fog: Fog) => void;
   update: (key: string, start: MapShape, step: (doc: Doc) => Doc) => void;
   drop: (key: string) => void;
 }

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { GameMap, SecretId } from '../engine';
 import type { AppStorage, StoredMap } from '../persistence';
+import { fogOfMap } from '../session';
 
 /** What the editor hands over: everything of a map but its id, which stays when a map is changed. */
 export type MapDraft = Omit<GameMap, 'id'>;
@@ -28,6 +29,7 @@ interface MapState {
 const sameMap = (a: GameMap, b: GameMap): boolean =>
   a.tiles.join() === b.tiles.join() &&
   a.ports.join() === b.ports.join() &&
+  fogOfMap(a).join() === fogOfMap(b).join() &&
   a.fog?.tiles === b.fog?.tiles &&
   a.fog?.numbers === b.fog?.numbers;
 

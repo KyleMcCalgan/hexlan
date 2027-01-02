@@ -1,6 +1,9 @@
 import type { EdgeId, HexId, MapShape } from '@/engine';
 import { MAP_LIMITS } from '@/session';
-import { paint, sameShape, togglePort, withPorts, type Stop } from './shape';
+import { paint, sameShape, togglePort, withFog, withPorts, type Stop } from './shape';
+
+/** What a finger draws with: land on the water, or fog on the land. */
+export type Paint = 'land' | 'fog';
 
 /** A drawing with all its steps. Pure: every function gives a new one. */
 export interface Doc {
@@ -8,7 +11,7 @@ export interface Doc {
   past: readonly MapShape[];
   future: readonly MapShape[];
   /** The stroke under the finger; it becomes one step when the finger is lifted. */
-  stroke: { land: boolean; from: MapShape } | null;
+  stroke: { paints: Paint; add: boolean; from: MapShape } | null;
   stopped: Stop | null;
 }
 
@@ -42,18 +45,25 @@ export function redo(doc: Doc): Doc {
   return { shape, past: [...doc.past, doc.shape], future, stroke: null, stopped: null };
 }
 
-/** The first hex decides: from land the stroke takes away, from water it adds. */
-export function beginStroke(doc: Doc, hex: HexId): Doc {
-  const land = !doc.shape.tiles.includes(hex);
-  return stroke({ ...doc, stroke: { land, from: doc.shape }, stopped: null }, [hex]);
+/** The first hex decides: from land (or fog) the stroke takes it away, from elsewhere it adds. */
+export function beginStroke(doc: Doc, hex: HexId, paints: Paint = 'land'): Doc {
+  const there = paints === 'land' ? doc.shape.tiles : (doc.shape.fogged ?? []);
+  const add = !there.includes(hex);
+  return stroke({ ...doc, stroke: { paints, add, from: doc.shape }, stopped: null }, [hex]);
 }
 
 export function stroke(doc: Doc, hexes: readonly HexId[]): Doc {
   if (doc.stroke === null) return doc;
-  const { land, from } = doc.stroke;
-  const { tiles, stopped } = paint(doc.shape.tiles, hexes, land);
-  // Always from the harbours of the start, so nothing depends on the way the finger took.
-  return { ...doc, shape: withPorts(tiles, from.ports), stopped: stopped ?? doc.stopped };
+  const { paints, add, from } = doc.stroke;
+  if (paints === 'fog') {
+    const now = doc.shape.fogged ?? [];
+    const fogged = add ? [...now, ...hexes] : now.filter((h) => !hexes.includes(h));
+    return { ...doc, shape: withFog(doc.shape, fogged) };
+  }
+  const { tiles, stopped } = paint(doc.shape.tiles, hexes, add);
+  // Always from the harbours and the fog of the start, so nothing depends on the way the finger took.
+  const shape = withFog(withPorts(tiles, from.ports), from.fogged ?? []);
+  return { ...doc, shape, stopped: stopped ?? doc.stopped };
 }
 
 export function endStroke(doc: Doc): Doc {

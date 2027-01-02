@@ -1,4 +1,4 @@
-import { gameMapSchema, type Fog } from '../board/map';
+import { gameMapSchema, wholeFog, type Fog } from '../board/map';
 import { RESOURCES, type Resource } from '../ids';
 import {
   DEFAULT_FIXED_HAND,
@@ -82,9 +82,10 @@ export function applyConfigPatch(base: GameConfig, patch: unknown): ConfigResult
   // Picking a layout puts a drawn map away. A map brings its own supplies, and another one the standard amounts.
   const newLand = p.board?.map !== undefined || p.board?.layout !== undefined;
   const map = newLand ? (p.board?.map ?? undefined) : base.board.map;
-  // A map for exploring brings its fog, and takes it along when it is put away. Fog the host has chosen stays.
-  const chosenFog = newLand && base.board.map?.fog !== undefined ? undefined : base.board.fog;
-  const fog = fogWith((newLand ? map?.fog : undefined) ?? chosenFog, p.board?.fog);
+  // Fog here is for the whole board; fog on some tiles stays in the map (D-131). A map from before that brings its fog,
+  // and takes it along when it is put away. Fog the host has chosen stays.
+  const chosenFog = newLand && wholeFog(base.board.map) !== undefined ? undefined : base.board.fog;
+  const fog = fogWith((newLand ? wholeFog(map) : undefined) ?? chosenFog, p.board?.fog);
   next.board = {
     layout:
       map !== undefined ? 'custom' : (p.board?.layout ?? (newLand ? 'random' : base.board.layout)),
