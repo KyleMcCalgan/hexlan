@@ -14,8 +14,8 @@ export interface OwnerLook {
   mark: 1 | 2 | null;
 }
 
-/** Ash, driftwood, slate, charred wood and lichen: enough to leave two that the players are not near to. */
-const MUTED = ['#c4c0b6', '#8a6e56', '#66727f', '#2f2a2c', '#9aa78c'] as const;
+/** Ash, driftwood, slate, dark bark and lichen: enough to leave two that the players are not near to. */
+const MUTED = ['#c4c0b6', '#8a6e56', '#66727f', '#4f3f38', '#9aa78c'] as const;
 
 const SEATS: readonly SeatId[] = ['s0', 's1', 's2', 's3'];
 const SHAPE = { c1: 1, c2: 2, c3: 3, c4: 4 } as const;
