@@ -16,7 +16,7 @@ Where the work on Seas and Castles stands, so that a fresh session can go on wit
 | `worktree-agent-a0688c9920cf52262` | `agent-a0688c9920cf52262` | Board and art: sea, islands, gold, ships, pirate, neutral colours, 3D and flat | Finished and committed (`5cf4063`), report below; based on an older `main` (`09e8e8e`); not reviewed or merged |
 | `worktree-agent-aee318ddbddfc4563` | `agent-aee318ddbddfc4563` | Screens: choosing Seas, playing it, gold, neutral pieces, tokens | Everything committed (`d0d3b62`); `tests/e2e/seas.spec.ts` is unfinished and has not passed yet; not reviewed or merged |
 | `seas-scenarios` | `lead-scenarios` | Step 7.3: rules of scenarios 2, 3, 4, 5 and 9, protocol 17; and the design of Castles (`docs/03-game-engine/castles-rules.md`, only there so far) | Rules built and tested by random games; no screens yet |
-| `worktree-agent-a3a520c5c84fdea0f` | `agent-a3a520c5c84fdea0f` | Independent tests: the rules for two, and the scenarios of step 7.3 | Rules for two: committed (`771966a`). Scenarios: in progress |
+| `worktree-agent-a3a520c5c84fdea0f` | `agent-a3a520c5c84fdea0f` | Independent tests: the rules for two, and the scenarios of step 7.3 | Finished and committed (`771966a` rules for two, `8421973` scenarios `home`, `wilds`, `dunes`, `mist`). `tribe` has no test file yet. Findings below; not merged |
 | `worktree-agent-adc260c45bc1e33e8` | `agent-adc260c45bc1e33e8` | Simple opponent | Merged into `main`; the worktree can go |
 
 ## Next: finish and release step 7.2
@@ -42,9 +42,18 @@ Where the work on Seas and Castles stands, so that a fresh session can go on wit
 
 ## After that
 
-- **7.3:** merge `main` into `seas-scenarios`; act on the findings of the tests; finish the independent tests; screens for what is new (hidden tiles with sea below, prizes at the shore, `PLACE_PORT`, several scenarios as cards); the opponent should value finding tiles and prizes (today it only answers correctly); release.
+- **7.3:** merge `main` and the test branch into `seas-scenarios`; fix the two findings below; write the independent tests of `tribe` (helpers are in `src/engine/testing/seas-published.ts` on the test branch); screens for what is new (hidden tiles with sea below, prizes at the shore, `PLACE_PORT`, several scenarios as cards); the opponent should value finding tiles and prizes (today it only answers correctly); release.
 - **7.4 Castles:** nothing is coded. The design is decided in `castles-rules.md`, with names, costs, cards and fields. An Opus agent builds the engine from it, somebody else tests it.
 - **7.5, 7.6:** see the phase file. The research on scenarios 6, 7 and 8 is in `references/expansions/research-handbook.md`. Corrected from the current rulebook: the five cards for each level in scenario 8 are, in the order of that rulebook's wonders, 1 brick 1 grain 3 ore (needs a city and 6 points); 3 grain 2 ore (a city at a harbour and a route of 5); 3 lumber 1 wool 1 grain (at its marker); 1 brick 1 lumber 3 wool (two cities); 3 brick 1 lumber 1 grain (at its marker). Check once more which belongs to which before building. Scenario 7 has no largest army, so the official rules for two do not cover it.
+
+## Findings of the independent tests
+
+The rules for two and the other scenarios tested match the published text. Two faults are open on `seas-scenarios`, each with a test marked `it.fails` that becomes an ordinary `it` once it is fixed:
+
+1. **`mist` tells which hidden tiles are sea.** `seenBoard` in `src/engine/fog.ts` adds the hidden sea after all other tiles, so the order of the keys gives it away. Fix: build `hexes` with its keys in sorted order.
+2. **`mist` for two: a road that finds gold places no neutral road.** The question for the gold comes first, and `oweNeutral` in `src/engine/duel/actions.ts` does nothing unless the phase is `MAIN`. Fix: let it go on in `DECIDE` too; `interrupt` handles that.
+
+Neither the published text nor our docs decide these; what the code does now is the working default, still to be written into [expansion-rulings](../03-game-engine/expansion-rulings.md): a trade for tokens is refused when the other player has no cards; with one card to take, one is taken and one given back; tokens may also be spent between the two rolls.
 
 ## Worth knowing
 
