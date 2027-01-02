@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { PresetId, SecretId } from '../engine';
+import type { PresetId, ScenarioId, SecretId } from '../engine';
 import type { AppStorage, RejoinEntry } from '../persistence';
 import type { ShownBadge } from '../protocol';
 import {
@@ -9,6 +9,7 @@ import {
   inspectPairingText,
   matchingPreset,
   paintOf,
+  seasConfig,
   type BotLevel,
   type Daily,
   type SessionDeps,
@@ -49,14 +50,19 @@ interface SessionState {
   createHost: (name: string) => { ok: true } | { ok: false; error: SessionError };
   /**
    * Starts a game against the computer (ADR-012), or with `lobby` only opens its lobby, for the rules and the map.
-   * `daily` makes it a try at that day's island. While one is being opened, another call gets that one. Nothing is
+   * `scenario` plays the Seas rules; `daily` makes it a try at that day's island. While one is being opened, another call gets that one. Nothing is
    * opened when `wanted` says no by then.
    */
   playComputer: (
     level: BotLevel,
     name: string,
     botName: string,
-    options?: { lobby?: boolean; wanted?: () => boolean; daily?: Daily },
+    options?: {
+      lobby?: boolean;
+      wanted?: () => boolean;
+      daily?: Daily;
+      scenario?: ScenarioId | null;
+    },
   ) => Promise<Done>;
   /**
    * After a game against the computer: a new one with the same opponent, rules, map and seats, or the next try at the
@@ -91,6 +97,14 @@ function ownProfile(): { playerId?: SecretId; paint?: string; badges?: ShownBadg
     ...(shown.length === 0 ? {} : { badges: [...shown] }),
   };
 }
+
+/** A scenario of the Seas rules, as a game against the computer offers it. */
+const seasRules = (scenario: ScenarioId | null | undefined) =>
+  scenario == null
+    ? {}
+    : {
+        config: { ...seasConfig(scenario, 2), tradeMode: 'bankOnly' as const, turnTimer: false },
+      };
 
 const dailyRules = (daily: Daily | undefined) =>
   daily === undefined ? {} : { config: daily.config, seed: daily.seed };
@@ -172,6 +186,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
         ...ownProfile(),
         level,
         botName,
+        ...seasRules(options.scenario),
         ...dailyRules(options.daily),
         pace: useProfileStore.getState().pace ?? 'normal',
         saves: () => get().storage?.saves ?? null,

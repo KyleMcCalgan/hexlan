@@ -28,6 +28,7 @@ import { useRememberPaint } from '../lobby/use-remember-paint';
 import { LobbyMap } from '../maps/LobbyMap';
 import { OpponentDialog } from '../opponent/on-demand';
 import { Portrait } from '../opponent/Portrait';
+import { LobbyGame } from '../seas/on-demand';
 import { PairingSheet } from './PairingSheet';
 
 export function LobbyScreen() {
@@ -170,7 +171,11 @@ function LobbyView({ session }: { session: ActiveSession }) {
   const blocked = blocker === undefined ? undefined : blockerText(lobby, blocker);
   const started = status === 'playing' || status === 'starting';
   const canEdit = (seat: LobbySeat) =>
-    !started && isTaken(seat) && (isHost || seat.seat === mySeat);
+    !started &&
+    isTaken(seat) &&
+    (isHost || seat.seat === mySeat) &&
+    // With Seas there is one opponent for now.
+    !(seat.seat === computer?.seat && lobby.config.seas !== undefined);
   const edited = lobby.seats.find((s) => s.seat === editing && canEdit(s));
   // The first free seat is where the next player goes, so that row is the "Add a player" button.
   // Online they come by themselves, with the code of the room.
@@ -277,18 +282,29 @@ function LobbyView({ session }: { session: ActiveSession }) {
 
       {!started ? (
         <>
-          <LobbyMap
-            board={lobby.config.board}
-            onChange={
-              session.role === 'host'
-                ? (board) => {
-                    void session.updateConfig({ board }).then((r) => {
-                      setMessage(r.ok ? null : t('maps.playFailed', { reason: refusal(r.error) }));
-                    });
-                  }
-                : null
-            }
+          <LobbyGame
+            lobby={lobby}
+            host={session.role === 'host' ? session : null}
+            onResult={(e) => {
+              setMessage(e === null ? null : t('rules.rejected', { reason: refusal(e) }));
+            }}
           />
+          {lobby.config.seas !== undefined ? null : (
+            <LobbyMap
+              board={lobby.config.board}
+              onChange={
+                session.role === 'host'
+                  ? (board) => {
+                      void session.updateConfig({ board }).then((r) => {
+                        setMessage(
+                          r.ok ? null : t('maps.playFailed', { reason: refusal(r.error) }),
+                        );
+                      });
+                    }
+                  : null
+              }
+            />
+          )}
           <button
             type="button"
             className="card-row seat"

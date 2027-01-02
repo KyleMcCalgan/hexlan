@@ -1,0 +1,106 @@
+/* Seas: choosing it, and what its rules add to the game screen. Loaded together with them. */
+@layer components {
+  .game-choice {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .game-card {
+    flex-direction: row;
+    gap: 8px;
+    min-height: 62px;
+    padding: 6px 8px;
+    text-align: left;
+  }
+  .game-card > .thumb {
+    width: 64px;
+  }
+  .game-card .opponent-name {
+    font-size: var(--text-lg);
+    line-height: 1.15;
+  }
+  .game-about {
+    display: none;
+    font-size: var(--text-sm);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  @media (min-width: 560px) {
+    .game-about {
+      display: block;
+    }
+  }
+  .thumb-away {
+    fill: var(--color-gold-500);
+    stroke: var(--color-gold-700);
+    stroke-width: 1px;
+  }
+  .scenario {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    text-align: left;
+  }
+  .scenario[aria-current] {
+    border-color: var(--color-gold-700);
+    background: linear-gradient(var(--color-cream-50), var(--color-gold-300));
+  }
+  .scenario-map {
+    width: 128px;
+    flex: none;
+  }
+  .scenario-text {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .scenario-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 8px;
+  }
+  .seas-opponent {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+  }
+  .seas-step .scenario-players {
+    display: none;
+  }
+  .seas-step {
+    display: grid;
+    gap: 8px;
+  }
+  @media (orientation: landscape) and (max-height: 540px) {
+    .seas-step {
+      grid-template-columns: minmax(0, 1fr) 128px;
+    }
+    .seas-step .seas-opponent {
+      flex-direction: column;
+      justify-content: center;
+      gap: 0;
+      padding: 4px 6px;
+      text-align: center;
+    }
+    .seas-step .seas-opponent .text-sm {
+      font-size: var(--text-xs);
+    }
+    .seas-step .scenario-map {
+      width: 104px;
+    }
+  }
+  @media (max-width: 380px) {
+    .game-card > .thumb {
+      width: 52px;
+    }
+    .scenario-map {
+      width: 104px;
+    }
+  }
+}

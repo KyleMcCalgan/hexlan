@@ -19,6 +19,7 @@ import {
 import { GroupDialog } from '../rules/GroupDialog';
 import { GROUP_ART, groupNow } from '../rules/now';
 import { StyleDialog } from '../rules/StyleDialog';
+import { s } from '../seas/text';
 
 /**
  * The rules on one screen (D-086): the game style, players and points, and a tile for every group that says what it is
@@ -69,9 +70,18 @@ export function RulesScreen() {
   const setPlayers = async (n: 2 | 3 | 4) => {
     if (host !== null && report(await host.setPlayerCount(n))) setStyle(styleForPlayers(style, n));
   };
+  /** With Seas the scenario stands in for the game style; the lobby is where it is chosen. */
+  const scenario = config.seas?.scenario;
   const applyStyle = async (id: typeof style) => {
-    if (host !== null && report(await host.applyPreset(id))) setStyle(id);
+    if (host !== null && scenario !== undefined) report(await host.applyScenario(scenario));
+    else if (host !== null && report(await host.applyPreset(id))) setStyle(id);
   };
+  // A scenario has its own map and pieces.
+  const groups = GROUPS.filter(
+    (group) =>
+      (!alone || group !== 'time') &&
+      (scenario === undefined || (group !== 'board' && group !== 'supplies')),
+  );
   const close = () => {
     setOpen(null);
     setError(null);
@@ -84,9 +94,11 @@ export function RulesScreen() {
     );
   const styleText = (
     <span className="min-w-0 grow">
-      <span className="block text-sm text-ink-700">{t('rules.style')}</span>
+      <span className="block text-sm text-ink-700">
+        {scenario === undefined ? t('rules.style') : s('seas')}
+      </span>
       <span className="flex flex-wrap items-center gap-x-2 text-lg font-extrabold">
-        {t(`rules.preset.${style}`)}
+        {scenario === undefined ? t(`rules.preset.${style}`) : s(scenario)}
         {changed.length === 0 ? null : (
           <span className="rules-changed" data-testid="rules-changed">
             {t('rules.changed', { n: changed.length })}
@@ -106,7 +118,7 @@ export function RulesScreen() {
         ) : null}
         {open === null && notice !== null ? <div className="rules-wide">{notice}</div> : null}
         <div className="rules-main">
-          {locked ? (
+          {locked || scenario !== undefined ? (
             <div className="card-row rules-style">{styleText}</div>
           ) : (
             <button
@@ -167,7 +179,7 @@ export function RulesScreen() {
           </div>
         </div>
         <div className="rules-groups">
-          {GROUPS.filter((group) => !alone || group !== 'time').map((group) => {
+          {groups.map((group) => {
             const n = inGroup(changed, group).length;
             return (
               <button
