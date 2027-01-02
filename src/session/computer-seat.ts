@@ -42,6 +42,9 @@ function waitFor(event: GameEvent, person: SeatId): keyof typeof WAITS | null {
     case 'DICE_ROLLED':
       return event.total === 7 ? 'seven' : 'roll';
     case 'ROBBER_MOVED':
+    case 'PIRATE_MOVED':
+    case 'ROBBER_SENT_HOME':
+    case 'GOLD_CHOSEN':
     case 'STOLEN':
     case 'DEV_CARD_PLAYED':
     case 'AWARD_CHANGED':
@@ -49,6 +52,8 @@ function waitFor(event: GameEvent, person: SeatId): keyof typeof WAITS | null {
     case 'TILES_FOUND':
       return 'found';
     case 'BUILT':
+    case 'SHIP_MOVED':
+    case 'NEUTRAL_PLACED':
     case 'DEV_CARD_BOUGHT':
     case 'BANK_TRADED':
       return 'build';

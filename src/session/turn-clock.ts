@@ -145,7 +145,11 @@ export function forcedAction(
     const vertex = pick(legal.settlementVertices);
     return by(vertex === undefined ? null : { type: 'SETUP_PLACE_SETTLEMENT', vertex });
   }
+  // A ship only where there is no place for a road, or the opening would send players out to sea by chance.
   const edge = pick(legal.roadEdges);
-  if (edge === undefined) return null;
-  return by({ type: phase === 'SETUP' ? 'SETUP_PLACE_ROAD' : 'BUILD_ROAD', edge });
+  if (edge !== undefined)
+    return by({ type: phase === 'SETUP' ? 'SETUP_PLACE_ROAD' : 'BUILD_ROAD', edge });
+  const ship = pick(legal.shipEdges);
+  if (ship === undefined) return null;
+  return by({ type: phase === 'SETUP' ? 'SETUP_PLACE_SHIP' : 'BUILD_SHIP', edge: ship });
 }
