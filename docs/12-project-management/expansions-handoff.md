@@ -14,14 +14,16 @@ Where the work on Seas and Castles stands, so that a fresh session can go on wit
 |---|---|---|---|
 | `main` | none (the project folder) | Engine of Seas with scenario 1, published rules for two, results kept apart, simple opponent, protocol 16 | Committed, not pushed |
 | `worktree-agent-a0688c9920cf52262` | `agent-a0688c9920cf52262` | Board and art: sea, islands, gold, ships, pirate, neutral colours, 3D and flat | Finished and committed (`5cf4063`), report below; based on an older `main` (`09e8e8e`); not reviewed or merged |
-| `worktree-agent-aee318ddbddfc4563` | `agent-aee318ddbddfc4563` | Screens: choosing Seas, playing it, gold, neutral pieces, tokens | Everything committed (`d0d3b62`); `tests/e2e/seas.spec.ts` is unfinished and has not passed yet; not reviewed or merged |
+| `worktree-agent-aee318ddbddfc4563` | `agent-aee318ddbddfc4563` | Screens: choosing Seas, playing it, gold, neutral pieces, tokens | Finished and committed (`82ebfca`), report below; not reviewed or merged |
 | `seas-scenarios` | `lead-scenarios` | Step 7.3: rules of scenarios 2, 3, 4, 5 and 9, protocol 17; and the design of Castles (`docs/03-game-engine/castles-rules.md`, only there so far) | Rules built and tested by random games; no screens yet |
 | `worktree-agent-a3a520c5c84fdea0f` | `agent-a3a520c5c84fdea0f` | Independent tests: the rules for two, and the scenarios of step 7.3 | Finished and committed (`771966a` rules for two, `8421973` scenarios `home`, `wilds`, `dunes`, `mist`). `tribe` has no test file yet. Findings below; not merged |
 | `worktree-agent-adc260c45bc1e33e8` | `agent-adc260c45bc1e33e8` | Simple opponent | Merged into `main`; the worktree can go |
 
+No agent is running any more. The branch `trial-seas` is a throwaway merge of the two Seas branches, made to look at pictures: do not merge it, it can be deleted.
+
 ## Next: finish and release step 7.2
 
-1. Merge the board branch into `main`, then the screens branch. Against `main` there are conflicts in `MapPreview.tsx`, `Board.tsx` and `show.ts`: take the board branch's side, then type-check (the merged result was never compiled). Where the screens branch changed the same board files, the board branch is right too: the screens have a stand-in for it.
+1. Merge the board branch into `main`, then the screens branch. Against `main` there are conflicts in `MapPreview.tsx`, `Board.tsx` and `show.ts`: take the board branch's side, then type-check (the merged result was never compiled). The screens branch conflicts with the board branch in nine files (`MapPreview`, `Board`, `Board3D`, `FlatBoard`, `FlatSurface`, `board-data`, `flat-frame`, `show`, `targets`): take the board branch's side in all nine, as the screens have a stand-in for them. That merge did compile in the trial.
 2. Take the commit `771966a` (published rules for two, tests only) from the test branch into `main`: `git cherry-pick 771966a`.
 3. **Make the first download smaller.** First-load JS was 274.7 KB gzip on 2027-01-02 before the screens were in; the budget is 250, and the live 0.13.0 has about 264 already, which nobody had noticed. Plan: fetch the game screen (`src/ui/game`, the upright layout, `GameScreen`, about 45 KB) on demand and ahead of time in the lobby, as `src/ui/screens/on-demand.tsx` does for others. Measure with `references/expansions/tools/size.mjs`. Write the result into [performance-budgets](../09-testing-and-quality/performance-budgets.md) and tell the owner.
 4. Rulebook pages for Seas and the rules for two. Text of our own, never copied.
@@ -39,6 +41,15 @@ Where the work on Seas and Castles stands, so that a fresh session can go on wit
 - **Size:** adds 3.9 KB to the first load and 15 KB to the 3D chunk.
 - **Lint** reported errors outside its files (`src/engine/seas/ships.ts`) and Prettier one in `maps/editor/Contents.tsx`, both on its older base: check again after the merge.
 - Pictures: `previews/2027-01-02-seas-board/`.
+
+## The screens branch in detail
+
+- **Built:** choosing Seas in the Play window, the lobby and the options; building and moving ships; robber and pirate; gold; neutral pieces; tokens; the second roll; points for islands; log, sounds, first-time tips.
+- **Checked by its author:** typecheck, 78 unit tests, and the 12 flows of `tests/e2e/seas.spec.ts` in Chromium on the trial merge.
+- **Not checked:** the full unit tests, the other e2e flows (the main game too), `build:web` and its size, Seas on the 3D board, the summary and winner screens, replays, a game with several phones.
+- **Missing:** `passOnHover` in the host session passes on tiles for the robber only, so other phones do not see the pirate being tried (`heldPirate` is ready for it). The docs in `05-interface-and-design` and `06-application-features`.
+- **Small flaws:** the badge of a neutral colour is plain slate and could use `ownerLook`; at 360 px the name "Simple" is tight against the numbers; the windows for costs and points scroll at 640 x 360.
+- Pictures: `previews/2027-01-02-seas-screens/`.
 
 ## After that
 
