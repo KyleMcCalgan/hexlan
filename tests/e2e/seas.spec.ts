@@ -163,6 +163,8 @@ for (const [way, size] of BOTH) {
     await expect(page.getByRole('button', { name: 'Send the pirate off the map' })).toBeVisible();
     await page.getByRole('button', { name: 'Not here' }).click();
     await tap(page, 'Move the pirate to');
+    // Upright, a tap right after the foot changed counts as the second half of a double tap (Foot.tsx).
+    await page.waitForTimeout(450);
     await yes(page, 'Move the pirate here');
     await expect(page.getByTestId('pirate-off')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'End turn' })).toBeEnabled();
@@ -185,7 +187,6 @@ for (const [way, size] of BOTH) {
     await tokens.click();
     await expect(page.getByTestId('token-knight')).toHaveAttribute('aria-disabled', 'true');
     await page.getByTestId('token-trade').click();
-    await expect(tokens).toContainText('4');
     const give = page.getByTestId('give-back');
     await expect(give).toBeVisible();
     await page.waitForTimeout(450);
@@ -197,6 +198,7 @@ for (const [way, size] of BOTH) {
     await hand.click({ force: true });
     await page.getByRole('button', { name: /^Give/ }).last().click();
     await expect(give).toHaveCount(0);
+    await expect(tokens).toContainText('4');
     // Once a turn.
     await tokens.click();
     await expect(page.getByTestId('token-robber')).toHaveAttribute('aria-disabled', 'true');
